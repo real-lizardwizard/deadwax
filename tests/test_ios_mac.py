@@ -765,7 +765,8 @@ def test_a_right_click_is_the_menus_own_items():
     for code, n in ((clicks, 2), (presser, 1)):
         assert code.count("try? await Task.sleep(for: menuRest)") == n
     # (U3a's review) the right-click's twice: its rest, and a Grid tile's VoiceOver action before the songs are in hand
-    for code, n in ((clicks, 2), (presser, 1)):
+    # - (11 Dec) and the cover's click before them, twice: the ask awaited, and once more for an older stamp's
+    for code, n in ((clicks, 4), (presser, 1)):
         assert code.count("let stamp = AlbumMenuAsk.stamp(route, server: server, navigation: navigation)") == 1
         assert code.count("ask.rested(route, server: server, reachability: reachability, downloads: downloads,") == n
         assert "let shown = ask.shown(stamp, downloads: downloads)" in code

@@ -66,9 +66,11 @@ final class AlbumMenuAsk {
     private var gone = false
     private var nothing = false
     /// What `album` was asked for: an answer for anything else is let go.
-    private var answered: MenuStamp?
+    private(set) var answered: MenuStamp?
+    /// (11 Dec) The ask out, if any, answering its failure (`ask`) - which a cover's click awaits (AlbumRightClick).
+    @ObservationIgnored private(set) var out: Task<(any Error)?, Never>?
     /// An ask is out: a rest meanwhile asks nothing more.
-    @ObservationIgnored private(set) var asking = false
+    var asking: Bool { out != nil }
 
     /// The album's id now - an apply may have given it a new one - and its writes, for whoever is signed in.
     static func stamp(_ route: AlbumRoute, server: ServerModel, navigation: AppNavigation) -> MenuStamp {
@@ -87,27 +89,27 @@ final class AlbumMenuAsk {
     func rested(_ route: AlbumRoute, server: ServerModel, reachability: Reachability, downloads: DownloadModel,
                 navigation: AppNavigation) {
         guard !asking else { return }
-        asking = true
         let asked = Self.stamp(route, server: server, navigation: navigation)
-        Task { @MainActor in
-            await ask(asked, route: route, server: server, reachability: reachability, downloads: downloads,
-                      navigation: navigation)
-            asking = false
+        out = Task { @MainActor in
+            let failure = await ask(asked, route: route, server: server, reachability: reachability, downloads: downloads,
+                                    navigation: navigation)
+            out = nil
+            return failure
         }
     }
 
     /// The album as its page asks it (AlbumModel.askAlbum): deadwax's answer; gone, the kept answer stays with songs of
-    /// it here; any other failure keeps what is in hand. Let go should someone else have signed in meanwhile, or the
-    /// album have been written to or moved.
+    /// it here; any other failure keeps what is in hand - and (11 Dec) is answered, for a cover's click to say. Let go
+    /// should someone else have signed in meanwhile, or the album have been written to or moved.
     private func ask(_ asked: MenuStamp, route: AlbumRoute, server: ServerModel, reachability: Reachability,
-                     downloads: DownloadModel, navigation: AppNavigation) async {
-        guard reachability.online, let client = server.client else { return }
+                     downloads: DownloadModel, navigation: AppNavigation) async -> (any Error)? {
+        guard reachability.online, let client = server.client else { return nil }
         let person = server.person
         let had = answered == asked ? album : downloads.keptAlbum(asked.id)
         do {
             let (found, _) = try await client.albumAnswered(id: asked.id)
             guard person == server.person, Self.stamp(route, server: server, navigation: navigation) == asked else {
-                return
+                return nil
             }
             if let found {
                 settle(asked, album: found, gone: false)
@@ -116,9 +118,11 @@ final class AlbumMenuAsk {
             }
         } catch {
             guard person == server.person, Self.stamp(route, server: server, navigation: navigation) == asked,
-                  !APIFailure.isCancellation(error) else { return }
-            if AlbumGone.isGone(empty: false, failure: error) { answeredGone(asked, had: had, downloads: downloads) }
+                  !APIFailure.isCancellation(error) else { return nil }
+            guard AlbumGone.isGone(empty: false, failure: error) else { return error }
+            answeredGone(asked, had: had, downloads: downloads)
         }
+        return nil
     }
 
     /// deadwax says the album is gone: the answer in hand stays, as gone, while it is kept with a download and songs of
@@ -139,11 +143,35 @@ final class AlbumMenuAsk {
     }
 }
 
-/// (U3a) What the Mac's play button on a Grid tile's cover is given (MacCoverPlay draws it): whether the songs are in
-/// hand (dimmed and inert until they are) and the play - the album from its first song, in the click.
+/// (U3a) What the Mac's play button on a Grid tile's cover is given (MacCoverPlay draws it): the play - the album from its
+/// first song, in the click, or (11 Dec) once its songs come (AlbumRightClick's `clicked`) - and whether this tile's
+/// click is the one waiting for them (drawn dimmed meanwhile, as taken).
 struct CoverPlay {
-    let ready: Bool
+    let waiting: Bool
     let play: @MainActor () -> Void
+}
+
+/// (11 Dec) The one cover click waiting for its album's songs, across the app: each click a new number, the last one
+/// winning; a click on the album already waiting takes none. `waiting` observed by the tile under the pointer alone.
+@MainActor @Observable
+final class CoverClick {
+    static let shared = CoverClick()
+    @ObservationIgnored private var number = 0
+    private(set) var waiting: MenuStamp?
+
+    func take(_ stamp: MenuStamp) -> Int? {
+        guard waiting != stamp else { return nil }
+        waiting = stamp
+        number += 1
+        return number
+    }
+
+    /// Whether click `taken` is still the last - waiting no more, either way.
+    func done(_ taken: Int) -> Bool {
+        guard taken == number else { return false }
+        waiting = nil
+        return true
+    }
 }
 
 extension EnvironmentValues {
@@ -189,14 +217,13 @@ struct AlbumRightClick: ViewModifier {
     func body(content: Content) -> some View {
         let stamp = AlbumMenuAsk.stamp(route, server: server, navigation: navigation)
         let shown = ask.shown(stamp, downloads: downloads)
-        let songs = playable(shown)
         // the pointer over the tile or row - or (a Grid tile's) VoiceOver's focus on it: either starts the one ask
         let resting = over || (cover != nil && focused)
         content
-            // (U3a) the tile's play button on its cover (TileCoverPlay), while the pointer is over the tile - dimmed and
-            // inert until the songs are in hand
-            .environment(\.coverPlay, over ? cover?(CoverPlay(ready: !songs.isEmpty,
-                                                                   play: { play(shown, shuffle: false) })) : nil)
+            // (U3a) the tile's play button on its cover (TileCoverPlay), while the pointer is over the tile - (11 Dec) at
+            // full strength from the first
+            .environment(\.coverPlay, over ? cover?(CoverPlay(waiting: CoverClick.shared.waiting == stamp,
+                                                                   play: { clicked(stamp) })) : nil)
             .contextMenu {
                 if let album = shown.album, let request = request(album, gone: shown.gone) {
                     AlbumPlayItems(album: album, gone: shown.gone)
@@ -245,6 +272,36 @@ struct AlbumRightClick: ViewModifier {
     /// (U3a) The button's click and the actions: the menu's own play (AlbumPlayItems.play), the songs in hand.
     private func play(_ shown: AlbumMenuAsk.Shown, shuffle: Bool) {
         AlbumPlayItems.play(shown.album, songs: playable(shown), shuffle: shuffle, player: player)
+    }
+
+    /// (11 Dec) The cover's button: with the songs in hand, played in the click; else the click kept (CoverClick), the
+    /// ask out awaited or made at once, and the album played from its first song when it answers - in this Task, so
+    /// the pointer leaving or the tile going calls nothing off. Dropped without a word should the stamp (whoever is
+    /// signed in, the album) have changed meanwhile, or another play have begun (PlayerModel's `playsBegun`) - the
+    /// newer act wins; else nothing playable, or a failed ask, said.
+    private func clicked(_ stamp: MenuStamp) {
+        let shown = ask.shown(stamp, downloads: downloads)
+        guard playable(shown).isEmpty else { return play(shown, shuffle: false) }
+        guard let number = CoverClick.shared.take(stamp) else { return }
+        let (ask, begun) = (ask, player.playsBegun)
+        Task { @MainActor in
+            ask.rested(route, server: server, reachability: reachability, downloads: downloads, navigation: navigation)
+            var failure = await ask.out?.value ?? nil
+            // the ask awaited was for an older stamp (the album written to meanwhile): once more, for this one
+            if failure == nil, ask.answered != stamp {
+                ask.rested(route, server: server, reachability: reachability, downloads: downloads, navigation: navigation)
+                failure = await ask.out?.value ?? nil
+            }
+            guard CoverClick.shared.done(number), player.playsBegun == begun,
+                  AlbumMenuAsk.stamp(route, server: server, navigation: navigation) == stamp else { return }
+            let now = ask.shown(stamp, downloads: downloads)
+            if !playable(now).isEmpty {
+                play(now, shuffle: false)
+            } else {
+                player.say(failure.map { ErrorWords.of($0, admin: server.access.seesDetail).said }
+                           ?? RandomPullWords.nothingHere(Platform.device))
+            }
+        }
     }
 
     /// (U3a's review - App Design's ruling, 3 Dec) A Grid tile's VoiceOver Play or Shuffle, always offered, as the random

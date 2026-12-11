@@ -288,7 +288,8 @@ def test_a_drag_redraws_the_widths_and_never_builds_the_layout():
     header = code(HEADER)
     handles = flat(member(header, "@ViewBuilder private func handles(_ fit: MacColumnFit) -> some View {"))
     assert (".updating($drag) { (now: DragGesture.Value, state: inout MacColumnDrag?, _: inout Transaction) in "
-            "state = MacColumnDrag(rule: rule, by: Double(now.translation.width)) }") in handles
+            "state = MacColumnDrag(rule: rule, by: Double(now.translation.width)) "
+            "MacResizeCursor.hold(cursorKey(rule)) }") in handles
     assert ".onEnded { (now: DragGesture.Value) -> Void in dragged(rule, by: Double(now.translation.width), fit: fit) }" in handles
     assert header.count("MacColumnStore.shared.keep(") == 2 and "MacColumnStore.shared.keep(" not in columns
     # (its review) the rule's own two columns kept - never one a narrow window squeezed beside no rule dragged
@@ -346,13 +347,17 @@ def test_a_rule_drags_by_its_own_strip_and_lights_while_it_does():
     # the drag in the window's space, so the strip moving under the pointer never feeds back; no click of its own
     assert "ForEach(fit.drags.indices, id: \\.self) { (rule: Int) in if fit.drags[rule] {" in handles
     assert "Color.clear .frame(width: CGFloat(MacLook.columnHandle)) .frame(maxHeight: .infinity)" in handles
-    assert (".onHover { (inside: Bool) -> Void in hover.over(rule, inside) } .onDisappear { hover.over(rule, false) }"
+    # (11 Dec) the resize cursor beside the light, let go with it (test_ios_mac_resize_cursor.py)
+    assert (".onHover { (inside: Bool) -> Void in hover.over(rule, inside) } .onContinuousHover { (phase: HoverPhase) "
+            "-> Void in MacResizeCursor.hover(cursorKey(rule), phase, dragging: drag?.rule == rule) } "
+            ".onDisappear { hover.over(rule, false) MacResizeCursor.letGo(cursorKey(rule)) }"
             in handles), "(its review) a strip gone under the pointer - its column hidden, a page pushed - unlit"
     # (App Design's answer 16, restated - one behaviour with U5b's frame edges) lit while the pointer is over its strip
     # and while it drags; out on release; lit again as the pointer re-enters: the gesture's state reset - a drag let go
     # or cancelled - puts the light out wherever the pointer is, and only .onHover lights it again
-    assert handles.endswith(".onChange(of: drag == nil) { (_: Bool, released: Bool) -> Void in if released { "
-                            "hover.out() } }")
+    assert handles.endswith(".onChange(of: drag == nil) { (_: Bool, released: Bool) -> Void in guard released else "
+                            "{ return } hover.out() fit.drags.indices.forEach { MacResizeCursor.letGo(cursorKey($0)) } "
+                            "}")
     hovers = flat(member(columns, "\nfinal class MacColumnHover {"))
     assert "func out() { rule = nil }" in hovers
     assert columns.count("hover.out()") == 1 and flat(columns).count("hover.over(rule, true)") == 0

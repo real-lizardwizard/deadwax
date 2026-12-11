@@ -224,7 +224,8 @@ def test_a_library_tiles_cover_is_the_tiles_and_its_play_button_still_plays():
     play = code(APP / "Mac" / "Library" / "MacCoverPlay.swift")
     assert "let size = CGFloat(MacLook.coverPlaySize)" in play
     assert ".padding(.leading, CGFloat(MacLook.coverPlayInset)) .padding(.bottom, CGFloat(MacLook.coverPlayInset))" in play
-    assert "guard play.ready else { return } play.play()" in play
+    # (11 Dec) at full strength from the first, a click before the songs kept (test_ios_mac_resize_cursor.py)
+    assert "Button { play.play() } label: {" in play
 
 
 # ----------------------------------------------------------------------------- every place

@@ -358,10 +358,9 @@ private struct DeselectKey: View {
 ///
 /// - Under the pointer, and while it drags, its rule is lit: drawn in the selection's edge colour (DWPalette.selbd), the
 ///   part's whole height (`.onHover`, as the Queue's keys hear the pointer), and one point wide over whatever rule lies
-///   under it - the panel's a hairline, the sidebar's a point. (App Design, U5b's review) With no resize pointer the
-///   lit line is the only cue, so both edges light alike, at the more visible width. No resize pointer: Catalyst has
-///   none to give (SwiftUI's `pointerStyle` is the Mac's alone, unavailable to an iOS app, and UIKit's pointer shapes are
-///   beams and outlines).
+///   under it - the panel's a hairline, the sidebar's a point. (App Design, U5b's review) Both edges light alike, at the
+///   more visible width. (11 Dec, James's word overruling U5b's "no resize pointer") And the resize cursor, over it and
+///   through its drag: AppKit's, as Catalyst has none of its own (Platform's MacResizeCursor) - let go in `letGo()`.
 /// - A drag in the window's own space (`.global`), so the strip moving with the edge never moves the drag; reported as
 ///   the pointer's travel since it began, which the frame turns into a width (MacFrameSizes). A press that doesn't move
 ///   is no drag (minimumDistance 1): a click does nothing, and there is no double-click.
@@ -403,9 +402,15 @@ struct FrameEdge: View {
                         over = nil
                     }
                 }
+                // (11 Dec) the resize cursor, held at every move - let go as the pointer leaves, unless it drags
+                .onContinuousHover { (phase: HoverPhase) -> Void in
+                    MacResizeCursor.hover(part, phase, dragging: travel != nil)
+                }
                 .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .global)
                     .updating($travel) { (drag: DragGesture.Value, held: inout Double?, _: inout Transaction) -> Void in
                         held = Double(drag.translation.width)
+                        // held through the drag, on the strip or slipped off it
+                        MacResizeCursor.hold(part)
                     }
                     .onChanged { (drag: DragGesture.Value) -> Void in dragged(Double(drag.translation.width)) }
                     .onEnded { (drag: DragGesture.Value) -> Void in ended(Double(drag.translation.width)) })
@@ -437,6 +442,7 @@ struct FrameEdge: View {
     /// the part's drag width let go (`cancelled`; a drag let go has kept its width first, in `ended`).
     private func letGo() {
         if over == part { over = nil }
+        MacResizeCursor.letGo(part)
         cancelled()
     }
 }

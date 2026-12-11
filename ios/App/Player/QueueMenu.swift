@@ -292,7 +292,8 @@ struct AlbumPlayItems: View {
 
     /// The one play of Play in one action - these items', the Mac's cover button's and a tile's VoiceOver actions
     /// (AlbumRightClick): `songs` (the album's playable ones, in hand) as the album, from the first song, or shuffled
-    /// from any. Nothing awaited: called in the tap, it calls the player at once; nothing in hand, nothing.
+    /// from any. It calls the player at once - in the tap, or (11 Dec) for a cover's click once the songs have come
+    /// (AlbumRightClick's `clicked`); nothing in hand, nothing.
     static func play(_ album: Album?, songs: [Song], shuffle: Bool, player: PlayerModel) {
         guard let album, !songs.isEmpty else { return }
         player.play(songs: songs, album: album, at: shuffle ? nil : 0, shuffle: shuffle)

@@ -7,8 +7,9 @@ deadwax-plans/u3-build.md): an album played, or added to a playlist, without ope
     Never in the album page's own ••• or its hero. Dimmed until the songs are in hand, then the player's existing call
     in the tap.
   - The Mac's play button on a Grid tile's cover while the pointer is over it: the right-click's own rest and ask,
-    dimmed and inert until the songs are in hand, tokens only, no accessibility element of its own (the tile's actions
-    are Play and Shuffle).
+    tokens only, no accessibility element of its own (the tile's actions are Play and Shuffle) - (11 Dec) at full
+    strength from the first, a click before the songs are in hand kept until they come, and dimmed only while it waits
+    (test_ios_mac_resize_cursor.py).
   - Add to a Playlist a submenu in the Mac's right-click menus only: the picker's rows, a divider, New Playlist…;
     Loading while the list is nil (and the list asked for); dimmed while a write is out; the add sent `.ask`, a
     duplicates answer opening the sheet on its question.
@@ -171,9 +172,9 @@ def test_the_play_button_is_on_grid_tiles_alone():
 
 def test_the_play_button_waits_on_the_right_clicks_own_ask():
     clicks = flat(body(code(CLICKS), "struct AlbumRightClick: ViewModifier {"))
-    # shown while the pointer is over the tile, given whether the songs are in hand
-    assert (".environment(\\.coverPlay, over ? cover?(CoverPlay(ready: !songs.isEmpty, play: { play(shown, shuffle: "
-            "false) })) : nil)") in clicks
+    # shown while the pointer is over the tile, given whether this tile's click waits (11 Dec)
+    assert (".environment(\\.coverPlay, over ? cover?(CoverPlay(waiting: CoverClick.shared.waiting == stamp, "
+            "play: { clicked(stamp) })) : nil)") in clicks
     # the rest and the ask are the right-click's: one task, on the hover (or VoiceOver's focus), the 250 ms rest
     assert clicks.count(".task(id: MenuAsking(over: resting, stamp: stamp)) {") == 1
     assert "let resting = over || (cover != nil && focused)" in clicks
@@ -189,10 +190,11 @@ def test_one_ask_at_a_time():
     """(The review) A rest while an ask is out asks nothing more: AlbumMenuAsk.rested's own guard, whoever rests -
     the pointer, VoiceOver's focus, the phone's finger, a VoiceOver action before the songs are in hand."""
     rested = flat(body(code(CLICKS), "func rested(_ route: AlbumRoute, server: ServerModel, reachability: Reachability,"))
-    assert ("navigation: AppNavigation) { guard !asking else { return } asking = true let asked = Self.stamp(route, "
-            "server: server, navigation: navigation) Task { @MainActor in await ask(asked,") in rested
-    assert "asking = false } }" in rested
-    assert "@ObservationIgnored private(set) var asking = false" in code(CLICKS)
+    # (11 Dec) the ask out a task, `asking` while it is - which a cover's click awaits
+    assert ("navigation: AppNavigation) { guard !asking else { return } let asked = Self.stamp(route, "
+            "server: server, navigation: navigation) out = Task { @MainActor in let failure = await ask(asked,") in rested
+    assert "out = nil return failure } }" in rested
+    assert "var asking: Bool { out != nil }" in code(CLICKS)
 
 
 def test_the_play_button_is_its_square_alone():
@@ -201,11 +203,11 @@ def test_the_play_button_is_its_square_alone():
     opens the album."""
     button = flat(body(code(COVER), "var body: some View {"))
     assert button == (
-        "var body: some View { let size = CGFloat(MacLook.coverPlaySize) Button { guard play.ready else { return } "
+        "var body: some View { let size = CGFloat(MacLook.coverPlaySize) Button { "
         "play.play() } label: { SharpSymbol(.play) .font(Typeface.symbol(size: CGFloat(MacLook.coverPlayGlyph))) "
         ".foregroundStyle(DWPalette.acc) .frame(width: size, height: size) "
         ".background(DWPalette.bg.opacity(MacLook.coverPlayGround), in: DWCorners.buttonShape) "
-        ".contentShape(DWCorners.buttonShape) .opacity(play.ready ? 1 : DWPalette.off) } .buttonStyle(.plain) "
+        ".contentShape(DWCorners.buttonShape) .opacity(play.waiting ? DWPalette.off : 1) } .buttonStyle(.plain) "
         ".accessibilityHidden(true) .padding(.leading, CGFloat(MacLook.coverPlayInset)) "
         ".padding(.bottom, CGFloat(MacLook.coverPlayInset)) }"), button
     # the overlay that holds it fills nothing: the cover's bottom-left, the button its own size
@@ -213,12 +215,14 @@ def test_the_play_button_is_its_square_alone():
         assert grows not in code(COVER), grows
 
 
-def test_the_play_button_is_dimmed_and_inert_until_the_songs_are_in_hand():
+def test_the_play_button_is_full_until_its_click_waits():
+    """(11 Dec - James: "the play button doesn't appear fully for a moment") Full from the first; a click before the
+    songs are in hand is kept until they come (test_ios_mac_resize_cursor.py), the button dimmed while it waits."""
     button = flat(body(code(COVER), "var body: some View {"))
-    # a click before then is taken and dropped - never passed to the tile under it (a disabled button's would be,
-    # opening the album)
-    assert "Button { guard play.ready else { return } play.play() } label: {" in button
-    assert ".opacity(play.ready ? 1 : DWPalette.off)" in button
+    # the click always the button's - never passed to the tile under it (a disabled button's would be, opening the
+    # album)
+    assert "Button { play.play() } label: {" in button and "ready" not in button
+    assert ".opacity(play.waiting ? DWPalette.off : 1)" in button
     assert ".disabled(" not in button
 
 
@@ -559,4 +563,4 @@ def test_the_press_starts_the_ask_beside_the_tap_and_the_scroll():
            "try? await Task.sleep(for: menuRest) guard !Task.isCancelled else { return } ask.rested(route," in press
     assert "@State private var ask = AlbumMenuAsk()" in press
     rested = flat(body(code(CLICKS), "func rested("))
-    assert "Task { @MainActor in await ask(asked," in rested
+    assert "out = Task { @MainActor in let failure = await ask(asked," in rested

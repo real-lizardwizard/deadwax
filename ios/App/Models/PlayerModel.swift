@@ -214,6 +214,9 @@ final class PlayerModel {
     @ObservationIgnored private var coverAheadAsked: String?
     @ObservationIgnored private var headerBits: [String: Int] = [:]
     @ObservationIgnored private var noticeShown = 0
+    /// (11 Dec) One more at each of the four plays (songs, playlist, artist, shuffled): a cover's click waiting for its
+    /// album's songs is dropped if another play began meanwhile (AlbumRightClick's `clicked`).
+    @ObservationIgnored private(set) var playsBegun = 0
     @ObservationIgnored private var skipShown = 0
     /// The entry heard as the model last followed it: the engine's key (unique across queues), nil for none.
     @ObservationIgnored private var heardEntry: Int?
@@ -306,6 +309,7 @@ final class PlayerModel {
                                             albumArtist: album.artist, albumCoverArt: album.coverArt, level: level) }
         played.remember(album)
         shelve(songs)
+        playsBegun += 1
         startQueue { $0.playTracks(tracks, start: index, shuffle: shuffle) }
     }
 
@@ -319,6 +323,7 @@ final class PlayerModel {
         // every album the new queue names kept while it does (PlayedAlbums' `keeping`), past the 64 too
         played.rememberQueue(plan.albums, keeping: QueueAlbums.named(plan.tracks))
         shelve(songs)
+        playsBegun += 1
         startQueue { $0.playTracks(plan.tracks, start: index, shuffle: shuffle) }
     }
 
@@ -330,6 +335,7 @@ final class PlayerModel {
         guard let plan = ArtistPlay.plan(albums, shuffle: shuffle, setting: normalization) else { return }
         played.rememberQueue(plan.albums, keeping: QueueAlbums.named(plan.tracks))
         shelve(albums.flatMap { (album: Album) -> [Song] in album.song ?? [] })
+        playsBegun += 1
         startQueue { $0.playTracks(plan.tracks, start: plan.start, shuffle: shuffle) }
     }
 
@@ -341,6 +347,7 @@ final class PlayerModel {
     func play(shuffled taken: ShuffleAhead.Taken) {
         guard !taken.tracks.isEmpty else { return }
         shelve(taken.songs)
+        playsBegun += 1
         startQueue { $0.playTracks(taken.tracks, start: 0, shuffle: false, paged: taken.paged) }
     }
 

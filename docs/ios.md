@@ -658,8 +658,8 @@ menus and keys, and these differences.
   nothing selected either - says **Nothing playing** too. Settings' **Open the EQ** (Playback) opens the EQ tab. Going to an album from
   the bar, Info or ⌘L closes a panel lying over the page, so it doesn't cover the album.
 - **Dragging the sidebar and the side panel.** Hold the pointer over the sidebar's right edge or the side panel's left
-  one and the line there lights; drag it to make the sidebar 200 to 280 points wide, or the panel 400 to 520. The
-  pointer stays an arrow - macOS's resize pointer isn't one deadwax can show. A click on the edge does nothing. With
+  one and the line there lights, and the pointer turns into macOS's left-right resize pointer (since 11 Dec); drag it
+  to make the sidebar 200 to 280 points wide, or the panel 400 to 520. A click on the edge does nothing. With
   VoiceOver, each edge is **Sidebar width** or **Side panel width**, read with its width, and adjusts 10 points at a
   time. This Mac keeps both widths, whether the sidebar is shown, and the panel as you left it - open on its tab, or
   closed - for the next time deadwax opens; **Sources** is the exception, closed again, since the Get it belongs to
@@ -770,9 +770,12 @@ The rest of the differences:
   have shows the person mark, which opens nothing, and Artist Images…'s pictures are still chosen by a click.
   Playlists' covers don't open. The phone is as it was.
 - **A cover's play button.** In Grid - the Library's Albums, and Downloaded's covers while deadwax can't be reached -
-  holding the pointer over an album shows a small square **▶** at its cover's bottom-left. It's dimmed, and a click
-  on it does nothing, until the album's songs have come (asked for as the pointer rests, as a right-click's are);
-  then a click plays the album from its first song. A click anywhere else on the cover is the tile's, as on its name
+  holding the pointer over an album shows a small square **▶** at its cover's bottom-left, at full strength at once
+  (since 11 Dec). A click plays the album from its first song: at once if its songs have come (asked for as the
+  pointer rests, as a right-click's are), else as soon as they do - the ▶ dims while it waits, and nothing else shows.
+  The last cover clicked wins, and so does anything else you start playing meanwhile. With nothing of the album to
+  play on this Mac, the notice says "Nothing on this Mac to play"; if deadwax doesn't answer (it's waited for up to
+  8 seconds), the notice says so. A click anywhere else on the cover is the tile's, as on its name
   (above): in Albums it lights the album and a double-click opens it, in Downloaded's it opens the album - never the
   cover full size. It goes when the pointer leaves. VoiceOver doesn't read it on its
   own: a Grid album's actions always have **Play**
@@ -799,8 +802,8 @@ The rest of the differences:
   room at its narrowest, as its cover grows (see Columns).
 - **Columns.** In every list the Mac draws as its own, the line between two column headings drags. Hold the pointer
   over it and it lights in the selection's purple, staying lit as you drag it and going out as you let go - lit again
-  as the pointer comes back over it (the pointer stays the arrow: the Mac's resize pointer isn't
-  offered to an app built this way); drag it, and the column on its left grows by what the column on its right gives
+  as the pointer comes back over it. Over it, and while you drag it, the pointer is the left-right resize pointer
+  (since 11 Dec); drag it, and the column on its left grows by what the column on its right gives
   up, the line staying under the pointer. So to widen a column right of the name - Albums' **Artist**, say - drag the
   line on its left, between Album and Artist, to the left. Each column stops at its narrowest - three fifths of the
   width it first has, and never under 40 points; the name column 160, more at a bigger Row Size; a column that shares
@@ -9801,10 +9804,10 @@ phone on iOS 18 or later, the Mac on macOS 15 or later.
   the top of it, and open its **•••**: neither has Play or Shuffle.
 - **817 The cover's play button.** **Not done yet.** On the Mac's Albums in Grid, hold the pointer over a cover: a
   small square **▶** at the cover's bottom-left, 6 points in, purple on the page's dark ground. Is it legible over a
-  light cover and a dark one? Move straight onto it and click at once: dimmed, nothing happens (the album doesn't open
-  either). Wait a moment, then click it: the album plays from its first song, the page stays where it is. Click the
-  cover anywhere else: the album lights and nothing opens full size (since 1030) - double-click it: the album opens.
-  Move the pointer off: the button goes. In List: no button. (VoiceOver: 821.)
+  light cover and a dark one? (Since 11 Dec it's full at once, and a click before the songs have come plays the album
+  when they do: 1156.) Click it: the album plays from its first song, the album doesn't open, and the page stays where
+  it is. Click the cover anywhere else: the album lights and nothing opens full size (since 1030) - double-click it:
+  the album opens. Move the pointer off: the button goes. In List: no button. (VoiceOver: 821.)
 - **818 Add to a Playlist as a submenu.** **Not done yet.** On the Mac, right-click an album, a song and a playlist:
   **Add to a Playlist** opens a submenu of your playlists (the one changed last first), a line, **New Playlist…**.
   Choose a playlist the songs aren't in: they're added, and the app says so, with no sheet. Choose one they're all in
@@ -10328,7 +10331,7 @@ and an artist's Albums hide their columns too - from a right-click on the headin
   grey as you let go even with the pointer still on it - it lights again only once the pointer leaves the line and
   comes back. Drag one as far as it goes and past, so the pointer ends off the line, and let go: it goes grey. Then drag
   the line between Artist and **Year** to the right: Artist widens, Year narrows. Click a line, and double-click one:
-  nothing happens. Say whether the pointer changes over the line (it isn't meant to - see Columns above).
+  nothing happens. Over the line the pointer is the resize pointer (since 11 Dec - 1152 looks at it).
 - **901 Limits.** **Not done yet.** Drag the Album | Artist line as far left as it goes: it stops, Album still showing
   its cover and the start of its title (160 points at Small). Drag the Artist | Year line as far left as it goes, then
   as far right: it stops each way. At each stop, the column narrowed to its narrowest cuts its words with an ellipsis,
@@ -10367,7 +10370,8 @@ and an artist's Albums hide their columns too - from a right-click on the headin
   On an artist's page View > Columns has its Albums' columns. Click **Get** on an album nobody holds: on Get's page
   View > Columns is dimmed - the artist's Albums under it aren't reached - and Back brings their columns back. On an
   album's page, rest the pointer on the Plays | Length line, right-click and untick Length: no line in the headings is
-  left lit.
+  left lit. (James said on 11 Dec that choosing columns works for him - "Didn't know, it works" - without saying which
+  of the two ways he used, so this stays Not done yet.)
 - **906 What can't hide, and Reset Columns.** **Not done yet.** Album, the name, is never offered; on an album's page
   neither are **#**, **Title** or the •••. With Albums' widths changed and Year hidden, choose **Reset Columns** (the
   headings' right-click, or View > Columns' last item): every width on Albums goes back and Year returns - and
@@ -10406,13 +10410,13 @@ on the phones changes. The Mac on macOS 15 or later (and both phones for 921), a
 - **912 Drag the sidebar.** **Not done yet.** Hold the pointer over the sidebar's right edge: its line lights, and
   goes out as the pointer leaves. Drag it right: the sidebar widens and the page follows, stopping at 280 however far
   you go; drag it left: it narrows to 200 and stops. The line stays lit while you drag; let go and it goes out.
-  Quit deadwax and open it again: the sidebar is the width you left it. Say whether the pointer turned into a resize
-  pointer (it isn't expected to). Open the Queue too, and look at the two lit lines - the sidebar's and the panel's -
-  they should look the same. With the pointer over the sidebar's right edge, and then over the panel's left edge,
-  turn the scroll wheel: say whether the list beside it still scrolls, and whether it matters to you if it doesn't.
-  Start a drag and, before letting go, press **⌃⌘S**: the sidebar goes; press it again and it's back unlit, at the
-  width it had before the drag. Drag again and let go with the pointer outside the window: the edge goes out and the
-  sidebar keeps the width you dragged it to.
+  Quit deadwax and open it again: the sidebar is the width you left it. Over the edge the pointer is the resize
+  pointer (since 11 Dec - 1153 looks at it). Open the Queue too, and look at the two lit lines - the sidebar's and
+  the panel's - they should look the same. With the pointer over the sidebar's right edge, and then over the panel's
+  left edge, turn the scroll wheel: say whether the list beside it still scrolls, and whether it matters to you if it
+  doesn't. Start a drag and, before letting go, press **⌃⌘S**: the sidebar goes; press it again and it's back unlit,
+  at the width it had before the drag. Drag again and let go with the pointer outside the window: the edge goes out
+  and the sidebar keeps the width you dragged it to.
 - **913 The sidebar at its narrowest.** **Not done yet.** Drag the sidebar to its narrowest (200) and look at every
   row: Requests and Needs a Look with their counts, Albums, Artists, Songs, Downloaded, All Playlists, Edit an Album,
   Library Care, People, Server Settings, Event Log, Settings, the Library heading with **Yours | All**, Manage folded
@@ -11612,6 +11616,46 @@ cover. The phone's Edit is as it was. App 0.13; Pictures need deadwax 3.0.1 or l
 - **1151 The phone's Edit as before.** (Needs a phone.) **Not done yet.** A playlist's Edit on the phone looks and
   works as P3b's checks left it: Cancel and Done in the bar, the Picture box above Name, Delete Playlist at the
   bottom.
+
+#### The resize pointer, and a cover's ▶ at once (1152-1159)
+
+On the Mac the pointer now turns into the left-right resize pointer over every line that drags - a column's, the
+sidebar's edge and the side panel's - and a Grid cover's **▶** is at full strength the moment it shows. The phone is
+as it was. App 0.13 (a build after 11 Dec), any deadwax. **Not verified anywhere yet** - nothing can show the pointer
+but a Mac, so these are the only checks of it.
+
+- **1152 Over a column's line.** (Mac only.) **Not done yet.** In the Library, Albums as a list, hold the pointer over
+  the line between **Album** and **Artist**: the line lights as before, and the pointer becomes the resize pointer (on
+  macOS 15 a bar with an arrow each side; on macOS 14 two arrows apart). Move it slowly up and down along the line:
+  say whether it stays the resize pointer, flickers back to the arrow, or stays the arrow all along. Move it off the
+  line: the arrow. Try another list's line (an album's page, Artists).
+- **1153 The sidebar's and the panel's edges.** (Mac only.) **Not done yet.** The same over the sidebar's right edge,
+  and over the side panel's left edge with the Queue open: the resize pointer, steady (or say how it flickers), and
+  the arrow again as you move off.
+- **1154 Through a drag, and after it.** (Mac only.) **Not done yet.** Drag the Album | Artist line to the left past
+  where it stops, so the pointer slips off the line: the resize pointer stays while you hold the button. Let go there:
+  the arrow at once. Drag it again and let go with the pointer still on the line: the line goes out as before, and the
+  pointer stays (or comes back, at the first move) as the resize pointer while it's on the line - that's meant; the
+  line lights only once you leave and come back. Drag the sidebar's edge and let go outside the window: the arrow.
+- **1155 Leaving deadwax on a line.** (Mac only.) **Not done yet.** Rest the pointer on a column's line (the resize
+  pointer), then press **⌘-Tab** to another app: over that app, and over the desktop, the pointer is the arrow - say
+  if a resize pointer is left behind. Again with **⌘H** (deadwax hidden, the pointer over the desktop where the line
+  was).
+- **1156 A cover's ▶ at once.** (Mac only.) **Not done yet.** Quit deadwax and open it again, then on Albums in Grid
+  move the pointer straight onto the ▶ of an album you haven't pointed at yet: it shows at full strength at once.
+  Click it at once: the album plays from its first song - the ▶ may dim for a moment first, and is full again as it
+  plays. Click another new album's ▶ twice quickly: it plays once, from its first song.
+- **1157 Two covers in turn.** (Mac only.) **Not done yet.** Quit and open deadwax again, then click one album's ▶ and,
+  straight after, another album's: the second plays, and the first never takes over.
+- **1158 Something else started meanwhile.** (Mac only.) **Not done yet.** Click the ▶ of an album you haven't pointed
+  at and, before it starts, start something else - the Library's Shuffle, or Play on an album's page: what you started
+  last plays, and the cover's album doesn't take over afterwards. (Easiest while deadwax is slow to answer, over
+  WireGuard away from home.) A song ending or Play Next meanwhile doesn't stop the cover's album from playing.
+- **1159 With deadwax out of reach.** (Mac only.) **Not done yet.** With WireGuard off, away from home, click the ▶
+  of an album that isn't downloaded, before the app has shown it can't reach deadwax: the ▶ stays dimmed for up to
+  8 seconds, then the notice says deadwax didn't answer ("Can't connect to deadwax…" or "That took too long…") - not
+  "Nothing on this Mac to play". Once the app has shown it can't be reached, an album still on screen that isn't
+  downloaded says "Nothing on this Mac to play" at once, and a downloaded album's ▶ plays its songs on this Mac.
 
 ## What it can't do yet
 

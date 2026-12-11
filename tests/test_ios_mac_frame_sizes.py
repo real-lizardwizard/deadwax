@@ -305,8 +305,10 @@ def test_a_capped_drawer_keeps_only_a_width_it_moved_to():
 def test_the_edge_is_lit_under_the_pointer_and_while_dragged_and_a_click_does_nothing():
     """(Answer 16) Under the pointer (`.onHover`, as the Queue's keys hear it) and while it drags, an edge's rule is
     drawn in the selection's edge colour, one point wide, the part's height; a press that doesn't move is no drag, and
-    there is no click or double-click. No resize pointer: Catalyst has none (SwiftUI's pointerStyle is unavailable to
-    an iOS app)."""
+    there is no click or double-click. (11 Dec, James's word overruling answer 16's "no resize pointer") The resize
+    cursor is Platform's MacResizeCursor, AppKit's through the runtime and held in Platform's Mac half alone - so
+    nothing of SwiftUI's pointerStyle, UIKit's pointer or NSCursor is in FrameEdge itself (test_ios_mac_resize_cursor.py
+    pins its calls)."""
     frame = bare(source(FRAME))
     edge = body(frame, "struct FrameEdge: View {")
     assert "enum Part: Hashable {" in edge and "case sidebar, panel" in edge

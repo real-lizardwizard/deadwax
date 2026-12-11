@@ -33584,16 +33584,20 @@ DeadwaxAudio or the player's files). The checks are docs/ios.md's "The sidebar a
   whether it shows or not, so hiding it moves nothing, as before. DesktopFrame's `style` is this one, and feeds
   AppNavigation's `macPanelStyle` as it always did; a drag across the crossing flips column and drawer as a window
   resize does (the panel is drawn in one place either way, so nothing in it is made again).
-- **16, the edges: lit, no resize pointer.** **No resize pointer can be had on Catalyst:** SwiftUI's `pointerStyle` is
-  `@available(iOS, unavailable)` in the Mac Catalyst SDK's SwiftUI interface (the Mac's alone, as the brief feared), and
-  UIKit's UIPointerStyle/UIPointerShape give beams, rounded rects and paths only - no system resize cursors; AppKit's
-  NSCursor is reached from a Catalyst app only through an AppKit plug-in bundle or the Objective-C runtime, neither of
-  which the app has, and neither was built here. So the handle shows itself by its rule: `FrameEdge`
+- **16, the edges: lit, no resize pointer.** (Overruled on James's word, 11 Dec - "The Mac's resize cursor and the
+  cover's play at full strength": the resize cursor is AppKit's NSCursor through the Objective-C runtime, the route
+  this answer says the app hadn't built. What follows stands as it was written.)
+  **No resize pointer can be had on Catalyst:** SwiftUI's `pointerStyle` is `@available(iOS, unavailable)` in the Mac
+  Catalyst SDK's SwiftUI interface (the Mac's alone, as the brief feared), and UIKit's UIPointerStyle/UIPointerShape
+  give beams, rounded rects and paths only - no system resize cursors; AppKit's NSCursor is reached from a Catalyst
+  app only through an AppKit plug-in bundle or the Objective-C runtime, neither of which the app has, and neither was
+  built here. So the handle shows itself by its rule: `FrameEdge`
   (DesktopFrame.swift) is a strip MacLook.edgeHandle (8) wide, as tall as the part, whose `.onHover` (as the Queue's
   keys hear the pointer) and drag light the part's rule - DWRule in DWPalette.selbd, one point wide, drawn over the
   rule there (`allowsHitTesting(false)`) - (App Design, at U5b's review) one point on both edges, over whatever rule
-  lies under it, the panel's a hairline and the sidebar's a point: with no resize pointer the lit line is the only
-  cue, so both light alike, at the more visible width. The strip lies INSIDE the part it sizes, from its rule: the sidebar's last 8
+  lies under it, the panel's a hairline and the sidebar's a point: with no resize pointer (overruled 11 Dec, above)
+  the lit line is the only cue, so both light alike, at the more visible width. The strip lies INSIDE the part it
+  sizes, from its rule: the sidebar's last 8
   of its own 10-point trailing padding (so MacSidebarView is untouched and its scroller and rows sit left of it); the
   panel's first 8 from its rule, inside every inset its tabs and pages keep (folder tabs 10, DockLook.rowInset 8, rowSide
   10, headerSide 12, lyricsHeader 14, side 16). So nothing of the page's is under it - its own scroller beside a
@@ -33735,6 +33739,8 @@ the same rule - nothing more to build.
 **3. The lit line: no code change.** App Design: both edges light one point wide, over whatever rule lies under it -
 the panel's a hairline, the sidebar's a point - since with no resize pointer the lit line is the only cue, so both
 light the same, at the more visible width. This replaces answer 16's "as the rule is"; FrameEdge's comment says so.
+(The resize pointer came after all, on James's word of 11 Dec - "The Mac's resize cursor and the cover's play at full
+strength"; the lit line stays as ruled here.)
 
 **Answer 16, restated by App Design at U5b's merge (for the frame's edges and the columns' rules alike):** lit while the
 pointer is over the strip and while it drags; out on release; lit again as the pointer re-enters.
@@ -33963,9 +33969,10 @@ their own widths; the right column giving nothing; Reset Columns enabled with no
 sort; the name hiding.
 
 **Not verified:** nothing ran on the Mac. That a rule drags smoothly on a long list, lights under the pointer, and
-that the pointer has no resize shape - checks 900, 901; VoiceOver's adjust on macOS's keys - 910; View > Columns'
-Toggle ticks drawn by Catalyst's menu bar - 905; that the drag's `.global` translation is the pointer's travel on Edit
-album's Tags and Release (pages on the Mac, not sheets - this line said "inside a sheet" until its review) - 904.
+that the pointer has no resize shape (overruled 11 Dec: it has one now, 1152) - checks 900, 901; VoiceOver's adjust
+on macOS's keys - 910; View > Columns' Toggle ticks drawn by Catalyst's menu bar - 905; that the drag's `.global`
+translation is the pointer's travel on Edit album's Tags and Release (pages on the Mac, not sheets - this line said
+"inside a sheet" until its review) - 904.
 
 ### Its review: the fix round (4 Dec)
 
@@ -41143,3 +41150,198 @@ Swift count is a2daef76's):
 - pytest `-k ios`: 1720 passed, 1 skipped, 5848 deselected.
 - The five sims that read the guides, as above: all passed.
 - The pin's mutations: 88 of 88 caught, all 63 assertions failed by at least one.
+
+## The Mac's resize cursor and the cover's play at full strength (11 Dec)
+
+James, relayed by App Design: "I would like it if when you hover over the column edges, it would change the cursor so
+you can tell it will resize the column" and "the first time I hover over an album, the play button doesn't appear fully
+for a moment". The design is deadwax-plans/mac-pointer-start-note.md (read at ios 34a99eb8), with App Design's ruling
+on it and its ruling on the builder's stop at 186 lines, both of 11 Dec; built on branch mac-pointer from 34a99eb8.
+
+### The cursor
+
+- **Where it lives: Platform.swift's Mac half** (`MacResizeCursor`), so the one switch stands (test_ios_mac.py's
+  `test_one_switch_said_once_in_one_app_file`, unchanged). The note had a file of its own wrapped in the switch; the
+  builder's first stop found that breaks the one-switch rule, and App Design moved it here (ruling 2). The iPhone's half
+  names its three calls (`hover`, `hold`, `letGo`) as nothing, so the shared files that call them - MacColumnHeader.swift
+  and DesktopFrame.swift - build for both.
+- **How:** AppKit's public NSCursor through the Objective-C runtime (`NSClassFromString`, `NSSelectorFromString`,
+  `perform`) - `import AppKit` is refused on Catalyst, SwiftUI's `pointerStyle` is `@available(iOS, unavailable)` there,
+  and UIKit's pointer shapes have no resize (the note's reading of the Xcode 27.2 SDK). `columnResizeCursor` (macOS 15)
+  where the class answers for it, else `resizeLeftRightCursor` - the Mac follows the iPhone's 17.0 to macOS 14, with no
+  MACOSX_DEPLOYMENT_TARGET. `arrowCursor` is the way back. `set` only, never push or pop: an unbalanced pop is the wrong
+  cursor this is designed against.
+- **One owner.** `hold(key)` records the strip and sets the resize cursor; `letGo(key)` sets the arrow only if `key`
+  holds it, so a leave heard after the next strip's enter never puts the arrow over a live strip, and a strip that never
+  set it never clobbers another's cursor (a field's I-beam). `letGoAll()` at `willResignActiveNotification` - the
+  observer made at the first hold - covers ⌘H and ⌘-Tab with the pointer resting on a strip.
+- **Set again at every move** (`onContinuousHover`'s `.active`) and every drag change (the drag's `updating`), since
+  UIKit may put its own cursor back between; whether it does is 1152's question.
+- **Every path that puts a light out lets go:**
+  - a column rule (MacColumnHeader's `handles`): the hover's `.ended`, unless this rule is the one dragging (the shared
+    helper `hover(key, phase, dragging:)`); `.onDisappear`; and `drag == nil`, a drag let go or cancelled, letting go of
+    every rule's key (only the holder's does anything). A rule's key is its header's MacColumnHover object and its index.
+  - an edge (FrameEdge): the hover's `.ended` unless it drags (`travel != nil`); `letGo()`, which already ran on
+    `travel == nil` and `.onDisappear`.
+- **App Design's (a):** let go on the strip, the cursor is the resize one again at the next move while the light stays
+  out until the pointer leaves and comes back (answer 16's light, unchanged). No per-strip flag.
+- Unchanged: the light (MacColumnHover, FrameEdge's `lit`), the drags, the widths and VoiceOver.
+- **Residual:** should every path miss, the resize cursor lasts only until the pointer crosses something that sets its
+  own cursor (a text field, another app's window) or crosses a strip and leaves it.
+- Not in this slice: one-way arrows at a column's least or most.
+
+### The cover's play at full strength
+
+- **MacCoverPlay** has no `ready` and no guard: full from the moment it is drawn. Its one opacity besides its ground's is
+  ruling 5's: `play.waiting ? DWPalette.off : 1` - dimmed while this tile's own click waits for the songs, full again
+  when it plays, fails or is replaced by another cover's click. No spinner, no words, no change to `Routes.timeouts`.
+  `CoverClick` is `@Observable` for it, its `waiting` read only by the tile under the pointer (the coverPlay environment
+  value is made only while `over`), so a click redraws that tile alone.
+- **AlbumRightClick's `clicked(stamp)`:**
+  - the songs in hand: played in the click, as before (AlbumPlayItems.play, from the first song);
+  - else `CoverClick.shared.take(stamp)`: a new number across the app, the last click winning - nil, and nothing more,
+    for a click on the album already waiting;
+  - in the click's own Task (so the pointer leaving, or a lazy grid dropping the tile, calls nothing off): `rested` (an
+    ask made at once, or nothing with one out) and the ask out awaited (`out?.value`);
+  - (ruling 6, the stale ask) no failure and nothing answered for the click's own stamp - an ask already out for an older
+    stamp, the album written to meanwhile - asks once more and awaits it; once only;
+  - then dropped without a word unless the click is still the last (`done(number)`), no play has begun since
+    (`playsBegun`), and the stamp - which holds who is signed in - is unchanged;
+  - then played from the first song, or the words.
+- **AlbumMenuAsk:** the ask out is a stored `Task<(any Error)?, Never>` (`out`), `asking` is `out != nil` - so the
+  phone's AlbumLongPress reads `asking` and calls `rested` exactly as before. `ask` answers its failure only past its
+  own checks (the same person and album, no cancellation) and never gone's, which settles as before.
+- **Lateness - the counter (ruling 4):** `PlayerModel.playsBegun`, one more in each of its four plays alone -
+  `play(songs:)`, `play(playlist:)`, `play(artist:)`, `play(shuffled:)` - read at the click and compared after the
+  await. A song ending, Repeat's top-up, Autoplay, Play Next and Play Last, resume and Debug's test songs don't move it.
+  PlayerModel is the app's model, not the engine: nothing under DeadwaxAudio changed, nor any of the engine's files.
+  (The first build compared `UpNextQueue` by its own equality, which moves as a song ends; App Design chose the counter.)
+- **The words, through `player.say`** (the notice capsule, which VoiceOver hears too):
+  - nothing playable - deadwax out of reach with none of the album here (the ask returns at once), no such album,
+    gone with none of it here, or answered with nothing playable - says `RandomPullWords.nothingHere(Platform.device)`,
+    "Nothing on this Mac to play";
+  - a failed ask says `ErrorWords.of(failure, admin: server.access.seesDetail).said` - "Can't connect to deadwax. Check
+    your connection, then try again." or "That took too long. Try again." for no answer.
+- **The ask's time limit:** `Routes.album` has no entry in `Routes.timeouts`, so URLSessionTransport's
+  `standardTimeout`, 8 s, as both the session's `timeoutIntervalForRequest` and the request's own; no retry in
+  `DeadwaxClient.send` or `albumAnswered`. It is a limit on silence, not on the whole answer. So with WireGuard off
+  before Reachability has noticed (it takes two failures in a row), the ▶ stays dimmed up to 8 s and then says the
+  no-answer sentence, not "Nothing on this Mac to play" - accepted as traced (ruling 5). The stale ask's second ask
+  can add its own wait after a first that answered.
+- **Residual:** a tile whose click was overtaken by something other than another cover's click (an album page's Play,
+  say) stays dimmed until its own ask returns, then drops - seen only if the pointer comes back over it meanwhile.
+- AlbumPlayItems.play is now called after an await for the cover's click. The web's "nothing awaited first" is iOS
+  Safari's gesture rule; the Mac's engine has no gesture gate (the note's reading), and the phone is not involved.
+
+### U5b's answer 16, overruled
+
+Answer 16's "no resize pointer" ("The sidebar and the panel drag (U5b)", its fix round's point 3, and "Columns that drag
+(U5a)"'s Not verified) is overruled on James's word of 11 Dec; each place now says so and otherwise stands as written.
+FrameEdge's comment and test_ios_mac_frame_sizes.py's docstring are corrected; the guide's lines on the frame's edges,
+Columns, the cover's play button, 817, 900 and 912 too.
+
+### The binary check
+
+`strings -a`, counted (App Design's ruling 3). "NSCursor" itself can't be counted: it is 8 bytes, and Swift keeps a
+string of 15 bytes or less inside the instructions, so it is no text in either binary.
+
+| binary | columnResizeCursor | resizeLeftRightCursor |
+| --- | --- | --- |
+| iPhone, Debug: `Deadwax` (72 KB, the launcher) and `Deadwax.debug.dylib` (the code) | 0, 0 | 0, 0 |
+| Mac Catalyst, Release: `Contents/MacOS/Deadwax` | 1 | 1 |
+
+The iPhone's Debug app keeps its code in `Deadwax.debug.dylib` (Xcode's debug dylib), so that is counted too; it holds
+the stand-in (`MacResizeCursor` 1) and CoverClick, and neither cursor name.
+
+### Pins
+
+tests/test_ios_mac_resize_cursor.py (10 tests; test_ios_mac_pointer.py's name was U6b's already):
+- the cursor in Platform's Mac half alone - its runtime calls, the two cursors and the arrow, `set` and no push or pop;
+  NSCursor in no other App file, and none of its names in the iPhone's half, whose stand-in is the three calls as
+  nothing;
+- one owner: hold, letGo by the holder alone, letGoAll, the resign-active observer, the hover helper;
+- a column rule's strip: the hover, `.onDisappear`, the drag's hold, `drag == nil`'s release, the key; an edge's: the
+  hover, the drag's hold, `letGo()`; nothing else names the cursor;
+- MacCoverPlay full, dimmed only while waiting; CoverPlay's `waiting`;
+- CoverClick's take and done; `clicked` whole: in hand, the take, the awaits (two at most), the re-ask's condition, the
+  three checks, played once from the first song, the words;
+- AlbumMenuAsk's `out`, `asking`, `rested`, the failure answered; the long press as it was;
+- `playsBegun`: once in each of the four plays, written nowhere else, read only by the click.
+
+Updated: test_ios_play_in_one_action.py (the coverPlay environment value, the ask a task, the button's body and its
+dimming), test_ios_cover_full_size.py (the button's click), test_ios_mac_frame_sizes.py (its docstring),
+test_ios_mac_columns.py (the strip's hover, `.onDisappear`, the drag's hold, the release) and test_ios_mac.py (the
+right-click's `rested` four times: its rest, VoiceOver's action, the cover's click and its once-more).
+
+### Mutations
+
+By script, on a scratch copy of ios/App and the pin, one mutation at a time: 55 mutations, every one caught, and each
+of the 10 tests failed by at least one.
+
+| mutation | caught at |
+| --- | --- |
+| letGo by anyone; letGoAll's guard gone; hold records no holder; the arrow never set back | one owner |
+| resign-active never heard; the observer never made | one owner |
+| hover lets go while dragging; hover's halves swapped | one owner |
+| no left-right fallback; push for set | the Mac half alone |
+| the phone's stand-in reaches AppKit; an arrow name in the phone's half; NSCursor named in another file | the Mac half alone |
+| a rule gone keeps the cursor; a rule's release keeps it; a rule's drag holds nothing | a column rule's strip |
+| any drag counts as this rule's; a rule's key without its header; a rule's hover hears no cursor | a column rule's strip |
+| an edge's letGo keeps the cursor; an edge's drag holds nothing; an edge never dragging | a frame edge |
+| the cursor named from a fourth file | nothing else names it |
+| the button always dimmed; a waiting click dropped by the button; never dimmed while waiting | full from the first |
+| the tile never told it waits | full from the first |
+| a second click on the waiting album taken; every click goes on; a played click still waiting; no new number | one waiting click |
+| songs in hand still wait; no second ask; a second ask always | a click before the songs |
+| another play begun ignored; the stamp not checked again; the last click not checked | a click before the songs |
+| shuffled; a failure never said; Loading for nothing here; announced, not the notice; the songs from before the await | a click before the songs |
+| a failure swallowed; gone said as a failure; a cancellation said; the ask never let go; asking never true | the ask a task |
+| the long press asks with one out | the ask a task |
+| each of the four plays not counted (four); Debug's test songs counted; Play Next counted; the counter read elsewhere | `playsBegun` |
+
+### Size
+
+Stop 200 Swift lines added outside tests, comments included (App Design's ruling 1, after the first stop at 186 against
+160 - the two clean savings since taken: the ask's `out` awaited straight after `rested`, one hover helper for the rules
+and the edges). `git diff --numstat 34a99eb8 -- '*.swift' ':!ios/DeadwaxKit/Tests'`:
+
+| file | + | - |
+| --- | --- | --- |
+| Shared/Platform.swift (the cursor, the iPhone's stand-in) | 69 | 0 |
+| Shared/MacRightClick.swift | 79 | 22 |
+| Mac/Components/MacColumnHeader.swift | 21 | 4 |
+| Root/DesktopFrame.swift | 10 | 4 |
+| Models/PlayerModel.swift | 7 | 0 |
+| Mac/Library/MacCoverPlay.swift | 6 | 6 |
+| Player/QueueMenu.swift (AlbumPlayItems.play's comment) | 2 | 1 |
+| **total** | **194** | **37** |
+
+126 of the 194 are code, 55 comment, 13 blank. The dimming while waiting (ruling 5) cost about 7.
+
+### Not verified
+
+Nothing here ran on a Mac with a pointer; the builds and the source pins are all there is.
+- The cursor's look, and whether UIKit's own cursor resets make it flicker or stay the arrow - 1152, 1153.
+- Whether hover events come while the button is down, and the drag's hold through a drag that slips off - 1154.
+- Whether `willResignActiveNotification` comes for ⌘H and ⌘-Tab on Catalyst, and whether a hover in a window not in
+  front sets the cursor - 1155.
+- The cover's ▶ full at once, its dimming while it waits, the last click winning, the counter's drop - 1156-1158; the
+  no-reach words and the 8 s - 1159.
+
+### The gate (the builder's worktree, 11 Dec)
+
+From the mac-pointer worktree, before the commit, free space checked before each build (12 GiB at the first, 8.8 GiB
+at the end). pytest used the main checkout's .venv from the worktree, with the system's own TMPDIR.
+- swift test (through build-locked.sh, `--scratch-path ~/Library/Caches/deadwax-swift-pointer`): `Test run with 3010
+  tests in 297 suites passed`, `Test run with 170 tests in 21 suites passed … with 6 known issues` (DamagedCopyTests'
+  own), and `Test run with 12 tests in 1 suite passed`.
+- xcodebuild, unsigned, through build-locked.sh: iOS Debug `generic/platform=iOS` (dd-ios-pointer) and Mac Catalyst
+  Release arm64 (dd-mac-pointer), both `** BUILD SUCCEEDED **` with one warning each (appintentsmetadataprocessor's,
+  as before); the project file unchanged.
+- The strings counts above.
+- check_project.py: ok. pyflakes over src and tests: nothing.
+- The full pytest: 7578 passed, 1 skipped; the 101 test files that read the guides or these notes again on their final
+  text: 1971 passed, 1 skipped.
+- Every sim (100), on Node 22.23.4 with a scratch TMPDIR: all passed, twice (the second on the guides' final text).
+  ui/node_modules was a link to the main checkout's, removed after.
+- The pin's mutations: 55 of 55 caught, each of its 10 tests failed by at least one.

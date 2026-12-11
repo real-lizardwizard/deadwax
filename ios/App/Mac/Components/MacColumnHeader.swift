@@ -162,7 +162,8 @@ struct MacColumnHeader {
     /// rule, and a drag moves it by the neighbour rule (MacColumns.dragged) - the widths drawn from the gesture's own
     /// state while it runs, in the window's space (`.global`) so the strip moving under the pointer never feeds back, and
     /// kept once as it ends - the light out then, lit again only as the pointer comes back over a strip. No click and
-    /// no double-click of its own: a click on a rule does nothing.
+    /// no double-click of its own: a click on a rule does nothing. (11 Dec) The resize cursor over a strip and through
+    /// its drag (MacResizeCursor), let go wherever the light goes out - back at the next move over a strip.
     @ViewBuilder private func handles(_ fit: MacColumnFit) -> some View {
         ZStack(alignment: .topLeading) {
             ForEach(fit.drags.indices, id: \.self) { (rule: Int) in
@@ -172,12 +173,21 @@ struct MacColumnHeader {
                         .frame(maxHeight: .infinity)
                         .contentShape(Rectangle())
                         .onHover { (inside: Bool) -> Void in hover.over(rule, inside) }
+                        // (11 Dec) the resize cursor, held at every move - let go as it leaves, unless this rule drags
+                        .onContinuousHover { (phase: HoverPhase) -> Void in
+                            MacResizeCursor.hover(cursorKey(rule), phase, dragging: drag?.rule == rule)
+                        }
                         // (its review) a strip gone under the pointer - its column hidden, the page pushed over - lets
-                        // go of the light, which .onHover never hears of
-                        .onDisappear { hover.over(rule, false) }
+                        // go of the light, which .onHover never hears of - and of the cursor
+                        .onDisappear {
+                            hover.over(rule, false)
+                            MacResizeCursor.letGo(cursorKey(rule))
+                        }
                         .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .global)
                             .updating($drag) { (now: DragGesture.Value, state: inout MacColumnDrag?, _: inout Transaction) in
                                 state = MacColumnDrag(rule: rule, by: Double(now.translation.width))
+                                // the cursor held through the drag, on the strip or slipped off it
+                                MacResizeCursor.hold(cursorKey(rule))
                             }
                             .onEnded { (now: DragGesture.Value) -> Void in
                                 dragged(rule, by: Double(now.translation.width), fit: fit)
@@ -193,8 +203,15 @@ struct MacColumnHeader {
         // no .onHover(false) while the button was down (a rule dragged to its least) - lit again as the pointer
         // comes back over a strip
         .onChange(of: drag == nil) { (_: Bool, released: Bool) -> Void in
-            if released { hover.out() }
+            guard released else { return }
+            hover.out()
+            fit.drags.indices.forEach { MacResizeCursor.letGo(cursorKey($0)) }
         }
+    }
+
+    /// (11 Dec) A rule's strip as the resize cursor knows it: this header's rule `rule`.
+    private func cursorKey(_ rule: Int) -> AnyHashable {
+        [AnyHashable(ObjectIdentifier(hover)), AnyHashable(rule)]
     }
 
     /// (U5a, answers 5 and 6) The header's right-click: on a list that offers hiding, each column that can hide a tick,

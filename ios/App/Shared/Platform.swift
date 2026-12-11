@@ -752,6 +752,68 @@ extension Platform {
     }
 }
 
+/// (11 Dec - notes/ios.md "The Mac's resize cursor and the cover's play at full strength"; App Design's ruling) The
+/// left-right resize cursor over a strip that drags - a column rule (MacColumnHeader's `handles`), the sidebar's edge or
+/// the side panel's (FrameEdge) - held through a drag, the arrow put back on every path that ends a hover or a drag.
+/// Catalyst has none of its own (SwiftUI's pointerStyle is unavailable to an iOS app, UIKit's pointer shapes have no
+/// resize), so it is AppKit's public NSCursor through the Objective-C runtime (`import AppKit` is refused): `set`, never
+/// push and pop, which a pop unbalanced would leave wrong. One owner: the strip that set it, and only that strip lets it
+/// go - so a leave heard after the next strip's enter never puts the arrow over a live strip, and a strip that never set
+/// it never clobbers another's cursor (a field's I-beam). Set again at every move and drag change: UIKit may put its own
+/// back between. The iPhone's half names the three calls as nothing.
+@MainActor
+enum MacResizeCursor {
+    /// The strip holding it, nil while none is.
+    private static var holder: AnyHashable?
+    /// macOS 15's column-resize cursor where NSCursor answers for it, else the left-right one (macOS 14).
+    private static let resize = cursor("columnResizeCursor") ?? cursor("resizeLeftRightCursor")
+    private static let arrow = cursor("arrowCursor")
+    /// The app leaving the front (⌘H, ⌘-Tab, a click elsewhere): every strip lets go, the pointer resting on one or not.
+    private static let watch: Any = NotificationCenter.default.addObserver(
+        forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { (_: Notification) in
+            MainActor.assumeIsolated { letGoAll() }
+        }
+
+    /// The pointer over a strip (`.active`, every move): held; gone from it (`.ended`): let go, unless it is dragging.
+    static func hover(_ key: AnyHashable, _ phase: HoverPhase, dragging: Bool) {
+        if case .active = phase {
+            hold(key)
+        } else if !dragging {
+            letGo(key)
+        }
+    }
+
+    /// The pointer over the strip `key`, or dragging it: the resize cursor.
+    static func hold(_ key: AnyHashable) {
+        _ = watch
+        holder = key
+        set(resize)
+    }
+
+    /// The pointer off the strip `key`, its drag over, or the strip gone: the arrow - by the holder alone.
+    static func letGo(_ key: AnyHashable) {
+        if holder == key { letGoAll() }
+    }
+
+    /// Whoever holds it: the arrow.
+    static func letGoAll() {
+        guard holder != nil else { return }
+        holder = nil
+        set(arrow)
+    }
+
+    /// NSCursor's class property `name`, nil where it doesn't answer.
+    private static func cursor(_ name: String) -> NSObject? {
+        let property = NSSelectorFromString(name)
+        guard let type = NSClassFromString("NSCursor") as? NSObject.Type, type.responds(to: property) else { return nil }
+        return type.perform(property)?.takeUnretainedValue() as? NSObject
+    }
+
+    private static func set(_ cursor: NSObject?) {
+        _ = cursor?.perform(NSSelectorFromString("set"))
+    }
+}
+
 /// (Slice 7) A list whose rows are selected as a Mac list's are - a click, ⌘-click and ⇧-click, with no Edit button -
 /// into `selection`; ForEach's rows are tagged with their own ids, the rest (a page's line, a spinner) can't be. The
 /// iPhone's is the List it was.
@@ -1168,6 +1230,13 @@ extension Platform {
 
     /// (U6a) The Mac's alone: the iPhone has no Edit > Find.
     @MainActor static func selectAllSoon() {}
+}
+
+/// (11 Dec) The Mac's alone (its half's MacResizeCursor): the iPhone has no cursor.
+@MainActor enum MacResizeCursor {
+    static func hover(_ key: AnyHashable, _ phase: HoverPhase, dragging: Bool) {}
+    static func hold(_ key: AnyHashable) {}
+    static func letGo(_ key: AnyHashable) {}
 }
 
 /// The iPhone's list exactly as before: no selection, `selection` never read.
