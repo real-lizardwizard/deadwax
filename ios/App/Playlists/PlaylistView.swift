@@ -207,7 +207,7 @@ struct PlaylistView<Desk: View>: View {
         }
     }
 
-    /// The phone's page (and the Mac's in Edit): the List of the hero, the notes, Edit's form or the songs.
+    /// The phone's page (the Mac draws its own, Edit too): the List of the hero, the notes, Edit's form or the songs.
     private func page(_ proxy: ScrollViewProxy, online: Bool, songs: [Song], editing: Bool, can: ShuffleCan,
                       playable: [Song]) -> some View {
             List {
@@ -250,7 +250,7 @@ struct PlaylistView<Desk: View>: View {
             // the pull shuffles the playlist (never refreshes), while the page is the one on top and Edit isn't open
             .pullsToShuffle(PullShuffling(state: pull, can: can, on: shown && !editing, start: pulled))
             // (R5) the page's ground - (R1c's review) on the phone `.dw.ph`'s black, iPlaylist's, so the mini player and
-            // the tab bar sit on it with no seam; the Mac's (Edit, drawn here) --bg, as R5 drew it
+            // the tab bar sit on it with no seam; the Mac's --bg as R5 drew it, unused since MacPlaylistEdit
             .scrollContentBackground(.hidden)
             .background(Platform.mac ? DWPalette.bg : DWPalette.page)
     }
@@ -456,9 +456,9 @@ struct PlaylistView<Desk: View>: View {
 
     /// Edit's form: why Done was refused (at its top, where Done scrolls to), the name, the description, sharing and its
     /// note, the songs not listed just now and what Done does to them; the songs; Delete playlist, last. (The panel
-    /// review's R19) In the look's type and colours on both devices (the Mac draws Edit here too): the notes and the
-    /// songs' heading the small size, the name's warning the red words, the rows' titles white and their artists the
-    /// second colour, the (-) a glyph of its own with the red button's face behind its minus.
+    /// review's R19) In the look's type and colours on both devices (the Mac's unused since MacPlaylistEdit): the notes
+    /// and the songs' heading the small size, the name's warning the red words, the rows' titles white and their
+    /// artists the second colour, the (-) a glyph of its own with the red button's face behind its minus.
     @ViewBuilder private func editSections() -> some View {
         if let edit = model.edit {
             Section {

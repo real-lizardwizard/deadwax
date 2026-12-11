@@ -2046,14 +2046,14 @@ once the page has been brought up to date. In Edit:
   will be dropped if you change the songs."
 
 **On the Mac**, Edit is a page of its own. **Cancel** and **Done** are in the page's toolbar, with "Edit Playlist"
-between them; Escape is Cancel. **Picture** is on the left: **Choose a Picture…** opens the Open panel, or drag a
-picture from Finder onto the cover - its edge turns the accent while it's held there, and dropped, it's made ready just
-as a chosen one is ("Or drop a picture on it. With none, it shows its albums' covers."). **Playlist** is on the right:
-**Name**, **Description** (one line, "none" while it's empty) and **Sharing**, the switch for Shared with Everyone -
-hold the pointer over it for what that means. When the page is narrower than 696 points - a small window, or the side
-panel open - Picture sits above Playlist. Under them the songs are a table - #, the title with its artist, Album,
-Length - and the only part that scrolls: the red minus takes a song out, and its grip at the right moves it; its rows
-are as tall as **View > Row Size**. **Delete Playlist…** is at the foot.
+between them; Escape is Cancel, unless the cursor is in a field. **Picture** is on the left: **Choose a Picture…** opens
+the Open panel, or drag a picture from Finder onto the cover - its edge turns the accent while it's held there, and
+dropped, it's made ready just as a chosen one is ("Or drop a picture on it. With none, it shows its albums' covers.").
+**Playlist** is on the right: **Name**, **Description** (one line, "none" while it's empty) and **Sharing**, the switch
+for Shared with Everyone - hold the pointer over it for what that means. The two sit side by side at every window size.
+Under them the songs are a table - #, the title with its artist, Album, Length - and the only part that scrolls: the red
+minus takes a song out, and its grip at the right moves it; its rows are as tall as **View > Row Size**. **Delete
+Playlist…** is at the foot.
 
 **Delete Playlist** is at the bottom of Edit. It asks first: "Delete "Late night"? It goes from
 Navidrome for good - from Amperfy and every other app too, and for everyone it's shared with. The
@@ -11580,13 +11580,15 @@ cover. The phone's Edit is as it was. App 0.13; Pictures need deadwax 3.0.1 or l
 
 - **1143 As drawn.** (Mac only.) **Not done yet.** Open Edit on a playlist of yours at the opening size (1280): the
   toolbar's Cancel, Edit Playlist and Done; Picture (its cover edged) beside Playlist; Songs taking the rest, its
-  header's #, Title, Album and Length over the rows; Delete Playlist… at the foot. Then open the side panel, and
-  then make the window as small as it goes: below a page 696 points wide Picture sits above Playlist, each the page's
-  width - write down the window's width when they stack, and how many songs' rows the table still shows at the
-  smallest window. Only the songs scroll.
+  header's #, Title, Album and Length over the rows; Delete Playlist… at the foot. Only the songs scroll. Make the
+  window as small as it goes: the two groups are still side by side, at View > Row Size's Small about five songs show,
+  and "Shared with Everyone" sits on two lines beside the switch. Drag the sidebar to its widest: Name still takes
+  typing, and Delete Playlist… stays above the play bar. There the last word, "Everyone", may break inside the word -
+  that's known, and left as it is. Empty the name there: "A playlist needs a name." showing doesn't push the foot down.
 - **1144 Cancel.** (Mac only.) **Not done yet.** With nothing changed, Cancel leaves Edit. Change the name: Cancel
-  asks "Discard your changes?" - where it appears, and Keep Editing is Return. Escape is Cancel, and with the cursor in
-  Name the first Escape lets the cursor go. ⌘W is dimmed while there are changes.
+  asks "Discard your changes?" - where it appears, and Keep Editing is Return. Escape is Cancel, but not while the
+  cursor is in Name or Description: there Escape doesn't Cancel, and Edit stays open. ⌘W is dimmed while there are
+  changes.
 - **1145 Done.** (Mac only.) **Not done yet.** Change the name and Done: "Saving…", then the playlist's page. Empty
   the name: "A playlist needs a name." under it, and Done is dimmed. A refusal (WireGuard off as you press Done) shows
   across the top of Edit. With a picture chosen the first time, Your Password still comes first, and Escape is its

@@ -2,8 +2,8 @@ import DeadwaxCore
 import SwiftUI
 
 /// A playlist's page on the Mac (the redesign, slice R5 - Playlist.dc.html; notes/ios.md "The redesign, slice R5: an
-/// album, Playlists, a playlist"), drawn in PlaylistView's place out of Edit by MacAlbum.page(for:): PlaylistView keeps
-/// the page's model, every ask and write, Edit and leaving, and hands this its actions (PlaylistDesk).
+/// album, Playlists, a playlist"), drawn in PlaylistView's place by MacAlbum.page(for:) - in Edit, MacPlaylistEdit in
+/// its own: PlaylistView keeps the page's model, every ask and write, Edit and leaving, and hands this its actions.
 ///
 /// - The toolbar (.bar): Play (the accent's), Shuffle, the groove, Add to Queue, Add to a playlist…, Download (the
 ///   playlist's control in words), and Edit at its end for a playlist that is yours to edit. Every one an existing call:

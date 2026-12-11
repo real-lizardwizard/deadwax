@@ -7,10 +7,10 @@ import SwiftUI
 ///
 /// - The page's toolbar (.bar): Cancel, "Edit Playlist", Done (the accent's, 72 at least) - Cancel PlaylistView's own,
 ///   with its question; Done its `done(_:)`, dimmed as the phone's.
-/// - Done's refusal across the page under it; then the top row: Picture (350, the box with its cover edged and taking a
-///   drop - none when this server keeps no picture) beside Playlist (Name, Description, Sharing). Narrower than the
-///   Playlist group's 300 beside Picture - a page under 16 + 350 + 14 + 300 + 16 = 696, measured - Picture above
-///   Playlist, each the page's width.
+/// - Done's refusal across the page under it; then the top row, side by side at every width: Picture (350, the box with
+///   its cover edged and taking a drop) beside Playlist (Name, Description, Sharing), which takes the rest. No Picture
+///   with logins off or break-glass; with an older deadwax or Navidrome, the group with the box's words where its
+///   buttons would be.
 /// - Songs, taking the rest - and the only part that scrolls: a header of its own (no key: nothing kept, dragged or
 ///   hidden), the rows a List in edit mode - the phone's red (-), #, the title with its artist, the album, the length,
 ///   the List's grip - each at View > Row Size's height; the songs not listed just now under it.
@@ -23,8 +23,7 @@ struct MacPlaylistEdit: View {
     @GestureState private var drag: MacColumnDrag? = nil
     @State private var hover = MacColumnHover()
     @State private var front = MacColumnsFront()
-    /// The page's width (whether the top row stacks), and the songs' table's (the header's columns).
-    @State private var page: Double = 0
+    /// The songs' table's width (the header's columns).
     @State private var table: Double = 0
 
     /// The board's columns (.cols): the (-), #, Title taking what the others leave, Album, Length, the grip's.
@@ -38,18 +37,15 @@ struct MacPlaylistEdit: View {
     ]
 
     /// The board's numbers: the page's sides, the top row 22 down, 14 between the groups, Picture 350, Songs 18 under
-    /// them, the foot 48, the (-) 16 - and (App Design's) the Playlist group's least beside Picture, 300.
+    /// them, the foot 48, the (-) 16.
     private enum Drawn {
         static let side: CGFloat = 16
         static let top: CGFloat = 22
         static let gap: CGFloat = 14
         static let picture: CGFloat = 350
-        static let least: CGFloat = 300
         static let songsAbove: CGFloat = 18
         static let foot: CGFloat = 48
         static let remove: CGFloat = 16
-        /// 696: below it, the top row stacks.
-        static let stacksBelow = Double(side + picture + gap + least + side)
     }
 
     var body: some View {
@@ -98,25 +94,17 @@ struct MacPlaylistEdit: View {
                 .frame(minHeight: Drawn.foot)
             }
             .font(Typeface.Mac.text(.base))
-            .onGeometryChange(for: Double.self) { (frame: GeometryProxy) -> Double in
-                Double(frame.size.width)
-            } action: { (now: Double) -> Void in
-                page = now
-            }
         }
     }
 
-    /// Picture beside Playlist - or, the page narrower than 696, above it, both the page's width.
+    /// Picture, 350, beside Playlist, the rest - at every width (App Design, 11 Dec: the stack is gone).
     private var top: some View {
-        let stacked = page > 0 && page < Drawn.stacksBelow
-        let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: Drawn.gap))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: Drawn.gap))
-        return layout {
+        HStack(alignment: .top, spacing: Drawn.gap) {
             if model.picture != nil {
                 MacGroupBox(legend: PlaylistPicture.Words.heading, ground: DWPalette.bg) {
                     PlaylistPictureBox(model: model, photos: form.photos, files: form.files, edge: MacPalette.coverEdge)
                 }
-                .frame(width: stacked ? nil : Drawn.picture)
+                .frame(width: Drawn.picture)
             }
             MacGroupBox(legend: PlaylistWords.playlistGroup, ground: DWPalette.bg) {
                 fields

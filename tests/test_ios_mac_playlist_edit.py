@@ -1,15 +1,17 @@
 """
 (notes/ios.md "The Mac's playlist Edit, as drawn") A playlist's Edit on the Mac as its board draws it
-(MacPlaylistEdit.dc.html): Picture beside Playlist - stacked on a narrow page - the songs as a table, Delete Playlist… at
-the foot, Cancel / Edit Playlist / Done in the page's toolbar, and the drop on the picture P3b owed. Held from the source:
+(MacPlaylistEdit.dc.html): Picture beside Playlist at every width, the songs as a table, Delete Playlist… at the foot,
+Cancel / Edit Playlist / Done in the page's toolbar, and the drop on the picture P3b owed. Held from the source:
 
   - the drop and its line are the Mac's alone, P3a's way, and nothing is pasted;
-  - the two columns are the Mac's alone, stacking below a measured page of 16 + 350 + 14 + 300 + 16 = 696;
+  - the two columns are the Mac's alone, side by side at every width (App Design, 11 Dec: the stack is gone) - Picture
+    350 and only while a picture is offered at all, Playlist the rest and dimmed while busy - and only the songs scroll;
+  - the phone's picture box keeps its own gap, heading and padding where the Mac's group's differ;
   - the phone's form is as it was, its Cancel and Delete moved word for word into the functions both devices draw;
   - one Cancel, one Delete and one Done action: the Mac's form draws PlaylistView's, never its own;
   - the table: the phone's (-) and reorder, VoiceOver's actions, no system delete, rows at View > Row Size;
   - (App Design's 7) an untouched description is never sent: Done sends a description only when it differs, trimmed,
-    from Edit's start, and only the field's binding writes it.
+    from Edit's start, and only the field's binding writes it; the name is clamped to its own bound, as the phone's.
 """
 
 import hashlib
@@ -71,7 +73,7 @@ def test_the_line_is_the_boards():
     assert "line(edge == nil ? PlaylistPicture.Words.none : PlaylistPicture.Words.dropNone)" in BOX
 
 
-def test_the_two_columns_are_the_macs_and_stack_on_a_narrow_page():
+def test_the_two_columns_are_the_macs_and_side_by_side_always():
     # the form is App/Mac's, named only by the Mac's playlist page, with Edit open
     named = [path.relative_to(APP).as_posix() for path in APP.rglob("*.swift")
              if "MacPlaylistEdit(" in code(path) and path.name != "MacPlaylistEdit.swift"]
@@ -80,25 +82,42 @@ def test_the_two_columns_are_the_macs_and_stack_on_a_narrow_page():
             "else { page } }") in PAGE
     assert ("} else if let desk, Platform.mac { desk(PlaylistDesk(editing: model, form: editDesk(proxy))) } else { "
             "page(proxy, online: online, songs: songs, editing: editing, can: can, playable: playable) }") in VIEW
-    # the board's numbers, and (App Design's 11) the Playlist group's 300: stacked below a page of 696
     numbers = dict(re.findall(r"static let (\w+): CGFloat = (\d+)", EDIT))
-    assert {name: int(numbers[name]) for name in ("side", "gap", "picture", "least")} == \
-        {"side": 16, "gap": 14, "picture": 350, "least": 300}
-    assert "static let stacksBelow = Double(side + picture + gap + least + side)" in EDIT
+    assert {name: int(numbers[name]) for name in ("side", "gap", "picture")} == {"side": 16, "gap": 14, "picture": 350}
     top = body(EDIT, "private var top: some View {")
-    assert top.startswith("let stacked = page > 0 && page < Drawn.stacksBelow let layout = stacked ? "
-                          "AnyLayout(VStackLayout(alignment: .leading, spacing: Drawn.gap)) : "
-                          "AnyLayout(HStackLayout(alignment: .top, spacing: Drawn.gap)) return layout {")
-    assert top.index("MacGroupBox(legend: PlaylistPicture.Words.heading") \
-        < top.index(".frame(width: stacked ? nil : Drawn.picture)") \
-        < top.index("MacGroupBox(legend: PlaylistWords.playlistGroup")
-    # the page's width, measured: the one the stacking reads
-    assert (".onGeometryChange(for: Double.self) { (frame: GeometryProxy) -> Double in Double(frame.size.width) } "
-            "action: { (now: Double) -> Void in page = now }") in EDIT
+    # (App Design, 11 Dec) side by side at every width: never a stack, Picture's 350 never flexing
+    for gone in ("VStack", "AnyLayout", "ViewThatFits", "stacked", "maxWidth", "minWidth", "?"):
+        assert gone not in top, gone
+    assert not re.search(r"static let (least|stacksBelow)\b", EDIT)
+    # (App Design's 8, and its word of 11 Dec) the Picture group only while a picture is offered at all - none with
+    # logins off or break-glass; an older deadwax or Navidrome gets the group, with the box's own words
+    assert ("if model.picture != nil { MacGroupBox(legend: PlaylistPicture.Words.heading, ground: DWPalette.bg) { "
+            "PlaylistPictureBox(model: model, photos: form.photos, files: form.files, edge: MacPalette.coverEdge) } "
+            ".frame(width: Drawn.picture) }") in top
+    assert EDIT.count("MacGroupBox(legend: PlaylistPicture.Words.heading") == 1
+    # Playlist, after Picture, dimmed while a write is under way
+    assert top.endswith("} MacGroupBox(legend: PlaylistWords.playlistGroup, ground: DWPalette.bg) { fields } "
+                        ".disabled(model.busy) }")
+    # one HStack, top-aligned, the board's 14 between
+    assert top.startswith("HStack(alignment: .top, spacing: Drawn.gap) { if model.picture != nil {")
+    # only the songs scroll: the List is the form's one scrolling view
+    assert "ScrollView" not in EDIT
     # then the songs, taking the rest, then the foot
     page = body(EDIT, "var body: some View {")
     assert page.index("top .padding(.top, Drawn.top)") < page.index("MacGroupBox(legend: PlaylistWords.songsHeading") \
         < page.index(".frame(maxHeight: .infinity)") < page.index("form.delete")
+
+
+def test_the_phones_picture_box_keeps_its_own():
+    # the box's column: the phone's gap 8, its heading, its line flush - the Mac's group's 6, no heading (its legend
+    # says Picture), the line 4 down
+    assert "VStack(alignment: .leading, spacing: edge == nil ? 8 : 6) {" in BOX
+    assert ("if edge == nil { Text(PlaylistPicture.Words.heading.titled) .foregroundStyle(DWPalette.t2) "
+            ".accessibilityAddTraits(.isHeader) }") in BOX
+    assert BOX.count("Text(PlaylistPicture.Words.heading.titled)") == 1
+    assert ".padding(.top, edge == nil ? 0 : 4)" in BOX
+    # and the box's own 6 above and below on the phone, none in the Mac's group
+    assert ".padding(.vertical, edge == nil ? 6 : 0)" in BOX
 
 
 #? the phone's Edit as this slice leaves it - editSections() changed from 866a8ac0 only by Delete's move into
@@ -193,5 +212,11 @@ def test_an_untouched_description_is_never_sent():
     assert ("onChange(of: model.edit?.comment) { (was: String?, typed: String?) -> Void in guard let was, let typed else "
             "{ return } let kept = PlaylistEdit.typed(typed, was: was, max: PlaylistRules.commentMax) if kept != typed "
             "{ model.edit?.comment = kept } }") in EDIT
+    # the name the same way, to its own bound - typed past it, the name keeps what it had
+    assert 'DWField(prompt: "", text: form.name)' in EDIT
+    assert EDIT.count("model.edit?.name =") == 1
+    assert ("onChange(of: model.edit?.name) { (was: String?, typed: String?) -> Void in guard let was, let typed else "
+            "{ return } let kept = PlaylistEdit.typed(typed, was: was, max: PlaylistRules.nameMax) if kept != typed "
+            "{ model.edit?.name = kept } }") in EDIT
     assert ("private var commentBinding: Binding<String> { Binding(get: { model.edit?.comment ?? \"\" }, "
             "set: { (typed: String) -> Void in model.edit?.comment = typed }) }") in VIEW

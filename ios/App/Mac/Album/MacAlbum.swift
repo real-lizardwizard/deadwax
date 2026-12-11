@@ -4,7 +4,7 @@ import SwiftUI
 /// An album's page and a playlist's on the Mac (the Mac redesign - notes/ios.md "The Mac redesign, slice R1: the frame
 /// and the shared pieces"). Since R5 (notes/ios.md "The redesign, slice R5: an album, Playlists, a playlist") each is
 /// the phone's page - its model, its asks, its writes and its leaving - drawing the Mac's own (MacAlbumPage,
-/// MacPlaylistPage) in its List's place; a playlist's Edit is the phone page's form.
+/// MacPlaylistPage) in its List's place; a playlist's Edit is MacPlaylistEdit, through the same desk.
 @MainActor
 enum MacAlbum {
     enum Page: Hashable {
