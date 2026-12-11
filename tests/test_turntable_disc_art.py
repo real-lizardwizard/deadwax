@@ -365,9 +365,10 @@ def test_it_is_a_library_route_and_the_navidrome_list_is_unchanged():
     #? list in 2.0.0-player.59 (test_navidrome_album_index.py), Normalization's two in 2.0.0-player.62
     #? (test_normalization.py), the play queue's three in 2.0.0-player.64 (test_play_queue.py), the iPhone app's
     #? loudness in 2.1.1 (test_normalization.py), a song's lyrics in 2.1.5 (test_navidrome_lyrics.py), a playlist's
-        #? picture's three in 3.0.1 (test_playlist_pictures.py); this route never did
+        #? picture's three in 3.0.1 (test_playlist_pictures.py), each album's files in 3.0.6 (test_album_files.py);
+        #? this route never did
     assert sorted(route.path for route in navidrome_routes.router.routes) == [
-        "/album_index", "/albums", "/albums/{album_id}", "/artists", "/artists/{artist_id}", "/cover/{cover_id}",
+        "/album_files", "/album_index", "/albums", "/albums/{album_id}", "/artists", "/artists/{artist_id}", "/cover/{cover_id}",
         "/level/album/{album_id}", "/level/{song_id}", "/loudness/album/{album_id}", "/lyrics/{song_id}", "/playlists",
         "/playlists", "/playlists/{playlist_id}", "/playlists/{playlist_id}/add",
         "/playlists/{playlist_id}/delete", "/playlists/{playlist_id}/edit", "/playlists/{playlist_id}/picture",

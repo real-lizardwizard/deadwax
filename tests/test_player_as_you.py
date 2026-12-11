@@ -432,6 +432,8 @@ WALK = {
     "/albums": [("get", "/albums?order=starred"), ("get", "/albums?order=newest")],
     #? (2.0.0-player.59) the Library's whole album list, both ways - yours and the store's
     "/album_index": [("get", "/album_index?scope=yours"), ("get", "/album_index?scope=store")],
+    #? (3.0.6) what each album's files are, both ways - summed up from the songs the Shuffle reads, as you
+    "/album_files": [("get", "/album_files?scope=yours"), ("get", "/album_files?scope=store")],
     "/albums/{album_id}": [("get", "/albums/nd-dummy")],
     "/search": [("get", "/search?q=dummy")],
     "/artists": [("get", "/artists")],
@@ -512,6 +514,10 @@ def walk(env, client: TestClient, asker: str = "ethan") -> dict[str, list[tuple[
             env.fake.forget()
             #? each way asks as if afresh - the access a way before it confirmed isn't carried over
             navidrome_routes.forget_access()
+            #? (3.0.6) nor the songs of a scope a way before it read: /album_files and /shuffle share that kept
+            #? list (_shuffle_songs), and each must be seen asking for it as the asker. Only the lists - the order
+            #? /shuffle made stays, for /shuffle/{token} to page
+            navidrome_routes._shuffle_lists.clear()
             how = {} if sent is None else {"content": sent} if isinstance(sent, bytes) else {"json": sent}
             response = getattr(client, method)(f"{PLAYER}{asked}", **how)
             taken = (200, 202, 206, 409) if route in KEYLESS else (200, 202, 206)
@@ -540,6 +546,10 @@ def test_every_player_route_asks_navidrome_as_the_signed_in_user(player):
     assert made["POST /level/album/nd-dummy"][0] == ("ethan", "getAlbum"), made["POST /level/album/nd-dummy"]
     #? (2.1.1) and the iPhone app's loudness of an album: ethan's getAlbum, then the album's listing as the shared account
     assert made["/loudness/album/nd-dummy"] == [("ethan", "getAlbum"), ("demo", "getAlbum")], made["/loudness/album/nd-dummy"]
+    #? (3.0.6) each album's files: the Shuffle's own two reads as ethan - his starred albums, then the songs - and
+    #? for the store the songs alone
+    assert made["/album_files?scope=yours"] == [("ethan", "getAlbumList2"), ("ethan", "search3")], made["/album_files?scope=yours"]
+    assert made["/album_files?scope=store"] == [("ethan", "search3")], made["/album_files?scope=store"]
     #? (2.1.5) a song's lyrics: one getLyricsBySongId as ethan, nothing checked before it - Navidrome's answer is the check
     assert made[f"/lyrics/{SONG}"] == [("ethan", "getLyricsBySongId")], made[f"/lyrics/{SONG}"]
     #? the stream cache's make alone asks as the shared account - and only after ethan's access is confirmed

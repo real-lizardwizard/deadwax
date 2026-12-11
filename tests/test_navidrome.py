@@ -296,6 +296,12 @@ def test_there_is_no_general_proxy():
     the request's body, capped and told by its first bytes; no name or type the app sends is passed on - see
     test_playlist_pictures.py.
 
+    `/album_files` joined it in 3.0.6, deliberately: what each album's files are (format, bit depth and sampling
+    rate or bit rate, size) for the Mac app's Albums list - deadwax's OWN summing up (src/album_files.py) of the
+    songs the Library's Shuffle already reads as the asker, with the calls `/shuffle` makes (search3's empty query,
+    getAlbumList2 `starred`) and no other. Its one parameter is the scope (a Literal), which picks the calls; nothing
+    else the app sends reaches Navidrome - see test_album_files.py.
+
     (2.0.13) Not a route here, on purpose: the artist and album descriptions (src/routes/describe.py) are deadwax's
     own answers, which ask getArtistInfo2 / getAlbumInfo2 as the asker with the id alone - see test_describe.py
     and test_player_as_you.py.
@@ -303,7 +309,7 @@ def test_there_is_no_general_proxy():
     paths = sorted(route.path for route in navidrome_routes.router.routes)
 
     assert paths == [
-        "/album_index", "/albums", "/albums/{album_id}", "/artists", "/artists/{artist_id}", "/cover/{cover_id}",
+        "/album_files", "/album_index", "/albums", "/albums/{album_id}", "/artists", "/artists/{artist_id}", "/cover/{cover_id}",
         "/level/album/{album_id}", "/level/{song_id}", "/loudness/album/{album_id}", "/lyrics/{song_id}", "/playlists",
         "/playlists", "/playlists/{playlist_id}", "/playlists/{playlist_id}/add",
         "/playlists/{playlist_id}/delete", "/playlists/{playlist_id}/edit", "/playlists/{playlist_id}/picture",
