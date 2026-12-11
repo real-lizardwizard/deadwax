@@ -89,6 +89,8 @@ def test_the_two_columns_are_the_macs_and_side_by_side_always():
     for gone in ("VStack", "AnyLayout", "ViewThatFits", "stacked", "maxWidth", "minWidth", "?"):
         assert gone not in top, gone
     assert not re.search(r"static let (least|stacksBelow)\b", EDIT)
+    for gone in ("AnyLayout", "ViewThatFits", "GeometryReader"):
+        assert gone not in EDIT, gone
     # (App Design's 8, and its word of 11 Dec) the Picture group only while a picture is offered at all - none with
     # logins off or break-glass; an older deadwax or Navidrome gets the group, with the box's own words
     assert ("if model.picture != nil { MacGroupBox(legend: PlaylistPicture.Words.heading, ground: DWPalette.bg) { "
@@ -182,6 +184,11 @@ def test_the_table():
     assert ("MacColumnHeader(columns: Self.columns, controls: [0, 5], key: nil, hideable: false, sort: nil, "
             "coverGrowth: nil, rowSize: rowSize, scrollsAtLeast: false,") in EDIT
     assert "let fit = head.fit(table)" in EDIT and "head.header(fit)" in EDIT
+    # the header's columns laid over the table's own width: the one reading in the form, and the one write of it
+    songs = body(EDIT, "private var songs: some View {")
+    assert (".onGeometryChange(for: Double.self) { (frame: GeometryProxy) -> Double in Double(frame.size.width) } "
+            "action: { (now: Double) -> Void in table = now } .padding(1)") in songs
+    assert EDIT.count(".onGeometryChange(") == 1 and EDIT.count("table = ") == 1
     assert (".onMove { (source: IndexSet, destination: Int) -> Void in guard let from = source.first else { return } "
             "form.move(from, UpNextWords.movedTo(from: from, destination: destination)) }") in EDIT
     assert ".onDelete" not in EDIT
