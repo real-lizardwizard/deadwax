@@ -88,11 +88,14 @@ never sends a location; with a deadwax before 2.1.81 it says the server needs 2.
 [The library's guide](library.md#a-picture-of-your-own) says what the server takes and what it does. Nothing changes for
 the web app, which doesn't offer it.
 
-deadwax 3.0.1 adds the routes the apps will set **a playlist's picture** with: a JPEG, a PNG, a WebP or a GIF
+<a id="edit-and-delete"></a>deadwax 3.0.1 adds the routes the apps set **a playlist's picture** with: a JPEG, a PNG, a WebP or a GIF
 under 10 MB on a playlist of yours, kept in Navidrome (0.61 or later) so every app that shows the playlist shows
-it, and taken away again. It needs logins on, and may ask for your password once. The server takes one from
-3.0.1; the apps' button comes in a later build of each. [The player's guide](player.md#playlists) says what it
-takes. Nothing changes for the web app, which doesn't offer it.
+it, and taken away again. It needs logins on, and may ask for your password once. The apps' button for it is the
+**Picture** box at the top of a playlist's **Edit**, on the iPhone and the Mac (from app 0.13, build 13.1081):
+**Choose a Picture…** and **Remove Picture**, sent when you choose Done. It makes a picture ready first, as for an
+album's cover - never with a location - and draws one over 10 MB again at 3,000 pixels on its longer side, saying
+so; with a deadwax before 3.0.1 the box says the server needs 3.0.1. [The player's guide](player.md#playlists)
+says what the server takes. Nothing changes for the web app, which doesn't offer it.
 
 ## What you need
 

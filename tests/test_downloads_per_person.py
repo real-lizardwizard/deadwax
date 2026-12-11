@@ -728,7 +728,9 @@ def test_a_join_never_lands_between_the_last_leave_and_the_cancel(on):
             await sign_in_async(leaving, "sam")
             await sign_in_async(joining, "ethan")
             #? (3.0.4) The join goes once the cancel is asking slskd - inside the job's lock, sam's leave made. It was
-            #? a 50 ms head start, and on a runner slow enough the join got to the lock first (ios's Tests, 10 Dec).
+            #? a 50 ms head start, and the join got to the lock first on ios's Tests (10 Dec, twice of two, at main's
+            #? pace up to here - so not a slow runner). Why 50 ms wasn't enough there was never shown: a full garbage
+            #? collection inside the window, longer on ios's larger heap, is a lead and no more.
             slskd.looking = asyncio.Event()
 
             async def join_late():
