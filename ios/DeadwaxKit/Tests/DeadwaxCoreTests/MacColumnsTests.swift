@@ -697,8 +697,10 @@ import Testing
             [.flexible, .fixed(150), .fixed(54), .fixed(58)], total: 500))
     }
 
-    /// Section 6's table as numbers: every new column ticked, at the page of a 1280 window (1060), the smallest window's
-    /// (660) and a 1280 window's beside the side panel (589) - the album page's box 44 less.
+    /// Every new column ticked, at the pages a Mac draws (MacFrame, MacFrameSizes, DesktopFrame): a 1280 window's 1060;
+    /// beside the side panel as a column at least 659 - a column only while the page keeps 660 less the panel's
+    /// hairline, and a drawer lies over the page, narrowing nothing; the smallest window's 660 with the sidebar at 220,
+    /// and its narrowest, 600, with the sidebar dragged to 280 - the album page's box 44 less.
     @Test func narrowWindowsSqueezeThenGiveUpTheTickedOnesFromTheRight() {
         let all = MacColumns.Kept(ticked: ["genre", "length", "plays", "lastPlayed", "added", "artist", "year", "format",
                                            "quality", "size"])
@@ -709,39 +711,51 @@ import Testing
                 return sum + 160
             }
         }
+        func gone(_ columns: [Column], total: Double, grow: Double = 0) -> Set<String> {
+            Set(columns.map(\.key)).subtracting(Self.fit(columns, kept: all, total: total, grow: grow).keys)
+        }
         #expect(needs(Self.albumsC1) == 892 && needs(Self.albumC1) == 800 && needs(Self.playlistC1) == 876)
         #expect(abs(MacColumns.leasts(Self.albumsC1, grow: 0).reduce(0, +) - 612.4) < 0.000_001)
         #expect(abs(MacColumns.leasts(Self.albumC1, grow: 0).reduce(0, +) - 590) < 0.000_001)
         #expect(abs(MacColumns.leasts(Self.playlistC1, grow: 0).reduce(0, +) - 618) < 0.000_001)
-        for (columns, wide, gone) in [(Self.albumsC1, 1060.0, ["added"]), (Self.albumC1, 1016.0, ["size", "quality"]),
-                                      (Self.playlistC1, 1060.0, ["size"])] {
+        // (wide, beside the panel, the narrowest page; what the narrowest gives up at Small, at Medium and Large)
+        for (columns, wide, panel, narrowest, small, bigger) in [
+            (Self.albumsC1, 1060.0, 659.0, 600.0, ["added"], ["added"]),
+            (Self.albumC1, 1016.0, 615.0, 556.0, ["size"], ["size", "quality"]),
+            (Self.playlistC1, 1060.0, 659.0, 600.0, ["size"], ["size"]),
+        ] {
             // wide: all, at full width, the name what's left
             let full = Self.fit(columns, kept: all, total: wide)
             #expect(full.keys == columns.map(\.key))
             #expect(full.widths == MacTable.widths(columns.map(\.width), total: wide))
-            // the smallest window: all, squeezed, the name at its least, nothing past the edge
-            let small = Self.fit(columns, kept: all, total: wide - 400)
-            #expect(small.keys == columns.map(\.key))
-            #expect(abs(small.widths.reduce(0, +) - (wide - 400)) < 0.000_001)
-            let name = MacColumns.name(columns) ?? 0
-            #expect(abs(small.widths[name] - 160) < 0.000_001)
-            // beside the side panel: the last ticked ones given up, right to left - still ticked
-            let side = Self.fit(columns, kept: all, total: wide - 471)
-            #expect(Set(columns.map(\.key)).subtracting(side.keys) == Set(gone), "\(gone)")
-            #expect(side.widths.reduce(0, +) <= wide - 471 + 0.000_001)
+            // the smallest window (the sidebar at 220), and beside the panel as a column: all, squeezed, the name at
+            // its least, nothing past the edge - at every row size
+            for total in [wide - 400, panel] {
+                let squeezed = Self.fit(columns, kept: all, total: total)
+                #expect(squeezed.keys == columns.map(\.key))
+                #expect(abs(squeezed.widths.reduce(0, +) - total) < 0.000_001)
+                #expect(abs(squeezed.widths[MacColumns.name(columns) ?? 0] - 160) < 0.000_001)
+                #expect(gone(columns, total: total, grow: 8).isEmpty && gone(columns, total: total, grow: 20).isEmpty)
+            }
+            // the narrowest page: the last ticked ones given up, right to left - still ticked
+            #expect(gone(columns, total: narrowest) == Set(small), "\(small)")
+            #expect(gone(columns, total: narrowest, grow: 8) == Set(bigger) && gone(columns, total: narrowest, grow: 20)
+                        == Set(bigger), "\(bigger)")
+            #expect(Self.fit(columns, kept: all, total: narrowest).widths.reduce(0, +) <= narrowest + 0.000_001)
             #expect(MacColumns.menu(columns, words: columns.map(\.key), kept: all).choices.allSatisfy { $0.shown })
         }
-        // at Large (the name's least 20 more): the album page still gives up two, a playlist Size then Quality
-        #expect(Set(Self.albumC1.map(\.key)).subtracting(Self.fit(Self.albumC1, kept: all, total: 545, grow: 20).keys)
-                == ["size", "quality"])
-        #expect(Set(Self.playlistC1.map(\.key)).subtracting(Self.fit(Self.playlistC1, kept: all, total: 589, grow: 20).keys)
-                == ["size", "quality"])
+        // as arithmetic only - no Mac draws these pages (589 is the web's beside its 470 panel): the album's box at 545
+        // and a playlist at 589, at Large, give up Size then Quality
+        #expect(gone(Self.albumC1, total: 545, grow: 20) == ["size", "quality"])
+        #expect(gone(Self.playlistC1, total: 589, grow: 20) == ["size", "quality"])
         // never a shipped column, the name or the •••: past every new one, the rest as before - running past the edge
+        // (arithmetic: no Mac page is 300)
         let tiny = Self.fit(Self.albumC1, kept: all, total: 300)
         #expect(tiny.keys == ["number", "title", "plays", "length", "more"])
         #expect(tiny.widths == MacTable.widths(tiny.keys.map { key in Self.albumC1.first { $0.key == key }!.width },
                                                total: 300))
         // given up from the right: Added first (506.4 over 480), then Last Played (446.4 over 440) - Plays stays
+        // (arithmetic: three ticked, at pages narrower than any a Mac draws)
         let three = MacColumns.Kept(ticked: ["plays", "lastPlayed", "added"])
         #expect(Self.fit(Self.albumsC1, kept: three, total: 480).keys
                 == ["album", "artist", "year", "songs", "plays", "lastPlayed"])

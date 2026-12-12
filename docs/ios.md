@@ -844,10 +844,12 @@ The rest of the differences:
   in the right-click and View > Columns: tick one and it shows in its place; untick it and it goes. A column with
   nothing to say for a row is blank there - an album never played, a song with no year. With **Artist** ticked, a
   song's title no longer has its artist after it. **Reset Columns** hides them again, with the widths and the rest.
-  In a narrow window the columns squeeze, ticked ones too, and once even their narrowest won't fit, the ticked ones
-  leave from the right (Albums' Added first, an album's Size then Quality) - still ticked in the right-click and View
-  > Columns - and come back as the window widens; the name, the •••, and the columns a list always had never leave.
-  A list with nothing ticked looks exactly as it did. The other lists - Edit album's Tags and Release, the
+  In a narrow window the columns squeeze, ticked ones too, and once even their narrowest won't fit - only in the
+  smallest window with the sidebar dragged wide - the ticked ones leave from the right: Albums' Added, an album's Size
+  (and Quality too at Medium and Large), a playlist's Size. Each stays ticked in the right-click and in View >
+  Columns, and comes back as the page widens; the name, the •••, and the columns a list always had never leave. The
+  side panel never makes one leave: it sits beside the page only where the page keeps its room, and in a smaller
+  window it lies over the page's right-hand columns as a drawer. A list with nothing ticked looks exactly as it did. The other lists - Edit album's Tags and Release, the
   folder lists, Needs a look, Get's tracklist, People - size their columns too, and their right-click has Reset
   Columns alone. On Playlists, Whose and Changed left out for room aren't offered - in the right-click or View >
   Columns - until there's room for them again. **Requests**' table is one of these lists since 5 Dec: its lines drag
@@ -11724,12 +11726,15 @@ your Navidrome sends, which nothing has seen yet.
   have it: say whether any heading or value is cut short - "12 Nov 2025" in Added or Last Played, "16/44.1" or
   "1,411 kbps" in Quality, a long genre - and whether a column looks too wide or too narrow for what it says. Narrow
   the window: say how they read squeezed ("16/4…").
-- **1167 Given up for room.** (Mac only.) **Not done yet.** Everything ticked on Albums: in the smallest window, the
-  side panel shut, every column shows, squeezed. Open the side panel (the Queue): Added leaves, and is still ticked in
-  the right-click and View > Columns; close the panel, and it's back. On an album's page with all five ticked, beside
-  the panel: Size and Quality leave, and the ••• stays on screen; a playlist's gives up Size. The name keeps its room
-  throughout. **Say whether a column leaving like this reads to you as something broken**, or as the window being too
-  narrow.
+- **1167 Given up for room.** (Mac only.) **Not done yet.** Tick every new column on Albums, on an album's page and
+  on a playlist's page. Make the window as small as it goes, with the sidebar at its usual width: every column shows,
+  squeezed, at every Row Size. Now drag the sidebar's edge as far right as it goes: on Albums, Added leaves; on the
+  album's page, Size leaves at Small, and Size and Quality at Medium and Large, the ••• staying on screen; on the
+  playlist's page, Size leaves. Each is still ticked in the right-click and View > Columns, and the name keeps its
+  room. Drag the sidebar back, or widen the window: they come back. Open the side panel (the Queue) in that small
+  window: it lies over the right-hand columns as a drawer - that's the panel over the page, not a column given up;
+  close it and they're all there. In a window wide enough for the panel to sit beside the page, nothing leaves.
+  **Say whether a column leaving like this reads to you as something broken**, or as the window being too narrow.
 - **1168 Reset Columns.** (Mac only.) **Not done yet.** With new columns ticked and widths changed on Albums, choose
   **Reset Columns** from the headings' right-click: the new ones are hidden again and the widths go back - Albums
   only. Again on an album's page from **View > Columns**: the same for every album's songs. Once there's nothing to

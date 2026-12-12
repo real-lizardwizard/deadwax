@@ -10,7 +10,7 @@ Design's rulings on it of 11 Dec). Read from the Swift source, as test_ios_mac_c
   - the squeeze runs too for a ticked column with no width kept, and past the leasts the ticked ones are given up from
     the right - still ticked - never a column shipped shown, the name or the •••;
   - the cells by their column's key; the Title's artist left out while Artist is ticked; Albums' five sort as Mac-only
-    orders, read against a `now` as Artists'; the song lists still sort nothing;
+    orders, by absolute times - only the cells' words read a `now`, as Artists' do; the song lists still sort nothing;
   - the iPhone untouched: nothing of it outside the Mac's own files.
 
 Core's rules - the round trips, the menus, the squeeze and the give-up worked through at every width - are Swift
@@ -238,7 +238,7 @@ def test_the_titles_artist_is_left_out_while_artist_is_ticked():
     assert 'key: "album", hideable: true' in album and 'key: "playlist", hideable: true' in playlist
 
 
-def test_albums_new_columns_sort_as_mac_only_orders_against_a_now():
+def test_albums_new_columns_sort_as_mac_only_orders_and_their_words_read_a_now():
     orders = code(CORE / "MacListOrders.swift")
     albums = body(orders, "public enum Albums {")
     assert ('public static let kinds: [String: Kind] = ["album": .text, "artist": .text, "year": .date, "songs": .count, '
@@ -254,6 +254,8 @@ def test_albums_new_columns_sort_as_mac_only_orders_against_a_now():
                  'case "lastPlayed": return .number(ArtistTotals.playedAt(album).map(Double.init))',
                  'case "added": return .number(MacColumnFacts.addedAt(album).map(Double.init))'):
         assert case in facts, case
+    # the dates' words read against a `now` taken at appearing and at a day's change, as Artists' are (the sort reads
+    # the times themselves, above)
     page = code(ALBUMS)
     assert "@State private var now = ArtistTotals.now()" in page
     assert (".onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) "

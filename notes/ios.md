@@ -41390,12 +41390,14 @@ The design is deadwax-plans/mac-columns-start-note.md, with App Design's ruling 
 - **Sorting:** Albums' five sort from their headings as Mac-only orders (MacListOrders.Albums' `kinds` and `facts`;
   `named` and `arrow` unchanged, so none joins the pop-up - Added is never Recently Added): Genre A to Z, Length
   Longest First, Plays Most First, Last Played and Added Newest First, a missing value (no genre, never played, 0)
-  last both ways. The dates are read against a `now` taken at appearing and at a day's change, as Artists' are. The
-  song lists still sort nothing (ruling 6).
+  last both ways. The sort's facts are absolute times (milliseconds, MacListOrders.Albums' `facts`); only the cells'
+  words ("today", "3 days ago") read a `now`, taken at appearing and at a day's change, as Artists' are. The song
+  lists still sort nothing (ruling 6).
 - **The Title's artist** is left out while Artist is ticked (ruling 8): the album page's and the playlist's `songs()`
   read `MacColumnStore.shared.kept(list).ticked.contains("artist")` once, and hand it to each cell. It reads the tick,
-  not whether the column is drawn: with Artist ticked but given up for room no artist shows - by the numbers below
-  that needs a page narrower than the Mac's ever is.
+  not whether the column is drawn: with Artist ticked but given up for room no artist shows - but Artist goes only
+  after Size, Quality, Format and Year, below a box of 422 on an album's page (442 at Large) and a page of 450 on a
+  playlist's (470), and the Mac never draws an album's box under 556 or a playlist's page under 600 (below).
 - **The cells** switch on their column's key (`Self.columns[column].key`), no longer its index, so a column put in
   moves no other's cell.
 - The iPhone is untouched: nothing of this outside ios/App/Mac and Core's new words.
@@ -41430,17 +41432,27 @@ nothing else.
 - **A column given up stays ticked**: only the fit leaves it out; what's kept is untouched, and both menus are told
   every column (`front.told(..., columns: every, ...)`), so it is offered ticked and comes back by itself with room.
   This differs from Playlists and Search, which don't offer a column left out for room (the note's point 7, ruled).
-- Worked through, every new column ticked (the page 1060 in a 1280 window, 660 in the smallest, 589 beside the side
-  panel; the album page's songs box 44 less):
+- **The pages a Mac draws** (traced in MacLook, MacFrame, MacFrameSizes and DesktopFrame after the review): the page
+  is the window less the sidebar (`MacFrameSizes.page`), and the side panel narrows it only as a column, which it is
+  only while the window less the sidebar and the panel keeps 660 (`panelStyle`: 1280 less 220 and 400) - the page
+  then 660 less the panel's hairline, so at least 659 (half a point less on a Retina screen). Below that the panel is
+  a drawer laid over the page's right-hand columns (DesktopFrame pads the page only when `MacDock.makesRoom`), which
+  narrows nothing. The window is at least 880 (`MacFrame.smallestWidth`) and the sidebar at most 280
+  (`MacLook.sidebarMost`), so the narrowest page is 600, with the sidebar dragged to its widest in the smallest window;
+  the album page's songs box is the page less 44. (The note's 589 was 1280 less 220, the web's 470 panel and its rule:
+  no Mac draws it.)
+- Worked through, every new column ticked, the name's least growing 0, 8 and 20 at Small, Medium and Large:
 
-  | list | unsqueezed | leasts | at 1060 | at 660 | at 589 |
+  | list | unsqueezed | leasts | 1060 (a 1280 window) | 659 beside the panel (box 615) | 600, the narrowest (box 556) |
   | --- | --- | --- | --- | --- | --- |
-  | Albums | 892 | 612.4 | all, full | all, squeezed | Added given up |
-  | an album (box) | 800 | 590 | all, full | all, squeezed | Size and Quality given up |
-  | a playlist | 876 | 618 | all, full | all, squeezed | Size given up |
+  | Albums | 892 | 612.4 | all, full | all, squeezed | Added given up, every Row Size |
+  | an album (box) | 800 | 590 | all, full | all, squeezed | Size at Small; Size and Quality at Medium and Large |
+  | a playlist | 876 | 618 | all, full | all, squeezed | Size given up, every Row Size |
 
-  At Large (the name's least 20 more) the album page at 545 still gives up two, and a playlist at 589 gives up Size
-  then Quality.
+  At 659 and above (an album's box 615 and above) nothing is given up on any list at any Row Size; the smallest
+  window with the sidebar at its 220 is a page of 660, all squeezed, the panel a drawer over it. In the smallest
+  window the first column goes as the sidebar widens: on Albums below a page of 612.4 (620.4 at Medium, 632.4 at
+  Large), on an album's page below 634 (642, 654), on a playlist's below 618 (626, 638).
 
 ### Albums' Format, Quality and Size, later
 
@@ -41452,10 +41464,11 @@ ask answers - no storage change. MacListOrdersTests' bad-key row `format:ascendi
 ### Pins
 
 - Swift Testing: MacColumnsTests (seven new: nothing ticked is as shipped; the old value byte for byte with every new
-  column hidden; ticking writes `ticked` and nothing else; Reset Columns; a key in the wrong set; section 6's numbers
-  at 1060, 660 and 589, Large, and Albums' give-up order; a list with nothing ticked laid out exactly as before at
-  every width 0-1400, three kept values and each row size, against the shipped columns through MacTable and the
-  squeeze); MacListOrdersTests (the five as Mac-only orders, missing last both ways, the fixtures' loop through
+  column hidden; ticking writes `ticked` and nothing else; Reset Columns; a key in the wrong set; the narrow windows at
+  the pages a Mac draws - 1060, 660, 659 beside the panel and 600, the album's box 44 less - at each Row Size, the
+  note's 589 and 545 kept as arithmetic only, and Albums' give-up order; a list with nothing ticked laid out exactly as
+  before at every width 0-1400, three kept values and each row size, against the shipped columns through MacTable and
+  the squeeze); MacListOrdersTests (the five as Mac-only orders, missing last both ways, the fixtures' loop through
   Plays, Last Played and Added); MacColumnFactsTests (Format, Quality, Size, Year, Length, Added, the header words);
   TitleCaseTableTests' five new header words (titlecase.md regenerated).
 - tests/test_ios_mac_columns_ticked.py (9): the three lists' columns in order with their widths and which start
@@ -41524,7 +41537,8 @@ Nothing here ran on a Mac with a window; the builds, Swift Testing and the sourc
   list is asked again past a minute old, and deadwax keeps it 30 s a person (index_keep).
 - Whether his songs carry `bitDepth` and `samplingRate` (the play bar's readout rests on them too) - 1165.
 - The real widths in M PLUS 1 / M PLUS 1 Code: whether "12 Nov 2025", "16/44.1" and "1,411 kbps" fit, and how they
-  read squeezed - 1166. The page widths in the table above are the note's, read from the code, not measured.
+  read squeezed - 1166. The page widths in the table above are traced from the code (MacFrame, MacFrameSizes,
+  DesktopFrame), not measured on a Mac.
 - Whether a column given up for room reads to James as a fault - 1167.
 - VoiceOver's reading of the new headings and rows - 1170. How Catalyst draws View > Columns with eight items, and how
   a long Albums list scrolls with every column ticked (only rows on screen are drawn; not measured).
