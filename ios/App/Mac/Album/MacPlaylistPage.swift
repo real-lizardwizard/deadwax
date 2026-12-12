@@ -377,6 +377,7 @@ struct MacPlaylistPage: View {
                 MacReadout(words: MacColumnFacts.format(song, alac: MacColumnFacts.alac([song])))
             case "quality":
                 MacReadout(words: MacColumnFacts.quality(song, alac: MacColumnFacts.alac([song])))
+                    .accessibilityLabel(MacColumnFacts.quality(song, alac: MacColumnFacts.alac([song]), spoken: true))
             case "size":
                 MacReadout(words: MacColumnFacts.size(song))
             default:

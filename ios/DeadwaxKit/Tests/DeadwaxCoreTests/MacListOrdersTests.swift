@@ -196,8 +196,8 @@ import Testing
         #expect(MacListOrders.Albums.mac("year:ascending") == nil)
         #expect(MacListOrders.Discography.mac("year:descending") == nil)
         #expect(MacListOrders.Discography.mac("year:ascending") == Self.up("year"))
-        // nothing, another list's column, a direction mistyped, garbage: none
-        for bad in ["", "plays", "plays:down", "plays:descending:x", "format:ascending", "{}"] {
+        // nothing, another list's column (Artists' Albums), a direction mistyped, garbage: none
+        for bad in ["", "plays", "plays:down", "plays:descending:x", "albums:descending", "{}"] {
             #expect(MacListOrders.Albums.mac(bad) == nil, "\(bad)")
         }
         #expect(MacListOrders.written(nil) == "")

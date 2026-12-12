@@ -41600,3 +41600,186 @@ MARKETING_VERSION that isn't two numbers, the guard over old and new lines) and 
 `sent_under`. **Not known until the first real send:** that App Store Connect takes a third number in the version. The
 testers are internal only (testflight.sh's `testFlightInternalTestingOnly`), so a new version brings no Beta App
 Review; a refusal is not retried, as always.
+
+## Albums' Format, Quality and Size (12 Dec)
+
+The Mac's Albums list (Yours and All alike) has three more columns to tick, after Length: **Format**, **Quality** and
+**Size**, each saying what an album's files are. Asked for in C1 (11 Dec, "More columns to tick (C1, 11 Dec)" above,
+its "later" part); designed in deadwax-plans/mac-album-files-start-note.md, whose last section, App Design's ruling of
+12 Dec, is what was built. The values are the server's `GET /deadwax/navidrome/album_files?scope=yours|store`
+(main 3.0.6; every kind's `bitRate` 3.0.7 - notes/app-library.md "The album files route (3.0.6)"), which sums the
+Shuffle's kept song list per album: an album's kinds (suffix, depth and rate, mean bit rate, songs), most songs first,
+and its bytes together. The phone is untouched: nothing of it is drawn or asked there.
+
+### The answer and the gate
+
+- Core's `AlbumFilesAnswer`, `AlbumFilesEntry` and `AlbumFileKind` (AlbumFilesColumns.swift; Album info's own
+  `AlbumFiles` is another thing). Read leniently: an entry that doesn't read is left out, a kind that doesn't read
+  (a suffix not a string, a bit rate not a number, no songs) is dropped from its album, a size that isn't a number is
+  none. `songs` is not optional on either: the server writes it on every entry and kind
+  (test_ios_contract.py's test_the_album_files_answer_is_what_the_app_decodes holds the three structs to every key
+  src/album_files.py writes, optional exactly where the server can leave one out).
+- **Offered from deadwax 3.0.7, by /me's version** (`AlbumFilesWords.offered`): the part before any hyphen, split on
+  dots, must be exactly three whole ASCII numbers, compared with [3, 0, 7] in order. "3.0.7-player.2", "3.0.10",
+  "4.0.0" yes; "3.0.6", "3.0", "3.0.7.1", " 3.0.7", "+3.0.7", "3..7", "x", none no. Not offered, MacAlbumsPage hands
+  the list C1's nine columns, so neither the headings' right-click nor View > Columns lists the three; a tick kept
+  from a newer server stays kept and drawn nowhere (C1's rule), and a kept Mac-only order on one reads as none
+  (`MacListOrders.Albums.mac(_:files:)`), so the pop-up's choice draws.
+- **The 404 backstop**: FastAPI's own 404 or 405 ("Not Found" - `PlaylistPicture.olderDeadwax`, never Navidrome's
+  code-70 404) takes the three away while /me says the version it came under (`AlbumFilesState.older`); a later /me
+  with another version offers them again.
+
+### The ask
+
+- **Asked only while wanted**: one of the three ticked, or the Mac-only order on one (`filesWanted`), and offered, and
+  deadwax in reach - the page's `.task(id: FilesKey(person, scope, generation, asks))`. It first awaits
+  `library.load(scope)` - the index's own load, shared, so it is never asked before the index or beside it - then
+  `MacAlbumFiles.shared.load`.
+- **Once per scope and index generation** (`AlbumFilesState.wants`): the generation moves when the album list is
+  forgotten (an Add or Remove, a pull, ⌘R, the list a minute old as it shows), so the three are asked again then and
+  no oftener. Each scope keeps its last answer and ETag and sends `If-None-Match`; a 304 changes nothing and draws
+  nothing again (the sort's key carries the answer's serial, which moves only with a fresh answer).
+- **One ask out per scope**, in an unstructured Task so a page let go mid-ask never strands it; a page arriving while
+  one is out waits for it, then asks only if its generation still hasn't been (⌘R mid-ask).
+- **Failures never loop**: any failure is that generation's answer (asked again with the next), the last answer kept;
+  a cancellation is not an answer (asked again at once); FastAPI's 404 is the backstop above; a 413 (past
+  SHUFFLE_MAX, 200,000 songs) stops that scope for the session.
+- **One person at a time**: the state carries who it is for; a sign-in as someone else starts it empty, an answer
+  for the person before is dropped, and the page reads the kept answer only for `server.person`.
+- Its time: 30 s in `Routes.timeouts`, as the radio's - a cold ask reads every song of the scope.
+
+### The words
+
+Each column's first word is the first kind's that has one (kinds come most songs first); "+N" counts the column's
+other distinct words; the pointer (`.help`) lists every kind, a line each with its songs, on either cell while either
+is marked, and nothing on an album of one kind; VoiceOver says the cell's words in its own form, then ", and N more".
+An MP4 kind (m4a, mp4) is ALAC over 400 kbps, else AAC (Album info's rule); one with no bit rate reads "M4A" with
+Quality blank. Quality is the songs' rule, now one shared helper (`MacColumnFacts.quality(format:bits:hertz:kbps:
+spoken:)`): a lossless kind's depth and rate, its bit rate ignored; a lossy kind's plain bit rate. Its spoken form
+"24-bit, 96 kHz" is the songs' Quality cells' VoiceOver label too, on an album's page and a playlist's.
+
+| album | Format | Quality | Size | VoiceOver (Quality) | pointer |
+| --- | --- | --- | --- | --- | --- |
+| one kind, FLAC 16/44.1 | FLAC | 16/44.1 | 312 MB | 16-bit, 44.1 kHz | none |
+| two qualities, FLAC 16/44.1 x9, 24/96 x2 | FLAC | 16/44.1 +1 | | 16-bit, 44.1 kHz, and 1 more | FLAC 16/44.1 · 9 songs / FLAC 24/96 · 2 songs |
+| two formats, FLAC 16/44.1 x9, MP3 245 x3 | FLAC +1 | 16/44.1 +1 | | 16-bit, 44.1 kHz, and 1 more (Format: FLAC, and 1 more) | FLAC 16/44.1 · 9 songs / MP3 245 kbps · 3 songs |
+| AAC (m4a, 259 kbps) | AAC | 259 kbps | | 259 kbps | none |
+| ALAC (m4a 16/44.1, 850 kbps) | ALAC | 16/44.1 | | 16-bit, 44.1 kHz | none |
+| MP4 with no bit rate | M4A | (blank) | | | none |
+
+Size is Bytes.words ("312 MB", "1.4 GB"), blank for none or 0. Every cell is blank while nothing is kept for the
+scope, and for an album the answer doesn't name.
+
+### Sorting
+
+Mac-only orders (MacListOrders.Albums.kinds), each joined to no pop-up item: Format `.text` (A to Z first), Size
+`.size` (Largest First), Quality `.grouped(first: Highest First, last: Lowest First)` - two new MacColumns.Words, the
+last's arrow up. Quality's rank: any lossless kind above any lossy, lossless by depth then sampling rate, lossy by bit
+rate, all by the album's first kind with a Quality; an album with none last both ways (MacListOrders' rule). Before
+the answer lands every album ties, drawn in the list's own order, and sorts as it lands.
+
+### Narrow windows
+
+Section 5 of the note (given up from the right, the three never) holds. The three sit before Plays, Last Played and
+Added, so those go first. Every column ticked, the name's least growing 0, 8 and 20 at Small, Medium and Large
+(MacColumnsTests' narrowWindows..., albumsC1 now twelve columns and `albumsBefore` C1's nine):
+
+| Albums | unsqueezed | leasts | 1060 (a 1280 window) | 660 (the smallest window) | 659 beside the panel | 600, the narrowest |
+| --- | --- | --- | --- | --- | --- | --- |
+| all twelve | 1102 | 740.4 / 748.4 / 760.4 | all, squeezed | Added, Last Played given up (606 / 614 / 626 left) | the same | and Plays (564 / 572 / 584 left) |
+| deadwax before 3.0.7 (nine) | 892 | 612.4 / 620.4 / 632.4 | all, full | all, squeezed | all, squeezed | Added, as C1 |
+| the four and the three alone | 632 | 458 / 466 / 478 | all, full | all, full | all, full (Album 187) | all, squeezed |
+
+The same at every Row Size. With all twelve the first goes below a page of 740.4 - a window under about 960 with the
+sidebar at 220, or about 1360 beside the panel; docs/ios.md's give-up sentence says so.
+
+### Pins
+
+- Swift Testing: AlbumFilesColumnsTests (9: the answer read leniently; the gate's versions; one kind; the marks and
+  the pointer; MP4 as ALAC, AAC or M4A, a lossless bit rate ignored, WMA; Quality as the songs' rule and its voice;
+  blanks; the three orders over nine albums; the state - asks, ETag, 304, another person, failures not looping,
+  cancellation, the 404s, 413); MacColumnsTests (albumsC1 twelve, `albumsBefore` nine; the value from before C1, a
+  key in the wrong set now Format on an older server, the narrow windows' new widths at 1060, 660, 659 and 600 at each
+  Row Size); MacListOrdersTests (the bad-key row now `albums:descending`); ClientTests (124 routes, albumFiles 30 s).
+- tests/test_ios_mac_album_files.py (10): offered from 3.0.7 by /me's version (the rule, `since`, the server's own
+  docstring and version past it); an older server lists none (the offered columns handed to the list and the cells,
+  the order read as none); the 404 and 413 and failures; asked only while ticked or sorted, after the index, in one
+  place; once per scope and generation with that scope's ETag, Routes' path, query and 30 s; one person, one ask out;
+  each cell Core's words with its pointer and voice, the columns' titles and widths; sorting again on a new answer
+  only; the songs' Quality said through the one rule; nothing on the phone.
+- tests/test_ios_contract.py: ROUTE_COUNT 124; test_the_album_files_answer_is_what_the_app_decodes.
+- Updated: test_ios_mac_columns_ticked.py (twelve; `columns: shown`; the cell's signature and switch; the three cases;
+  the songs' spoken Quality; the kinds literal; none in `named`; nothing on the phone), test_ios_mac_columns.py
+  (COLUMN_KEYS; SortedKey's `files`; MacAlbumsPage among the store's readers), test_ios_library_look.py (the three's
+  titles and widths; the cells by the shown column's key), test_ios_mac_pointer.py (Format's and Quality's `.help`),
+  tests/fixtures/ios_titled_sites.txt (the three titles on Albums, by DEADWAX_TITLED_SITES_WRITE=1).
+
+### Mutations
+
+By script, on a scratch copy of src, ios/App, Core, the Core tests and the five pins, one mutation at a time: 50
+mutations, every one caught - 48 by test_ios_mac_album_files.py, 2 (Quality's first order, Size's kind) by
+test_ios_mac_columns_ticked.py - and each of the 10 new tests failed by at least one. They covered the gate (since,
+the hyphen, three numbers, the comparison, the backstop dropped), the offered columns and order (four), the failures
+(404, 413, asked never set, a cancellation stored as none or as an answer, another person's answer), the ask
+(ticked, sorted, offered and online, the index first, the task's key), wants, the ETag (three), the serial, one ask out,
+the person (three), the 30 s, the query, the cells (Format and Quality swapped, Size blank, the case's key, the
+pointer, the voice, hidden, the width), the songs' voice (three), a lossless bit rate kept, the sort's serial and
+answer, Quality's and Size's kinds, and a phone file naming either.
+
+### Size
+
+Stop raised to 375 Swift lines added outside tests by App Design (from 350, which the design as ruled passed at 369;
+none of the three savings proposed taken); Core's 250 stands. `git diff --numstat 57e29ef0 -- '*.swift'
+':!ios/DeadwaxKit/Tests'`:
+
+| file | + | - |
+| --- | --- | --- |
+| Core/AlbumFilesColumns.swift (new) | 209 | 0 |
+| Core/MacColumnFacts.swift | 15 | 7 |
+| Core/MacListOrders.swift | 17 | 8 |
+| Core/Routes.swift | 5 | 2 |
+| Core/MacColumns.swift | 3 | 0 |
+| *Core* | *249* | *17* |
+| Mac/Library/MacAlbumsPage.swift | 72 | 14 |
+| Mac/Library/MacAlbumFiles.swift (new) | 48 | 0 |
+| Mac/Album/MacAlbumPage.swift, MacPlaylistPage.swift | 2 | 0 |
+| **total** | **371** | **31** |
+
+259 of the 371 are code, 73 comment, 39 blank.
+
+### What the note and the ruling got wrong
+
+- Nothing of the design. Two small things in what came before: C1's notes had the three "declared only when the
+  server offers the route"; they are declared always and handed to the list only when offered, which keeps the page's
+  one `columns` and C1's pins. And the note's `songs` optional: the server writes it on every entry and kind, so the
+  structs need it (a missing one drops the kind).
+
+### Not verified
+
+Nothing here ran on a Mac with a window, or against a real Navidrome: the builds, Swift Testing and the source pins
+are all there is.
+- What James's Navidrome sends per song - `size`, `bitRate` on M4As, `bitDepth` and `samplingRate` - so whether Size is
+  filled, and whether his M4As read AAC, ALAC or M4A (1174).
+- How long a cold ask takes on his collection (every song of the scope read through the Shuffle's list, kept 10
+  minutes), and whether 30 s is enough (1173).
+- How the marks read on the Mac - "16/44.1 +1" in an 80-point column, "FLAC +1" in 64 - and whether "+1" reads as
+  "and something else" (1175, 1177); the pointer's list; VoiceOver's words (1178).
+- The give-up widths are traced from the code, as C1's were, not measured (1177).
+
+### The gate (the builder's worktree, 12 Dec)
+
+From the album-files worktree (ios f4a2a300 with main's 3.0.7 merged, 57e29ef0), before the commit, free space
+checked before each build (13 GiB at the first, 10 GiB at the end, a TestFlight send running beside it). pytest used
+the main checkout's .venv from the worktree, with the system's own TMPDIR.
+- swift test (through build-locked.sh, `--scratch-path ~/Library/Caches/deadwax-swift-merge`): `Test run with 3034
+  tests in 299 suites passed`, `Test run with 170 tests in 21 suites passed … with 6 known issues` (DamagedCopyTests'
+  six; DeadwaxAudio untouched), and `Test run with 12 tests in 1 suite passed`.
+- xcodebuild, unsigned, through build-locked.sh: iOS Debug `generic/platform=iOS` (dd-ios-check) and Mac Catalyst
+  Release arm64 (dd-mac-check), both `** BUILD SUCCEEDED **`, no warning in a file touched here (the Mac's
+  appintentsmetadataprocessor line as before); the project file unchanged.
+- check_project.py: ok. pyflakes over src and tests: nothing. src/ has no diff.
+- Every sim (100), on Node 22.23.4 with a scratch TMPDIR: all passed.
+- tests/test_ios_*.py: 1753 passed, 1 skipped. The full pytest: 7683 passed, 1 skipped. Then this gate's text written,
+  and the test files that read notes/ (or docs/) and every sim run again on it: the 125 files, all passed, and the 100
+  sims, all passed.
+- The pins' mutations: 50 of 50 caught, each of test_ios_mac_album_files.py's 10 tests failed by at least one.

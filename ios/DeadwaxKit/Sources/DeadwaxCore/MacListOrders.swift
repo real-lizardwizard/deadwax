@@ -224,11 +224,15 @@ public enum MacListOrders {
 
     /// Albums (MacAlbumsPage): Album, Artist, Year and Songs, joined to the Sort pop-up's AlbumSort - and (C1) Genre,
     /// Length, Plays, Last Played and Added, Mac-only orders all (Added never Recently Added, which in Your albums is
-    /// your star's order).
+    /// your star's order), and (Albums' Format, Quality and Size) the files' three: Format A to Z, Quality Highest First,
+    /// Size Largest First.
     public enum Albums {
         public static let kinds: [String: Kind] = ["album": .text, "artist": .text, "year": .date, "songs": .count,
                                                    "genre": .text, "length": .length, "plays": .count,
-                                                   "lastPlayed": .date, "added": .date]
+                                                   "lastPlayed": .date, "added": .date, "format": .text,
+                                                   "quality": .grouped(first: MacColumns.Words.highestFirst,
+                                                                       last: MacColumns.Words.lowestFirst),
+                                                   "size": .size]
         /// Where the Mac-only order is kept on this Mac - one for Yours and All, as the shared order is.
         public static let storageKey = "deadwax-mac-albums-order"
 
@@ -260,9 +264,11 @@ public enum MacListOrders {
             MacListOrders.landed(key, kinds: kinds, now: mac ?? arrow(sort), named: named)
         }
 
-        /// The Mac-only order kept: nil for none, anything unreadable, or an order the pop-up names.
-        public static func mac(_ saved: String) -> Sorted? {
-            guard let sorted = read(saved, kinds: kinds), named(sorted) == nil else { return nil }
+        /// The Mac-only order kept: nil for none, anything unreadable, or an order the pop-up names - and one of the
+        /// files' three while the server doesn't offer them (`files`), the value kept as it was.
+        public static func mac(_ saved: String, files: Bool = true) -> Sorted? {
+            guard let sorted = read(saved, kinds: kinds), named(sorted) == nil,
+                  files || !AlbumFilesWords.keys.contains(sorted.key) else { return nil }
             return sorted
         }
 
@@ -286,10 +292,13 @@ public enum MacListOrders {
         }
 
         /// The places in `albums` of those listed (`found`, in the shared order and what Find keeps) in a Mac-only
-        /// order - ties in the shared order.
-        public static func sorted(_ albums: [IndexAlbum], found: [Int], by mac: Sorted) -> [Int] {
+        /// order - ties in the shared order. The files' three by `files`, the scope's answer (nil: every one missing).
+        public static func sorted(_ albums: [IndexAlbum], found: [Int], by mac: Sorted,
+                                  files: [String: AlbumFilesEntry]? = nil) -> [Int] {
             let listed = found.map { (place: Int) -> IndexAlbum in albums[place] }
-            return order(facts(listed, key: mac.key), mac.direction).map { (at: Int) -> Int in found[at] }
+            let column = !AlbumFilesWords.keys.contains(mac.key) ? facts(listed, key: mac.key)
+                : listed.map { (album: IndexAlbum) -> Fact in AlbumFilesWords.fact(files?[album.id], key: mac.key) }
+            return order(column, mac.direction).map { (at: Int) -> Int in found[at] }
         }
     }
 

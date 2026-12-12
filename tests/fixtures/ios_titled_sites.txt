@@ -543,7 +543,10 @@ Mac/Library/MacAlbumsPage.swift | LibraryColumnWords.plays | table: LibraryColum
 Mac/Library/MacAlbumsPage.swift | LibraryColumnWords.songs | table: LibraryColumnWords.songs
 Mac/Library/MacAlbumsPage.swift | LibraryColumnWords.year | table: LibraryColumnWords.year
 Mac/Library/MacAlbumsPage.swift | MacAlbumFacts.Words.added | table: MacAlbumFacts.Words.added
+Mac/Library/MacAlbumsPage.swift | MacAlbumFacts.Words.format | table: MacAlbumFacts.Words.format
 Mac/Library/MacAlbumsPage.swift | MacAlbumFacts.Words.length | table: MacAlbumFacts.Words.length
+Mac/Library/MacAlbumsPage.swift | MacAlbumFacts.Words.quality | table: MacAlbumFacts.Words.quality
+Mac/Library/MacAlbumsPage.swift | MacAlbumFacts.Words.size | table: MacAlbumFacts.Words.size
 Mac/Library/MacAlbumsPage.swift | PlaylistWords.play | table: PlaylistWords.play
 Mac/Library/MacAlbumsPage.swift | ShuffleWords.shuffle | table: ShuffleWords.shuffle
 Mac/Library/MacAlbumsPage.swift | sort.label | table: AlbumSort.label

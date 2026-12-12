@@ -197,9 +197,10 @@ def test_five_lists_sort_from_their_header_and_no_other():
 #? checkbox, an album's •••, the discography's buttons, Release's note, the folder lists' issues) a word of its own
 #? (C1 - notes/ios.md "More columns to tick (C1)") a new key is put in at its place, never one a list kept anything
 #? under: Albums' genre, length, plays, lastPlayed and added; the songs' artist, year, format, quality and size
+#? (Albums' Format, Quality and Size) and Albums' format, quality and size after length - the songs' own keys
 COLUMN_KEYS = {
-    "Mac/Library/MacAlbumsPage.swift": ["album", "artist", "year", "genre", "songs", "length", "plays", "lastPlayed",
-                                        "added"],
+    "Mac/Library/MacAlbumsPage.swift": ["album", "artist", "year", "genre", "songs", "length", "format", "quality",
+                                        "size", "plays", "lastPlayed", "added"],
     "Mac/Library/MacArtistsPage.swift": ["artist", "albums", "songs", "plays", "lastPlayed"],
     "Mac/Album/MacPlaylistPage.swift": ["number", "title", "artist", "album", "year", "length", "format", "quality",
                                         "size"],
@@ -346,7 +347,9 @@ def test_a_drag_redraws_the_widths_and_never_builds_the_layout():
                             #? which drops columns for room at their kept widths, as Playlists' does
                             "Mac/Components/MacColumnHeader.swift", "Mac/Search/MacSearchPage.swift",
                             #? (C1) the two song lists, whether Artist is ticked - the Title's artist left out then
-                            "Mac/Album/MacAlbumPage.swift", "Mac/Album/MacPlaylistPage.swift"), name
+                            "Mac/Album/MacAlbumPage.swift", "Mac/Album/MacPlaylistPage.swift",
+                            #? (Albums' Format, Quality and Size) Albums, whether one of the three is ticked - asked then
+                            "Mac/Library/MacAlbumsPage.swift"), name
     for page, read in ((ARTIST_PAGE, 'MacColumnStore.shared.kept("artist.discography").hidden'),
                        (DOWNLOADED, "MacColumnStore.shared.kept(Self.list(tab)).hidden"),
                        (REQUESTS_PAGE, "MacColumnStore.shared.kept(Self.list).hidden"),
@@ -355,7 +358,9 @@ def test_a_drag_redraws_the_widths_and_never_builds_the_layout():
                        (APP / "Mac" / "Album" / "MacAlbumPage.swift",
                         'MacColumnStore.shared.kept("album").ticked.contains("artist")'),
                        (APP / "Mac" / "Album" / "MacPlaylistPage.swift",
-                        'MacColumnStore.shared.kept("playlist").ticked.contains("artist")')):
+                        'MacColumnStore.shared.kept("playlist").ticked.contains("artist")'),
+                       (LIBRARY / "MacAlbumsPage.swift",
+                        'MacColumnStore.shared.kept("albums").ticked.isDisjoint(with: AlbumFilesWords.keys)')):
         assert code(page).count("MacColumnStore") == 1 and read in code(page), page.name
 
 
@@ -857,8 +862,10 @@ def test_the_sorted_rows_are_the_signed_in_persons():
     # a sign-out empties the serials, so the next person's first list would meet the last person's key and their rows.
     # The other three lists' keys hold their rows' ids and the sorted column's facts, which differ per person already.
     built = {
+        #? (Albums' Format, Quality and Size) and the files' answer's serial, sorted by one of the three
         "MacAlbumsPage.swift": "let key = SortedKey(person: server.person, scope: scope, serial: drawn.serial, sort: "
-                               "drawn.sort, typed: drawn.typed, mac: mac)",
+                               "drawn.sort, typed: drawn.typed, mac: mac, files: byFiles ? "
+                               "MacAlbumFiles.shared.state.serial(scope.rawValue) : 0)",
         "MacArtistsPage.swift": "let key = SortedKey(person: server.person, artists: drawn.artists, found: "
                                 "drawn.view.found, totals: totalsOf, mac: mac)",
     }

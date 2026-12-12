@@ -34,9 +34,11 @@ import SwiftUI
 ///
 /// - (C1 - notes/ios.md "More columns to tick (C1)") Genre, Length, Plays, Last Played and Added, hidden until ticked,
 ///   sorting from their headers as Mac-only orders - the album index's own facts too, read against a `now` as Artists'.
+/// - (notes/ios.md "Albums' Format, Quality and Size (12 Dec)") Format, Quality and Size, hidden until ticked and offered
+///   only by a deadwax of 3.0.7 or later (/me's version): asked of the server (MacAlbumFiles) after the index, while one
+///   is ticked or the Mac-only order is on one - blank until it answers.
 ///
-/// Left out, as the build plan's R2 says nothing can draw them yet: the Format column and the library's size (the album
-/// index carries neither), and "Navidrome up to date".
+/// Left out, as the build plan's R2 says nothing can draw it yet: the library's size, and "Navidrome up to date".
 struct MacAlbumsPage: View {
     let scope: AlbumScope
 
@@ -76,7 +78,7 @@ struct MacAlbumsPage: View {
     private static let rest: UInt64 = 200_000_000
 
     /// The columns: Album takes what the others leave (Albums.dc.html's widths) - (U5a) each by its key in what this Mac
-    /// keeps of the list; (C1) five more hidden until ticked, room left after Length for the files' columns to come.
+    /// keeps of the list; (C1) five more hidden until ticked, and the files' three after Length - the songs' own widths.
     private static let columns = [
         MacListColumn(title: LibraryColumnWords.album, width: .flexible, key: "album"),
         MacListColumn(title: LibraryColumnWords.artist, width: .fixed(150), key: "artist"),
@@ -84,6 +86,9 @@ struct MacAlbumsPage: View {
         MacListColumn(title: LibraryColumnWords.genre, width: .fixed(110), key: "genre", startsHidden: true),
         MacListColumn(title: LibraryColumnWords.songs, width: .fixed(58), key: "songs"),
         MacListColumn(title: MacAlbumFacts.Words.length, width: .fixed(66), key: "length", startsHidden: true),
+        MacListColumn(title: MacAlbumFacts.Words.format, width: .fixed(64), key: "format", startsHidden: true),
+        MacListColumn(title: MacAlbumFacts.Words.quality, width: .fixed(80), key: "quality", startsHidden: true),
+        MacListColumn(title: MacAlbumFacts.Words.size, width: .fixed(66), key: "size", startsHidden: true),
         MacListColumn(title: LibraryColumnWords.plays, width: .fixed(70), key: "plays", startsHidden: true),
         MacListColumn(title: LibraryColumnWords.lastPlayed, width: .fixed(124), key: "lastPlayed", startsHidden: true),
         MacListColumn(title: MacAlbumFacts.Words.added, width: .fixed(100), key: "added", startsHidden: true),
@@ -113,12 +118,25 @@ struct MacAlbumsPage: View {
         let sort: AlbumSort
         let typed: String
         let mac: MacColumns.Sorted
+        /// (Albums' Format, Quality and Size) the files' answer's serial, sorted by one of the three
+        let files: Int
+    }
+
+    /// (Albums' Format, Quality and Size) What the files are asked on: who, the scope's generation, and whether they're
+    /// wanted, offered and deadwax in reach.
+    private struct FilesKey: Equatable {
+        let person: Int
+        let scope: AlbumScope
+        let generation: Int
+        let asks: Bool
     }
 
     var body: some View {
         let rows = self.rows
         // (R2's review) the album playing, read once for every row: the player's song's album
         let playing = player.current?.track.albumId
+        let shown = offeredColumns
+        let files = MacAlbumFiles.shared.albums(scope, person: server.person)
         MacPage {
             tools
         } content: {
@@ -126,7 +144,7 @@ struct MacAlbumsPage: View {
                 // (U5a) its rules drag and its columns hide, kept on this Mac - Yours and All one list
                 // (U5c) and its order from the header: every column, joined to the Sort pop-up's
                 // (U6a) its rows named for type to select, its selection one Escape lets go, Find's Return its keyboard
-                MacColumnList(columns: Self.columns, rows: rows, key: "albums", hideable: true, sort: listSort,
+                MacColumnList(columns: shown, rows: rows, key: "albums", hideable: true, sort: listSort,
                               named: { (album: IndexAlbum) -> String in album.name ?? "" }, letsGo: true,
                               focusAsked: focusAsked, selected: $selected,
                               open: { (album: IndexAlbum) -> Void in open(album) },
@@ -136,7 +154,7 @@ struct MacAlbumsPage: View {
                                   AlbumRightClick(route: AlbumRoute(album))
                               }
                 ) { (album: IndexAlbum, column: Int) in
-                    cell(album, column, playing: playing)
+                    cell(album, shown[column].key, playing: playing, files: files)
                 }
             } else {
                 tiles(rows)
@@ -146,6 +164,13 @@ struct MacAlbumsPage: View {
         .macSelects(selectedAlbum(rows).map { (album: IndexAlbum) -> MacSelection.Subject in .album(AlbumRoute(album)) })
         .task(id: LoadKey(person: server.person, generation: library.generations[scope] ?? 0)) {
             await library.load(scope)
+        }
+        // (Albums' Format, Quality and Size) after the index - its one request, shared - so never before it or beside it
+        .task(id: FilesKey(person: server.person, scope: scope, generation: library.generations[scope] ?? 0,
+                           asks: filesWanted && filesOffered && reachability.online)) {
+            guard filesWanted && filesOffered && reachability.online else { return }
+            await library.load(scope)
+            await MacAlbumFiles.shared.load(scope, generation: library.generations[scope] ?? 0, server: server)
         }
         .task(id: ChosenKey(person: server.person, selected: selected, online: reachability.online)) {
             // (R2's review) asked once the selection has rested: ↑ and ↓ passing rows ask for none of them
@@ -241,19 +266,44 @@ struct MacAlbumsPage: View {
     private var rows: [IndexAlbum] {
         guard let drawn = library.drawn(scope, typed: typed) else { return [] }
         guard let mac else { return drawn.groups.flatMap { (group: DrawnGroup) -> [IndexAlbum] in group.albums } }
+        let byFiles = AlbumFilesWords.keys.contains(mac.key)
         let key = SortedKey(person: server.person, scope: scope, serial: drawn.serial, sort: drawn.sort,
-                            typed: drawn.typed, mac: mac)
+                            typed: drawn.typed, mac: mac, files: byFiles ? MacAlbumFiles.shared.state.serial(scope.rawValue) : 0)
         return sorting.value(key) {
-            MacListOrders.Albums.sorted(drawn.albums, found: drawn.view.found, by: mac).map { (place: Int) -> IndexAlbum in
-                drawn.albums[place]
-            }
+            MacListOrders.Albums.sorted(drawn.albums, found: drawn.view.found, by: mac,
+                                        files: byFiles ? MacAlbumFiles.shared.albums(scope, person: server.person) : nil)
+                .map { (place: Int) -> IndexAlbum in drawn.albums[place] }
         }
     }
 
     // MARK: the order (U5c)
 
-    /// The Mac-only order kept: none while the value is empty, unreadable or one the pop-up names.
-    private var mac: MacColumns.Sorted? { MacListOrders.Albums.mac(macOrder) }
+    /// The Mac-only order kept: none while the value is empty, unreadable or one the pop-up names - (Albums' Format,
+    /// Quality and Size) or one of the files' three while the server doesn't offer them.
+    private var mac: MacColumns.Sorted? { MacListOrders.Albums.mac(macOrder, files: filesOffered) }
+
+    // MARK: the files' three (Albums' Format, Quality and Size)
+
+    /// Offered by this server: /me's version 3.0.7 or later, and no 404 under it.
+    private var filesOffered: Bool { MacAlbumFiles.shared.state.offered(version: server.me?.version) }
+
+    /// The columns drawn and in the menus: the files' three only while offered - a tick kept for them drawn nowhere.
+    private var offeredColumns: [MacListColumn] {
+        filesOffered ? Self.columns : Self.columns.filter { !AlbumFilesWords.keys.contains($0.key) }
+    }
+
+    /// Wanted: one of the three ticked, or the Mac-only order on one.
+    private var filesWanted: Bool {
+        !MacColumnStore.shared.kept("albums").ticked.isDisjoint(with: AlbumFilesWords.keys)
+            || AlbumFilesWords.keys.contains(mac?.key ?? "")
+    }
+
+    /// A files cell: its words, VoiceOver's ("FLAC, and 1 more") and, with either cell marked, every kind under the pointer.
+    private func readout(_ cell: AlbumFilesWords.Cell) -> some View {
+        MacReadout(words: cell.words)
+            .help(cell.help)
+            .accessibilityLabel(cell.spoken)
+    }
 
     /// The header's order: the arrow on the Mac-only order's column, else the shared order's (none for Recently Added),
     /// and a column's click choosing the next.
@@ -313,11 +363,12 @@ struct MacAlbumsPage: View {
     }
 
     @ViewBuilder
-    private func cell(_ album: IndexAlbum, _ column: Int, playing: String?) -> some View {
+    private func cell(_ album: IndexAlbum, _ key: String, playing: String?, files: [String: AlbumFilesEntry]?) -> some View {
         let download = downloads.album(id: album.id)
         Group {
-            // (C1) by key, so a column put in never moves another's cell
-            switch Self.columns[column].key {
+            // (C1) by key, so a column put in never moves another's cell - (Albums' Format, Quality and Size) the key of the
+            // columns drawn, the files' three left out on an older server
+            switch key {
             case "album":
                 HStack(spacing: 8) {
                     LibraryCover(id: album.coverArt, pixels: CoverSize.row)
@@ -366,6 +417,13 @@ struct MacAlbumsPage: View {
                     .foregroundStyle(DWPalette.t2)
             case "length":
                 MacReadout(words: MacColumnFacts.length(album))
+            // blank while nothing is kept for the scope, and for an album the answer doesn't name
+            case "format":
+                readout(AlbumFilesWords.format(files?[album.id]))
+            case "quality":
+                readout(AlbumFilesWords.quality(files?[album.id]))
+            case "size":
+                MacReadout(words: AlbumFilesWords.size(files?[album.id]))
             case "plays":
                 MacReadout(words: MacAlbumFacts.plays(album.playCount))
             case "lastPlayed":

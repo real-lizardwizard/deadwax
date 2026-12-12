@@ -451,7 +451,11 @@ HELP = {
                                         # (U6b's review) the Artist column
                                         "Text(album.artist ?? \"\") .help(album.artist ?? \"\")",
                                         # (C1) the Genre column, hidden until ticked
-                                        "Text(album.genre ?? \"\") .help(album.genre ?? \"\")"],
+                                        "Text(album.genre ?? \"\") .help(album.genre ?? \"\")",
+                                        # (Albums' Format, Quality and Size) Format's and Quality's: every kind, a
+                                        # line each, while either is marked ("+1"), nothing while neither is
+                                        "MacReadout(words: cell.words) .help(cell.help)",
+                                        'case "format": readout(', 'case "quality": readout('],
     "Mac/Library/MacArtistsPage.swift": ["Text(artist.name ?? \"\") .help(artist.name ?? \"\")",
                                          ".lineLimit(1) .help(artist.name ?? \"\")"],
     "Mac/Library/MacPlaylistsPage.swift": ["Text(playlist.name) .help(playlist.name)"],

@@ -186,12 +186,13 @@ it, and taken away again. It needs logins on, and may ask for your password once
 Mac; with a deadwax before 3.0.1 the box says the server needs 3.0.1. [The player's guide](player.md#playlists)
 says what the server takes. Nothing changes for the web app, which doesn't offer it.
 
-deadwax 3.0.6 adds a route for three columns to come in the Mac app's Albums list: Format, Quality and Size. For
+deadwax 3.0.6 adds a route for three columns in the Mac app's Albums list: Format, Quality and Size. For
 each album it says what its files are: FLAC at 16-bit 44.1 kHz, say, or MP3 at about 250 kbps (one
 figure for the album, the average of its songs), an album of two kinds of file saying both, and how big the
-files are together. The app will ask only while one of those columns is shown, so the list opens as fast as it
-did. What it says can be up to ten minutes behind an album just added. Nothing you see changes yet: no app asks for
-it, and the web app doesn't show it.
+files are together. 3.0.7 gives every kind its average bit rate, which is how the app tells an AAC file from an
+ALAC one, so the Mac app offers the three only with deadwax 3.0.7 or later. It asks only while one of them is
+ticked, or sorted by one, so the list opens as fast as it did. What it says can be up to ten minutes behind an
+album just added. The iPhone and the web app don't show it.
 
 <a id="the-words-in-title-case"></a>**The words, in title case.** Both apps, the iPhone's and the Mac's, write their
 headings, buttons and menu items in title case, as Apple's own apps do: **Add to My Library**, **Go to Album**,
@@ -840,7 +841,8 @@ The rest of the differences:
   the page in
   front. **Reset Columns** puts that list's widths back and shows every column it hid - only that list's, and never
   its order; it's dimmed while there's nothing to put back. **More columns to tick** (since 11 Dec): Albums (Yours and
-  All alike) offers **Genre** (after Year), **Length** (after Songs), **Plays**, **Last Played** and **Added** - when
+  All alike) offers **Genre** (after Year), **Length** (after Songs), **Format**, **Quality** and **Size** (after
+  Length, since 12 Dec, with deadwax 3.0.7 or later), **Plays**, **Last Played** and **Added** - when
   the collection got the album, the date its page's Properties says as Added, so in Your albums it can differ from
   **Recently Added**, which there means when the album came into your library; an album's songs and a playlist's
   offer **Artist** (after Title), **Year**, **Format** (Album info's word - FLAC, MP3, ALAC or AAC), **Quality**
@@ -848,9 +850,22 @@ The rest of the differences:
   in the right-click and View > Columns: tick one and it shows in its place; untick it and it goes. A column with
   nothing to say for a row is blank there - an album never played, a song with no year. With **Artist** ticked, a
   song's title no longer has its artist after it. **Reset Columns** hides them again, with the widths and the rest.
-  In a narrow window the columns squeeze, ticked ones too, and once even their narrowest won't fit - only in the
-  smallest window with the sidebar dragged wide - the ticked ones leave from the right: Albums' Added, an album's Size
-  (and Quality too at Medium and Large), a playlist's Size. Each stays ticked in the right-click and in View >
+  Albums' **Format**, **Quality** and **Size** say the same of an album's files together - "FLAC", "16/44.1", "312
+  MB"; "MP3", "245 kbps" (one figure, the average of its songs). An MP4 album says AAC or ALAC by its bit rate, and
+  "M4A" with Quality blank when deadwax gives it none. They come from deadwax once one of the three is ticked or the
+  list is sorted by one, so they're blank for a moment the first time, and they can be up to ten minutes behind an
+  album just added; if deadwax can't answer they stay as they were, and are asked again with the album list. An
+  album of more than one kind says the kind most of its songs are, with "+1" (or "+2"...) in each column that
+  differs: FLAC with some MP3s reads "FLAC +1" and "16/44.1 +1", a 16-bit album with two 24-bit songs "FLAC" and
+  "16/44.1 +1". The pointer over either lists every kind, with how many songs each ("FLAC 24/96 · 2 songs"), and
+  VoiceOver says the cell's words, then "and 1 more". VoiceOver says a Quality as "24-bit, 96 kHz", on an album's
+  and a playlist's songs too. With a deadwax before 3.0.7 the three aren't offered, in the right-click or View >
+  Columns, and an order on one gives way to the Sort pop-up's choice.
+  In a narrow window the columns squeeze, ticked ones too, and once even their narrowest won't fit the ticked ones
+  leave from the right. With every Albums column ticked that's from a window about 960 points wide, or about 1360
+  beside the side panel: Added, then Last Played, then - in the smallest window with the sidebar dragged wide -
+  Plays; Format, Quality and Size never leave. Otherwise it's only in the smallest window with the sidebar dragged
+  wide: Albums' Added, an album's Size (and Quality too at Medium and Large), a playlist's Size. Each stays ticked in the right-click and in View >
   Columns, and comes back as the page widens; the name, the •••, and the columns a list always had never leave. The
   side panel never makes one leave: it sits beside the page only where the page keeps its room, and in a smaller
   window it lies over the page's right-hand columns as a drawer. A list with nothing ticked looks exactly as it did. The other lists - Edit album's Tags and Release, the
@@ -875,18 +890,21 @@ The rest of the differences:
 - **Sorting from the headings.** On Albums, Artists, Playlists, Downloaded (each tab) and an artist's Albums, click
   any titled column's heading to sort the list by it; click it again for the other way, and again to go back. A
   column's first click is A to Z for words, **Most First** for Songs, Albums and Plays, **Largest First** for Size,
-  **Newest First** for Year, Last Played, Added and Changed, **Longest First** for Length, **Coming
+  **Newest First** for Year, Last Played, Added and Changed, **Longest First** for Length, **Highest First** for
+  Albums' Quality (lossless above lossy, by the kind most of its songs are: more bits, then a higher sampling rate,
+  then a higher bit rate - **Lowest First** the other way), **Coming
   First** for Downloaded's On This Mac (what's still coming, then what didn't come, then what's here), **Yours First**
   for Whose and In Your Library, and **On This Mac First** for Playlists' On This Mac. The sorted heading has a small
   arrow after its word, pointing up for A to Z and the "first" orders that start small or old (Oldest, Fewest,
-  Smallest, Shortest First, and Here First, Yours Last, On This Mac Last), down for the rest. Rows that tie stay in
+  Smallest, Shortest, Lowest First, and Here First, Yours Last, On This Mac Last), down for the rest. Rows that tie stay in
   the order they had; in an order of this Mac's own (below) a row with nothing in the column - an artist you've never
   played, a playlist never changed - goes last either way. On Albums, Artists and an artist's Albums the headings and
   **Sort** are one order: a click that lands on one of the pop-up's orders (the phone's own) chooses it there, as
   choosing it in the pop-up does - Albums' **Album** A to Z is **Title**, **Artist** A to Z is **Artist**,
   **Year** either way **Year, Newest First** or **Oldest First**; Artists' **Artist** A to Z is **Name** and
   **Albums** Most First is **Most Albums**; an artist's **Year** Newest First is **Newest First**. Any other (Songs,
-  Plays, Album Z to A, and Albums' Genre, Length, Plays, Last Played and Added once ticked...) is the Mac's alone, kept beside the pop-up's choice, which it leaves as it was: the pop-up
+  Plays, Album Z to A, and Albums' Genre, Length, Format, Quality, Size, Plays, Last Played and Added once ticked...)
+  is the Mac's alone, kept beside the pop-up's choice, which it leaves as it was: the pop-up
   says it ("Songs, Most First") and has it as a last item under a line, ticked, with nothing above it ticked;
   choosing any item above it - the one chosen before too - goes back to that. **Recently Added** and **Most Played**
   have no column, so no arrow - Albums' **Added** is not Recently Added (see Columns).
@@ -11731,8 +11749,8 @@ your Navidrome sends, which nothing has seen yet.
   have it: say whether any heading or value is cut short - "12 Nov 2025" in Added or Last Played, "16/44.1" or
   "1,411 kbps" in Quality, a long genre - and whether a column looks too wide or too narrow for what it says. Narrow
   the window: say how they read squeezed ("16/4…").
-- **1167 Given up for room.** (Mac only.) **Not done yet.** Tick every new column on Albums, on an album's page and
-  on a playlist's page. Make the window as small as it goes, with the sidebar at its usual width: every column shows,
+- **1167 Given up for room.** (Mac only.) **Not done yet.** Tick every new column on Albums (all but Format, Quality
+  and Size - 1177 is theirs), on an album's page and on a playlist's page. Make the window as small as it goes, with the sidebar at its usual width: every column shows,
   squeezed, at every Row Size. Now drag the sidebar's edge as far right as it goes: on Albums, Added leaves; on the
   album's page, Size leaves at Small, and Size and Quality at Medium and Large, the ••• staying on screen; on the
   playlist's page, Size leaves. Each is still ticked in the right-click and View > Columns, and the name keeps its
@@ -11750,6 +11768,51 @@ your Navidrome sends, which nothing has seen yet.
   read with its new columns' words; Albums' new headings are read as buttons that sort, the songs' as headings alone.
 - **1171 The phones.** **Not done yet.** On Green Anole, then on Ethan's phone, after TestFlight's next build: the
   Library, an album and a playlist look and work as before - nothing of these columns is on a phone.
+
+#### Albums' Format, Quality and Size, on the Mac (1172-1180)
+
+On the Mac, Albums has three more columns to tick, after Length: **Format**, **Quality** and **Size**, each saying
+what an album's files are, from deadwax. The phone is as it was. App 0.13 (a build after 12 Dec) with deadwax 3.0.7
+or later, but 1172. **Not verified anywhere yet** - nothing has seen what your Navidrome sends for an album's files,
+how long deadwax takes to read a whole library for them, or how the words fit their columns on a real Mac.
+
+- **1172 An older deadwax offers none.** (Mac only.) **Not done yet.** Only if you can run a deadwax before 3.0.7 (or
+  catch the Mac on one before updating): right-click Albums' headings - Format, Quality and Size aren't there, nor in
+  View > Columns, and Albums looks as it did. Update deadwax to 3.0.7 and quit and open the app: they're offered,
+  unticked.
+- **1173 Ticking them, and how long the first fill takes.** (Mac only.) **Not done yet.** On All albums, tick Format:
+  it shows after Length, blank, then filled. **Say how long it took to fill** (it's every song of the collection
+  read once, kept ten minutes, so the first time in a while is the slowest), and whether it filled at all. Tick Quality and
+  Size: filled at once. Switch to Your albums: blank for a moment, then filled, and back to All: still filled. Untick
+  all three: nothing more is asked.
+- **1174 Does your Navidrome send them?** (Mac only.) **Not done yet.** Say whether Size is filled for every album
+  ("312 MB", "1.4 GB"), and blank for none. A FLAC album says "FLAC" and "16/44.1" or "24/96"; an MP3 album "MP3"
+  and its average, like "245 kbps". **Find an album of M4A files**: say whether it reads "AAC" with a bit rate like
+  "256 kbps", or "ALAC" with "16/44.1" - as its page's Properties says - or "M4A" with Quality blank, which means
+  your Navidrome gave no bit rate for it.
+- **1175 Two kinds of file.** (Mac only.) **Not done yet.** Find an album with a few songs of a different kind - a
+  bonus song in MP3, or 24-bit songs among 16-bit ones. A mixed-format album reads "FLAC +1" and "16/44.1 +1"; one
+  that's all FLAC at two qualities reads "FLAC" and "16/44.1 +1". Hold the pointer over either: a line per kind, each
+  with its songs ("FLAC 16/44.1 · 9 songs"). An album of one kind has no "+1" and no list. **Say whether the "+1"
+  reads to you as "and something else"**, or needs more words.
+- **1176 Sorting by them.** (Mac only.) **Not done yet.** Click Format: A to Z, its arrow up. Click Quality: Highest
+  First - 24-bit above 16-bit, every lossless album above every lossy one, MP3s and AACs by their bit rate - then
+  Lowest First, its arrow up. Click Size: Largest First. An album with nothing in the column is last both ways. The
+  Sort pop-up says it ("Quality, Highest First"). Untick Quality while it's sorted by it: the order stays, still
+  filled after you quit and open the app again.
+- **1177 The widths, and given up for room.** (Mac only.) **Not done yet.** With all three ticked, say whether "16/44.1
+  +1", "1,411 kbps" or "1.4 GB" is ever cut short, and whether a column looks too wide. Tick every column on Albums
+  and make the window as small as it goes: Added and Last Played leave, the rest squeezed; drag the sidebar as far
+  right as it goes: Plays leaves too. Format, Quality and Size stay. In a 1280-wide window with the side panel beside
+  the page, Added and Last Played leave too. Each is still ticked, and comes back with room.
+- **1178 VoiceOver.** (Mac only.) **Not done yet.** With VoiceOver on, a row's Quality is read as "16-bit, 44.1 kHz",
+  a mixed album's with "and 1 more" after it; Format as "FLAC, and 1 more". On an album's page and a playlist's, a
+  song's Quality is read "24-bit, 96 kHz" too.
+- **1179 An album just added.** (Mac only.) **Not done yet.** Download or add an album with Format ticked: say how
+  long before its row is filled (up to ten minutes is meant). Turn the Mac's Wi-Fi off and press ⌘R: the columns keep
+  what they had.
+- **1180 The phones.** **Not done yet.** On Green Anole, then on Ethan's phone, after TestFlight's next build: the
+  Library looks and works as before - none of these columns is on a phone, and it asks deadwax for nothing new.
 
 ## What it can't do yet
 

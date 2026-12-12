@@ -123,7 +123,7 @@ from src.store import JobStore  # noqa: E402
 
 CORE = Path(__file__).resolve().parent.parent / "ios" / "DeadwaxKit" / "Sources" / "DeadwaxCore"
 ENDPOINT = re.compile(r'Endpoint\(method: "(\w+)", path: "([^"]+)", query: \[([^\]]*)\]\)')
-ROUTE_COUNT = 123
+ROUTE_COUNT = 124
 RAW_OPENING = re.compile(r'#+"')
 HASHES = re.compile(r"#*")
 
@@ -2396,6 +2396,53 @@ def test_lastfms_answer_is_what_the_app_decodes(monkeypatch):
     # and LastfmLink reads the host as written, as urlparse does (a percent in it refused)
     assert "URLComponents(string: text)?.percentEncodedHost, !written.contains(\"%\")" in _code(
         (CORE / "Lastfm.swift").read_text(encoding="utf-8"))
+
+
+def test_the_album_files_answer_is_what_the_app_decodes():
+    # (Albums' Format, Quality and Size) GET /deadwax/navidrome/album_files (3.0.6; every kind's bitRate 3.0.7): asked with
+    # the scope alone, one of the route's two words; and every key src/album_files.py writes read by the app's three
+    # structs, each optional in the Swift exactly where the server can leave it out
+    from src import album_files as file_rules
+
+    route = app_routes()[("GET", "/deadwax/navidrome/album_files")]
+    params = {field.alias: field for field in route.dependant.query_params}
+    assert set(params) == {"scope"} and params["scope"].required
+    assert declared_query("albumFiles") == ["scope"]
+    assert 'scope: AlbumScope = Query(...)' in inspect.getsource(navidrome.album_files)
+    assert 'AlbumScope = Literal["yours", "store"]' in inspect.getsource(navidrome)
+    assert re.search(r"public enum AlbumScope: String, Codable, Sendable, CaseIterable \{\s*case yours\s+case store\s",
+                     (CORE / "LibraryModels.swift").read_text(encoding="utf-8"))
+    assert fields("AlbumFilesAnswer") == {"albums": False}
+    assert fields("AlbumFilesEntry") == {"kinds": False, "size": True, "songs": False}
+    assert fields("AlbumFileKind") == {"suffix": False, "bitDepth": True, "samplingRate": True, "bitRate": True,
+                                       "songs": False}
+    songs = [
+        {"albumId": "flac", "suffix": "flac", "bitDepth": 16, "samplingRate": 44100, "bitRate": 912, "size": 30_000_000},
+        {"albumId": "flac", "suffix": "flac", "bitDepth": 24, "samplingRate": 96000, "bitRate": 2800, "size": 90_000_000},
+        {"albumId": "aac", "suffix": "m4a", "bitDepth": 16, "samplingRate": 44100, "bitRate": 259},
+        {"albumId": "mp3", "suffix": "mp3", "bitDepth": 0, "samplingRate": 44100, "bitRate": 245, "size": 8_000_000},
+        {"albumId": "bare", "suffix": "ogg"},
+        {"albumId": "bare", "suffix": None, "bitDepth": True, "samplingRate": "x"},
+    ]
+    answer = file_rules.album_files(songs)
+    assert set(answer) == {"flac", "aac", "mp3", "bare"}
+    seen = {"entry": set(), "kind": set()}
+    for entry in answer.values():
+        for struct, one, kind in [("AlbumFilesEntry", entry, "entry")] + [("AlbumFileKind", k, "kind")
+                                                                         for k in entry["kinds"]]:
+            read = fields(struct)
+            assert set(one) <= set(read), f"{struct} never reads {sorted(set(one) - set(read))}"
+            assert {name for name, optional in read.items() if not optional} <= set(one), one
+            assert None not in one.values(), one
+            seen[kind] |= set(one)
+    # every optional one is left out somewhere here, and sent somewhere: the fixtures cover both ways
+    assert seen["entry"] == set(fields("AlbumFilesEntry")) and "size" not in answer["aac"]
+    assert seen["kind"] == set(fields("AlbumFileKind"))
+    assert answer["bare"]["kinds"] == [{"suffix": "", "songs": 1}, {"suffix": "ogg", "songs": 1}]
+    # (3.0.7) a kind with a depth carries its bit rate too: what tells an AAC from an ALAC
+    assert answer["aac"]["kinds"] == [{"suffix": "m4a", "bitDepth": 16, "samplingRate": 44100, "bitRate": 259,
+                                       "songs": 1}]
+    assert all("bitRate" in kind for kind in answer["flac"]["kinds"])
 
 
 def test_the_radios_answer_is_what_the_app_decodes():

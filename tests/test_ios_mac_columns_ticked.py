@@ -56,9 +56,10 @@ TEST_COLUMN = re.compile(r'Column\(key: "(\w+)", title: "[^"]*", width: \.(fixed
 
 #? each list's columns in order: key, width (None: flexible), whether it starts hidden - App Design's orders
 EXPECTED = {
+    #? (Albums' Format, Quality and Size) Format, Quality and Size after Length, at the songs' widths
     ALBUMS: [("album", None, False), ("artist", 150, False), ("year", 54, False), ("genre", 110, True),
-             ("songs", 58, False), ("length", 66, True), ("plays", 70, True), ("lastPlayed", 124, True),
-             ("added", 100, True)],
+             ("songs", 58, False), ("length", 66, True), ("format", 64, True), ("quality", 80, True),
+             ("size", 66, True), ("plays", 70, True), ("lastPlayed", 124, True), ("added", 100, True)],
     ALBUM: [("number", 46, False), ("title", None, False), ("artist", 150, True), ("year", 54, True),
             ("plays", 70, False), ("length", 66, False), ("format", 64, True), ("quality", 80, True),
             ("size", 66, True), ("more", 44, False)],
@@ -94,8 +95,10 @@ def test_three_lists_start_columns_hidden_and_each_offers_hiding():
     for path, wanted in EXPECTED.items():
         assert columns(path) == wanted, path.name
         # the list offers hiding, or a column that starts hidden could never be shown
-        call = re.search(r"MacColumnList\(columns: Self\.columns,.*?selected:", code(path)).group(0)
+        #? (Albums' Format, Quality and Size) Albums hands the list the columns its server offers (`shown`)
+        call = re.search(r"MacColumnList\(columns: (?:Self\.columns|shown),.*?selected:", code(path)).group(0)
         assert "hideable: true" in call, path.name
+        assert ("columns: shown," in call) == (path == ALBUMS), path.name
     # no other file declares one
     every = sorted(path.relative_to(APP).as_posix() for path in APP.rglob("*.swift")
                    if "startsHidden: true" in path.read_text(encoding="utf-8"))
@@ -194,13 +197,18 @@ def test_past_the_leasts_the_ticked_ones_are_given_up_from_the_right():
 
 
 def test_the_cells_follow_their_columns_key():
-    albums = body(code(ALBUMS), "private func cell(_ album: IndexAlbum, _ column: Int, playing: String?) -> some View {")
-    assert "switch Self.columns[column].key {" in albums
+    albums = body(code(ALBUMS), "private func cell(_ album: IndexAlbum, _ key: String, playing: String?, files: "
+                                "[String: AlbumFilesEntry]?) -> some View {")
+    assert "switch key {" in albums
     for case, says in (('case "genre":', 'Text(album.genre ?? "") .help(album.genre ?? "") .foregroundStyle(DWPalette.t2)'),
                        ('case "length":', "MacReadout(words: MacColumnFacts.length(album))"),
                        ('case "plays":', "MacReadout(words: MacAlbumFacts.plays(album.playCount))"),
                        ('case "lastPlayed":', "Text(ArtistTotals.lastPlayedWords(ArtistTotals.playedAt(album), now: now))"
                                               " .font(Typeface.Mac.text(.small)) .foregroundStyle(DWPalette.t2)"),
+                       #? (Albums' Format, Quality and Size) Core's words for the album the kept answer names
+                       ('case "format":', "readout(AlbumFilesWords.format(files?[album.id]))"),
+                       ('case "quality":', "readout(AlbumFilesWords.quality(files?[album.id]))"),
+                       ('case "size":', "MacReadout(words: AlbumFilesWords.size(files?[album.id]))"),
                        ("default:", "Text(ArtistTotals.lastPlayedWords(MacColumnFacts.addedAt(album), now: now))"
                                     " .font(Typeface.Mac.text(.small)) .foregroundStyle(DWPalette.t2)")):
         assert f"{case} {says}" in albums, case
@@ -213,7 +221,9 @@ def test_the_cells_follow_their_columns_key():
         assert 'case "artist": MacSongArtist(song: song)' in text
         assert 'case "year": MacReadout(words: MacColumnFacts.year(song))' in text
         assert f'case "format": MacReadout(words: MacColumnFacts.format(song, alac: {alac}))' in text
-        assert f'case "quality": MacReadout(words: MacColumnFacts.quality(song, alac: {alac}))' in text
+        #? (Albums' Format, Quality and Size) said "24-bit, 96 kHz" by VoiceOver, the shared rule's
+        assert (f'case "quality": MacReadout(words: MacColumnFacts.quality(song, alac: {alac})) '
+                f".accessibilityLabel(MacColumnFacts.quality(song, alac: {alac}, spoken: true))") in text
         assert 'case "size": MacReadout(words: MacColumnFacts.size(song))' in text
     # the ••• still the album page's last column, its cell the switch's default
     assert "controls: [Self.columns.count - 1]" in code(ALBUM) and album.count("default:") == 1
@@ -241,11 +251,14 @@ def test_the_titles_artist_is_left_out_while_artist_is_ticked():
 def test_albums_new_columns_sort_as_mac_only_orders_and_their_words_read_a_now():
     orders = code(CORE / "MacListOrders.swift")
     albums = body(orders, "public enum Albums {")
+    #? (Albums' Format, Quality and Size) and the files' three: Format A to Z, Quality Highest First, Size Largest First
     assert ('public static let kinds: [String: Kind] = ["album": .text, "artist": .text, "year": .date, "songs": .count, '
-            '"genre": .text, "length": .length, "plays": .count, "lastPlayed": .date, "added": .date]') in albums
+            '"genre": .text, "length": .length, "plays": .count, "lastPlayed": .date, "added": .date, "format": .text, '
+            '"quality": .grouped(first: MacColumns.Words.highestFirst, last: MacColumns.Words.lowestFirst), '
+            '"size": .size]') in albums
     # none joined to the pop-up: Added is never Recently Added
     named = body(albums, "public static func named(_ sorted: Sorted) -> AlbumSort? {")
-    for key in ("genre", "length", "plays", "lastPlayed", "added"):
+    for key in ("genre", "length", "plays", "lastPlayed", "added", "format", "quality", "size"):
         assert f'"{key}"' not in named, key
     facts = body(albums, "public static func facts(_ albums: [IndexAlbum], key: String) -> [Fact] {")
     for case in ('case "genre": return .words(album.genre)',
@@ -274,7 +287,8 @@ def test_the_iphone_is_untouched():
         text = code(path)
         if not rel.startswith("Mac/"):
             for name in ("MacColumnFacts", "startsHidden", "kept.ticked", '.ticked.contains("artist")', "MacReadout",
-                         "MacSongArtist", "LibraryColumnWords.genre", "MacAlbumFacts.Words.quality"):
+                         "MacSongArtist", "LibraryColumnWords.genre", "MacAlbumFacts.Words.quality",
+                         "AlbumFilesWords", "MacAlbumFiles"):
                 assert name not in text, (rel, name)
     # Core's new words read by the three Mac pages alone, and Core's own orders
     users = sorted(path.relative_to(APP).as_posix() for path in APP.rglob("*.swift")

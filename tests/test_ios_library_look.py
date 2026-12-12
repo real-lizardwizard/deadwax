@@ -923,6 +923,9 @@ def test_the_macs_albums_and_artists_are_its_own_column_lists():
     assert re.findall(r"MacListColumn\(title: (\w+(?:\.Words)?\.\w+), width: \.(fixed\(\d+\)), key: \"(\w+)\", "
                       r"startsHidden: true\)", re.sub(r"//[^\n]*", "", source("Mac/Library/MacAlbumsPage.swift"))) == [
         ("LibraryColumnWords.genre", "fixed(110)", "genre"), ("MacAlbumFacts.Words.length", "fixed(66)", "length"),
+        #? (Albums' Format, Quality and Size) and three more after Length, the songs' titles - offered from deadwax 3.0.7
+        ("MacAlbumFacts.Words.format", "fixed(64)", "format"), ("MacAlbumFacts.Words.quality", "fixed(80)", "quality"),
+        ("MacAlbumFacts.Words.size", "fixed(66)", "size"),
         ("LibraryColumnWords.plays", "fixed(70)", "plays"), ("LibraryColumnWords.lastPlayed", "fixed(124)", "lastPlayed"),
         ("MacAlbumFacts.Words.added", "fixed(100)", "added")]
     artists = bare(source("Mac/Library/MacArtistsPage.swift"))
@@ -1087,13 +1090,15 @@ def test_the_macs_album_rows_mark_playing_new_and_downloaded():
     # finding 9: the playing ▶ (Albums.dc.html's a.playing) read from the player, the New mark and the download mark
     albums = bare(source("Mac/Library/MacAlbumsPage.swift"))
     drawn = flat(body(albums, "var body: some View"))
-    assert "let playing = player.current?.track.albumId" in drawn and "cell(album, column, playing: playing)" in drawn
+    #? (Albums' Format, Quality and Size) by the key of the column as handed to the list - the offered ones
+    assert ("let playing = player.current?.track.albumId" in drawn
+            and "cell(album, shown[column].key, playing: playing, files: files)" in drawn)
     cell = flat(body(albums, "private func cell("))
     #? (C1) the cells by their column's key, so a column put in never moves another's - sliced by the keys as written
-    assert "switch Self.columns[column].key {" in cell
+    assert "switch key {" in cell
     keyed = flat(body(re.sub(r"//[^\n]*", "", source("Mac/Library/MacAlbumsPage.swift")), "private func cell("))
-    assert re.findall(r'case "(\w+)":', keyed) == ["album", "artist", "year", "genre", "songs", "length", "plays",
-                                                   "lastPlayed"]
+    assert re.findall(r'case "(\w+)":', keyed) == ["album", "artist", "year", "genre", "songs", "length", "format",
+                                                   "quality", "size", "plays", "lastPlayed"]
     first = keyed[keyed.index('case "album":'):keyed.index('case "artist":')]
     assert re.search(r"if playing == album\.id \{ SharpSymbol\(\.play\) \.foregroundStyle\(DWPalette\.acc\) "
                      r"\.accessibilityElement\(children: \.ignore\) \.accessibilityLabel\(LibraryColumnWords\.playing\) \}",

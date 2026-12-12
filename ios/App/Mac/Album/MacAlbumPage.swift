@@ -678,6 +678,7 @@ struct MacAlbumPage: View {
                 MacReadout(words: MacColumnFacts.format(song, alac: alac))
             case "quality":
                 MacReadout(words: MacColumnFacts.quality(song, alac: alac))
+                    .accessibilityLabel(MacColumnFacts.quality(song, alac: alac, spoken: true))
             case "size":
                 MacReadout(words: MacColumnFacts.size(song))
             default:

@@ -36,15 +36,23 @@ public enum MacColumnFacts {
     }
 
     /// A song's Quality: a lossless file's depth and rate as the play bar says them ("24/96", "16/44.1"; "24-bit" or
-    /// "96 kHz" with one), else its bitrate as Album info says it ("320 kbps"); blank with nothing known.
-    public static func quality(_ song: Song, alac: Bool) -> String {
-        let lossless = AlbumInfo.lossless.contains(format(song, alac: alac).lowercased())
-        let bits = lossless ? max(song.bitDepth ?? 0, 0) : 0
-        let hertz = lossless ? max(song.samplingRate ?? 0, 0) : 0
+    /// "96 kHz" with one), else its bitrate as Album info says it ("320 kbps"); blank with nothing known. `spoken`:
+    /// VoiceOver's, "24-bit, 96 kHz" - never "24 slash 96".
+    public static func quality(_ song: Song, alac: Bool, spoken: Bool = false) -> String {
+        quality(format: format(song, alac: alac), bits: song.bitDepth, hertz: song.samplingRate, kbps: song.bitRate,
+                spoken: spoken)
+    }
+
+    /// (Albums' Format, Quality and Size) Quality's one rule, a song's and an album's kind's (AlbumFilesWords), by its
+    /// format's word, so the two can't drift apart.
+    static func quality(format: String, bits: Int?, hertz: Int?, kbps: Int?, spoken: Bool) -> String {
+        let lossless = AlbumInfo.lossless.contains(format.lowercased())
+        let bits = lossless ? max(bits ?? 0, 0) : 0
+        let hertz = lossless ? max(hertz ?? 0, 0) : 0
         let rate = hertz > 0 ? Sources.trimRate(Double(hertz) / 1000) : ""
-        if bits > 0 { return rate.isEmpty ? "\(bits)-bit" : "\(bits)/\(rate)" }
+        if bits > 0 { return rate.isEmpty ? "\(bits)-bit" : spoken ? "\(bits)-bit, \(rate) kHz" : "\(bits)/\(rate)" }
         if !rate.isEmpty { return "\(rate) kHz" }
-        guard let kbps = song.bitRate, kbps > 0 else { return "" }
+        guard let kbps, kbps > 0 else { return "" }
         return "\(AlbumInfo.grouped(kbps)) kbps"
     }
 

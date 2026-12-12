@@ -497,6 +497,9 @@ public enum MacColumns {
         /// ... Whose (Playlists) and In Your Library (an artist's Albums)...
         public static let yoursFirst = "Yours First"
         public static let yoursLast = "Yours Last"
+        /// (Albums' Format, Quality and Size) Quality's: lossless above lossy, the most first.
+        public static let highestFirst = "Highest First"
+        public static let lowestFirst = "Lowest First"
 
         /// ... and Playlists' On This Mac, following the device as the column's title does (MacAlbumFacts.playlistTitle).
         public static func onDeviceFirst(_ device: Device) -> String { "On This \(named(device)) First" }
