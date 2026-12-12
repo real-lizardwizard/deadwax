@@ -186,6 +186,13 @@ it, and taken away again. It needs logins on, and may ask for your password once
 Mac; with a deadwax before 3.0.1 the box says the server needs 3.0.1. [The player's guide](player.md#playlists)
 says what the server takes. Nothing changes for the web app, which doesn't offer it.
 
+deadwax 3.0.6 adds a route for three columns to come in the Mac app's Albums list: Format, Quality and Size. For
+each album it says what its files are: FLAC at 16-bit 44.1 kHz, say, or MP3 at about 250 kbps (one
+figure for the album, the average of its songs), an album of two kinds of file saying both, and how big the
+files are together. The app will ask only while one of those columns is shown, so the list opens as fast as it
+did. What it says can be up to ten minutes behind an album just added. Nothing you see changes yet: no app asks for
+it, and the web app doesn't show it.
+
 <a id="the-words-in-title-case"></a>**The words, in title case.** Both apps, the iPhone's and the Mac's, write their
 headings, buttons and menu items in title case, as Apple's own apps do: **Add to My Library**, **Go to Album**,
 **Repeat Off**, **Needs a Look**, the

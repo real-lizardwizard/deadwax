@@ -54,6 +54,8 @@ class Shuffler(Player):
     Step 6's Navidrome with a library to shuffle: `count` songs over albums of ten, in their natural order - search3's
     empty query pages them (songOffset, songCount), and getAlbumList2 `starred` pages each user's own stars (size,
     offset). `moves`: a song read again at the start of the next page, as a scan between two pages can move a rowid.
+    Each song carries its file's `size` (bytes) and `bitRate` (kbps) as Navidrome's songs do (3.0.6: kept for
+    /album_files - tests/test_album_files.py).
     """
 
     def __init__(self, count: int = 450):
@@ -61,7 +63,8 @@ class Shuffler(Player):
         self.library = [{"id": f"so-{n}", "title": f"Song {n}", "artist": "Portishead", "album": f"Album {n // 10}",
                          "albumId": f"al-{n // 10}", "coverArt": f"al-{n // 10}", "duration": 200, "contentType": "audio/flac",
                          "suffix": "flac", "samplingRate": 44100, "bitDepth": 16, "channelCount": 2, "track": n % 10 + 1,
-                         "discNumber": 1, "path": f"/music/{n}.flac", "genres": [{"name": "Trip hop"}]}
+                         "discNumber": 1, "size": 30_000_000 + n, "bitRate": 900 + n % 100,
+                         "path": f"/music/{n}.flac", "genres": [{"name": "Trip hop"}]}
                         for n in range(count)]
         for album in {song["albumId"] for song in self.library}:
             self.albums[album] = {"id": album, "name": album, "artist": "Portishead", "musicBrainzId": ""}

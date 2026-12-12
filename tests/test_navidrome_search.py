@@ -212,6 +212,8 @@ def test_every_navidrome_route_asks_through_client_for(upstream, client, monkeyp
         "/deadwax/navidrome/shuffle?scope=store",
         #? 2.0.0-player.59: the Library's whole album list, read as the asker
         "/deadwax/navidrome/album_index?scope=store",
+        #? 3.0.6: what each album's files are, summed up from the songs read as the asker
+        "/deadwax/navidrome/album_files?scope=store",
         #? 2.0.0-player.62: Info's level of a song - the song confirmed the asker's through the seam (_theirs)
         "/deadwax/navidrome/level/so-1?level=album",
         #? 2.1.1: the iPhone app's loudness of an album - the album looked up as the asker first
@@ -221,6 +223,9 @@ def test_every_navidrome_route_asks_through_client_for(upstream, client, monkeyp
         "/deadwax/navidrome/queue",
     ]
     for path in paths:
+        #? (3.0.6) /shuffle and /album_files read the scope's songs from one kept list (_shuffle_songs): forgotten
+        #? before each, so each one's own read goes through the seam
+        navidrome_routes.forget_shuffles()
         client.get(path)
     client.post("/deadwax/navidrome/scrobble/so-1", headers={"origin": "http://testserver"})
     #? 2.0.0-player.62: an album page's "measure this album" - the album looked up as the asker first
@@ -249,8 +254,8 @@ def test_every_navidrome_route_asks_through_client_for(upstream, client, monkeyp
     #? owner once someone is signed in, which tests/test_player_as_you.py holds (its WALK, and getPlaylist asked as ethan)
     pictures = {"/playlists/{playlist_id}/picture", "/playlists/{playlist_id}/picture/remove"}
     assert {"/scrub/{song_id}", "/shuffle/{token}"} | pictures <= {route.path for route in navidrome_routes.router.routes}
-    #? (2.1.5: 25, with /lyrics/{song_id}; 3.0.1: 27, with the picture's two)
-    assert len({route.path for route in navidrome_routes.router.routes}) == 27
+    #? (2.1.5: 25, with /lyrics/{song_id}; 3.0.1: 27, with the picture's two; 3.0.6: 28, with /album_files)
+    assert len({route.path for route in navidrome_routes.router.routes}) == 28
 
 
 def test_the_turntables_internal_call_asks_through_client_for(monkeypatch, tmp_path, configured):

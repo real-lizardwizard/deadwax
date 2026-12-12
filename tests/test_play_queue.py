@@ -77,6 +77,7 @@ def songs(env, count: int, prefix: str = "q") -> list[str]:
                                    "artist": "Portishead", "coverArt": "al-1", "duration": 200,
                                    "contentType": "audio/flac", "suffix": "flac", "samplingRate": 44100,
                                    "bitDepth": 16, "channelCount": 2, "track": n, "discNumber": 1,
+                                   "size": 30_000_000 + n, "bitRate": 900 + n,
                                    "path": f"Portishead/Dummy/{n:02d}.flac", "playCount": 3}
         made.append(song_id)
     return made
@@ -153,7 +154,8 @@ def test_a_save_then_a_read_round_trips_as_ethan_by_index_as_a_form(player):
     assert answer["shared"] is False
     assert answer["kept"] == {"rev": 1, "ids_rev": 1, "ids": queue, "index": 2, "position": 95.25, "snapshot": SNAPSHOT,
                               "device": DEVICE, "label": "iPhone"}
-    #? the songs as the shuffle answers them - the page's shuffledTrack reads exactly these, nothing more
+    #? the songs as the shuffle answers them - the page's shuffledTrack reads from these, nothing more (3.0.6: `size`
+    #? and `bitRate` among them, which /album_files sums up and the page doesn't read)
     assert set(answer["tracks"][0]) == set(navidrome_routes.SHUFFLE_FIELDS)
     assert [c["user"] for c in player.fake.queue_calls] == ["ethan", "ethan"]
 

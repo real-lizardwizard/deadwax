@@ -168,6 +168,8 @@ ROUTES = {
     ("POST", "/deadwax/settings/musicbrainz_cache/clear"): "server",
     ("GET", "/deadwax/navidrome/status"): "user",
     ("GET", "/deadwax/navidrome/album_index"): "user",
+    #? (3.0.6) what each album's files are, from the songs read as the asker - tests/test_album_files.py
+    ("GET", "/deadwax/navidrome/album_files"): "user",
     ("GET", "/deadwax/navidrome/albums"): "user",
     ("GET", "/deadwax/navidrome/albums/{album_id}"): "user",
     ("GET", "/deadwax/navidrome/search"): "user",

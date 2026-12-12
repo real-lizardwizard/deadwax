@@ -11,7 +11,9 @@ scope, which picks the list type - see after /albums. Resume what was playing, 2
 /queue/at: getPlayQueueByIndex and savePlayQueueByIndex as the asker, with deadwax's own record beside them - see the
 very end. The iPhone app's Normalization, 2.1.1's /loudness/album/{album_id}: deadwax's own answer of what it has
 measured, after one getAlbum as the asker - see after /level/album. Lyrics, 2.1.5's /lyrics/{song_id}:
-getLyricsBySongId as the asker with the id alone, shaped by src/lyrics.py song_lyrics() - see after /songs.)
+getLyricsBySongId as the asker with the id alone, shaped by src/lyrics.py song_lyrics() - see after /songs. What
+each album's files are, 3.0.6's /album_files: deadwax's own summing up (src/album_files.py) of the songs the Shuffle
+reads, as the asker, its one parameter the scope - see after /album_index.)
 """
 
 import asyncio
@@ -30,6 +32,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_vali
 from starlette.background import BackgroundTask
 
 from src import auth, index_keep, library_ledger, lyrics, native_key, player_cache
+from src import album_files as file_rules
 from src import play_queue as queue_rules
 from src import playlists as playlist_rules
 from src.api.json_etag import answer_packed, json_with_etag, pack
@@ -386,6 +389,49 @@ async def album_index(request: Request, scope: AlbumScope = Query(...), user: st
     etag, packed = await asyncio.to_thread(pack, {"albums": albums, "truncated": truncated})
     if account is not None:
         index_keep.keep(key, etag, packed, began)
+    return await answer_packed(request, etag, packed)
+
+
+#? (3.0.6) What each album's FILES are - their format, their bit depth and sampling rate (or bit rate), their size
+#? together - for the Mac app's Albums list, whose Format, Quality and Size columns are optional. A route of its
+#? own, never more fields on /album_index:
+#?   - getAlbumList2, which the index is read from, says nothing of files; an album's files are known only from its
+#?     SONGS. Every song of a scope is a second, far bigger read (search3 a SCAN_PAGE at a time - the Library's
+#?     Shuffle's own, _shuffle_songs), and the Library's first draw must not wait for it;
+#?   - the app asks only when one of those columns is ticked, so nobody who hasn't ticked one pays for the read -
+#?     and no app older than the columns asks at all: /album_index answers exactly what it always did.
+def _packed_files(songs: list[dict]) -> tuple[str, bytes]:
+    """The answer made and encoded - a worker thread's: tens of thousands of songs summed up, then JSON, a hash
+    and gzip."""
+    return pack({"albums": file_rules.album_files(songs)})
+
+
+@router.get("/album_files")
+async def album_files(request: Request, scope: AlbumScope = Query(...), user: str = Depends(current_user)):
+    """
+    What the files of each album of `scope` are (3.0.6): `{"albums": {<album id>: {"kinds": [...], "size": n,
+    "songs": n}}}`, as src/album_files.py sums up the scope's songs - each kind {suffix, bitDepth?, samplingRate?,
+    bitRate?, songs}, most songs first. The ids are Navidrome's album ids, /album_index's own.
+
+    The songs are the Library's Shuffle's list (songs_of: search3's empty query as the asker, kept
+    SHUFFLE_LIST_TTL_S per asker and scope, one build at a time), so a shuffle or a radio made in the last ten
+    minutes has already paid for the read - and an album filed in those minutes isn't in the answer yet. Its
+    scope rule is the Shuffle's too (shuffle_scope): `yours` the songs of the albums the asker starred with
+    logins on; with logins off, or for the break-glass admin, the store's - MORE albums than /album_index's
+    `yours` lists then, never fewer: the app reads the answer by the ids it lists, and the rest go unread.
+
+    Nothing the app sends reaches Navidrome but the scope, which picks the calls. Sent with an ETag, as
+    /album_index is, so an unchanged answer is a 304; made again on every ask from the kept songs (nothing
+    more is kept: the songs are the megabytes). A Navidrome failure fails the whole answer as _fail says it -
+    a refused login the 401 that ends the session - and a library past SHUFFLE_MAX is the Shuffle's own 413.
+    """
+    try:
+        songs = await songs_of(request, user, scope)
+    except NavidromeError as e:
+        raise _fail(e)
+    #? the song dicts are the table's own (_shuffle_songs_by_id), handed to a thread: a build never changes one
+    #? in place - a song that changed is a new dict (_kept_song) - so reading them off the event loop is safe
+    etag, packed = await asyncio.to_thread(_packed_files, songs)
     return await answer_packed(request, etag, packed)
 
 
@@ -885,7 +931,8 @@ async def scrobble(song_id: str, request: Request, submission: bool = False, tim
 
 # ---------------------------------------------------------------- the Library's Shuffle (2.0.0-player.57, Part B)
 
-#? A page of a shuffle's order, as the app asks for it - about 70 KB of JSON a page (15 KB gzipped).
+#? A page of a shuffle's order, as the app asks for it - about 70 KB of JSON a page (15 KB gzipped); 3.0.6's two
+#? more keys a song (SHUFFLE_FIELDS) add about 7 KB to that by arithmetic, not measured.
 SHUFFLE_PAGE = 200
 #? search3's songs a call while a list is built: Navidrome's empty query pages them by rowid, and songCount has no cap
 SCAN_PAGE = 2000
@@ -909,9 +956,13 @@ SHUFFLE_CLAIMED_KEPT = 2
 SHUFFLE_SWEEP_S = 600
 #? a token as secrets.token_urlsafe(16) makes it (22 characters), bounded like an id
 SHUFFLE_TOKEN = r"^[A-Za-z0-9_-]{1,64}$"
-#? what the queue takes of each song, in Navidrome's own names, so the page's toQueueTrack reads it as it is
+#? what the queue takes of each song, in Navidrome's own names, so the page's toQueueTrack reads it as it is - and
+#? (3.0.6) `size` (bytes) and `bitRate` (kbps), which the queue doesn't read: /album_files sums them up per album
+#? (src/album_files.py). They ride on every song this list is trimmed to - a shuffle's page, a radio's songs, the
+#? play queue's tracks - as two more of Navidrome's own keys: the web page reads neither there, and the apps' Song
+#? (ios Models.swift) already decodes both, optional, as it does from getAlbum's songs
 SHUFFLE_FIELDS = ("id", "title", "artist", "album", "albumId", "coverArt", "duration", "contentType", "suffix",
-                  "samplingRate", "bitDepth", "channelCount", "track", "discNumber")
+                  "samplingRate", "bitDepth", "channelCount", "track", "discNumber", "size", "bitRate")
 SHUFFLE_TOO_BIG = "Your library is too big to shuffle here"
 
 

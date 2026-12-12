@@ -120,6 +120,9 @@ src/
                    (its paths decoded once), folded and searched, one row per headphone in SOURCE_ORDER,
                    each result's id and its profile's address (each segment encoded once) - see "The EQ's
                    AutoEq routes (2.1.7)" in notes/ios.md.
+  album_files.py   PURE. What each album's files are (3.0.6), summed up from its songs: kinds (suffix, bit
+                   depth and sampling rate - or, lossy, one mean bit rate), size, songs - /album_files'
+                   answer; see "The album files route (3.0.6)" in notes/app-library.md.
   pins.py          PURE. What a pin to the app's Home keys on (store:<store_album.id>, mb:<mbid>)
                    and the PUT's list - see "Pins, and a finished Home". Never Navidrome stars.
   playlists.py     PURE. Playlists (2.0.0-player.58), Navidrome's own: whose (mine by owner, case-
@@ -265,7 +268,9 @@ src/
                    routes, as the asker, the owner checked before any write, writes as form
                    POSTs - see notes/playlists.md; and since 2.0.0-player.59 /album_index, the
                    Library's whole album list of a scope in one answer with an ETag - see
-                   notes/app-library.md; and since 2.1.5 /lyrics/{song_id}, a song's lyrics for
+                   notes/app-library.md; and since 3.0.6 /album_files beside it, what each album's files
+                   are, from the songs the Shuffle reads, asked only for the Mac app's file columns - see
+                   "The album files route (3.0.6)" there; and since 2.1.5 /lyrics/{song_id}, a song's lyrics for
                    Now Playing, getLyricsBySongId as the asker - see notes/app-lyrics.md; and since 3.0.1
                    a playlist's picture: POST /playlists/{playlist_id}/picture (the picture's bytes),
                    POST .../picture/remove and GET .../picture (whether it has one), the owner's alone, set in
@@ -438,7 +443,7 @@ section of that title in notes/: `grep -rn "### X" notes/` finds it.
 | the desktop frame, the Edit panel, Needs a look (and Not in Navidrome), server settings and the log, Library care - and all of them on a phone | `notes/app-desktop.md` |
 | logins and roles: signing in through Navidrome, sessions, admins, break-glass, the sign-in screen; downloads per person; personal libraries; the player as you (Library and Browse, Add and Remove); People, Navidrome's admins as deadwax's, permissions; changing your own password; the key kept for each signed-in person (3.0.1) | `notes/logins.md` |
 | playlists: Navidrome's own, as you - whose, the routes and the replace, the picker, a playlist's page and its Edit; a playlist's picture (3.0.1: the routes, Navidrome's facts) | `notes/playlists.md` |
-| the app's Library: its root, sections, sorts, groups, the index, Find, the album index route, the shelf | `notes/app-library.md` |
+| the app's Library: its root, sections, sorts, groups, the index, Find, the album index route, the shelf; the album files route (3.0.6) | `notes/app-library.md` |
 | the turntable: its look, momentum, the deck, the first fix (.11, .14, .16) | `notes/turntable.md` |
 | the turntable's sound following the hand (.24) | `notes/turntable-sound.md` |
 | the turntable's sound since: warble, echo, kernel, first turn, clock, recorder, limiter (.27-.35), less delay (.40) | `notes/turntable-fixes.md` |

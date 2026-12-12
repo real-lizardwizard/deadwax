@@ -307,3 +307,93 @@ home.sim (Home's shelf leading with an album the collection has had since 2019, 
 library" orders read with `'you'`; app-rules (Home's and the root's `sortAlbums(index.albums, 'newest', 'you')` - the
 only sortAlbums call in each - AlbumSection's `by` from its scope and passed to both the sort and the groups, the groups given the whole sorted list, the
 logins-off asks still `albumPage('newest', ...)`). Mutation-checked: each pin broken, seen to fail, restored.
+
+### The album files route (3.0.6)
+
+For the Mac app's Albums list, whose columns are getting three optional ones per album: Format, Quality and Size.
+`GET /deadwax/navidrome/album_files?scope=yours|store` (a user's route, routes/navidrome.py, beside /album_index)
+answers what each album's files are:
+
+```json
+{"albums": {
+  "al-1": {"kinds": [{"suffix": "flac", "bitDepth": 16, "samplingRate": 44100, "songs": 2},
+                     {"suffix": "flac", "bitDepth": 24, "samplingRate": 96000, "songs": 1}],
+           "size": 151000000, "songs": 3},
+  "al-2": {"kinds": [{"suffix": "mp3", "samplingRate": 44100, "bitRate": 253, "songs": 2}],
+           "size": 15000000, "songs": 2}}}
+```
+
+The keys are Navidrome's album ids - /album_index's own - A to Z; `size` is bytes, `bitRate` kbps, `samplingRate` Hz.
+No app asks it yet: this is the server's half, and nothing a person sees changes until the Mac app's columns do.
+
+**Why it is its own route, and not more fields on /album_index.** getAlbumList2, which the index is read from, says
+nothing of files (an album there has no suffix, no bit depth, no size). An album's files are known only
+from its songs, and every song of a scope is a second read far bigger than the index's - search3's empty query, 2,000
+songs a page - which the Library's first draw must not wait for. So the app asks this only when one of the three
+columns is ticked; nobody who hasn't ticked one pays for the read, an app older than the columns never asks, and
+/album_index answers exactly what it did (`test_the_album_index_answers_what_it_always_did`).
+
+**The songs are the Library's Shuffle's.** The server already reads every song of a scope for the Shuffle
+(`_shuffle_songs`) and Last.fm's radio (`songs_of`), and keeps the list ten minutes per asker and scope
+(SHUFFLE_LIST_TTL_S), one build at a time. The route calls `songs_of` and sums up what it returns, so:
+
+- a shuffle or a radio made in the last ten minutes has already paid for the read, and the other way round
+  (`test_the_songs_are_read_once_between_this_and_the_shuffle`);
+- the scope rule is the Shuffle's (`shuffle_scope`): `yours` is the songs of the albums the asker starred with
+  logins on; with logins off, or for the break-glass admin, it is the store. That is MORE albums than /album_index's
+  `yours` lists then (the shared account's stars), never fewer - the app reads the answer by the ids it lists;
+- the answer can be up to ten minutes behind: an album filed, or a file replaced, in those minutes shows on the
+  next read. An album the index lists and this doesn't has no entry, and the app draws nothing for it;
+- a library past SHUFFLE_MAX (200,000 songs) is the Shuffle's 413 in its words; a Navidrome failure fails the whole
+  answer (`_fail`), never the files of part of a library; a refused login is the 401 that ends the session.
+
+For that, **`size` and `bitRate` joined SHUFFLE_FIELDS** - what is kept of each song. They now ride on every song
+trimmed to that list: a shuffle's page, a radio's songs, GET /queue's tracks. Two more of Navidrome's own keys; the
+web page reads neither there (`toQueueTrack` names its fields), and the apps' `Song` (ios Models.swift) already
+decodes both as optionals, as it does from getAlbum. The cost is about 35 bytes a song on a shuffle's page (7 KB on
+its 70, by arithmetic) and two numbers a song in the table kept in memory. Last.fm's radio matches on names and ids,
+and reads neither (`radio_order`); its fixtures' songs carry neither and radio.json is unchanged.
+
+**The kinds rule** (src/album_files.py, pure - `album_files(songs)`):
+
+- with a bit depth (a positive whole number): a kind is the songs of one suffix, bit depth and sampling rate. It
+  carries no bit rate - a lossless file's follows from the music;
+- with none (a lossy file: Navidrome sends 0 or nothing - and any file of a server that sends no bit depth): a kind
+  is the songs of one suffix and sampling rate, with ONE `bitRate`, the mean of the songs that say one, rounded with
+  a half going up. The bit rate never splits a kind: every song of a VBR album has its own;
+- most songs first; between kinds of as many songs, by suffix A to Z, then the higher bit depth, then the higher
+  sampling rate. Never by the order the songs came in, so the same files answer the same bytes - and the same ETag -
+  whatever order Navidrome lists them in (`test_the_tag_is_the_same_whatever_order_navidrome_lists_the_songs_in`);
+- values are taken only as what they should be: a suffix lower-cased, `""` when it isn't a string; numbers whole,
+  never a boolean, above zero (a size: zero or more). Anything else is left out, not guessed. A song with no album
+  id isn't counted. `size` is the sum of the sizes said, and is left out when no song says one - so with some songs
+  saying none it is the size of the rest.
+
+**The bound.** KINDS_MAX = 8 kinds an album, most songs first; the rest are dropped, and the album's `songs` still
+counts theirs, so kinds adding up to less than `songs` says some were. An album is one kind, or two when a pressing
+was pieced together; eight only bounds what a folder of oddments can make the answer carry. The read itself is
+bounded by the Shuffle's SHUFFLE_MAX.
+
+**The answer** goes out as /album_index's does (`pack` in a worker thread, `answer_packed`): an ETag, `no-cache`, a
+304 for an asker who holds it, gzipped for one who takes gzip. Unlike the index, nothing is kept of it (no
+index_keep): it is made again on every ask from the kept songs. Measured here on synthetic songs, not a library:
+20,000 songs in 1,667 albums sum up in 12 ms and pack in 4 (287 KB of JSON, 12 KB gzipped); 200,000 songs in 136 ms
+and 35. The song dicts are the Shuffle's table's own, read in the thread: a build never changes one in place (a song
+that changed is a new dict, `_kept_song`).
+
+**Every list a Navidrome route is on**: test_navidrome's fixed list (+ `/album_files`, with its docstring
+paragraph) and test_turntable_disc_art's copy of it; test_navidrome_search's walk through `client_for` and its count
+(27 -> 28) - which now forgets the Shuffle's lists before each path, since /shuffle and /album_files share one and
+each must be seen asking; test_player_as_you's WALK (both scopes, asked as ethan: his starred albums then the songs;
+the store, the songs alone), whose walk forgets the kept song lists before each way for the same reason (the orders
+stay, for /shuffle/{token}); test_logins' ROUTES (a user's). Changed on purpose besides: the Shuffler's and
+test_play_queue's songs carry `size` and `bitRate`, as the two tests that hold a song's keys to SHUFFLE_FIELDS need.
+New: tests/test_album_files.py (66).
+
+**NOT verified.** Nothing here has talked to a real Navidrome. That search3's songs carry `size` (bytes) and
+`bitRate` (kbps) on 0.64.2 is from memory of its source - `childFromMediaFile` in server/subsonic/helpers.go setting
+`Size`, `Suffix` and `BitRate` on every child, both `omitempty` in responses.Child - not read again for this, and not
+recorded from a running one; no note in this repo records the child's fields. If a server sends neither, the answer
+has no `size` and lossy kinds no `bitRate`, and the rest stands. Whether a lossy file's `bitDepth` comes as 0 or is
+left out is not known either; the rule reads both the same. The timings are of made-up songs on this laptop. And no
+app has asked the route: the Mac app's columns are to come.
