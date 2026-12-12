@@ -28,27 +28,32 @@ import Foundation
 // - The order's arrow and words (answers 9 and 11): a list's order is its page's, never the list's; the list draws the
 //   arrow and says the order - up for an ascending one (A to Z, Oldest First, Fewest First, Smallest First), down for a
 //   descending one - in four pairs of words, the only ones.
+// - (C1 - notes/ios.md "More columns to tick (C1)") A column may start hidden: shown only once ticked, kept in `ticked`
+//   beside `hidden`; Reset Columns hides it again. Past the leasts, the ticked ones are given up from the right (`given`).
 
 public enum MacColumns {
     // MARK: a column
 
     /// A column as these rules see it: its key (the page's own, stable - what's kept is kept under it), its width as
-    /// the page draws it, and whether it is sizeable.
+    /// the page draws it, whether it is sizeable, and (C1) whether it starts hidden - shown only once ticked.
     public struct Column: Equatable, Sendable {
         public let key: String
         public let width: MacTable.Width
         public let sizeable: Bool
+        public let startsHidden: Bool
 
-        public init(key: String, width: MacTable.Width, sizeable: Bool) {
+        public init(key: String, width: MacTable.Width, sizeable: Bool, startsHidden: Bool = false) {
             self.key = key
             self.width = width
             self.sizeable = sizeable
+            self.startsHidden = startsHidden
         }
 
         /// A page's column by its header's words: sizeable when it has words, they aren't "#", and its cells aren't
         /// buttons (a `controls` column) - answer 2's rule.
-        public init(key: String, title: String, width: MacTable.Width, control: Bool) {
-            self.init(key: key, width: width, sizeable: MacColumns.sizeable(title: title, control: control))
+        public init(key: String, title: String, width: MacTable.Width, control: Bool, startsHidden: Bool = false) {
+            self.init(key: key, width: width, sizeable: MacColumns.sizeable(title: title, control: control),
+                      startsHidden: startsHidden)
         }
     }
 
@@ -146,19 +151,38 @@ public enum MacColumns {
     }
 
     /// The columns drawn, by their index in `columns`: all of them but those `hidden` that can hide - a key hidden that
-    /// can't (the name's, a "#") is drawn whatever was kept.
-    public static func shown(_ columns: [Column], hidden: Set<String>) -> [Int] {
-        guard !hidden.isEmpty else { return Array(columns.indices) }
+    /// can't (the name's, a "#") is drawn whatever was kept - and (C1) one that starts hidden only while `ticked`.
+    public static func shown(_ columns: [Column], hidden: Set<String>, ticked: Set<String> = []) -> [Int] {
         let hideable = Set(self.hideable(columns))
         return columns.indices.filter { (index: Int) -> Bool in
-            !(hideable.contains(index) && hidden.contains(columns[index].key))
+            !hideable.contains(index) || shows(columns[index], hidden: hidden, ticked: ticked)
         }
     }
 
-    /// A column shown or hidden: hidden if it shows, shown if it's hidden. Its kept width stays either way.
-    public static func toggled(_ kept: Kept, key: String) -> Kept {
+    /// (C1) A column that can hide shows: one shipped shown unless `hidden`, one that starts hidden while `ticked` -
+    /// each set read for its own kind alone.
+    static func shows(_ column: Column, hidden: Set<String>, ticked: Set<String>) -> Bool {
+        column.startsHidden ? ticked.contains(column.key) : !hidden.contains(column.key)
+    }
+
+    /// (C1) Past the leasts - the shown columns' leasts more than `total` - the ticked ones that start hidden given up,
+    /// the last first, until they fit: never a column shipped shown, the name or the •••. Still ticked, back with room.
+    public static func given(_ columns: [Column], shown: [Int], total: Double, grow: Double) -> [Int] {
+        var shown = shown
+        while let last = shown.last(where: { (index: Int) -> Bool in columns[index].startsHidden }),
+              leasts(shown.map { (index: Int) -> Column in columns[index] }, grow: grow).reduce(0, +) > total {
+            shown.removeAll { (index: Int) -> Bool in index == last }
+        }
+        return shown
+    }
+
+    /// A column shown or hidden: hidden if it shows, shown if it's hidden. Its kept width stays either way. (C1) One of
+    /// `columns` that starts hidden ticked or unticked instead.
+    public static func toggled(_ kept: Kept, key: String, of columns: [Column] = []) -> Kept {
         var now = kept
-        if now.hidden.contains(key) {
+        if columns.contains(where: { (column: Column) -> Bool in column.key == key && column.startsHidden }) {
+            now.ticked.formSymmetricDifference([key])
+        } else if now.hidden.contains(key) {
             now.hidden.remove(key)
         } else {
             now.hidden.insert(key)
@@ -172,7 +196,7 @@ public enum MacColumns {
     public static func menu(_ columns: [Column], words: [String], kept: Kept) -> MacMenu.Columns {
         let choices = hideable(columns).map { (index: Int) -> MacMenu.Columns.Choice in
             MacMenu.Columns.Choice(key: columns[index].key, words: index < words.count ? words[index] : "",
-                                   shown: !kept.hidden.contains(columns[index].key))
+                                   shown: shows(columns[index], hidden: kept.hidden, ticked: kept.ticked))
         }
         return MacMenu.Columns(choices: choices, kept: !kept.isEmpty)
     }
@@ -180,25 +204,29 @@ public enum MacColumns {
     // MARK: what's kept
 
     /// One list's widths and hidden columns, as this Mac keeps them: a fixed column's points and a flexible one's
-    /// share, by key, and the keys hidden. Nothing kept: the list as its page draws it.
+    /// share, by key, and the keys hidden - (C1) and those ticked that start hidden. Nothing kept: the list as its page
+    /// draws it.
     public struct Kept: Codable, Equatable, Sendable {
         public var points: [String: Double]
         public var shares: [String: Double]
         public var hidden: Set<String>
+        public var ticked: Set<String>
 
-        public init(points: [String: Double] = [:], shares: [String: Double] = [:], hidden: Set<String> = []) {
+        public init(points: [String: Double] = [:], shares: [String: Double] = [:], hidden: Set<String> = [],
+                    ticked: Set<String> = []) {
             self.points = points
             self.shares = shares
             self.hidden = hidden
+            self.ticked = ticked
         }
 
         /// No width kept: the fit is MacTable.widths', as before U5a.
         public var sized: Bool { !points.isEmpty || !shares.isEmpty }
 
-        public var isEmpty: Bool { !sized && hidden.isEmpty }
+        public var isEmpty: Bool { !sized && hidden.isEmpty && ticked.isEmpty }
 
         private enum CodingKeys: String, CodingKey {
-            case points, shares, hidden
+            case points, shares, hidden, ticked
         }
 
         /// What was kept, each width that isn't a positive number dropped - never a column drawn at nothing, or at
@@ -209,6 +237,7 @@ public enum MacColumns {
             points = (try values.decodeIfPresent([String: Double].self, forKey: .points) ?? [:]).filter { good($0.value) }
             shares = (try values.decodeIfPresent([String: Double].self, forKey: .shares) ?? [:]).filter { good($0.value) }
             hidden = Set(try values.decodeIfPresent([String].self, forKey: .hidden) ?? [])
+            ticked = Set(try values.decodeIfPresent([String].self, forKey: .ticked) ?? [])
         }
 
         public func encode(to encoder: Encoder) throws {
@@ -216,6 +245,8 @@ public enum MacColumns {
             try values.encode(points, forKey: .points)
             try values.encode(shares, forKey: .shares)
             try values.encode(hidden.sorted(), forKey: .hidden)
+            // (C1) only when something is ticked: a Mac that ticks nothing writes the very value it wrote before
+            if !ticked.isEmpty { try values.encode(ticked.sorted(), forKey: .ticked) }
         }
     }
 
@@ -253,7 +284,8 @@ public enum MacColumns {
 
     /// Each of `columns` (the shown ones, in order) as wide as it is drawn in a list `total` wide.
     ///
-    /// - Nothing kept: MacTable.widths - every list as it drew before U5a.
+    /// - Nothing kept: MacTable.widths - every list as it drew before U5a. (C1) A column ticked that starts hidden
+    ///   counts as a width kept, so the squeeze below keeps the name its least.
     /// - Widths kept: each sizeable fixed column as kept (held between its least and most), the flexible ones sharing
     ///   what's left by their shares, none under its least.
     /// - Too narrow for that: the sizeable fixed columns shrink towards their leasts, each by its share of the room they
@@ -264,7 +296,9 @@ public enum MacColumns {
     ///   list that's always this narrow (Release's tracks beside the one-column editor) draws again exactly where a
     ///   drag let go, and its rules go on dragging - squeezed to their leasts, they'd have locked.
     public static func widths(_ columns: [Column], kept: Kept, total: Double, grow: Double) -> [Double] {
-        guard kept.sized else { return MacTable.widths(columns.map(\.width), total: total) }
+        guard kept.sized || columns.contains(where: \.startsHidden) else {
+            return MacTable.widths(columns.map(\.width), total: total)
+        }
         let leasts = self.leasts(columns, grow: grow)
         var widths = [Double](repeating: 0, count: columns.count)
         var shares = [Double](repeating: 1, count: columns.count)

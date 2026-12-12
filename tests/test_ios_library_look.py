@@ -918,6 +918,13 @@ def test_the_macs_albums_and_artists_are_its_own_column_lists():
     assert re.findall(r"MacListColumn\(title: LibraryColumnWords\.(\w+), width: \.(fixed\(\d+\)|flexible), "
                       r"key: \"[^\"]*\"\)", albums) == [
         ("album", "flexible"), ("artist", "fixed(150)"), ("year", "fixed(54)"), ("songs", "fixed(58)")]
+    #? (C1 - notes/ios.md "More columns to tick (C1)") and five hidden until ticked, at the widths MacColumnsTests'
+    #? albumsC1 works the narrow windows through with
+    assert re.findall(r"MacListColumn\(title: (\w+(?:\.Words)?\.\w+), width: \.(fixed\(\d+\)), key: \"(\w+)\", "
+                      r"startsHidden: true\)", re.sub(r"//[^\n]*", "", source("Mac/Library/MacAlbumsPage.swift"))) == [
+        ("LibraryColumnWords.genre", "fixed(110)", "genre"), ("MacAlbumFacts.Words.length", "fixed(66)", "length"),
+        ("LibraryColumnWords.plays", "fixed(70)", "plays"), ("LibraryColumnWords.lastPlayed", "fixed(124)", "lastPlayed"),
+        ("MacAlbumFacts.Words.added", "fixed(100)", "added")]
     artists = bare(source("Mac/Library/MacArtistsPage.swift"))
     assert re.findall(r"MacListColumn\(title: LibraryColumnWords\.(\w+), width: \.(fixed\(\d+\)|flexible), "
                       r"key: \"[^\"]*\"\)", artists) == [
@@ -935,7 +942,9 @@ def test_the_macs_albums_and_artists_are_its_own_column_lists():
     for rule in ("MacColumns.widths(", "MacTable.moved(", "MacTable.kept(", "MacTable.returned(",
                  "MacTable.clicked(row.id, count: 1)", "MacTable.clicked(row.id, count: 2)", ".listKeys {"):
         assert rule in columns, rule
-    assert "guard kept.sized else { return MacTable.widths(" in (CORE / "MacColumns.swift").read_text(encoding="utf-8")
+    #? (C1) or a column that starts hidden drawn, ticked
+    assert re.search(r"guard kept\.sized \|\| columns\.contains\(where: \\\.startsHidden\) else \{\s*"
+                     r"return MacTable\.widths\(", (CORE / "MacColumns.swift").read_text(encoding="utf-8"))
     # (Speed B) the stripes Core's MacTable.Layout's, made once for the list's rows (tests/test_ios_speed_b.py)
     assert "stripes = MacTable.stripes(drawn)" in bare((CORE / "MacTableLayout.swift").read_text(encoding="utf-8"))
     assert "let layout = built.layouts.layout(rows, lines: lines)" in columns
@@ -1080,12 +1089,17 @@ def test_the_macs_album_rows_mark_playing_new_and_downloaded():
     drawn = flat(body(albums, "var body: some View"))
     assert "let playing = player.current?.track.albumId" in drawn and "cell(album, column, playing: playing)" in drawn
     cell = flat(body(albums, "private func cell("))
-    first = cell[cell.index("case 0:"):cell.index("case 1:")]
+    #? (C1) the cells by their column's key, so a column put in never moves another's - sliced by the keys as written
+    assert "switch Self.columns[column].key {" in cell
+    keyed = flat(body(re.sub(r"//[^\n]*", "", source("Mac/Library/MacAlbumsPage.swift")), "private func cell("))
+    assert re.findall(r'case "(\w+)":', keyed) == ["album", "artist", "year", "genre", "songs", "length", "plays",
+                                                   "lastPlayed"]
+    first = keyed[keyed.index('case "album":'):keyed.index('case "artist":')]
     assert re.search(r"if playing == album\.id \{ SharpSymbol\(\.play\) \.foregroundStyle\(DWPalette\.acc\) "
                      r"\.accessibilityElement\(children: \.ignore\) \.accessibilityLabel\(LibraryColumnWords\.playing\) \}",
                      first)
     assert "if server.access.hasLibrary && library.marks.isNew(album) { LibraryNewMark() }" in first
-    second = cell[cell.index("case 1:"):cell.index("case 2:")]
+    second = keyed[keyed.index('case "artist":'):keyed.index('case "year":')]
     assert "if let mark = DownloadWords.mark(download) { DownloadMark(mark: mark," in second
     assert ".opacity(notHere(download) ? DWPalette.off : 1)" in cell
     # nothing here plays: the mark is read, never a call

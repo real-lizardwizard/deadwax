@@ -65,11 +65,12 @@ struct MacColumnHeader {
 
     // MARK: the columns (U5a)
 
-    /// The columns as Core's MacColumns sees them: each by its key, sizeable when titled, not "#" and not `controls`.
+    /// The columns as Core's MacColumns sees them: each by its key, sizeable when titled, not "#" and not `controls` -
+    /// (C1) and whether it starts hidden.
     private var rules: [MacColumns.Column] {
         columns.indices.map { (index: Int) -> MacColumns.Column in
             MacColumns.Column(key: columns[index].key, title: columns[index].title, width: columns[index].width,
-                              control: controls.contains(index))
+                              control: controls.contains(index), startsHidden: columns[index].startsHidden)
         }
     }
 
@@ -97,9 +98,11 @@ struct MacColumnHeader {
             let put = putsDefault
             front.toldOrder(put == nil ? nil : sort?.sorted != nil, put: put)
         }
-        let shown = MacColumns.shown(every, hidden: hideable ? kept.hidden : [])
-        let drawn = shown.map { (index: Int) -> MacColumns.Column in every[index] }
         let grow = coverGrowth ?? rowSize.coverGrowth
+        // (C1) a column that starts hidden drawn once ticked - given up from the right where even the leasts don't fit
+        let ticked = MacColumns.shown(every, hidden: hideable ? kept.hidden : [], ticked: hideable ? kept.ticked : [])
+        let shown = MacColumns.given(every, shown: ticked, total: total, grow: grow)
+        let drawn = shown.map { (index: Int) -> MacColumns.Column in every[index] }
         // (U6c-1, answer 8) a list whose columns are never squeezed: laid over their least where the page is narrower
         let laid = scrollsAtLeast ? max(total, MacColumns.leastTotal(drawn, kept: kept, grow: grow)) : total
         let base = MacColumns.widths(drawn, kept: kept, total: laid, grow: grow)
@@ -223,7 +226,7 @@ struct MacColumnHeader {
             if hideable {
                 ForEach(menu.choices, id: \.key) { (choice: MacMenu.Columns.Choice) in
                     Toggle(choice.words, isOn: Binding(get: { choice.shown }, set: { (_: Bool) -> Void in
-                        MacColumnStore.shared.toggle(choice.key, in: key)
+                        MacColumnStore.shared.toggle(choice.key, in: key, of: rules)
                     }))
                 }
                 Divider()

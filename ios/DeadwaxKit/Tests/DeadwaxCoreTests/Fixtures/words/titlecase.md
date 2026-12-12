@@ -264,6 +264,7 @@ Not in it: server settings' choices and group names, which arrive from the serve
 | LibraryColumnWords.album | Album | Album |
 | LibraryColumnWords.albums | Albums | Albums |
 | LibraryColumnWords.artist | Artist | Artist |
+| LibraryColumnWords.genre | Genre | Genre |
 | LibraryColumnWords.lastPlayed | Last played | Last Played |
 | LibraryColumnWords.plays | Plays | Plays |
 | LibraryColumnWords.songs | Songs | Songs |
@@ -280,11 +281,15 @@ Not in it: server settings' choices and group names, which arrive from the serve
 | LyricsWords.lyrics | Lyrics | Lyrics |
 | MBArtistPage.singlesAndEPs | Singles & EPs | Singles & EPs |
 | MBArtistPage.studioOnly | Studio only | Studio Only |
+| MacAlbumFacts.Words.added | Added | Added |
 | MacAlbumFacts.Words.album | Album | Album |
+| MacAlbumFacts.Words.format | Format | Format |
 | MacAlbumFacts.Words.length | Length | Length |
 | MacAlbumFacts.Words.number | # | # |
 | MacAlbumFacts.Words.plays | Plays | Plays |
 | MacAlbumFacts.Words.properties | Properties | Properties |
+| MacAlbumFacts.Words.quality | Quality | Quality |
+| MacAlbumFacts.Words.size | Size | Size |
 | MacAlbumFacts.Words.title | Title | Title |
 | MacAlbumFacts.playlistTitle | Playlist | Playlist |
 | MacAlbumFacts.playlistTitle | Songs | Songs |

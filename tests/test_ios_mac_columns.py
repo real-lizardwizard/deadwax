@@ -195,13 +195,18 @@ def test_five_lists_sort_from_their_header_and_no_other():
 #? (U5a) each column's key, what this Mac keeps its width and its hiding under - never to change, or what's kept is
 #? lost: the page's enum's raw value where its columns are an enum, else a word for each; an untitled column (Tags'
 #? checkbox, an album's •••, the discography's buttons, Release's note, the folder lists' issues) a word of its own
+#? (C1 - notes/ios.md "More columns to tick (C1)") a new key is put in at its place, never one a list kept anything
+#? under: Albums' genre, length, plays, lastPlayed and added; the songs' artist, year, format, quality and size
 COLUMN_KEYS = {
-    "Mac/Library/MacAlbumsPage.swift": ["album", "artist", "year", "songs"],
+    "Mac/Library/MacAlbumsPage.swift": ["album", "artist", "year", "genre", "songs", "length", "plays", "lastPlayed",
+                                        "added"],
     "Mac/Library/MacArtistsPage.swift": ["artist", "albums", "songs", "plays", "lastPlayed"],
-    "Mac/Album/MacPlaylistPage.swift": ["number", "title", "album", "length"],
+    "Mac/Album/MacPlaylistPage.swift": ["number", "title", "artist", "album", "year", "length", "format", "quality",
+                                        "size"],
     #? (The Mac's playlist Edit) its table's header, with no key: nothing is ever kept under them
     "Mac/Album/MacPlaylistEdit.swift": ["remove", "number", "title", "album", "length", "move"],
-    "Mac/Album/MacAlbumPage.swift": ["number", "title", "plays", "length", "more"],
+    "Mac/Album/MacAlbumPage.swift": ["number", "title", "artist", "year", "plays", "length", "format", "quality", "size",
+                                     "more"],
     #? (A2) Type after Year - a key a Mac kept nothing under before A2, shown at its drawn place and width
     #? (SinglesAndEPsTests.columnsSavedBeforeA2ComeBackWithTypeAfterYear)
     "Mac/Artist/MacArtistPage.swift": ["album", "year", "type", "songs", "inYourLibrary", "actions", "number", "title",
@@ -236,7 +241,9 @@ def test_each_column_is_kept_under_a_key_that_never_changes():
     files = mac_files()
     assert "let key: String" in member(code(COLUMN_LIST), "struct MacListColumn: Equatable {")
     for name, keys in COLUMN_KEYS.items():
-        assert re.findall(r'MacListColumn\(title: [^()]*(?:\([^()]*\))?[^()]*?, key: "(\w+)"\)', files[name]) == keys, name
+        #? (C1) a column that starts hidden says so after its key
+        assert re.findall(r'MacListColumn\(title: [^()]*(?:\([^()]*\))?[^()]*?, key: "(\w+)"(?:, startsHidden: true)?\)',
+                          files[name]) == keys, name
     for name, (where, enum, cases) in ENUM_KEYS.items():
         text = files[name]
         assert text.count("key: column.rawValue)") == text.count("MacListColumn(title:"), name
@@ -256,7 +263,11 @@ def test_a_list_with_no_key_keeps_nothing_drags_nothing_and_hides_nothing():
     fit = flat(member(code(HEADER), "    func fit(_ total: Double) -> MacColumnFit {"))
     assert ("let kept = key.map { (list: String) -> MacColumns.Kept in MacColumnStore.shared.kept(list) } ?? "
             "MacColumns.Kept()") in fit
-    assert "let shown = MacColumns.shown(every, hidden: hideable ? kept.hidden : [])" in fit
+    #? (C1) a column that starts hidden drawn once ticked - nothing ticked read on a list that hides nothing - and the
+    #? ticked ones given up from the right past the leasts, over the page's width, the name's least by the rows' size
+    assert ("let grow = coverGrowth ?? rowSize.coverGrowth let ticked = MacColumns.shown(every, hidden: hideable ? "
+            "kept.hidden : [], ticked: hideable ? kept.ticked : []) let shown = MacColumns.given(every, shown: ticked, "
+            "total: total, grow: grow) let drawn = shown.map { (index: Int) -> MacColumns.Column in every[index] }") in fit
     #? (U6c-1, answer 8) laid over `laid` - the page's width, `total`, on every list but one that asks
     #? `scrollsAtLeast` (Requests'), where it is their least when the page is narrower
     assert "let laid = scrollsAtLeast ? max(total, MacColumns.leastTotal(drawn, kept: kept, grow: grow)) : total" in fit
@@ -267,7 +278,9 @@ def test_a_list_with_no_key_keeps_nothing_drags_nothing_and_hides_nothing():
     widths = flat(member(code(CORE / "MacColumns.swift"),
                          "public static func widths(_ columns: [Column], kept: Kept, total: Double, grow: Double) -> "
                          "[Double] {"))
-    assert widths.startswith("guard kept.sized else { return MacTable.widths(columns.map(\\.width), total: total) }")
+    #? (C1) or a column that starts hidden drawn - ticked: squeezed so the name keeps its least; nothing ticked, as before
+    assert widths.startswith("guard kept.sized || columns.contains(where: \\.startsHidden) else { "
+                             "return MacTable.widths(columns.map(\\.width), total: total) }")
     # (answer 2) the leasts grow with the name's cover (Row Size's), never the header's own height
     #? (U6c-1, answer 2) the rows' size's - or a list's own cover's growth where it asks one (Requests' 22 cover)
     assert "let grow = coverGrowth ?? rowSize.coverGrowth" in fit
@@ -331,12 +344,18 @@ def test_a_drag_redraws_the_widths_and_never_builds_the_layout():
                             "Mac/Requests/MacRequestsPage.swift",
                             #? (U6c-2) the shared header's fit, where the list's own `fit` went - and Search's table,
                             #? which drops columns for room at their kept widths, as Playlists' does
-                            "Mac/Components/MacColumnHeader.swift", "Mac/Search/MacSearchPage.swift"), name
+                            "Mac/Components/MacColumnHeader.swift", "Mac/Search/MacSearchPage.swift",
+                            #? (C1) the two song lists, whether Artist is ticked - the Title's artist left out then
+                            "Mac/Album/MacAlbumPage.swift", "Mac/Album/MacPlaylistPage.swift"), name
     for page, read in ((ARTIST_PAGE, 'MacColumnStore.shared.kept("artist.discography").hidden'),
                        (DOWNLOADED, "MacColumnStore.shared.kept(Self.list(tab)).hidden"),
                        (REQUESTS_PAGE, "MacColumnStore.shared.kept(Self.list).hidden"),
                        #? (U6c-2) Search's: what's kept, for its give-way (SearchTable.handed), read once
-                       (SEARCH_PAGE, "kept: MacColumnStore.shared.kept(MacSearchPage.list))")):
+                       (SEARCH_PAGE, "kept: MacColumnStore.shared.kept(MacSearchPage.list))"),
+                       (APP / "Mac" / "Album" / "MacAlbumPage.swift",
+                        'MacColumnStore.shared.kept("album").ticked.contains("artist")'),
+                       (APP / "Mac" / "Album" / "MacPlaylistPage.swift",
+                        'MacColumnStore.shared.kept("playlist").ticked.contains("artist")')):
         assert code(page).count("MacColumnStore") == 1 and read in code(page), page.name
 
 
@@ -462,7 +481,7 @@ def test_the_headers_right_click_hides_and_resets():
             if hideable {
                 ForEach(menu.choices, id: \\.key) { (choice: MacMenu.Columns.Choice) in
                     Toggle(choice.words, isOn: Binding(get: { choice.shown }, set: { (_: Bool) -> Void in
-                        MacColumnStore.shared.toggle(choice.key, in: key)
+                        MacColumnStore.shared.toggle(choice.key, in: key, of: rules)
                     }))
                 }
                 Divider()
@@ -483,6 +502,12 @@ def test_the_headers_right_click_hides_and_resets():
     store = flat(member(code(STORE), "final class MacColumnStore {"))
     assert "func reset(_ list: String) { keep(MacColumns.Kept(), for: list) }" in store
     assert "sort" not in store
+    #? (C1) a tick or untick by the list's columns - a column that starts hidden flips `ticked`, any other `hidden`
+    #? (MacColumnsTests' tickingWritesTickedAndNothingElse); Reset Columns' Kept() empties `ticked` with the rest
+    assert ("func toggle(_ column: String, in list: String, of columns: [MacColumns.Column]) { "
+            "keep(MacColumns.toggled(kept(list), key: column, of: columns), for: list) }") in store
+    front = flat(member(code(STORE), "final class MacColumnsFront: MacColumnsMenu {"))
+    assert "func toggle(_ key: String) { MacColumnStore.shared.toggle(key, in: list, of: columns) }" in front
 
 
 def test_view_columns_is_the_list_in_fronts():

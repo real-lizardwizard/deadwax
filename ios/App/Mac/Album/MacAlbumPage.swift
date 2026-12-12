@@ -25,7 +25,9 @@ import SwiftUI
 ///   disc, or a disc with a title - carrying its title (MacAlbumFacts.songLines); # is the song's own track number. A
 ///   nil play count is a blank, never 0. While deadwax can't be reached (or the album is gone), a song not on this Mac
 ///   is dimmed. The box is as tall as its rows, scrolling inside once there isn't room - (the Mac's Row Size) its rows
-///   added up at View > Row Size's height (30, 40 or 52), as the list draws them.
+///   added up at View > Row Size's height (30, 40 or 52), as the list draws them. (C1 - notes/ios.md "More columns to
+///   tick (C1)") Artist, Year, Format, Quality and Size, hidden until ticked, never sorting; with Artist ticked, the
+///   Title's artist left out.
 /// - Properties (.group): Released, Added, Format, Size (every disc's, or none), and Album info's Folder or Folders -
 ///   whenever Album info would show it (AlbumInfo.server, for whoever may see folders): the id bridge's answer, asked
 ///   here when the page's model hasn't it (with logins off, or break-glass, the model asks it for nobody's library).
@@ -73,12 +75,17 @@ struct MacAlbumPage: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// The columns (Album.dc.html's .cols): Title takes what the others leave - (U5a) each by its key in what this Mac
-    /// keeps of the list, the ••• (untitled) by its own word.
+    /// keeps of the list, the ••• (untitled) by its own word, last; (C1) five more hidden until ticked.
     static let columns = [
         MacListColumn(title: MacAlbumFacts.Words.number, width: .fixed(46), key: "number"),
         MacListColumn(title: MacAlbumFacts.Words.title, width: .flexible, key: "title"),
+        MacListColumn(title: LibraryColumnWords.artist, width: .fixed(150), key: "artist", startsHidden: true),
+        MacListColumn(title: LibraryColumnWords.year, width: .fixed(54), key: "year", startsHidden: true),
         MacListColumn(title: MacAlbumFacts.Words.plays, width: .fixed(70), key: "plays"),
         MacListColumn(title: MacAlbumFacts.Words.length, width: .fixed(66), key: "length"),
+        MacListColumn(title: MacAlbumFacts.Words.format, width: .fixed(64), key: "format", startsHidden: true),
+        MacListColumn(title: MacAlbumFacts.Words.quality, width: .fixed(80), key: "quality", startsHidden: true),
+        MacListColumn(title: MacAlbumFacts.Words.size, width: .fixed(66), key: "size", startsHidden: true),
         MacListColumn(title: MacAlbumFacts.Words.more, width: .fixed(44), key: "more"),
     ]
 
@@ -566,6 +573,9 @@ struct MacAlbumPage: View {
         let drawn = MacAlbumFacts.songLines(songs, headings: desk.model.headings)
         let headings = drawn.count - rows.count
         let heard = player.current?.track
+        // (C1) an MP4 called ALAC or AAC once for the album, as Properties; the Title's artist left to Artist ticked
+        let alac = MacColumnFacts.alac(songs)
+        let byArtist = MacColumnStore.shared.kept("album").ticked.contains("artist")
         // the box as tall as its rows, its headings and its edge while there is room, scrolling within it once there
         // isn't - never asked to be shorter than three rows unless it is shorter still. (The Mac's Row Size) Each row at
         // the height the list draws it (MacRowSize.boxHeight), the headings' and the header's as they are - and (after
@@ -583,7 +593,7 @@ struct MacAlbumPage: View {
                              open: { (line: Line) -> Void in open(line) },
                              menu: { (line: Line) -> SongRightClick in SongRightClick(menu: row(line, album)) }
         ) { (line: Line, column: Int) in
-            cell(line, column, album: album, heard: heard)
+            cell(line, column, album: album, heard: heard, alac: alac, byArtist: byArtist)
         }
         .frame(minHeight: least, maxHeight: tall)
         .clipShape(DWCorners.boxShape)
@@ -617,11 +627,12 @@ struct MacAlbumPage: View {
     }
 
     @ViewBuilder
-    private func cell(_ line: Line, _ column: Int, album: Album, heard: QueueTrack?) -> some View {
+    private func cell(_ line: Line, _ column: Int, album: Album, heard: QueueTrack?, alac: Bool, byArtist: Bool) -> some View {
         let song = line.song
         Group {
-            switch column {
-            case 0:
+            // (C1) by key, so a column put in never moves another's cell
+            switch Self.columns[column].key {
+            case "number":
                 if PlayingBars.marks(song, heard: heard) {
                     // the song playing: the accent's ▶ in its number's place, read from the player, never a play
                     SharpSymbol(.play)
@@ -634,12 +645,12 @@ struct MacAlbumPage: View {
                         .font(Typeface.Mac.mono(.small))
                         .foregroundStyle(DWPalette.t2)
                 }
-            case 1:
+            case "title":
                 HStack(spacing: 6) {
                     Text(song.title ?? "")
                         // (U6b, Q12) the whole words under the pointer, however narrow the column - the title's, and the artist's
                         .help(song.title ?? "")
-                    if let artist = AlbumPageLines.artistShown(song, albumArtist: album.artist) {
+                    if !byArtist, let artist = AlbumPageLines.artistShown(song, albumArtist: album.artist) {
                         Text(artist)
                             .foregroundStyle(DWPalette.t2)
                             .help(artist)
@@ -651,14 +662,24 @@ struct MacAlbumPage: View {
                             .fixedSize()
                     }
                 }
-            case 2:
+            case "artist":
+                MacSongArtist(song: song)
+            case "year":
+                MacReadout(words: MacColumnFacts.year(song))
+            case "plays":
                 Text(MacAlbumFacts.plays(song.playCount))
                     .font(Typeface.Mac.mono(.small))
                     .foregroundStyle(DWPalette.t3)
-            case 3:
+            case "length":
                 Text(Format.trackTime(song.duration))
                     .font(Typeface.Mac.mono(.small))
                     .foregroundStyle(DWPalette.t2)
+            case "format":
+                MacReadout(words: MacColumnFacts.format(song, alac: alac))
+            case "quality":
+                MacReadout(words: MacColumnFacts.quality(song, alac: alac))
+            case "size":
+                MacReadout(words: MacColumnFacts.size(song))
             default:
                 QueueMenu(request: row(line, album)) {
                     Image(systemName: "ellipsis")
@@ -854,6 +875,24 @@ private enum MacAlbumAboutDrawn {
 
     private static var small: Double { Typeface.Mac.Size.small.rawValue }
     private static var gap: Double { Double(AboutDrawn.gap) }
+}
+
+/// (C1) A cell of a new column in the readout's face, small, in t2: Length, Plays, Year, Format, Quality, Size.
+struct MacReadout: View {
+    let words: String
+
+    var body: some View {
+        Text(words).font(Typeface.Mac.mono(.small)).foregroundStyle(DWPalette.t2)
+    }
+}
+
+/// (C1) A song's Artist cell: the base face in t2, the whole name under the pointer however narrow (Q12).
+struct MacSongArtist: View {
+    let song: Song
+
+    var body: some View {
+        Text(song.artist ?? "").help(song.artist ?? "").foregroundStyle(DWPalette.t2)
+    }
 }
 
 /// A song row's right-click (MacColumnList's `menu`): the song's own ••• items, as its ••• offers them.

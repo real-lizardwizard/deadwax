@@ -222,9 +222,13 @@ public enum MacListOrders {
 
     // MARK: Albums
 
-    /// Albums (MacAlbumsPage): Album, Artist, Year and Songs, joined to the Sort pop-up's AlbumSort.
+    /// Albums (MacAlbumsPage): Album, Artist, Year and Songs, joined to the Sort pop-up's AlbumSort - and (C1) Genre,
+    /// Length, Plays, Last Played and Added, Mac-only orders all (Added never Recently Added, which in Your albums is
+    /// your star's order).
     public enum Albums {
-        public static let kinds: [String: Kind] = ["album": .text, "artist": .text, "year": .date, "songs": .count]
+        public static let kinds: [String: Kind] = ["album": .text, "artist": .text, "year": .date, "songs": .count,
+                                                   "genre": .text, "length": .length, "plays": .count,
+                                                   "lastPlayed": .date, "added": .date]
         /// Where the Mac-only order is kept on this Mac - one for Yours and All, as the shared order is.
         public static let storageKey = "deadwax-mac-albums-order"
 
@@ -270,6 +274,12 @@ public enum MacListOrders {
                 case "artist": return .words(album.artist)
                 case "year": return .number((album.year ?? 0) > 0 ? album.year.map(Double.init) : nil)
                 case "songs": return .number(album.songCount.map(Double.init))
+                // (C1) none, 0 or never missing - last both ways
+                case "genre": return .words(album.genre)
+                case "length": return .number((album.duration ?? 0) > 0 ? album.duration : nil)
+                case "plays": return .number((album.playCount ?? 0) > 0 ? album.playCount.map(Double.init) : nil)
+                case "lastPlayed": return .number(ArtistTotals.playedAt(album).map(Double.init))
+                case "added": return .number(MacColumnFacts.addedAt(album).map(Double.init))
                 default: return .group(0)
                 }
             }

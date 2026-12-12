@@ -16,7 +16,9 @@ import SwiftUI
 ///   MacAlbumFacts), why there is no Edit, its description, its songs and length, its download.
 /// - The songs (MacColumnList): #, Title, Album, Length. A click selects, a double-click or Return plays the playlist
 ///   from the row; a right-click is the song's own items. While deadwax can't be reached a song not on this Mac is
-///   dimmed and plays nothing.
+///   dimmed and plays nothing. (C1 - notes/ios.md "More columns to tick (C1)") Artist, Year, Format, Quality and Size,
+///   hidden until ticked, never sorting - each song's ALAC or AAC by its own bitrate; with Artist ticked, the Title's
+///   artist left out.
 /// - The status bar: the songs, their length, and their size when every song says its own.
 /// - (The Mac's playlist Edit) Edit open - the desk's `form` - MacPlaylistEdit in its place.
 struct MacPlaylistPage: View {
@@ -36,8 +38,13 @@ struct MacPlaylistPage: View {
     static let columns = [
         MacListColumn(title: MacAlbumFacts.Words.number, width: .fixed(46), key: "number"),
         MacListColumn(title: MacAlbumFacts.Words.title, width: .flexible, key: "title"),
+        MacListColumn(title: LibraryColumnWords.artist, width: .fixed(150), key: "artist", startsHidden: true),
         MacListColumn(title: MacAlbumFacts.Words.album, width: .fixed(190), key: "album"),
+        MacListColumn(title: LibraryColumnWords.year, width: .fixed(54), key: "year", startsHidden: true),
         MacListColumn(title: MacAlbumFacts.Words.length, width: .fixed(66), key: "length"),
+        MacListColumn(title: MacAlbumFacts.Words.format, width: .fixed(64), key: "format", startsHidden: true),
+        MacListColumn(title: MacAlbumFacts.Words.quality, width: .fixed(80), key: "quality", startsHidden: true),
+        MacListColumn(title: MacAlbumFacts.Words.size, width: .fixed(66), key: "size", startsHidden: true),
     ]
 
     /// The drawing's numbers: the hero 18 down, 22 in and 16 above the list, its cover 96 and 16 from the words, the
@@ -304,6 +311,8 @@ struct MacPlaylistPage: View {
     private func list(_ songs: [Song]) -> some View {
         let lines = songs.enumerated().map { (index: Int, song: Song) -> Line in Line(index: index, song: song) }
         let heard = player.current?.track
+        // (C1) the Title's artist left to Artist ticked
+        let byArtist = MacColumnStore.shared.kept("playlist").ticked.contains("artist")
         // edge to edge to the page's foot, the frame's rule along its top (.cols' border-top)
         // (U5a) its rules drag and its columns hide, kept on this Mac - every playlist one list
         // (U6a) its songs named for type to select, its selection one Escape lets go - before Edit's Cancel
@@ -313,7 +322,7 @@ struct MacPlaylistPage: View {
                              open: { (line: Line) -> Void in open(line) },
                              menu: { (line: Line) -> SongRightClick in SongRightClick(menu: desk.row(line.song)) }
         ) { (line: Line, column: Int) in
-            cell(line, column, heard: heard)
+            cell(line, column, heard: heard, byArtist: byArtist)
         }
         .overlay(alignment: .top) { DWRule(colour: DWPalette.frame) }
     }
@@ -322,11 +331,12 @@ struct MacPlaylistPage: View {
         desk.offline && !downloads.state(song.id).isHere
     }
 
-    @ViewBuilder private func cell(_ line: Line, _ column: Int, heard: QueueTrack?) -> some View {
+    @ViewBuilder private func cell(_ line: Line, _ column: Int, heard: QueueTrack?, byArtist: Bool) -> some View {
         let song = line.song
         Group {
-            switch column {
-            case 0:
+            // (C1) by key, so a column put in never moves another's cell
+            switch Self.columns[column].key {
+            case "number":
                 if PlayingBars.marks(song, heard: heard) {
                     SharpSymbol(.play)
                         .foregroundStyle(DWPalette.acc)
@@ -337,12 +347,12 @@ struct MacPlaylistPage: View {
                         .font(Typeface.Mac.mono(.small))
                         .foregroundStyle(DWPalette.t2)
                 }
-            case 1:
+            case "title":
                 HStack(spacing: 6) {
                     Text(song.title ?? "")
                         // (U6b, Q12) the whole words under the pointer, however narrow the column - the title's, and the artist's
                         .help(song.title ?? "")
-                    if let artist = song.artist, !artist.isEmpty {
+                    if !byArtist, let artist = song.artist, !artist.isEmpty {
                         Text(artist)
                             .foregroundStyle(DWPalette.t2)
                             .help(artist)
@@ -354,11 +364,21 @@ struct MacPlaylistPage: View {
                             .fixedSize()
                     }
                 }
-            case 2:
+            case "artist":
+                MacSongArtist(song: song)
+            case "album":
                 Text(song.album ?? "")
                     .foregroundStyle(DWPalette.t2)
                     // (U6b, Q12) the whole words under the pointer, however narrow the column
                     .help(song.album ?? "")
+            case "year":
+                MacReadout(words: MacColumnFacts.year(song))
+            case "format":
+                MacReadout(words: MacColumnFacts.format(song, alac: MacColumnFacts.alac([song])))
+            case "quality":
+                MacReadout(words: MacColumnFacts.quality(song, alac: MacColumnFacts.alac([song])))
+            case "size":
+                MacReadout(words: MacColumnFacts.size(song))
             default:
                 Text(Format.trackTime(song.duration))
                     .font(Typeface.Mac.mono(.small))

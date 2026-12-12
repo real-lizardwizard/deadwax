@@ -10,6 +10,8 @@ struct MacListColumn: Equatable {
     let title: String
     let width: MacTable.Width
     let key: String
+    /// (C1) Hidden until ticked - on a list that offers hiding alone, or it could never show.
+    var startsHidden = false
 }
 
 /// A column list (dw.css's .cols and .row - the redesign, slice R2, notes/ios.md "The redesign, slice R2: Albums and

@@ -474,7 +474,9 @@ menus and keys, and these differences.
   top - **Play**, **Shuffle**, **Sort** and its pop-up (the phone's orders), **Grid | List** and a **Find** field -
   over the albums or artists as covers, as many in a row as fit and none under 150 points across, or as a list in
   columns: Albums' **Album** (a small cover and its title, then **New** for an album new in your library and a purple
-  **▶** for the one playing), **Artist** (with the album's download mark at its end), **Year** and **Songs**; Artists'
+  **▶** for the one playing), **Artist** (with the album's download mark at its end), **Year** and **Songs** - Year is
+  the album's first release where its files record it, else the pressing's year - and, hidden until you tick them
+  (since 11 Dec: see Columns below), **Genre**, **Length**, **Plays**, **Last Played** and **Added**; Artists'
   **Artist**, **Albums** (Navidrome's count), **Songs**, **Plays** and **Last Played** ("today", "yesterday", "3 days
   ago", "last week", then the day - moving on at midnight with the list left open) added up from that artist's albums
   there. A split album or a compilation counts in the Albums of each artist on it, but its songs and plays only under
@@ -537,14 +539,16 @@ menus and keys, and these differences.
   the songs keep the room they had before About came up beside the cover. Dragging the window taller or shorter
   switches between the two once, at one height, never back and forth. Then the songs in columns - **#** (the song's own
   number, a ▶ for the one playing), **Title**,
-  **Plays** (blank for a song never played, never 0), **Length** and a **•••** - with a heading row above each disc's
+  **Plays** (blank for a song never played, never 0), **Length** and a **•••** (and, hidden until you tick them,
+  **Artist**, **Year**, **Format**, **Quality** and **Size** - see Columns below) - with a heading row above each disc's
   first song where the phone has one ("Disc 2", or "Disc 2 · Live" for a disc with a title); double-click or Return
   plays from the lit song; then **Properties**: Released, Added, Format, Size (only when every song says its own) and,
   for an admin, **Folder** (or **Folders**, for an album in more than one), as Album info shows it. The status bar has
   the songs, their length and the size.
   **A playlist's page** is drawn the same way: the toolbar (Play, Shuffle, Add to Queue, Add to a playlist…, Download,
   Edit - dimmed for one you can't change), the mosaic, the name, whose it is and when it changed, its songs and length,
-  then the songs in columns - **#**, **Title**, **Album** and **Length**. Its **Edit** is the phone's form, as before,
+  then the songs in columns - **#**, **Title**, **Album** and **Length** (and, hidden until you tick them, **Artist**,
+  **Year**, **Format**, **Quality** and **Size**). Its **Edit** is the phone's form, as before,
   its Picture box's cover larger and its **Choose a Picture…** the Open panel.
   There's no Play Next or Play Last (the queue's one item is Add to Queue, as on the phone and in the right-click), and
   no list of the album's other pressings.
@@ -831,7 +835,19 @@ The rest of the differences:
   the others taking its room - then **Reset Columns** under a line. **View > Columns** has the same for the list on
   the page in
   front. **Reset Columns** puts that list's widths back and shows every column it hid - only that list's, and never
-  its order; it's dimmed while there's nothing to put back. The other lists - Edit album's Tags and Release, the
+  its order; it's dimmed while there's nothing to put back. **More columns to tick** (since 11 Dec): Albums (Yours and
+  All alike) offers **Genre** (after Year), **Length** (after Songs), **Plays**, **Last Played** and **Added** - when
+  the collection got the album, the date its page's Properties says as Added, so in Your albums it can differ from
+  **Recently Added**, which there means when the album came into your library; an album's songs and a playlist's
+  offer **Artist** (after Title), **Year**, **Format** (Album info's word - FLAC, MP3, ALAC or AAC), **Quality**
+  ("24/96" or "16/44.1" for a lossless song, "320 kbps" for a lossy one) and **Size**. These start hidden, unticked
+  in the right-click and View > Columns: tick one and it shows in its place; untick it and it goes. A column with
+  nothing to say for a row is blank there - an album never played, a song with no year. With **Artist** ticked, a
+  song's title no longer has its artist after it. **Reset Columns** hides them again, with the widths and the rest.
+  In a narrow window the columns squeeze, ticked ones too, and once even their narrowest won't fit, the ticked ones
+  leave from the right (Albums' Added first, an album's Size then Quality) - still ticked in the right-click and View
+  > Columns - and come back as the window widens; the name, the •••, and the columns a list always had never leave.
+  A list with nothing ticked looks exactly as it did. The other lists - Edit album's Tags and Release, the
   folder lists, Needs a look, Get's tracklist, People - size their columns too, and their right-click has Reset
   Columns alone. On Playlists, Whose and Changed left out for room aren't offered - in the right-click or View >
   Columns - until there's room for them again. **Requests**' table is one of these lists since 5 Dec: its lines drag
@@ -853,7 +869,7 @@ The rest of the differences:
 - **Sorting from the headings.** On Albums, Artists, Playlists, Downloaded (each tab) and an artist's Albums, click
   any titled column's heading to sort the list by it; click it again for the other way, and again to go back. A
   column's first click is A to Z for words, **Most First** for Songs, Albums and Plays, **Largest First** for Size,
-  **Newest First** for Year, Last Played and Changed, **Longest First** for Length, **Coming
+  **Newest First** for Year, Last Played, Added and Changed, **Longest First** for Length, **Coming
   First** for Downloaded's On This Mac (what's still coming, then what didn't come, then what's here), **Yours First**
   for Whose and In Your Library, and **On This Mac First** for Playlists' On This Mac. The sorted heading has a small
   arrow after its word, pointing up for A to Z and the "first" orders that start small or old (Oldest, Fewest,
@@ -864,10 +880,10 @@ The rest of the differences:
   choosing it in the pop-up does - Albums' **Album** A to Z is **Title**, **Artist** A to Z is **Artist**,
   **Year** either way **Year, Newest First** or **Oldest First**; Artists' **Artist** A to Z is **Name** and
   **Albums** Most First is **Most Albums**; an artist's **Year** Newest First is **Newest First**. Any other (Songs,
-  Plays, Album Z to A...) is the Mac's alone, kept beside the pop-up's choice, which it leaves as it was: the pop-up
+  Plays, Album Z to A, and Albums' Genre, Length, Plays, Last Played and Added once ticked...) is the Mac's alone, kept beside the pop-up's choice, which it leaves as it was: the pop-up
   says it ("Songs, Most First") and has it as a last item under a line, ticked, with nothing above it ticked;
   choosing any item above it - the one chosen before too - goes back to that. **Recently Added** and **Most Played**
-  have no column, so no arrow.
+  have no column, so no arrow - Albums' **Added** is not Recently Added (see Columns).
   On **Requests**, **Album**, **Artist** and **From** sort within each heading: Downloading, Waiting, Needs Attention
   and Done keep their order and no download leaves its heading - only the rows under each are put in order. Progress
   and Speed don't sort. Requests starts in its own order (each heading's as deadwax lists it), which has no column, so
@@ -881,7 +897,8 @@ The rest of the differences:
   except on an artist's page, which stays where it is. A column hidden, or left out for room, keeps its order without
   its arrow. While its column is hidden, an order no Sort pop-up on the page says - this Mac's own on an artist's
   Albums with no Sort showing, any but the one they start with on Downloaded, Playlists and Requests - is named at the
-  end of the status bar: "Sorted by Size, largest first". The other lists - an album's or a playlist's songs, Top Songs,
+  end of the status bar: "Sorted by Size, largest first". The other lists - an album's or a playlist's songs (their
+  new columns too), Top Songs,
   Your Most Played, Edit album's lists, Get, Needs a look, People and Search's table - don't sort from their headings. With VoiceOver
   on, a heading that sorts is read as a heading and a button, the sorted one with its order ("sorted, newest first").
 - **Escape** closes the sheet in front - its Close, Cancel or Done, so where Close asks before throwing away what you
@@ -11651,7 +11668,8 @@ but a Mac, so these are the only checks of it.
 - **1156 A cover's ▶ at once.** (Mac only.) **Not done yet.** Quit deadwax and open it again, then on Albums in Grid
   move the pointer straight onto the ▶ of an album you haven't pointed at yet: it shows at full strength at once.
   Click it at once: the album plays from its first song - the ▶ may dim for a moment first, and is full again as it
-  plays. Click another new album's ▶ twice quickly: it plays once, from its first song.
+  plays. Click another new album's ▶ twice quickly: it plays once, from its first song. Click, then scroll the cover
+  away before it answers: it still plays.
 - **1157 Two covers in turn.** (Mac only.) **Not done yet.** Quit and open deadwax again, then click one album's ▶ and,
   straight after, another album's: the second plays, and the first never takes over.
 - **1158 Something else started meanwhile.** (Mac only.) **Not done yet.** Click the ▶ of an album you haven't pointed
@@ -11663,6 +11681,65 @@ but a Mac, so these are the only checks of it.
   8 seconds, then the notice says deadwax didn't answer ("Can't connect to deadwax…" or "That took too long…") - not
   "Nothing on this Mac to play". Once the app has shown it can't be reached, an album still on screen that isn't
   downloaded says "Nothing on this Mac to play" at once, and a downloaded album's ▶ plays its songs on this Mac.
+
+#### More columns to tick, on the Mac (1160-1171)
+
+On the Mac, Albums and the songs of an album or a playlist have more columns, each hidden until you tick it: Albums'
+**Genre**, **Length**, **Plays**, **Last Played** and **Added**; the songs' **Artist**, **Year**, **Format**,
+**Quality** and **Size**. The phone is as it was. App 0.13 (a build after 11 Dec), any deadwax. **Not verified
+anywhere yet** - the widths are estimates from the columns already there, and what the new columns say rests on what
+your Navidrome sends, which nothing has seen yet.
+
+- **1160 Nothing moved at the update.** (Mac only.) **Not done yet.** Before installing the build, hide Year on Albums
+  and widen Artist. After it: Albums shows Album, Artist and Songs, Artist as wide as you left it; an album's songs
+  #, Title, Plays, Length and the •••; a playlist's #, Title, Album and Length. Each looks exactly as before at every
+  window width you try, the title still followed by its artist where it was.
+- **1161 Ticking and unticking.** (Mac only.) **Not done yet.** Right-click Albums' headings: Artist, Year (unticked,
+  as you left it), Genre, Songs, Length, Plays, Last Played and Added - the new five unticked - then Reset Columns.
+  **View > Columns** has the same. Tick Genre in the right-click: it shows between Year and Songs, in Yours and All
+  alike, and View > Columns has it ticked. Untick it from View > Columns: it goes, and Album takes the room back. On
+  an album's page the right-click has Artist, Year, Plays, Length, Format, Quality and Size; on a playlist's, Artist,
+  Album, Year, Length, Format, Quality and Size - each new one unticked until you tick it, and in its place when you
+  do.
+- **1162 Does your Navidrome send them?** (Mac only.) **Not done yet.** On Your albums tick Genre, Plays and Last
+  Played. Say whether Genre is filled for albums whose tags have a genre, and whether Plays and Last Played match what
+  you've played - your own plays, as Artists' Plays and Last Played show them. Blank for every album means your
+  Navidrome doesn't send them in its album list: say which. Play an album through, then look again: say how long its
+  Plays and Last Played take to catch up (the list is asked again after a minute or so).
+- **1163 What Albums' columns say.** (Mac only.) **Not done yet.** Length "48 min" or "1h 4m"; Plays blank for an
+  album never played, never 0; Last Played "yesterday", "3 days ago" or "12 Nov"; Added the same way. Open an album:
+  Properties' Added is the same day ("12 November 2025"). In Your albums, an album you added long after the collection
+  got it is new under **Recently Added** but old under Added - that's meant.
+- **1164 Sorting Albums by them.** (Mac only.) **Not done yet.** Click each new heading: Genre A to Z, Length Longest
+  First, Plays Most First, Last Played and Added Newest First, each with its arrow; again for the other way, and again
+  to go back. An album with nothing in the column (no genre, never played) is last both ways. The Sort pop-up says it
+  ("Added, Newest First") and has it ticked as its last item; choose Recently Added: no arrow anywhere.
+- **1165 The songs' columns.** (Mac only.) **Not done yet.** On an album and on a playlist, tick Artist, Year,
+  Format, Quality and Size. A FLAC song says "FLAC" and "16/44.1" or "24/96"; an MP3 "MP3" and "320 kbps"; an M4A
+  "ALAC" or "AAC", as the album's Properties says (the play bar's "M4A" is meant). Size reads like "41 MB", Year the
+  song's own. Say whether Quality is blank where you'd expect numbers. With Artist ticked, a playlist's titles, and a
+  split album's guest songs, no longer have the artist after them; untick it and they're back. A heading's click
+  sorts nothing.
+- **1166 The real widths.** (Mac only.) **Not done yet.** With every new column ticked, in a window as you usually
+  have it: say whether any heading or value is cut short - "12 Nov 2025" in Added or Last Played, "16/44.1" or
+  "1,411 kbps" in Quality, a long genre - and whether a column looks too wide or too narrow for what it says. Narrow
+  the window: say how they read squeezed ("16/4…").
+- **1167 Given up for room.** (Mac only.) **Not done yet.** Everything ticked on Albums: in the smallest window, the
+  side panel shut, every column shows, squeezed. Open the side panel (the Queue): Added leaves, and is still ticked in
+  the right-click and View > Columns; close the panel, and it's back. On an album's page with all five ticked, beside
+  the panel: Size and Quality leave, and the ••• stays on screen; a playlist's gives up Size. The name keeps its room
+  throughout. **Say whether a column leaving like this reads to you as something broken**, or as the window being too
+  narrow.
+- **1168 Reset Columns.** (Mac only.) **Not done yet.** With new columns ticked and widths changed on Albums, choose
+  **Reset Columns** from the headings' right-click: the new ones are hidden again and the widths go back - Albums
+  only. Again on an album's page from **View > Columns**: the same for every album's songs. Once there's nothing to
+  put back, Reset Columns is dimmed in both.
+- **1169 Kept.** (Mac only.) **Not done yet.** Tick some on each list, quit and open deadwax again: they're as you
+  left them. Sign out and in as someone else: still the same (they're this Mac's, as the widths are).
+- **1170 VoiceOver.** (Mac only.) **Not done yet.** With VoiceOver on, the new headings are each read, and a row is
+  read with its new columns' words; Albums' new headings are read as buttons that sort, the songs' as headings alone.
+- **1171 The phones.** **Not done yet.** On Green Anole, then on Ethan's phone, after TestFlight's next build: the
+  Library, an album and a playlist look and work as before - nothing of these columns is on a phone.
 
 ## What it can't do yet
 

@@ -32,6 +32,9 @@ import SwiftUI
 /// - The status bar: how many albums and songs are listed, and "1 selected"; the selection is Info's (MacSelection).
 /// - While deadwax can't be reached, an album with nothing on this Mac is dimmed and opens nothing, as the phone's.
 ///
+/// - (C1 - notes/ios.md "More columns to tick (C1)") Genre, Length, Plays, Last Played and Added, hidden until ticked,
+///   sorting from their headers as Mac-only orders - the album index's own facts too, read against a `now` as Artists'.
+///
 /// Left out, as the build plan's R2 says nothing can draw them yet: the Format column and the library's size (the album
 /// index carries neither), and "Navidrome up to date".
 struct MacAlbumsPage: View {
@@ -66,17 +69,24 @@ struct MacAlbumsPage: View {
     /// (U6b, App Design's answer of 4 Dec, 2 (a)) With VoiceOver on, a tile's action opens its album, as before; with it
     /// off, a click on the tile's words selects it.
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    /// (C1) The day Last Played and Added are read against: taken as the page shows and at a day's change.
+    @State private var now = ArtistTotals.now()
 
     /// How long the selection rests before its album is asked for: 200 ms.
     private static let rest: UInt64 = 200_000_000
 
     /// The columns: Album takes what the others leave (Albums.dc.html's widths) - (U5a) each by its key in what this Mac
-    /// keeps of the list.
+    /// keeps of the list; (C1) five more hidden until ticked, room left after Length for the files' columns to come.
     private static let columns = [
         MacListColumn(title: LibraryColumnWords.album, width: .flexible, key: "album"),
         MacListColumn(title: LibraryColumnWords.artist, width: .fixed(150), key: "artist"),
         MacListColumn(title: LibraryColumnWords.year, width: .fixed(54), key: "year"),
+        MacListColumn(title: LibraryColumnWords.genre, width: .fixed(110), key: "genre", startsHidden: true),
         MacListColumn(title: LibraryColumnWords.songs, width: .fixed(58), key: "songs"),
+        MacListColumn(title: MacAlbumFacts.Words.length, width: .fixed(66), key: "length", startsHidden: true),
+        MacListColumn(title: LibraryColumnWords.plays, width: .fixed(70), key: "plays", startsHidden: true),
+        MacListColumn(title: LibraryColumnWords.lastPlayed, width: .fixed(124), key: "lastPlayed", startsHidden: true),
+        MacListColumn(title: MacAlbumFacts.Words.added, width: .fixed(100), key: "added", startsHidden: true),
     ]
 
     /// What the album list is asked again on: who is signed in, and the scope's generation.
@@ -150,7 +160,11 @@ struct MacAlbumsPage: View {
         .onChange(of: selected != nil && selectedAlbum(rows) == nil) { (_: Bool, gone: Bool) -> Void in
             if gone { selected = nil }
         }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+            now = ArtistTotals.now()
+        }
         .onAppear {
+            now = ArtistTotals.now()
             if reachability.online {
                 library.refreshIfOld(scope)
                 shuffles.shown(shuffleOf, library.scope)
@@ -302,8 +316,9 @@ struct MacAlbumsPage: View {
     private func cell(_ album: IndexAlbum, _ column: Int, playing: String?) -> some View {
         let download = downloads.album(id: album.id)
         Group {
-            switch column {
-            case 0:
+            // (C1) by key, so a column put in never moves another's cell
+            switch Self.columns[column].key {
+            case "album":
                 HStack(spacing: 8) {
                     LibraryCover(id: album.coverArt, pixels: CoverSize.row)
                         .frame(width: CGFloat(rowSize.cover), height: CGFloat(rowSize.cover))
@@ -323,7 +338,7 @@ struct MacAlbumsPage: View {
                     }
                     if server.access.hasLibrary && library.marks.isNew(album) { LibraryNewMark() }
                 }
-            case 1:
+            case "artist":
                 HStack(spacing: 4) {
                     Text(album.artist ?? "")
                         // (U6b's review, Q12) the whole artist under the pointer, however narrow the column
@@ -336,13 +351,30 @@ struct MacAlbumsPage: View {
                     }
                 }
                 .foregroundStyle(DWPalette.t2)
-            case 2:
+            case "year":
                 Text(album.year.map { (year: Int) -> String in String(year) } ?? "")
                     .font(Typeface.Mac.mono(.small))
                     .foregroundStyle(DWPalette.t2)
-            default:
+            case "genre":
+                // (C1, Q12) the whole genre under the pointer, however narrow the column
+                Text(album.genre ?? "")
+                    .help(album.genre ?? "")
+                    .foregroundStyle(DWPalette.t2)
+            case "songs":
                 Text(ArtistTotals.number(album.songCount))
                     .font(Typeface.Mac.mono(.small))
+                    .foregroundStyle(DWPalette.t2)
+            case "length":
+                MacReadout(words: MacColumnFacts.length(album))
+            case "plays":
+                MacReadout(words: MacAlbumFacts.plays(album.playCount))
+            case "lastPlayed":
+                Text(ArtistTotals.lastPlayedWords(ArtistTotals.playedAt(album), now: now))
+                    .font(Typeface.Mac.text(.small))
+                    .foregroundStyle(DWPalette.t2)
+            default:
+                Text(ArtistTotals.lastPlayedWords(MacColumnFacts.addedAt(album), now: now))
+                    .font(Typeface.Mac.text(.small))
                     .foregroundStyle(DWPalette.t2)
             }
         }

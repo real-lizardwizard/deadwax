@@ -154,6 +154,8 @@ public enum LibraryColumnWords {
     public static let albums = "Albums"
     public static let plays = "Plays"
     public static let lastPlayed = "Last played"
+    /// (C1) Albums' Genre, hidden until ticked.
+    public static let genre = "Genre"
     /// The toolbar's label before its order's pop-up.
     public static let sort = "Sort"
     /// The toolbar's Grid | List, to VoiceOver.

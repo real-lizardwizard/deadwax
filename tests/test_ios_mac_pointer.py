@@ -449,7 +449,9 @@ HELP = {
     "Mac/Library/MacAlbumsPage.swift": ["Text(album.name ?? \"\") .help(album.name ?? \"\")",
                                         "{ open(album) }) .help(album.name ?? \"\")",
                                         # (U6b's review) the Artist column
-                                        "Text(album.artist ?? \"\") .help(album.artist ?? \"\")"],
+                                        "Text(album.artist ?? \"\") .help(album.artist ?? \"\")",
+                                        # (C1) the Genre column, hidden until ticked
+                                        "Text(album.genre ?? \"\") .help(album.genre ?? \"\")"],
     "Mac/Library/MacArtistsPage.swift": ["Text(artist.name ?? \"\") .help(artist.name ?? \"\")",
                                          ".lineLimit(1) .help(artist.name ?? \"\")"],
     "Mac/Library/MacPlaylistsPage.swift": ["Text(playlist.name) .help(playlist.name)"],
@@ -461,9 +463,15 @@ HELP = {
                                             ".help(row.album?.artist ?? \"\")"],
     "Mac/Album/MacPlaylistPage.swift": ["Text(song.title ?? \"\") .help(song.title ?? \"\")",
                                         ".foregroundStyle(DWPalette.t2) .help(artist)",
+                                        # (C1) the Artist column, hidden until ticked: the album page's cell
+                                        'case "artist": MacSongArtist(song: song)',
                                         "Text(song.album ?? \"\") .foregroundStyle(DWPalette.t2) .help(song.album ?? \"\")"],
     "Mac/Album/MacAlbumPage.swift": ["Text(song.title ?? \"\") .help(song.title ?? \"\")",
-                                     ".foregroundStyle(DWPalette.t2) .help(artist)"],
+                                     ".foregroundStyle(DWPalette.t2) .help(artist)",
+                                     # (C1) the Artist column, hidden until ticked - one cell for both song lists
+                                     'case "artist": MacSongArtist(song: song)',
+                                     "struct MacSongArtist: View { let song: Song var body: some View { "
+                                     "Text(song.artist ?? \"\").help(song.artist ?? \"\").foregroundStyle(DWPalette.t2) } }"],
 }
 
 

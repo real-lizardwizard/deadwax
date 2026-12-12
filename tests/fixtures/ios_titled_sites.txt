@@ -364,12 +364,17 @@ Mac/Album/MacAlbumPage.swift | AboutWords.moreWords | table: AboutWords.moreWord
 Mac/Album/MacAlbumPage.swift | AddToQueue.words | table: AddToQueue.words
 Mac/Album/MacAlbumPage.swift | DownloadWords.controlLabel | table: DownloadWords.controlLabel
 Mac/Album/MacAlbumPage.swift | DownloadWords.controlLabel | table: DownloadWords.controlLabel
+Mac/Album/MacAlbumPage.swift | LibraryColumnWords.artist | table: LibraryColumnWords.artist
+Mac/Album/MacAlbumPage.swift | LibraryColumnWords.year | table: LibraryColumnWords.year
 Mac/Album/MacAlbumPage.swift | LibraryWords.tryAgain | table: LibraryWords.tryAgain
+Mac/Album/MacAlbumPage.swift | MacAlbumFacts.Words.format | table: MacAlbumFacts.Words.format
 Mac/Album/MacAlbumPage.swift | MacAlbumFacts.Words.length | table: MacAlbumFacts.Words.length
 Mac/Album/MacAlbumPage.swift | MacAlbumFacts.Words.more | empty
 Mac/Album/MacAlbumPage.swift | MacAlbumFacts.Words.number | table: MacAlbumFacts.Words.number
 Mac/Album/MacAlbumPage.swift | MacAlbumFacts.Words.plays | table: MacAlbumFacts.Words.plays
 Mac/Album/MacAlbumPage.swift | MacAlbumFacts.Words.properties | table: MacAlbumFacts.Words.properties
+Mac/Album/MacAlbumPage.swift | MacAlbumFacts.Words.quality | table: MacAlbumFacts.Words.quality
+Mac/Album/MacAlbumPage.swift | MacAlbumFacts.Words.size | table: MacAlbumFacts.Words.size
 Mac/Album/MacAlbumPage.swift | MacAlbumFacts.Words.title | table: MacAlbumFacts.Words.title
 Mac/Album/MacAlbumPage.swift | PlaylistWords.addToAPlaylistRow | table: PlaylistWords.addToAPlaylistRow
 Mac/Album/MacAlbumPage.swift | PlaylistWords.edit | table: PlaylistWords.edit
@@ -392,9 +397,14 @@ Mac/Album/MacPlaylistEdit.swift | PlaylistWords.songsHeading | table: PlaylistWo
 Mac/Album/MacPlaylistPage.swift | AddToQueue.words | table: AddToQueue.words
 Mac/Album/MacPlaylistPage.swift | DownloadWords.controlLabel | table: DownloadWords.controlLabel
 Mac/Album/MacPlaylistPage.swift | DownloadWords.controlLabel | table: DownloadWords.controlLabel
+Mac/Album/MacPlaylistPage.swift | LibraryColumnWords.artist | table: LibraryColumnWords.artist
+Mac/Album/MacPlaylistPage.swift | LibraryColumnWords.year | table: LibraryColumnWords.year
 Mac/Album/MacPlaylistPage.swift | MacAlbumFacts.Words.album | table: MacAlbumFacts.Words.album
+Mac/Album/MacPlaylistPage.swift | MacAlbumFacts.Words.format | table: MacAlbumFacts.Words.format
 Mac/Album/MacPlaylistPage.swift | MacAlbumFacts.Words.length | table: MacAlbumFacts.Words.length
 Mac/Album/MacPlaylistPage.swift | MacAlbumFacts.Words.number | table: MacAlbumFacts.Words.number
+Mac/Album/MacPlaylistPage.swift | MacAlbumFacts.Words.quality | table: MacAlbumFacts.Words.quality
+Mac/Album/MacPlaylistPage.swift | MacAlbumFacts.Words.size | table: MacAlbumFacts.Words.size
 Mac/Album/MacPlaylistPage.swift | MacAlbumFacts.Words.title | table: MacAlbumFacts.Words.title
 Mac/Album/MacPlaylistPage.swift | PlaylistWords.addToAPlaylistRow | table: PlaylistWords.addToAPlaylistRow
 Mac/Album/MacPlaylistPage.swift | PlaylistWords.edit | table: PlaylistWords.edit
@@ -527,8 +537,13 @@ Mac/Frame/MacPage.swift | tab.title | table: App: AppTab.title
 Mac/Library/MacAlbumsPage.swift | (foot(mac) ?? library.sort.label) | table: MacListOrders.foot, AlbumSort.label
 Mac/Library/MacAlbumsPage.swift | LibraryColumnWords.album | table: LibraryColumnWords.album
 Mac/Library/MacAlbumsPage.swift | LibraryColumnWords.artist | table: LibraryColumnWords.artist
+Mac/Library/MacAlbumsPage.swift | LibraryColumnWords.genre | table: LibraryColumnWords.genre
+Mac/Library/MacAlbumsPage.swift | LibraryColumnWords.lastPlayed | table: LibraryColumnWords.lastPlayed
+Mac/Library/MacAlbumsPage.swift | LibraryColumnWords.plays | table: LibraryColumnWords.plays
 Mac/Library/MacAlbumsPage.swift | LibraryColumnWords.songs | table: LibraryColumnWords.songs
 Mac/Library/MacAlbumsPage.swift | LibraryColumnWords.year | table: LibraryColumnWords.year
+Mac/Library/MacAlbumsPage.swift | MacAlbumFacts.Words.added | table: MacAlbumFacts.Words.added
+Mac/Library/MacAlbumsPage.swift | MacAlbumFacts.Words.length | table: MacAlbumFacts.Words.length
 Mac/Library/MacAlbumsPage.swift | PlaylistWords.play | table: PlaylistWords.play
 Mac/Library/MacAlbumsPage.swift | ShuffleWords.shuffle | table: ShuffleWords.shuffle
 Mac/Library/MacAlbumsPage.swift | sort.label | table: AlbumSort.label

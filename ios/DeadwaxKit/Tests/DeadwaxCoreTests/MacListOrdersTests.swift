@@ -137,6 +137,57 @@ import Testing
         #expect(D.arrow(.newest) == Self.down("year") && D.arrow(.played) == nil)
     }
 
+    /// (C1 - notes/ios.md "More columns to tick (C1)") Albums' five new columns: each a Mac-only order - none the pop-up
+    /// names, Added never Recently Added - Genre A to Z first, Length Longest First, Plays Most First, Last Played and
+    /// Added Newest First, then each reversed; the foot names them.
+    @Test func albumsNewColumnsAreMacOnlyOrders() {
+        typealias A = MacListOrders.Albums
+        let firsts = ["genre": Self.up("genre"), "length": Self.down("length"), "plays": Self.down("plays"),
+                      "lastPlayed": Self.down("lastPlayed"), "added": Self.down("added")]
+        for (key, first) in firsts {
+            for sort in AlbumSort.allCases {
+                #expect(A.landed(key, sort: sort, mac: nil) == .macOnly(first), "\(key) from \(sort)")
+            }
+            let back = Sorted(key: key, direction: first.direction == .ascending ? .descending : .ascending)
+            #expect(A.landed(key, sort: .newest, mac: first) == .macOnly(back))
+            #expect(A.landed(key, sort: .newest, mac: back) == .macOnly(first))
+            #expect(A.named(first) == nil && A.named(back) == nil)
+            #expect(A.mac(MacListOrders.written(first)) == first && A.mac(MacListOrders.written(back)) == back)
+        }
+        #expect(A.kinds["length"] == .length && A.kinds["genre"] == .text && A.kinds["plays"] == .count
+                && A.kinds["lastPlayed"] == .date && A.kinds["added"] == .date)
+        #expect(MacListOrders.foot("Added", A.kinds["added"]!, .descending) == "Added, Newest First")
+        #expect(MacListOrders.foot("Length", A.kinds["length"]!, .descending) == "Length, Longest First")
+        // Recently Added still draws no arrow - Added's isn't its
+        #expect(A.arrow(.newest) == nil)
+    }
+
+    /// (C1) Their facts: none, 0 or never missing, last both ways - Genre and Length over albums of their own (the
+    /// fixtures carry neither), Navidrome's zero time never a date.
+    @Test func albumsNewFactsMissingLastBothWays() {
+        let albums = [IndexAlbum(id: "a", genre: "Rock", created: "2025-11-12T10:00:00Z", played: "2026-12-01T09:00:00Z",
+                                 playCount: 12, duration: 2_880),
+                      IndexAlbum(id: "b", genre: "", created: nil, played: "0001-01-01T00:00:00Z", playCount: 0,
+                                 duration: 0),
+                      IndexAlbum(id: "c", genre: "ambient", created: "2024-01-02T00:00:00Z", played: nil, playCount: nil,
+                                 duration: nil),
+                      IndexAlbum(id: "d", genre: nil, created: "2026-03-04T00:00:00Z", played: "2025-06-01T00:00:00Z",
+                                 playCount: 1_411, duration: 600)]
+        typealias A = MacListOrders.Albums
+        #expect(A.facts(albums, key: "genre") == [.words("Rock"), .words(""), .words("ambient"), .words(nil)])
+        #expect(A.facts(albums, key: "length") == [.number(2_880), .number(nil), .number(nil), .number(600)])
+        #expect(A.facts(albums, key: "plays") == [.number(12), .number(nil), .number(nil), .number(1_411)])
+        #expect(A.facts(albums, key: "lastPlayed")[1] == .number(nil) && A.facts(albums, key: "lastPlayed")[2] == .number(nil))
+        #expect(A.facts(albums, key: "added")[1] == .number(nil))
+        let found = [0, 1, 2, 3]
+        func ids(_ sorted: Sorted) -> [String] { A.sorted(albums, found: found, by: sorted).map { albums[$0].id } }
+        #expect(ids(Self.up("genre")) == ["c", "a", "b", "d"] && ids(Self.down("genre")) == ["a", "c", "b", "d"])
+        #expect(ids(Self.down("length")) == ["a", "d", "b", "c"] && ids(Self.up("length")) == ["d", "a", "b", "c"])
+        #expect(ids(Self.down("plays")) == ["d", "a", "b", "c"] && ids(Self.up("plays")) == ["a", "d", "b", "c"])
+        #expect(ids(Self.down("lastPlayed")) == ["a", "d", "b", "c"] && ids(Self.up("lastPlayed")) == ["d", "a", "b", "c"])
+        #expect(ids(Self.down("added")) == ["d", "a", "c", "b"] && ids(Self.up("added")) == ["c", "a", "d", "b"])
+    }
+
     @Test func aKeptMacOnlyOrderIsOneThePopUpDoesntName() {
         #expect(MacListOrders.Artists.mac("plays:descending") == Self.down("plays"))
         #expect(MacListOrders.Artists.mac(MacListOrders.written(Self.down("lastPlayed"))) == Self.down("lastPlayed"))
@@ -246,7 +297,9 @@ import Testing
                 for (n, typed) in list.typed.enumerated() {
                     let before = shelf.view(sort, by: by, typed: typed, sorted: sorted)
                     #expect(before.found == case_.finds[n].found, "\(list.name) \(case_.sort) \(typed): the phone's found")
-                    for mac in [Self.down("album"), Self.down("artist"), Self.down("songs"), Self.up("songs")] {
+                    //? (C1) and the new columns the fixtures carry: Plays, Last Played and Added, both ways
+                    for mac in [Self.down("album"), Self.down("artist"), Self.down("songs"), Self.up("songs"),
+                                Self.down("plays"), Self.up("lastPlayed"), Self.down("added")] {
                         let albums = mac.key == "songs" ? counted : list.albums
                         let places = MacListOrders.Albums.sorted(albums, found: before.found, by: mac)
                         #expect(places.sorted() == before.found.sorted(), "\(list.name): the same rows")

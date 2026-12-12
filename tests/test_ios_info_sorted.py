@@ -618,7 +618,8 @@ KEPT = {
     PANELS: {".font(DockType.smallReadout)": 3, "static var readout: Font { Typeface.Mac.mono(.label) }": 1,
              "static var smallReadout: Font { Typeface.Mac.mono(.small) }": 1},
     APP / "Album" / "TrackRow.swift": {".font(Typeface.Phone.mono(.small))": 2},
-    MAC_ALBUM: {".font(Typeface.Mac.mono(.small))": 3},
+    #? (C1 - notes/ios.md "More columns to tick (C1)") and MacReadout, the face of the songs' and Albums' new columns
+    MAC_ALBUM: {".font(Typeface.Mac.mono(.small))": 4},
     APP / "UpNext" / "UpNextScreen.swift": {".font(DockType.smallReadout)": 1, ".font(Typeface.Phone.mono(.small))": 2},
     APP / "Mac" / "Components" / "MacStatusBar.swift": {".font(Typeface.Mac.mono(.label))": 1},
     APP / "Manage" / "EventLogScreen.swift": {".font(Typeface.Phone.mono(.extraSmall))": 3},

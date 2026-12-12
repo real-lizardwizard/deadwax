@@ -38,13 +38,14 @@ final class MacColumnStore {
         defaults.set(MacColumns.Prefs.saved(lists), forKey: MacColumns.Prefs.storageKey)
     }
 
-    /// A column hidden if it shows, shown if it's hidden - its kept width kept either way.
-    func toggle(_ column: String, in list: String) {
-        keep(MacColumns.toggled(kept(list), key: column), for: list)
+    /// A column hidden if it shows, shown if it's hidden - its kept width kept either way; (C1) one of `columns` that
+    /// starts hidden ticked or unticked.
+    func toggle(_ column: String, in list: String, of columns: [MacColumns.Column]) {
+        keep(MacColumns.toggled(kept(list), key: column, of: columns), for: list)
     }
 
     /// (Answer 5) Reset Columns: the list's widths back and every column it hid shown - that list's alone, and never
-    /// its order, which is its page's.
+    /// its order, which is its page's. (C1) Every column it ticked hidden again: `ticked` emptied with the rest.
     func reset(_ list: String) {
         keep(MacColumns.Kept(), for: list)
     }
@@ -105,7 +106,7 @@ final class MacColumnsFront: MacColumnsMenu {
     }
 
     func toggle(_ key: String) {
-        MacColumnStore.shared.toggle(key, in: list)
+        MacColumnStore.shared.toggle(key, in: list, of: columns)
     }
 
     func reset() {

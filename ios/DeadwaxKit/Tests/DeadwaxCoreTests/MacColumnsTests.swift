@@ -555,6 +555,228 @@ import Testing
                 == ["albums": MacColumns.Kept(hidden: ["year"])])
     }
 
+    // MARK: (C1) columns hidden until ticked - notes/ios.md "More columns to tick (C1)"
+
+    /// Albums with C1's columns, as MacAlbumsPage declares them (test_ios_mac_columns.py holds the page to these): the
+    /// shipped four, and Genre, Length, Plays, Last Played and Added starting hidden.
+    static let albumsC1 = [Column(key: "album", title: "Album", width: .flexible, control: false),
+                           Column(key: "artist", title: "Artist", width: .fixed(150), control: false),
+                           Column(key: "year", title: "Year", width: .fixed(54), control: false),
+                           Column(key: "genre", title: "Genre", width: .fixed(110), control: false, startsHidden: true),
+                           Column(key: "songs", title: "Songs", width: .fixed(58), control: false),
+                           Column(key: "length", title: "Length", width: .fixed(66), control: false, startsHidden: true),
+                           Column(key: "plays", title: "Plays", width: .fixed(70), control: false, startsHidden: true),
+                           Column(key: "lastPlayed", title: "Last played", width: .fixed(124), control: false,
+                                  startsHidden: true),
+                           Column(key: "added", title: "Added", width: .fixed(100), control: false, startsHidden: true)]
+    /// An album's songs (MacAlbumPage): #, Title, Artist, Year, Plays, Length, Format, Quality, Size, the •••.
+    static let albumC1 = [Column(key: "number", title: "#", width: .fixed(46), control: false),
+                          Column(key: "title", title: "Title", width: .flexible, control: false),
+                          Column(key: "artist", title: "Artist", width: .fixed(150), control: false, startsHidden: true),
+                          Column(key: "year", title: "Year", width: .fixed(54), control: false, startsHidden: true),
+                          Column(key: "plays", title: "Plays", width: .fixed(70), control: false),
+                          Column(key: "length", title: "Length", width: .fixed(66), control: false),
+                          Column(key: "format", title: "Format", width: .fixed(64), control: false, startsHidden: true),
+                          Column(key: "quality", title: "Quality", width: .fixed(80), control: false, startsHidden: true),
+                          Column(key: "size", title: "Size", width: .fixed(66), control: false, startsHidden: true),
+                          Column(key: "more", title: "", width: .fixed(44), control: true)]
+    /// A playlist's songs (MacPlaylistPage): #, Title, Artist, Album, Year, Length, Format, Quality, Size.
+    static let playlistC1 = [Column(key: "number", title: "#", width: .fixed(46), control: false),
+                             Column(key: "title", title: "Title", width: .flexible, control: false),
+                             Column(key: "artist", title: "Artist", width: .fixed(150), control: false, startsHidden: true),
+                             Column(key: "album", title: "Album", width: .fixed(190), control: false),
+                             Column(key: "year", title: "Year", width: .fixed(54), control: false, startsHidden: true),
+                             Column(key: "length", title: "Length", width: .fixed(66), control: false),
+                             Column(key: "format", title: "Format", width: .fixed(64), control: false, startsHidden: true),
+                             Column(key: "quality", title: "Quality", width: .fixed(80), control: false,
+                                    startsHidden: true),
+                             Column(key: "size", title: "Size", width: .fixed(66), control: false, startsHidden: true)]
+
+    /// MacColumnHeader's fit, for a list that offers hiding: the columns shown - those ticked once ticked, given up from
+    /// the right past the leasts - and their widths. Keys, so a failure says which.
+    static func fit(_ columns: [Column], kept: MacColumns.Kept, total: Double, grow: Double = 0)
+        -> (keys: [String], widths: [Double]) {
+        let ticked = MacColumns.shown(columns, hidden: kept.hidden, ticked: kept.ticked)
+        let shown = MacColumns.given(columns, shown: ticked, total: total, grow: grow)
+        let drawn = shown.map { columns[$0] }
+        return (drawn.map(\.key), MacColumns.widths(drawn, kept: kept, total: total, grow: grow))
+    }
+
+    @Test func nothingTickedIsAsShipped() {
+        for (columns, shipped) in [(Self.albumsC1, ["album", "artist", "year", "songs"]),
+                                   (Self.albumC1, ["number", "title", "plays", "length", "more"]),
+                                   (Self.playlistC1, ["number", "title", "album", "length"])] {
+            #expect(MacColumns.shown(columns, hidden: [], ticked: []).map { columns[$0].key } == shipped)
+            // a key a column that starts hidden can't be given by a page that passes no `ticked` (Search, Playlists)
+            #expect(MacColumns.shown(columns, hidden: []).map { columns[$0].key } == shipped)
+        }
+        // every new column can hide, and only a hideable one starts hidden on these lists
+        for columns in [Self.albumsC1, Self.albumC1, Self.playlistC1] {
+            let hideable = Set(MacColumns.hideable(columns))
+            #expect(columns.indices.filter { columns[$0].startsHidden }.allSatisfy { hideable.contains($0) })
+        }
+        #expect(MacColumns.Kept().ticked.isEmpty && MacColumns.Kept().isEmpty)
+    }
+
+    /// The ruling's pin: a Mac that ticks nothing saves the very string it saved before C1, byte for byte - and an old
+    /// value with a hidden shipped column reads that column hidden and every new one hidden, its widths as kept.
+    @Test func aValueFromBeforeC1ReadsAsItWasWithEveryNewColumnHidden() throws {
+        let before = #"{"lists":{"albums":{"hidden":["year"],"points":{"artist":180},"shares":{"album":1}}},"version":1}"#
+        let lists = MacColumns.Prefs.lists(saved: before)
+        let kept = try #require(lists["albums"])
+        #expect(kept == MacColumns.Kept(points: ["artist": 180], shares: ["album": 1], hidden: ["year"]))
+        #expect(kept.ticked.isEmpty)
+        #expect(MacColumns.Prefs.saved(lists) == before, "saved again, the very string")
+        let fit = Self.fit(Self.albumsC1, kept: kept, total: 1060)
+        #expect(fit.keys == ["album", "artist", "songs"], "Year hidden, every new column hidden")
+        #expect(fit.widths == [1060 - 180 - 58, 180, 58], "Artist as wide as it was kept")
+        // the menu: every column that hides, in the header's order, the new ones unticked, Year unticked
+        let menu = MacColumns.menu(Self.albumsC1, words: Self.albumsC1.map(\.key), kept: kept)
+        #expect(menu.choices.map(\.key) == ["artist", "year", "genre", "songs", "length", "plays", "lastPlayed", "added"])
+        #expect(menu.choices.map(\.shown) == [true, false, false, true, false, false, false, false])
+        // an album's and a playlist's songs the same, and a value with nothing of theirs
+        for (list, columns) in [("album", Self.albumC1), ("playlist", Self.playlistC1)] {
+            let old = #"{"lists":{"\#(list)":{"hidden":["length"],"points":{},"shares":{}}},"version":1}"#
+            let read = try #require(MacColumns.Prefs.lists(saved: old)[list])
+            #expect(MacColumns.Prefs.saved([list: read]) == old)
+            #expect(Self.fit(columns, kept: read, total: 1000).keys.allSatisfy { key in
+                !["artist", "year", "format", "quality", "size", "length"].contains(key)
+            })
+        }
+    }
+
+    @Test func tickingWritesTickedAndNothingElse() throws {
+        let before = #"{"lists":{"albums":{"hidden":["year"],"points":{"artist":180},"shares":{"album":1}}},"version":1}"#
+        let kept = try #require(MacColumns.Prefs.lists(saved: before)["albums"])
+        let genre = MacColumns.toggled(kept, key: "genre", of: Self.albumsC1)
+        #expect(genre.ticked == ["genre"] && genre.hidden == kept.hidden && genre.points == kept.points
+                && genre.shares == kept.shares)
+        let after = #"{"lists":{"albums":{"hidden":["year"],"points":{"artist":180},"shares":{"album":1},"ticked":["genre"]}},"version":1}"#
+        #expect(MacColumns.Prefs.saved(["albums": genre]) == after)
+        #expect(MacColumns.Prefs.lists(saved: after) == ["albums": genre], "read back as it was written")
+        // Genre between Year's place and Songs; unticked, the very string before
+        #expect(Self.fit(Self.albumsC1, kept: genre, total: 1060).keys == ["album", "artist", "genre", "songs"])
+        #expect(MacColumns.menu(Self.albumsC1, words: Self.albumsC1.map(\.key), kept: genre).choices
+                    .first { $0.key == "genre" }?.shown == true)
+        let back = MacColumns.toggled(genre, key: "genre", of: Self.albumsC1)
+        #expect(MacColumns.Prefs.saved(["albums": back]) == before)
+        // a shipped column still toggles `hidden`, ticked untouched
+        let year = MacColumns.toggled(genre, key: "year", of: Self.albumsC1)
+        #expect(year.hidden.isEmpty && year.ticked == ["genre"])
+        // a list whose only kept thing is a tick is kept, and Reset Columns is offered for it
+        let only = MacColumns.toggled(MacColumns.Kept(), key: "size", of: Self.albumC1)
+        #expect(!only.isEmpty && !only.sized)
+        #expect(MacColumns.Prefs.saved(["album": only]) == #"{"lists":{"album":{"hidden":[],"points":{},"shares":{},"ticked":["size"]}},"version":1}"#)
+        #expect(MacColumns.menu(Self.albumC1, words: Self.albumC1.map(\.key), kept: only).kept)
+    }
+
+    /// The ruling's pin: Reset Columns (MacColumnStore.reset keeps `Kept()`) empties `ticked` - every new column hidden
+    /// again, the widths back, and nothing left to reset.
+    @Test func resetColumnsHidesTheTickedOnesAgain() {
+        var kept = MacColumns.Kept(points: ["artist": 200], hidden: ["year"], ticked: ["genre", "added"])
+        #expect(Self.fit(Self.albumsC1, kept: kept, total: 1060).keys == ["album", "artist", "genre", "songs", "added"])
+        kept = MacColumns.Kept()
+        #expect(kept.ticked.isEmpty && kept.isEmpty)
+        #expect(Self.fit(Self.albumsC1, kept: kept, total: 1060).keys == ["album", "artist", "year", "songs"])
+        #expect(!MacColumns.menu(Self.albumsC1, words: Self.albumsC1.map(\.key), kept: kept).kept, "dimmed")
+        #expect(MacColumns.Prefs.saved(["albums": kept]) == #"{"lists":{},"version":1}"#)
+    }
+
+    @Test func aKeyInTheWrongSetChangesNothing() {
+        // a new key in `hidden`, an old one in `ticked` - by hand: each set is read for its own kind alone
+        let odd = MacColumns.Kept(hidden: ["genre", "added"], ticked: ["year", "songs", "album"])
+        #expect(Self.fit(Self.albumsC1, kept: odd, total: 1060).keys == ["album", "artist", "year", "songs"])
+        let menu = MacColumns.menu(Self.albumsC1, words: Self.albumsC1.map(\.key), kept: odd)
+        #expect(menu.choices.map(\.shown) == [true, true, false, true, false, false, false, false])
+        // a ticked key with no column (one a later build or server offers) is kept, drawn nowhere
+        let later = MacColumns.Kept(ticked: ["format"])
+        #expect(Self.fit(Self.albumsC1, kept: later, total: 1060).keys == ["album", "artist", "year", "songs"])
+        #expect(MacColumns.Prefs.lists(saved: MacColumns.Prefs.saved(["albums": later])) == ["albums": later])
+        // and the widths of a list with nothing new shown are MacTable's, a stray tick or none
+        #expect(Self.fit(Self.albumsC1, kept: later, total: 500).widths == MacTable.widths(
+            [.flexible, .fixed(150), .fixed(54), .fixed(58)], total: 500))
+    }
+
+    /// Section 6's table as numbers: every new column ticked, at the page of a 1280 window (1060), the smallest window's
+    /// (660) and a 1280 window's beside the side panel (589) - the album page's box 44 less.
+    @Test func narrowWindowsSqueezeThenGiveUpTheTickedOnesFromTheRight() {
+        let all = MacColumns.Kept(ticked: ["genre", "length", "plays", "lastPlayed", "added", "artist", "year", "format",
+                                           "quality", "size"])
+        // unsqueezed, the name at its least: 892, 800, 876; at their leasts: 612.4, 590, 618
+        func needs(_ columns: [Column]) -> Double {
+            columns.reduce(0.0) { (sum: Double, column: Column) -> Double in
+                if case .fixed(let points) = column.width { return sum + points }
+                return sum + 160
+            }
+        }
+        #expect(needs(Self.albumsC1) == 892 && needs(Self.albumC1) == 800 && needs(Self.playlistC1) == 876)
+        #expect(abs(MacColumns.leasts(Self.albumsC1, grow: 0).reduce(0, +) - 612.4) < 0.000_001)
+        #expect(abs(MacColumns.leasts(Self.albumC1, grow: 0).reduce(0, +) - 590) < 0.000_001)
+        #expect(abs(MacColumns.leasts(Self.playlistC1, grow: 0).reduce(0, +) - 618) < 0.000_001)
+        for (columns, wide, gone) in [(Self.albumsC1, 1060.0, ["added"]), (Self.albumC1, 1016.0, ["size", "quality"]),
+                                      (Self.playlistC1, 1060.0, ["size"])] {
+            // wide: all, at full width, the name what's left
+            let full = Self.fit(columns, kept: all, total: wide)
+            #expect(full.keys == columns.map(\.key))
+            #expect(full.widths == MacTable.widths(columns.map(\.width), total: wide))
+            // the smallest window: all, squeezed, the name at its least, nothing past the edge
+            let small = Self.fit(columns, kept: all, total: wide - 400)
+            #expect(small.keys == columns.map(\.key))
+            #expect(abs(small.widths.reduce(0, +) - (wide - 400)) < 0.000_001)
+            let name = MacColumns.name(columns) ?? 0
+            #expect(abs(small.widths[name] - 160) < 0.000_001)
+            // beside the side panel: the last ticked ones given up, right to left - still ticked
+            let side = Self.fit(columns, kept: all, total: wide - 471)
+            #expect(Set(columns.map(\.key)).subtracting(side.keys) == Set(gone), "\(gone)")
+            #expect(side.widths.reduce(0, +) <= wide - 471 + 0.000_001)
+            #expect(MacColumns.menu(columns, words: columns.map(\.key), kept: all).choices.allSatisfy { $0.shown })
+        }
+        // at Large (the name's least 20 more): the album page still gives up two, a playlist Size then Quality
+        #expect(Set(Self.albumC1.map(\.key)).subtracting(Self.fit(Self.albumC1, kept: all, total: 545, grow: 20).keys)
+                == ["size", "quality"])
+        #expect(Set(Self.playlistC1.map(\.key)).subtracting(Self.fit(Self.playlistC1, kept: all, total: 589, grow: 20).keys)
+                == ["size", "quality"])
+        // never a shipped column, the name or the •••: past every new one, the rest as before - running past the edge
+        let tiny = Self.fit(Self.albumC1, kept: all, total: 300)
+        #expect(tiny.keys == ["number", "title", "plays", "length", "more"])
+        #expect(tiny.widths == MacTable.widths(tiny.keys.map { key in Self.albumC1.first { $0.key == key }!.width },
+                                               total: 300))
+        // given up from the right: Added first (506.4 over 480), then Last Played (446.4 over 440) - Plays stays
+        let three = MacColumns.Kept(ticked: ["plays", "lastPlayed", "added"])
+        #expect(Self.fit(Self.albumsC1, kept: three, total: 480).keys
+                == ["album", "artist", "year", "songs", "plays", "lastPlayed"])
+        #expect(Self.fit(Self.albumsC1, kept: three, total: 440).keys == ["album", "artist", "year", "songs", "plays"])
+    }
+
+    /// The ruling's pin: a list with nothing ticked lays out exactly as it did before C1, at every width - the columns
+    /// shown and their widths, nothing kept, a column hidden, a width kept - at each row size.
+    @Test func aListWithNothingTickedLaysOutAsBeforeAtEveryWidth() {
+        // a playlist's songs as shipped: #, Title, Album, Length
+        let playlist = [Self.playlistC1[0], Self.playlistC1[1], Self.playlistC1[3], Self.playlistC1[5]]
+        let kepts = [MacColumns.Kept(), MacColumns.Kept(hidden: ["year", "plays", "album"]),
+                     MacColumns.Kept(points: ["artist": 180, "length": 90], shares: ["album": 1, "title": 1])]
+        var checked = 0
+        var wrong: [String] = []
+        for (now, before) in [(Self.albumsC1, Self.albums), (Self.albumC1, Self.album), (Self.playlistC1, playlist)] {
+            for kept in kepts {
+                for grow in [0.0, 8, 20] {
+                    for width in stride(from: 0.0, through: 1400, by: 1) {
+                        let fit = Self.fit(now, kept: kept, total: width, grow: grow)
+                        // as U5a drew it: the shipped columns, hidden by `hidden`, at MacColumns.widths - MacTable's
+                        // with no width kept
+                        let old = MacColumns.shown(before, hidden: kept.hidden).map { before[$0] }
+                        let widths = kept.sized ? MacColumns.widths(old, kept: kept, total: width, grow: grow)
+                            : MacTable.widths(old.map(\.width), total: width)
+                        if fit.keys != old.map(\.key) || fit.widths != widths { wrong.append("\(width) \(grow)") }
+                        checked += 1
+                    }
+                }
+            }
+        }
+        #expect(wrong.isEmpty, "\(wrong.prefix(5))")
+        #expect(checked == 3 * 3 * 3 * 1401)
+    }
+
     // MARK: answers 9, 11 and 19 - the order's words and arrow
 
     @Test func theOrdersWordsAreTheFourPairsAndTheArrowIsMacOSs() {

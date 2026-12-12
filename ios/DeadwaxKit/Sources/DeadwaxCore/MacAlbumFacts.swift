@@ -34,6 +34,8 @@ public enum MacAlbumFacts {
         public static let added = "Added"
         public static let format = "Format"
         public static let size = "Size"
+        /// (C1) The songs' Quality, hidden until ticked: "24/96", "320 kbps".
+        public static let quality = "Quality"
         /// Album info's row (check 555): "Played" - "yesterday · 12 times".
         public static let played = "Played"
         /// The columns (Album.dc.html, Playlist.dc.html, Playlists.dc.html).

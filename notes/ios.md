@@ -41345,3 +41345,207 @@ at the end). pytest used the main checkout's .venv from the worktree, with the s
 - Every sim (100), on Node 22.23.4 with a scratch TMPDIR: all passed, twice (the second on the guides' final text).
   ui/node_modules was a link to the main checkout's, removed after.
 - The pin's mutations: 55 of 55 caught, each of its 10 tests failed by at least one.
+
+## More columns to tick (C1, 11 Dec)
+
+James, relayed by App Design: more columns to tick on the Mac's lists, Albums and the song lists, each starting hidden.
+The design is deadwax-plans/mac-columns-start-note.md, with App Design's ruling on it and its answer on James's
+"original year", both of 11 Dec; built on branch mac-columns from ios de3a5330 with main's 3.0.6 merged (5a80d893).
+
+### What
+
+- **Albums** (Yours and All, one list): Genre (after Year), Length (after Songs), then Plays, Last Played and Added -
+  the order Album, Artist, Year, Genre, Songs, Length, the room, Plays, Last Played, Added.
+- **An album's songs**: #, Title, Artist, Year, Plays, Length, Format, Quality, Size, •••. **A playlist's**: #, Title,
+  Artist, Album, Year, Length, Format, Quality, Size (no Plays: the ruling's point 2).
+- Every new column hidden until ticked (`startsHidden` on MacListColumn and on Core's Column), on these three lists
+  alone, each of which offers hiding - a column that starts hidden on a list that can't hide could never show. Ticked
+  and unticked from the headings' right-click and View > Columns, as any column hides.
+- **The widths** (a fixed column's least 60% of it, never under 40; its most 2.5 times - unchanged rules):
+
+  | column | width | least | most | says |
+  | --- | --- | --- | --- | --- |
+  | Genre | 110 | 66 | 275 | Navidrome's `genre`, the whole of it under the pointer (`.help`) |
+  | Length (Albums) | 66 | 40 | 165 | "48 min", "1h 4m" - the Playlists list's words |
+  | Plays (Albums) | 70 | 42 | 175 | "1,411" - the person's own play count |
+  | Last Played | 124 | 74.4 | 310 | Artists' words: "today", "3 days ago", "12 Nov", "12 Nov 2025" |
+  | Added | 100 | 60 | 250 | the same words, of `created` |
+  | Artist (songs) | 150 | 90 | 375 | the song's artist, under the pointer too (MacSongArtist) |
+  | Year (songs) | 54 | 40 | 135 | the song's own year |
+  | Format | 64 | 40 | 160 | Album info's word: "FLAC", "MP3", an MP4 "ALAC" or "AAC" |
+  | Quality | 80 | 48 | 200 | "24/96", "16/44.1", "24-bit", "96 kHz"; lossy "320 kbps" |
+  | Size | 66 | 40 | 165 | "41 MB" |
+
+  Each blank for what Navidrome didn't give - never "0", "0 MB" or a dash. The readouts are mono small in t2
+  (MacReadout), the dates text small in t2, as Artists' are.
+- **The words** are Core's, pure: MacColumnFacts (Length, Added's time, a song's Year, Format, Quality and Size),
+  calling AlbumInfo's own helpers (`kind`, `mp4Lossless`, `lossless`, `grouped`) and Sources.trimRate - AlbumInfo itself
+  untouched. On an album Format is decided once for the album (`mp4Lossless(songs)`), as its Properties are; on a
+  playlist by each song alone. The play bar's "M4A" for an MP4 whose type names neither codec stays the play bar's.
+- **Added is `created` in both scopes** (ruling 5): the day Properties says as Added, never Your albums' star date that
+  Recently Added sorts by there. The guide says they can differ.
+- **Year on Albums is unchanged** (App Design on "original year"): Navidrome's buildAlbumID3 answers
+  `cmp.Or(MaxOriginalYear, MaxYear)` (read from its source at v0.64.2, not seen on James's server), and deadwax writes
+  `originaldate` at every filing and applied release; the guide says it in one sentence.
+- **Sorting:** Albums' five sort from their headings as Mac-only orders (MacListOrders.Albums' `kinds` and `facts`;
+  `named` and `arrow` unchanged, so none joins the pop-up - Added is never Recently Added): Genre A to Z, Length
+  Longest First, Plays Most First, Last Played and Added Newest First, a missing value (no genre, never played, 0)
+  last both ways. The dates are read against a `now` taken at appearing and at a day's change, as Artists' are. The
+  song lists still sort nothing (ruling 6).
+- **The Title's artist** is left out while Artist is ticked (ruling 8): the album page's and the playlist's `songs()`
+  read `MacColumnStore.shared.kept(list).ticked.contains("artist")` once, and hand it to each cell. It reads the tick,
+  not whether the column is drawn: with Artist ticked but given up for room no artist shows - by the numbers below
+  that needs a page narrower than the Mac's ever is.
+- **The cells** switch on their column's key (`Self.columns[column].key`), no longer its index, so a column put in
+  moves no other's cell.
+- The iPhone is untouched: nothing of this outside ios/App/Mac and Core's new words.
+
+### The storage
+
+MacColumns.Kept gains `ticked` beside `hidden`: **each set read for its own kind of column** (`shows`): a column shipped
+shown is drawn unless `hidden` holds it, one that starts hidden only while `ticked` holds it. `toggled(kept, key:, of:)`
+takes the list's columns, so a tick flips `ticked` and anything else `hidden`; MacColumnStore.toggle and View >
+Columns' front hand them in. A key in the wrong set (by hand) changes nothing.
+
+`ticked` is **written only when it holds something** and the version stays 1, so a Mac that ticks nothing writes the
+very value it wrote before - pinned byte for byte:
+
+- ticks nothing (as before C1): `{"lists":{"albums":{"hidden":["year"],"points":{"artist":180},"shares":{"album":1}}},"version":1}`
+- ticks Genre: `{"lists":{"albums":{"hidden":["year"],"points":{"artist":180},"shares":{"album":1},"ticked":["genre"]}},"version":1}`
+- an old value with Year hidden reads Year hidden and every new column hidden, Artist at its 180; unticking Genre
+  writes the first string again.
+
+Reset Columns is `Kept()` as before, which empties `ticked` with the widths and the hidden. An older build reading a
+newer value ignores `ticked` (Codable drops unknown keys) and saves without it at its next change: the ticks are lost,
+nothing else.
+
+### Narrow windows: squeeze, then give up
+
+- **The squeeze runs for a ticked column too** (`widths`' guard: a width kept, or a column that starts hidden among
+  those drawn). With nothing ticked none is drawn, so the guard is false and MacTable's widths are drawn as before.
+- **Past the leasts, the ticked ones are given up from the right** (`MacColumns.given`, called in MacColumnHeader's
+  fit after the columns shown are known): while the shown columns' leasts - the name's by the rows' size - add up to
+  more than the page, the last column that starts hidden goes. A shipped column, the name and the ••• never go; past
+  every new one the list is as it was, running past the edge.
+- **A column given up stays ticked**: only the fit leaves it out; what's kept is untouched, and both menus are told
+  every column (`front.told(..., columns: every, ...)`), so it is offered ticked and comes back by itself with room.
+  This differs from Playlists and Search, which don't offer a column left out for room (the note's point 7, ruled).
+- Worked through, every new column ticked (the page 1060 in a 1280 window, 660 in the smallest, 589 beside the side
+  panel; the album page's songs box 44 less):
+
+  | list | unsqueezed | leasts | at 1060 | at 660 | at 589 |
+  | --- | --- | --- | --- | --- | --- |
+  | Albums | 892 | 612.4 | all, full | all, squeezed | Added given up |
+  | an album (box) | 800 | 590 | all, full | all, squeezed | Size and Quality given up |
+  | a playlist | 876 | 618 | all, full | all, squeezed | Size given up |
+
+  At Large (the name's least 20 more) the album page at 545 still gives up two, and a playlist at 589 gives up Size
+  then Quality.
+
+### Albums' Format, Quality and Size, later
+
+A key in `ticked` that no column declares is kept and drawn nowhere, and the menus list only declared columns. So
+Albums' Format, Quality and Size (main 3.0.6's `GET /deadwax/navidrome/album_files`, a 404 on older servers) slot in
+as three more `startsHidden` columns the page declares only when the server offers the route, blank until the second
+ask answers - no storage change. MacListOrdersTests' bad-key row `format:ascending` then needs another key.
+
+### Pins
+
+- Swift Testing: MacColumnsTests (seven new: nothing ticked is as shipped; the old value byte for byte with every new
+  column hidden; ticking writes `ticked` and nothing else; Reset Columns; a key in the wrong set; section 6's numbers
+  at 1060, 660 and 589, Large, and Albums' give-up order; a list with nothing ticked laid out exactly as before at
+  every width 0-1400, three kept values and each row size, against the shipped columns through MacTable and the
+  squeeze); MacListOrdersTests (the five as Mac-only orders, missing last both ways, the fixtures' loop through
+  Plays, Last Played and Added); MacColumnFactsTests (Format, Quality, Size, Year, Length, Added, the header words);
+  TitleCaseTableTests' five new header words (titlecase.md regenerated).
+- tests/test_ios_mac_columns_ticked.py (9): the three lists' columns in order with their widths and which start
+  hidden, each list hideable, no other file declaring one; the Swift tests' copies of the columns kept to the pages';
+  `ticked` kept, read whole, written only when not empty, never filtered, version 1, Reset's `Kept()`; `shows`,
+  `shown`, the menu and `toggled` reading each set for its own kind, both toggles by the list's columns; `given` and
+  the fit, the menus told every column, the widths' guard; the cells by key and what each says, the album's ALAC once,
+  MacReadout's face; the Title's artist under `byArtist`; Albums' kinds and facts, none in `named`, the `now`; no
+  `sort:` on the song lists; nothing of it outside the Mac's files.
+- Updated: test_ios_info_sorted.py (the album page's readout face four times: MacReadout), test_ios_mac_columns.py
+  (COLUMN_KEYS with the new keys in place, its pattern reading `startsHidden`; the fit; the widths' guard; the menu's
+  toggle; the store's toggle and View > Columns'; the song pages among the store's readers), test_ios_library_look.py
+  (Albums' new five and their widths; the widths' guard; the cells sliced by key), test_ios_mac_pointer.py (Genre's and
+  the songs' Artist tooltips), tests/fixtures/ios_titled_sites.txt.
+
+### Mutations
+
+By script, on a scratch copy of ios/App, Core, MacColumnsTests.swift and the two column pins, one mutation at a time:
+61 mutations, every one caught, and each of the 9 new tests failed by at least one.
+
+| mutation | caught at |
+| --- | --- |
+| ticked always written; written unsorted; never read; filtered on read; isEmpty ignoring it; the version moved; Reset keeping it | kept beside hidden |
+| a start-hidden column read from `hidden`; ticked read backwards; shown hearing no ticks; the menu reading `hidden` alone | each set for its kind |
+| a tick flipping `hidden`; any start-hidden column ticking every key; either toggle without the columns; the store dropping them | each set for its kind (one test_ios_mac_columns.py's) |
+| given up from the left; a shipped column given up; given up at the leasts exactly; the name's growth forgotten (twice); nothing given up | given up from the right |
+| ticks read on a list that hides nothing | test_ios_mac_columns.py's list with no key |
+| View > Columns told the drawn ones; no squeeze for a ticked column; squeezed always | given up from the right |
+| the header dropping startsHidden; every column starting hidden; Genre, Added, an album's Size, a playlist's Artist shown from the start; Genre's width; Genre after Songs; an album's songs not hideable; Artists given one | three lists |
+| the Swift test's copy drifting | the Swift tests' copies |
+| Albums' cells by title; Genre's tooltip; Length, Plays, Last Played's `now`, Added's date; an album's Format per song, never ALAC; Quality saying the format; Size the year; a playlist's Artist untooltipped; the readout's face | the cells |
+| the Title keeping its artist (twice); byArtist from `hidden`, from the other list, never handed on | the Title's artist |
+| now never moving at midnight; Genre as a count; Plays' 0 counted; Added sorting by plays; Added joined to Recently Added; a song list sorting | Albums' orders |
+| a phone file reading the facts | the iPhone untouched |
+
+### Size
+
+Stop 350 Swift lines added outside tests, comments included; the early stop 120 for the storage half (Core
+MacColumns, MacColumnHeader, MacColumnStore, MacColumnList). `git diff --numstat 5a80d893 -- '*.swift'
+':!ios/DeadwaxKit/Tests'`:
+
+| file | + | - |
+| --- | --- | --- |
+| Core/MacColumns.swift | 52 | 18 |
+| Mac/Components/MacColumnHeader.swift | 8 | 5 |
+| Mac/Components/MacColumnStore.swift | 6 | 5 |
+| Mac/Components/MacColumnList.swift | 2 | 0 |
+| *the storage half* | *68* | *28* |
+| Core/MacColumnFacts.swift (new) | 56 | 0 |
+| Core/MacListOrders.swift | 12 | 2 |
+| Core/ArtistTotals.swift, Core/MacAlbumFacts.swift (Genre, Quality) | 4 | 0 |
+| Mac/Library/MacAlbumsPage.swift | 38 | 6 |
+| Mac/Album/MacAlbumPage.swift | 49 | 10 |
+| Mac/Album/MacPlaylistPage.swift | 28 | 8 |
+| **total** | **255** | **54** |
+
+180 of the 255 are code, 62 comment, 13 blank. The album page's cell keeps its signature on one line (127
+characters): test_ios_readout_rows.py's walk reads a block's head from its last line alone, so a signature over two
+lines hid the cell's readouts from it.
+
+### Not verified
+
+Nothing here ran on a Mac with a window; the builds, Swift Testing and the source pins are all there is.
+- Whether James's Navidrome sends `genre` in the album list, and his own `playCount` and `played` (Artists' Plays and
+  Last Played rest on the last two already) - 1162. How soon Plays and Last Played catch up after a play: the album
+  list is asked again past a minute old, and deadwax keeps it 30 s a person (index_keep).
+- Whether his songs carry `bitDepth` and `samplingRate` (the play bar's readout rests on them too) - 1165.
+- The real widths in M PLUS 1 / M PLUS 1 Code: whether "12 Nov 2025", "16/44.1" and "1,411 kbps" fit, and how they
+  read squeezed - 1166. The page widths in the table above are the note's, read from the code, not measured.
+- Whether a column given up for room reads to James as a fault - 1167.
+- VoiceOver's reading of the new headings and rows - 1170. How Catalyst draws View > Columns with eight items, and how
+  a long Albums list scrolls with every column ticked (only rows on screen are drawn; not measured).
+
+### The gate (the builder's worktree, 11 Dec)
+
+From the mac-columns worktree, before the commit, free space checked before each build (6.3 GiB at the first, 6.2 GiB
+at the end). pytest used the main checkout's .venv from the worktree, with the system's own TMPDIR.
+- swift test (through build-locked.sh, `--scratch-path ~/Library/Caches/deadwax-swift-merge`): `Test run with 3023
+  tests in 298 suites passed`, `Test run with 170 tests in 21 suites passed … with 7 known issues` (DamagedCopyTests'
+  six, and HoldOnTheCallbacksTests' intermittent tail race once - "aConverterTail's red on aa3e5cca"; DeadwaxAudio
+  untouched here), and `Test run with 12 tests in 1 suite passed`. TitleCaseTableTests again with
+  DEADWAX_WORDS_WRITE=titlecase for the five new header words.
+- xcodebuild, unsigned, through build-locked.sh: iOS Debug `generic/platform=iOS` (dd-ios-check) and Mac Catalyst
+  Release arm64 (dd-mac-check), both `** BUILD SUCCEEDED **` (the Mac's with appintentsmetadataprocessor's one
+  warning, as before); the project file unchanged.
+- check_project.py: ok. pyflakes over src and tests: nothing. src/ has no diff.
+- The full pytest: 7651 passed, 1 skipped and 2 failed - test_ios_info_sorted.py's count of the album page's readout
+  face (four now, with MacReadout) and test_ios_readout_rows.py's walk, blind to a signature over two lines (above).
+  Both fixed - the count, and the cell's signature on one line - then both apps built again, and the 127 test files
+  that are the ios pins or read the guides or these notes run again on the final text: 3392 passed, 1 skipped.
+- Every sim (100), on Node 22.23.4 with a scratch TMPDIR: all passed, twice (the second on the guides' and these
+  notes' final text).
+- The pins' mutations: 61 of 61 caught, each of test_ios_mac_columns_ticked.py's 9 tests failed by at least one.
