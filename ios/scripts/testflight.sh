@@ -19,8 +19,8 @@
 # shallow clone, and a commit that isn't GitHub's ios branch's newest; asks GitHub whether ios.yml passed on this code -
 # on this commit, or on the newest before it with the same ios/ and ios.yml - and asks you, default no, when it failed,
 # is running, never ran or can't be asked; archives Release for iPhone, signed automatically with your team
-# (ios/Config/Local.xcconfig), its build number 13.<the commit's count>, so each commit's is higher than the last - and
-# stops if this Mac already sent one as high (sent.txt); checks what it made; asks you one last time, default no,
+# (ios/Config/Local.xcconfig), its build number 13.<the commit's count> and its version 0.13.<the same count>, so each
+# commit's is higher than the last - and stops if this Mac already sent one as high (sent.txt); checks what it made; asks you one last time, default no,
 # before the export (which makes your team's distribution certificate the first time) and the upload; exports it for
 # App Store Connect and uploads it through the Apple ID Xcode is signed in to (Xcode > Settings > Accounts); and says
 # what it sent - or what Apple said, when it refused. Each question takes a typed y: Enter, or no answer, is no, and no
@@ -213,30 +213,38 @@ no further: the checks are unknown. Go on without them?" || stop "Nothing was bu
         || stop "Nothing was built or sent." ;;
 esac
 
-# ---------------------------------------------------------------- the build number
+# ---------------------------------------------------------------- the version and the build number
 
-version="$(helper setting "$config/Base.xcconfig" MARKETING_VERSION)"
+base_version="$(helper setting "$config/Base.xcconfig" MARKETING_VERSION)"
 base="$(helper setting "$config/Base.xcconfig" CURRENT_PROJECT_VERSION)"
 count="$(git rev-list --count HEAD)"
 case "$base.$count" in
     *[!0-9.]*|.*|*.) stop "Couldn't make a build number from Base.xcconfig's CURRENT_PROJECT_VERSION ($base) and the commit's count ($count)." ;;
 esac
+# Apple takes a version of three numbers at most, and each send adds the count to Base.xcconfig's as the third
+[[ "$base_version" =~ ^[0-9]+\.[0-9]+$ ]] || stop "Base.xcconfig's MARKETING_VERSION ($base_version) isn't two whole numbers, like 0.13: each send
+adds the commit's count to it as a third, and Apple takes three at most. Nothing was built or sent."
 # Apple takes each build number of a version once, and each upload's must be higher than the last: the commits on
 # ios only ever grow in number, so 13.<count> rises with every one - without a commit to change Base.xcconfig's 13
 build="$base.$count"
-say "deadwax $version, build $build: Base.xcconfig's $base, then how many commits $BRANCH has here ($count)."
+# (12 Dec, James: "every push says 0.13") and each send its own version, 0.13.<the same count>, so TestFlight and the
+# app's Settings tell one send from the next. Passed on the archive's command line as the build is, so Base.xcconfig
+# keeps 0.13 and a cable install (install.sh) or the Mac's (install-mac.sh) still says 0.13 (13).
+version="$base_version.$count"
+say "deadwax $version, build $build: Base.xcconfig's $base_version and $base, then how many commits $BRANCH has here ($count)."
 # what this Mac sent before (sent.txt, a line per upload): Apple would refuse a build not above one already sent for
-# this version - but only after the archive, the export and the upload had run
-already="$(helper sent "$derived/sent.txt" "$version" "$build")"
+# this version - but only after the archive, the export and the upload had run. With each send's version its own, the
+# guard reads every send under Base.xcconfig's version: the lines before 12 Dec say 0.13, the ones since 0.13.<count>
+already="$(helper sent "$derived/sent.txt" "$base_version" "$build")"
 if [ -n "$already" ]; then
     if [ "$mode" = full ]; then
-        stop "Build $build isn't above a build this Mac already sent for deadwax $version - the line in
+        stop "Build $build isn't above a build this Mac already sent for deadwax $base_version - the line in
 $derived/sent.txt:
     $already
 Apple takes a version's build numbers only rising, so it would refuse this one. Is this checkout's $BRANCH shorter
 than the one that sent it? Nothing was built or sent."
     fi
-    say "Build $build isn't above a build this Mac already sent for deadwax $version - the line in sent.txt:"
+    say "Build $build isn't above a build this Mac already sent for deadwax $base_version - the line in sent.txt:"
     say "    $already"
     say "Apple would refuse to take it; --$mode sends nothing, so going on."
 fi
@@ -287,7 +295,7 @@ EOF
 # for distribution only by the export
 archive_build=(xcodebuild -project "$ios/Deadwax.xcodeproj" -scheme Deadwax -configuration Release
     -destination 'generic/platform=iOS' -derivedDataPath "$derived" -archivePath "$archive"
-    -allowProvisioningUpdates "CURRENT_PROJECT_VERSION=$build" archive)
+    -allowProvisioningUpdates "MARKETING_VERSION=$version" "CURRENT_PROJECT_VERSION=$build" archive)
 export_build=(xcodebuild -exportArchive -archivePath "$archive" -exportPath "$exported"
     -exportOptionsPlist "$options" -allowProvisioningUpdates)
 

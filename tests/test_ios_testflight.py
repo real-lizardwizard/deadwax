@@ -16,7 +16,9 @@ network). Nothing here reaches Apple or GitHub:
     and ios.yml, ten asked at most;
   - sent.txt read back (L1): a build not above one sent for the version stops a full run, and is only said otherwise;
     and written before anything after the upload that could fail;
-  - the build number: Base.xcconfig's 13, then the commit's count - rising with each commit;
+  - the build number: Base.xcconfig's 13, then the commit's count - rising with each commit; and (12 Dec) the version:
+    Base.xcconfig's 0.13, then the same count, passed to the archive and checked in it, two numbers in Base.xcconfig or
+    nothing is built, and the guard reading every send under 0.13, the lines before 12 Dec (0.13) included;
   - what it would run (--dry-run) and what it runs: the archive (Release, a generic iPhone, automatic signing with
     -allowProvisioningUpdates, the build number on the command line) and the export (App Store Connect, upload or -
     --export-only - export, automatic signing, the team, Xcode's build number left alone, internal testers only);
@@ -84,7 +86,7 @@ class FakeMac:
         stubs = {
             "xcodebuild": f"""{log}
 if [ "$1" = -version ]; then echo "Xcode 27.2"; echo "Build version 27B52"; exit 0; fi
-action=""; archive=""; exported=""; options=""; build=""
+action=""; archive=""; exported=""; options=""; build=""; version=""
 while [ $# -gt 0 ]; do
     case "$1" in
         -archivePath) archive="$2"; shift ;;
@@ -93,6 +95,7 @@ while [ $# -gt 0 ]; do
         -exportArchive) action=export ;;
         archive) action=archive ;;
         CURRENT_PROJECT_VERSION=*) build="${{1#CURRENT_PROJECT_VERSION=}}" ;;
+        MARKETING_VERSION=*) version="${{1#MARKETING_VERSION=}}" ;;
     esac
     shift
 done
@@ -101,12 +104,12 @@ if [ "$action" = archive ]; then
     app="$archive/Products/Applications/Deadwax.app"
     mkdir -p "$app"
     {sys.executable} -c 'import plistlib, sys
-info = {{"CFBundleIdentifier": sys.argv[1], "CFBundleShortVersionString": "0.13", "CFBundleVersion": sys.argv[2],
+info = {{"CFBundleIdentifier": sys.argv[1], "CFBundleShortVersionString": sys.argv[4], "CFBundleVersion": sys.argv[2],
         "ITSAppUsesNonExemptEncryption": False, "MinimumOSVersion": "17.0", "UIDeviceFamily": [1],
         "CFBundleIcons": {{"CFBundlePrimaryIcon": {{"CFBundleIconFiles": ["AppIcon60x60"], "CFBundleIconName": "AppIcon"}}}}}}
 if sys.argv[3] != "none": info["CFBundleIconName"] = sys.argv[3]
 sys.stdout.buffer.write(plistlib.dumps(info))' "${{FAKE_BUNDLE_ID:-{BUNDLE_ID}}}" "${{FAKE_MADE_BUILD:-$build}}" \\
-        "${{FAKE_ICON_NAME:-AppIcon}}" > "$app/Info.plist"
+        "${{FAKE_ICON_NAME:-AppIcon}}" "${{FAKE_MADE_VERSION:-${{version:-0.13}}}}" > "$app/Info.plist"
     [ -n "${{FAKE_NO_CATALOG:-}}" ] || echo car > "$app/Assets.car"
     [ -n "${{FAKE_NO_PRIVACY:-}}" ] || cp {PRIVACY} "$app/PrivacyInfo.xcprivacy"
     echo profile > "$app/embedded.mobileprovision"
@@ -491,12 +494,13 @@ def test_files_git_ignores_in_the_app_are_refused(mac):
 def test_a_dry_run_says_what_it_would_run_and_runs_none_of_it(mac):
     ran = mac.run("--dry-run")
     assert ran.returncode == 0, said(ran)
-    build = f"13.{mac.count()}"
-    assert f"deadwax 0.13, build {build}" in ran.stdout
+    build, version = f"13.{mac.count()}", f"0.13.{mac.count()}"
+    assert (f"deadwax {version}, build {build}: Base.xcconfig's 0.13 and 13, then how many commits ios has here "
+            f"({mac.count()}).") in ran.stdout
     archive = next(line for line in ran.stdout.splitlines() if "would archive: " in line)
     for part in ("xcodebuild -project", "-scheme Deadwax", "-configuration Release", "-destination generic/platform=iOS",
-                 "-allowProvisioningUpdates", f"CURRENT_PROJECT_VERSION={build}", f"deadwax-0.13-{build}.xcarchive",
-                 "deadwax-build-testflight"):
+                 "-allowProvisioningUpdates", f"MARKETING_VERSION={version} CURRENT_PROJECT_VERSION={build}",
+                 f"deadwax-{version}-{build}.xcarchive", "deadwax-build-testflight"):
         assert part in archive, part
     assert archive.endswith(" archive")
     export = next(line for line in ran.stdout.splitlines() if "would export: " in line)
@@ -508,12 +512,12 @@ def test_a_dry_run_says_what_it_would_run_and_runs_none_of_it(mac):
     assert "nothing was built, signed or sent" in ran.stdout
     # the question it would ask before the export - said, not asked
     commit = mac.git("rev-parse", "HEAD")
-    assert (f"would ask, answered only by a typed y: Send deadwax 0.13 ({build}), ios at {commit[:7]}, to App Store "
-            "Connect? It goes on to every internal tester's TestFlight.") in ran.stdout
+    assert (f"would ask, answered only by a typed y: Send deadwax {version} ({build}), ios at {commit[:7]}, to App "
+            "Store Connect? It goes on to every internal tester's TestFlight.") in ran.stdout
     assert "[y/N]" not in said(ran)
     # where the team id is left: the run's own copy goes, xcodebuild's stay in the export folder, outside the repo
     assert ("the run's own copy is removed when it ends; xcodebuild leaves its\n   ExportOptions.plist and "
-            f"DistributionSummary.plist, the team id in them, in {mac.sent.parent}/export/0.13-{build}, outside the "
+            f"DistributionSummary.plist, the team id in them, in {mac.sent.parent}/export/{version}-{build}, outside the "
             "repo):") in ran.stdout
     # nothing of Apple's was asked but its version
     assert mac.called("xcodebuild") == ["xcodebuild -version"]
@@ -525,7 +529,7 @@ def test_a_dry_run_of_export_only_sends_nothing(mac):
     assert "<string>export</string>" in ran.stdout and "<string>upload</string>" not in ran.stdout
     assert "Deadwax.ipa for Transporter" in ran.stdout
     assert ("would ask, answered only by a typed y: Make the team's distribution certificate (the first time) and "
-            f"export deadwax 0.13 (13.{mac.count()})?") in ran.stdout and "[y/N]" not in said(ran)
+            f"export deadwax 0.13.{mac.count()} (13.{mac.count()})?") in ran.stdout and "[y/N]" not in said(ran)
 
 
 # ----------------------------------------------------------------------------- the last question
@@ -536,8 +540,8 @@ def test_the_upload_is_asked_for_last_and_only_a_typed_y_sends_it(mac, answers):
     build, commit = f"13.{mac.count()}", mac.git("rev-parse", "HEAD")
     goes = answers.startswith(("y", "Y"))
     # asked once, after the archive was made and checked, and before any export
-    question = (f"Send deadwax 0.13 ({build}), ios at {commit[:7]}, to App Store Connect? It goes on to every internal "
-                "tester's TestFlight. [y/N]")
+    question = (f"Send deadwax 0.13.{mac.count()} ({build}), ios at {commit[:7]}, to App Store Connect? It goes on to "
+                "every internal tester's TestFlight. [y/N]")
     assert ran.stderr.count(question) == 1, said(ran)
     assert "its privacy manifest in place" in ran.stdout and len(mac.archives()) == 1
     assert (ran.returncode == 0) is goes, said(ran)
@@ -549,8 +553,8 @@ def test_the_upload_is_asked_for_last_and_only_a_typed_y_sends_it(mac, answers):
 @pytest.mark.parametrize("answers, goes", [("", False), ("\n", False), ("y\n", True)])
 def test_export_only_asks_before_the_certificate_is_made(mac, answers, goes):
     ran = mac.run("--export-only", answers=answers)
-    question = (f"Make the team's distribution certificate (the first time) and export deadwax 0.13 (13.{mac.count()})? "
-                "[y/N]")
+    question = (f"Make the team's distribution certificate (the first time) and export deadwax 0.13.{mac.count()} "
+                f"(13.{mac.count()})? [y/N]")
     assert ran.stderr.count(question) == 1 and (ran.returncode == 0) is goes, said(ran)
     assert len(mac.archives()) == 1 and len(mac.exports()) == (1 if goes else 0) and not mac.sent.exists()
     if not goes:
@@ -565,6 +569,7 @@ def test_a_run_archives_checks_and_sends(mac):
     [archive] = mac.archives()
     assert "-configuration Release" in archive and "-destination generic/platform=iOS" in archive
     assert "-allowProvisioningUpdates" in archive and f"CURRENT_PROJECT_VERSION={build}" in archive
+    assert f"MARKETING_VERSION=0.13.{mac.count()}" in archive
     assert "-allowProvisioningDeviceRegistration" not in archive   # no phone is registered for an upload
     [export] = mac.exports()
     assert "-allowProvisioningUpdates" in export
@@ -572,12 +577,12 @@ def test_a_run_archives_checks_and_sends(mac):
     assert options == {"method": "app-store-connect", "destination": "upload", "signingStyle": "automatic",
                        "teamID": TEAM, "manageAppVersionAndBuildNumber": False, "testFlightInternalTestingOnly": True,
                        "uploadSymbols": True}
-    assert f"Sent deadwax 0.13 ({build}), ios at {commit[:7]}" in ran.stdout
+    assert f"Sent deadwax 0.13.{mac.count()} ({build}), ios at {commit[:7]}" in ran.stdout
     # when, said through install_helper.py: this moment, so without its year
     [line] = [line for line in ran.stdout.splitlines() if line.startswith("== Sent deadwax")]
     assert re.search(r", (Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} [A-Z][a-z]{2}, \d\d:\d\d$", line), line
     sent = mac.sent.read_text(encoding="utf-8")
-    assert re.fullmatch(rf"0\.13\t{re.escape(build)}\t{commit}\t\d{{4}}-\d\d-\d\d \d\d:\d\d UTC\n", sent), sent
+    assert re.fullmatch(rf"0\.13\.{mac.count()}\t{re.escape(build)}\t{commit}\t\d{{4}}-\d\d-\d\d \d\d:\d\d UTC\n", sent), sent
     # the options (and the team in them) only in the run's own scratch folder, gone once it ends
     assert not list(mac.tmp.glob("deadwax-testflight.*"))
     # and in no file the repo holds: Local.xcconfig is the team's one place
@@ -599,7 +604,7 @@ def test_the_record_is_written_before_anything_that_could_fail(mac):
     # install_helper's `now` failing after the upload: what was sent is on record all the same
     ran = mac.run(answers="y\n", now_fails=1)
     assert len(mac.exports()) == 1
-    assert mac.sent.read_text(encoding="utf-8").startswith(f"0.13\t13.{mac.count()}\t"), said(ran)
+    assert mac.sent.read_text(encoding="utf-8").startswith(f"0.13.{mac.count()}\t13.{mac.count()}\t"), said(ran)
 
 
 @pytest.mark.parametrize("line, stops", [
@@ -607,10 +612,16 @@ def test_the_record_is_written_before_anything_that_could_fail(mac):
     ("0.13\t13.999\tabc\t2026-12-08 21:40 UTC", True),               # a higher one
     ("0.13\t13.{lower}\tabc\t2026-12-08 21:40 UTC", False),          # a lower one: this build is above it
     ("0.12\t13.999\tabc\t2026-12-08 21:40 UTC", False),              # another version's train
+    # (12 Dec) each send its own version: every one under Base.xcconfig's 0.13 counts, the lines before it as 0.13
+    ("0.13.{n}\t{build}\t{commit}\t2026-12-12 10:00 UTC", True),     # this very build, sent as 0.13.<count>
+    ("0.13.999\t13.999\tabc\t2026-12-12 10:00 UTC", True),           # a higher one
+    ("0.13.{lower}\t13.{lower}\tabc\t2026-12-12 10:00 UTC", False),  # a lower one
+    ("0.130\t13.999\tabc\t2026-12-12 10:00 UTC", False),             # 0.130 isn't 0.13's
+    ("0.12.999\t13.999\tabc\t2026-12-12 10:00 UTC", False),          # nor 0.12's sends
 ])
 def test_a_build_not_above_one_sent_stops_the_full_run(mac, line, stops):
     build, commit = f"13.{mac.count()}", mac.git("rev-parse", "HEAD")
-    line = line.format(build=build, commit=commit, lower=mac.count() - 1)
+    line = line.format(build=build, commit=commit, lower=mac.count() - 1, n=mac.count())
     mac.sent.parent.mkdir(parents=True)
     mac.sent.write_text(f"0.13\t13.0\tfirst\t2026-12-01 10:00 UTC\n{line}\n", encoding="utf-8")
     ran = mac.run(answers="y\n")
@@ -638,10 +649,27 @@ def test_the_build_number_rises_with_each_commit(mac):
     mac.commit("next")
     mac.git("push", "-q", "origin", "ios")
     second = mac.run("--dry-run")
-    numbers = [re.search(r"build (13\.(\d+)):", ran.stdout).group(2) for ran in (first, second)]
-    assert int(numbers[1]) == int(numbers[0]) + 1
-    # Base.xcconfig's 13 is never changed by it
-    assert "CURRENT_PROJECT_VERSION = 13\n" in (mac.repo / "ios" / "Config" / "Base.xcconfig").read_text()
+    numbers = [re.search(r"deadwax 0\.13\.(\d+), build 13\.(\d+):", ran.stdout).groups() for ran in (first, second)]
+    # (12 Dec) the version's third number is the build's count, rising with it
+    assert numbers[0][0] == numbers[0][1] and numbers[1][0] == numbers[1][1], numbers
+    assert int(numbers[1][1]) == int(numbers[0][1]) + 1
+    # Base.xcconfig's 0.13 and 13 are never changed by it
+    base = (mac.repo / "ios" / "Config" / "Base.xcconfig").read_text()
+    assert "CURRENT_PROJECT_VERSION = 13\n" in base and "MARKETING_VERSION = 0.13\n" in base
+
+
+@pytest.mark.parametrize("value", ["0.13.1", "1", "v0.13", "0.13a", "0..13", ".13", ""])
+def test_a_version_in_base_that_isnt_two_numbers_stops_before_anything(mac, value):
+    # Apple takes three numbers at most, and each send adds the count as the third
+    config = mac.repo / "ios" / "Config" / "Base.xcconfig"
+    config.write_text(config.read_text().replace("MARKETING_VERSION = 0.13\n", f"MARKETING_VERSION = {value}\n"))
+    mac.git("commit", "-qam", "a version")
+    mac.git("push", "-q", "origin", "ios")
+    ran = mac.run(answers="y\n")
+    assert ran.returncode == 1, said(ran)
+    assert (f"Base.xcconfig's MARKETING_VERSION ({value}) isn't two whole numbers, like 0.13: each send\nadds the "
+            "commit's count to it as a third, and Apple takes three at most. Nothing was built or sent.") in ran.stderr
+    assert mac.archives() == [] and mac.exports() == [] and not mac.sent.exists()
 
 
 @pytest.mark.parametrize("mode", [(), ("--archive-only",), ("--export-only",)])
@@ -649,6 +677,7 @@ def test_the_build_number_rises_with_each_commit(mac):
     ({"archive_fails": 1}, "The archive failed"),
     ({"bundle_id": "io.other.app"}, "it would be another app"),
     ({"made_build": "13"}, "not 0.13"),
+    ({"made_version": "0.13"}, "The archive is 0.13 (13."),        # (12 Dec) the version passed, not Base.xcconfig's
     ({"no_catalog": 1}, "no Assets.car"),
     ({"icon_name": "none"}, "doesn't name its icon"),
     ({"no_privacy": 1}, "no PrivacyInfo.xcprivacy"),
@@ -672,13 +701,14 @@ def test_archive_only_archives_says_what_it_holds_and_stops(mac):
     [archive] = mac.archives()
     assert "-configuration Release" in archive and "-destination generic/platform=iOS" in archive
     assert "-allowProvisioningUpdates" in archive and f"CURRENT_PROJECT_VERSION={build}" in archive
+    assert f"MARKETING_VERSION=0.13.{mac.count()}" in archive
     # and nothing after it: no export (so no distribution certificate made), no options handed to one, nothing sent
     assert mac.exports() == [] and not mac.options.exists()
     assert not (mac.home / "Library" / "Caches" / "deadwax-build-testflight" / "sent.txt").exists()
-    assert (mac.home / "Library" / "Caches" / "deadwax-build-testflight" / "archives" / f"deadwax-0.13-{build}.xcarchive"
+    assert (mac.home / "Library" / "Caches" / "deadwax-build-testflight" / "archives" / f"deadwax-0.13.{mac.count()}-{build}.xcarchive"
             / "Products" / "Applications" / "Deadwax.app" / "Info.plist").is_file()      # the archive is kept
     # what its Info.plist holds
-    for key, value in (("CFBundleIdentifier", BUNDLE_ID), ("CFBundleShortVersionString", "0.13"),
+    for key, value in (("CFBundleIdentifier", BUNDLE_ID), ("CFBundleShortVersionString", f"0.13.{mac.count()}"),
                        ("CFBundleVersion", build), ("CFBundleIconName", "AppIcon"),
                        ("ITSAppUsesNonExemptEncryption", "NO"), ("MinimumOSVersion", "17.0"), ("UIDeviceFamily", "1"),
                        ("DTPlatformName", "(none)")):

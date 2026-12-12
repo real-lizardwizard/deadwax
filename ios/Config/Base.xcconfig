@@ -11,7 +11,8 @@ PRODUCT_BUNDLE_IDENTIFIER = net.lizardlounge.deadwax
 MARKETING_VERSION = 0.13
 // The build stays 13 from slice to slice; an upload to TestFlight is built as 13.<how many commits ios has>
 // (ios/scripts/testflight.sh passes CURRENT_PROJECT_VERSION on the command line), so each upload's is higher than
-// the last without a commit to change it here.
+// the last without a commit to change it here. Since 12 Dec an upload's version is 0.13.<the same count> as well
+// (MARKETING_VERSION passed the same way), so each one says which it is; a cable install and the Mac's say 0.13 (13).
 CURRENT_PROJECT_VERSION = 13
 
 // A device build only: James's Mac has no Simulator runtime, and none is needed.

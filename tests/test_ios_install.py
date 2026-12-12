@@ -244,6 +244,25 @@ def test_what_testflight_sent_is_read_back(tmp_path, capsys):
     assert capsys.readouterr().out == lines[0] + "\n"
 
 
+def test_each_send_its_own_version_still_only_rises(tmp_path):
+    """(12 Dec, James: "every push says 0.13") each send's version is its own since, 0.13.<count>: the guard reads every
+    send under Base.xcconfig's 0.13 - the lines before (0.13) and the ones since (0.13.<count>) - and no other version's."""
+    assert helper.sent_under("0.13", "0.13") and helper.sent_under("0.13.1095", "0.13")
+    for other in ("0.130", "0.13.", "0.13.x", "0.13.10.1", "0.14.1095", "0.1", "1.0.13"):
+        assert not helper.sent_under(other, "0.13"), other
+    sent = tmp_path / "sent.txt"
+    lines = ["0.13\t13.1088\taaa\t2026-12-12 03:39 UTC", "0.13.1095\t13.1095\tbbb\t2026-12-12 10:00 UTC",
+             "0.130\t13.5000\tccc\t2026-12-12 11:00 UTC", "0.12.9000\t13.9000\tddd\t2026-12-12 12:00 UTC"]
+    sent.write_text("\n".join(lines[:1]) + "\n", encoding="utf-8")
+    assert helper.sent_before(str(sent), "0.13", "13.1088") == lines[0]        # a line before 12 Dec counts as 0.13
+    assert helper.sent_before(str(sent), "0.13", "13.1095") == ""
+    sent.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    assert helper.sent_before(str(sent), "0.13", "13.1095") == lines[1]        # sent as 0.13.1095: the same build
+    assert helper.sent_before(str(sent), "0.13", "13.1090") == lines[1]        # below it
+    assert helper.sent_before(str(sent), "0.13", "13.1096") == ""              # 0.130's and 0.12.9000's don't count
+    assert helper.sent_before(str(sent), "0.12", "13.8999") == lines[3]        # 0.12's sends are 0.12's
+
+
 def test_a_profile_and_a_bundle_in_words(tmp_path):
     """(TestFlight, step 2) testflight.sh --archive-only's report: a profile in one line (development or distribution,
     its team, its end with the helper's year rule) and a bundle's Info.plist keys, files and privacy reasons."""

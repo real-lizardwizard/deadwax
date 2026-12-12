@@ -19,7 +19,8 @@ tests/test_ios_install_mac.py.
                                                        its team and how long it runs
     install_helper.py sent <sent.txt> <version> <build>
                                                        testflight.sh's record read back -> the line of the highest
-                                                       build sent for that version, when <build> isn't above it
+                                                       build sent under that version (0.13: as 0.13, or 0.13.<count>
+                                                       since 12 Dec), when <build> isn't above it
     install_helper.py setting <file.xcconfig> <KEY>    a setting's value in an xcconfig
     install_helper.py plist <file.plist> <key>         a plist's top-level value, as text ("" when it has none)
     install_helper.py entitlements <entitlements.plist>
@@ -213,11 +214,19 @@ def build_number(text: str) -> tuple[int, ...] | None:
     return tuple(int(part) for part in parts) if all(part.isdigit() for part in parts) else None
 
 
+def sent_under(sent: str, version: str) -> bool:
+    """(12 Dec) Whether a version sent.txt holds was sent under Base.xcconfig's `version`: that version itself (every send
+    before 12 Dec, "0.13") or that version and a count (each send since, "0.13.1095") - never another one ("0.130")."""
+    return sent == version or (sent.startswith(version + ".") and sent[len(version) + 1:].isdigit())
+
+
 def sent_before(path: str, version: str, build: str) -> str:
     """(TestFlight, the fix round) testflight.sh's sent.txt read back - one line per upload: version, build, commit, UTC,
     tab-separated. Apple takes a version's build numbers only rising, so a build not above the highest one already
     sent for the version would be refused: that line, as read, or "" when the build is above them all (or none was
-    sent). A line that isn't one of the script's is passed over."""
+    sent). A line that isn't one of the script's is passed over. (12 Dec) Each send's version is its own now, so
+    `version` is Base.xcconfig's and every send under it counts (sent_under): the guard still promises builds that
+    only rise."""
     mine = build_number(build)
     try:
         lines = Path(path).read_text(encoding="utf-8").splitlines()
@@ -227,7 +236,7 @@ def sent_before(path: str, version: str, build: str) -> str:
     line_of_it = ""
     for line in lines:
         fields = line.split("\t")
-        number = build_number(fields[1]) if len(fields) >= 2 and fields[0] == version else None
+        number = build_number(fields[1]) if len(fields) >= 2 and sent_under(fields[0], version) else None
         if number is not None and (highest is None or number >= highest):
             highest, line_of_it = number, line
     return line_of_it if mine is not None and highest is not None and mine <= highest else ""

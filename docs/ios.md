@@ -349,24 +349,28 @@ leaves the Mac, it asks one last time**, and again only a typed `y` goes on - En
 option answers it:
 
 ```
-Send deadwax 0.13 (13.2345), ios at 9f6c2ab, to App Store Connect? It goes on to every internal tester's TestFlight. [y/N]
+Send deadwax 0.13.2345 (13.2345), ios at 9f6c2ab, to App Store Connect? It goes on to every internal tester's TestFlight. [y/N]
 ```
 
 Then it exports it for App Store Connect and uploads it through the Apple ID Xcode is signed in to (**Xcode > Settings
-> Accounts**). It ends with what it sent: `Sent deadwax 0.13 (13.2345), ios at 9f6c2ab, Tue 8 Dec, 21:40` - or, when
+> Accounts**). It ends with what it sent: `Sent deadwax 0.13.2345 (13.2345), ios at 9f6c2ab, Tue 8 Dec, 21:40` - or, when
 Apple refuses it, Apple's own words and where the whole log is. No App Store Connect key and no password is made or
 kept: Xcode's sign-in is the only one. Apple then processes the build for some minutes and emails when it's ready.
 
 **The build number** is `13.` and how many commits `ios` has (`13.2345`): it rises with every commit, as Apple wants
-each upload's to, with no commit to change it. Before building, it reads `sent.txt` back: a build number not above
-one this Mac already sent for the version stops it, quoting the line it read (with `--export-only` or
-`--archive-only`, which send nothing, it only says so). The version stays 0.13: Settings > About says
-`0.13 (13.2345)` for a build from TestFlight, and `0.13 (13)` for a cable install.
+each upload's to, with no commit to change it. **The version** is the app's 0.13 and the same count (`0.13.2345`, since
+12 Dec - each send said 0.13 before), so TestFlight lists every send under a version of its own and Settings > About
+says `0.13.2345 (13.2345)` for a build from TestFlight. A cable install and the Mac's still say `0.13 (13)`: the
+script hands the archive its version and build, and the app's settings keep 0.13 and 13. (Apple takes three numbers
+in a version at most, so the script stops, building nothing, if the app's own version isn't two.) Before building, it
+reads `sent.txt` back: a build number not above one this Mac already sent under 0.13 - as `0.13` before 12 Dec, or as
+`0.13.<count>` since - stops it, quoting the line it read (with `--export-only` or `--archive-only`, which send
+nothing, it only says so).
 
 | option | what it does |
 | --- | --- |
 | `--archive-only` | archives and stops: says what the archive's Info.plist and bundle hold, how it was signed and how long its profile runs. Signed as install.sh signs; no export, so no distribution certificate is made and nothing is sent. It asks no last question |
-| `--export-only` | archives and exports an `.ipa` on the Mac, and sends nothing - for Apple's **Transporter** app (Mac App Store: sign in, drag the `.ipa` onto it) if the upload from the script fails. The export makes the team's distribution certificate the first time, so its last question is that: `Make the team's distribution certificate (the first time) and export deadwax 0.13 (13.2345)? [y/N]` - Enter is no |
+| `--export-only` | archives and exports an `.ipa` on the Mac, and sends nothing - for Apple's **Transporter** app (Mac App Store: sign in, drag the `.ipa` onto it) if the upload from the script fails. The export makes the team's distribution certificate the first time, so its last question is that: `Make the team's distribution certificate (the first time) and export deadwax 0.13.2345 (13.2345)? [y/N]` - Enter is no |
 | `--dry-run` | checks the code and GitHub's answer, then says what it would run - the archive, the question it would ask, the export and its options - and runs none of it |
 
 It works in `~/Library/Caches/deadwax-build-testflight` (about 1 GB): the archives are kept in its `archives`
@@ -3608,7 +3612,8 @@ to the top.
   a permission to: the tools you may use, each a page of the app's own (see [Manage](#manage)).
 - **Account**, with logins on.
 - **This Phone**, with the name or IP deadwax is at on its right ("192.168.1.20", "bearded-dragon").
-- **About**, with the app's own version on its right, **0.13 (13)**.
+- **About**, with the app's own version on its right, **0.13 (13)** - or, on a build from TestFlight, that send's
+  own, like **0.13.2345 (13.2345)** ([Getting the app by TestFlight](#getting-the-app-by-testflight)).
 
 The first screen asks deadwax who you are the first time it shows, and again when you pull it down: Manage, Account
 and About follow what it last said.

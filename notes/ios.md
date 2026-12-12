@@ -41563,3 +41563,40 @@ at the end). pytest used the main checkout's .venv from the worktree, with the s
 - Every sim (100), on Node 22.23.4 with a scratch TMPDIR: all passed, twice (the second on the guides' and these
   notes' final text).
 - The pins' mutations: 61 of 61 caught, each of test_ios_mac_columns_ticked.py's 9 tests failed by at least one.
+
+## Each TestFlight send its own version (12 Dec)
+
+James, 12 Dec (relayed by App Design): "can we update the version number on every testflight push? every push says
+0.13". Every send went up as 0.13 with only its build number different (13.1088), so TestFlight listed them all under
+one version and Settings > About said 0.13 for each. The scheme below is App Design's reading, and James confirmed it
+(asked "Is 0.13.1095-style numbering what you want on each TestFlight build?": "Yes, that's fine"); cabled and Mac
+installs keep 0.13 (13) unless he asks.
+
+**What changed (scripts only).** testflight.sh works out the sent version beside the build number: Base.xcconfig's
+MARKETING_VERSION, then the same commit count - `0.13.<count> (13.<count>)`, so the next send reads like
+0.13.1095 (13.1095). It passes `MARKETING_VERSION=<that>` on the archive's command line next to
+`CURRENT_PROJECT_VERSION`, as the build number already went; Info.plist's CFBundleShortVersionString is
+`$(MARKETING_VERSION)`, so the archive carries it, and the archive check (`made_version`) now compares the archive
+against the sent version, so an archive built without it (0.13) is stopped before the export. Everything the script
+says or names uses it: the first line ("deadwax 0.13.1095, build 13.1095: Base.xcconfig's 0.13 and 13, then how many
+commits ios has here (1095)."), both questions, the archive's and the export folder's names, "Sent deadwax …" and
+sent.txt's first column. It stops, building nothing, when Base.xcconfig's MARKETING_VERSION isn't two whole numbers:
+Apple takes three in a version at most, and the count is the third.
+
+**The already-sent guard keeps its promise.** With each version its own, "not above a build sent for this version"
+would never fire. install_helper.py's `sent` is now asked with Base.xcconfig's version (0.13) and counts every line sent
+under it: `sent_under` - the version itself (every line before 12 Dec, `0.13<TAB>13.1088…`) or it and a count
+(`0.13.1095`), never another (`0.130`, `0.12.<n>`). So a build not above every build this Mac sent under 0.13 still
+stops a full run before the archive, quoting the line.
+
+**Unchanged.** Base.xcconfig keeps `MARKETING_VERSION = 0.13` (its comment gains a sentence) and check_project.py its
+0.13. install.sh and install-mac.sh pass no version: a cabled phone and the Mac say 0.13 (13). No Swift: Settings >
+About prints what the bundle says, so it reads "0.13.1095 (13.1095)" on a TestFlight build. tf-send-once.py (the
+coordinator's driver, outside the repo) is handed the exact question, so it only needs the new wording.
+
+**Verified:** tests/test_ios_testflight.py on the stand-in Mac (the dry run's line and archive command, the question,
+the archive and export names, sent.txt's line, the version rising with the build, the made_version check, a
+MARKETING_VERSION that isn't two numbers, the guard over old and new lines) and tests/test_ios_install.py's
+`sent_under`. **Not known until the first real send:** that App Store Connect takes a third number in the version. The
+testers are internal only (testflight.sh's `testFlightInternalTestingOnly`), so a new version brings no Beta App
+Review; a refusal is not retried, as always.
