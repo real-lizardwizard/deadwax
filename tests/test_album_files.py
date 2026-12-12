@@ -13,7 +13,7 @@ every call kept with who made it. Its songs' `size` and `bitRate` are SHAPED fro
 What these hold:
 
   - A KIND: songs of one suffix, bit depth and sampling rate; with no bit depth, of one suffix and sampling rate,
-    their bit rate one rounded mean (a half up) - a VBR album is one kind. A lossless kind carries no bit rate.
+    their bit rate one rounded mean (a half up) - a VBR album is one kind. (3.0.7) A kind with a bit depth carries its mean too.
   - THE ORDER: most songs first; then the suffix, the higher bit depth, the higher sampling rate - the same
     whatever order the songs came in. KINDS_MAX at most; the album's `songs` still counts the dropped ones'.
   - ODD VALUES are left out, never guessed: booleans, negatives, strings and floats for numbers, a suffix that
@@ -65,22 +65,42 @@ def lossy(album: str, bit_rate: int | None, suffix: str = "mp3", rate: int = 441
 def test_an_album_of_one_kind():
     answer = album_files([flac("al-1", size=30_000_000), flac("al-1", size=31_000_000), flac("al-1", size=29_500_000)])
 
-    assert answer == {"al-1": {"kinds": [{"suffix": "flac", "bitDepth": 16, "samplingRate": 44100, "songs": 3}],
+    assert answer == {"al-1": {"kinds": [{"suffix": "flac", "bitDepth": 16, "samplingRate": 44100, "bitRate": 950, "songs": 3}],
                                "size": 90_500_000, "songs": 3}}
 
 
-def test_a_lossless_kind_carries_no_bit_rate():
+def test_a_kind_with_a_bit_depth_carries_its_mean_bit_rate_too():
+    """(3.0.7) 3.0.6 left it out of a kind with a bit depth, as if a depth meant lossless."""
     [kind] = album_files([flac("al-1", bitRate=901), flac("al-1", bitRate=1100)])["al-1"]["kinds"]
 
-    assert "bitRate" not in kind and kind["songs"] == 2
+    assert kind == {"suffix": "flac", "bitDepth": 16, "samplingRate": 44100, "bitRate": 1001, "songs": 2}  # 1000.5
+
+
+def test_an_aac_and_an_alac_of_the_same_depth_and_rate_are_told_apart_by_their_bit_rate():
+    """(3.0.7) SHAPED: a tag reader says 16 bits of an AAC in an MP4 as it does of an ALAC - whether Navidrome
+    passes that on is not recorded. Where it does, the two are one suffix, depth and rate, and only the bit rate
+    says which: the Mac app calls an MP4 over 400 kbps ALAC."""
+    def m4a(album: str, bit_rate: int) -> dict:
+        return {"albumId": album, "suffix": "m4a", "bitDepth": 16, "samplingRate": 44100, "bitRate": bit_rate}
+
+    answer = album_files([m4a("al-aac", 256), m4a("al-aac", 262), m4a("al-alac", 880), m4a("al-alac", 1012)])
+
+    assert answer["al-aac"]["kinds"] == [{"suffix": "m4a", "bitDepth": 16, "samplingRate": 44100, "bitRate": 259, "songs": 2}]
+    assert answer["al-alac"]["kinds"] == [{"suffix": "m4a", "bitDepth": 16, "samplingRate": 44100, "bitRate": 946, "songs": 2}]
+
+
+def test_a_kind_with_a_bit_depth_whose_songs_say_no_bit_rate_carries_none():
+    [kind] = album_files([flac("al-1", bitRate=None), flac("al-1", bitRate=0)])["al-1"]["kinds"]
+
+    assert kind == {"suffix": "flac", "bitDepth": 16, "samplingRate": 44100, "songs": 2}
 
 
 def test_two_kinds_come_most_songs_first():
     songs = [flac("al-1", 24, 96000), flac("al-1"), flac("al-1"), flac("al-1")]
 
     assert album_files(songs)["al-1"]["kinds"] == [
-        {"suffix": "flac", "bitDepth": 16, "samplingRate": 44100, "songs": 3},
-        {"suffix": "flac", "bitDepth": 24, "samplingRate": 96000, "songs": 1},
+        {"suffix": "flac", "bitDepth": 16, "samplingRate": 44100, "bitRate": 950, "songs": 3},
+        {"suffix": "flac", "bitDepth": 24, "samplingRate": 96000, "bitRate": 950, "songs": 1},
     ]
 
 
@@ -168,8 +188,8 @@ def test_a_suffix_is_lower_cased_and_one_that_is_not_a_string_is_empty():
     missing = {"albumId": "al-1", "bitDepth": 16, "samplingRate": 44100}
 
     assert album_files([*songs, missing])["al-1"]["kinds"] == [
-        {"suffix": "", "bitDepth": 16, "samplingRate": 44100, "songs": 3},
-        {"suffix": "flac", "bitDepth": 16, "samplingRate": 44100, "songs": 2},
+        {"suffix": "", "bitDepth": 16, "samplingRate": 44100, "bitRate": 950, "songs": 3},
+        {"suffix": "flac", "bitDepth": 16, "samplingRate": 44100, "bitRate": 950, "songs": 2},
     ]
 
 
@@ -206,7 +226,7 @@ def test_the_size_is_the_sum_of_the_sizes_said_and_zero_is_a_size():
 def test_no_song_saying_a_size_leaves_it_out():
     answer = album_files([flac("al-1", size=None), {**flac("al-1", size=None), "size": "big"}])
 
-    assert answer == {"al-1": {"kinds": [{"suffix": "flac", "bitDepth": 16, "samplingRate": 44100, "songs": 2}], "songs": 2}}
+    assert answer == {"al-1": {"kinds": [{"suffix": "flac", "bitDepth": 16, "samplingRate": 44100, "bitRate": 950, "songs": 2}], "songs": 2}}
 
 
 def test_a_size_past_32_bits_is_summed_whole():
@@ -219,7 +239,7 @@ def test_a_song_with_no_album_id_is_not_counted(album):
     del_id = {key: value for key, value in flac("al-1").items() if key != "albumId"}
 
     assert album_files([*songs, del_id]) == {
-        "al-1": {"kinds": [{"suffix": "flac", "bitDepth": 16, "samplingRate": 44100, "songs": 1}], "size": 30_000_000,
+        "al-1": {"kinds": [{"suffix": "flac", "bitDepth": 16, "samplingRate": 44100, "bitRate": 950, "songs": 1}], "size": 30_000_000,
                  "songs": 1}}
 
 
@@ -266,7 +286,7 @@ def test_the_store_is_every_album_with_its_files_summed_up(shuffling):
 
     #? the Shuffler's 450 songs: albums of ten, 16-bit 44.1 kHz FLAC, song n of 30,000,000 + n bytes
     assert list(albums) == sorted(f"al-{n}" for n in range(45))
-    assert albums["al-3"] == {"kinds": [{"suffix": "flac", "bitDepth": 16, "samplingRate": 44100, "songs": 10}],
+    assert albums["al-3"] == {"kinds": [{"suffix": "flac", "bitDepth": 16, "samplingRate": 44100, "bitRate": 935, "songs": 10}],
                               "size": sum(30_000_000 + n for n in range(30, 40)), "songs": 10}
     assert all(set(entry) == {"kinds", "size", "songs"} for entry in albums.values())
     assert albums == album_files(shuffling.fake.library)
@@ -283,9 +303,9 @@ def test_an_album_of_mixed_files_says_each_kind(shuffling):
     entry = albums_of(signed_in(shuffling, "james"))["al-3"]
 
     assert entry["kinds"] == [
-        {"suffix": "flac", "bitDepth": 16, "samplingRate": 44100, "songs": 6},
+        {"suffix": "flac", "bitDepth": 16, "samplingRate": 44100, "bitRate": 937, "songs": 6},
         {"suffix": "mp3", "samplingRate": 44100, "bitRate": 256, "songs": 3},
-        {"suffix": "flac", "bitDepth": 24, "samplingRate": 96000, "songs": 1},
+        {"suffix": "flac", "bitDepth": 24, "samplingRate": 96000, "bitRate": 933, "songs": 1},
     ]
     assert entry["size"] == sum(30_000_000 + n for n in (30, 31, 32, 33, 36, 37, 38, 39)) and entry["songs"] == 10
 
@@ -345,8 +365,8 @@ def test_a_file_that_changed_is_a_new_tag_once_the_songs_are_read_again(shufflin
     after = james.get(f"{FILES}?scope=store", headers={"If-None-Match": first.headers["etag"]})
     assert after.status_code == 200 and after.headers["etag"] != first.headers["etag"]
     assert after.json()["albums"]["al-0"]["kinds"] == [
-        {"suffix": "flac", "bitDepth": 16, "samplingRate": 44100, "songs": 9},
-        {"suffix": "flac", "bitDepth": 24, "samplingRate": 96000, "songs": 1},
+        {"suffix": "flac", "bitDepth": 16, "samplingRate": 44100, "bitRate": 905, "songs": 9},
+        {"suffix": "flac", "bitDepth": 24, "samplingRate": 96000, "bitRate": 900, "songs": 1},
     ]
 
 

@@ -1,6 +1,6 @@
 """
-What an album's files are (3.0.6): per album, the kinds of file its songs are, how big they are together and how
-many songs were counted - what the Mac app's Albums list shows as Format, Quality and Size, for the albums it
+What an album's files are (3.0.6; a kind's bit rate whatever its depth since 3.0.7): per album, the kinds of file
+its songs are, how big they are together and how many songs were counted - what the Mac app's Albums list shows as Format, Quality and Size, for the albums it
 lists. Navidrome's album list (getAlbumList2, which /album_index is read from) says nothing of files; its songs do,
 and routes/navidrome.py already reads every song of a scope for the Library's Shuffle. This is the summing up of
 that list, with no I/O: the route (`/album_files`, in routes/navidrome.py) hands it the songs.
@@ -8,12 +8,16 @@ that list, with no I/O: the route (`/album_files`, in routes/navidrome.py) hands
 A KIND is the songs of an album that are the same sort of file:
 
   - with a bit depth (a positive whole number - FLAC, ALAC, WAV...): the songs of one suffix, bit depth and
-    sampling rate together. It carries no bit rate - a lossless file's follows from the music, and says nothing
-    the other three don't.
-  - with none (MP3, AAC, Opus, Vorbis - Navidrome sends 0, or nothing; and any file of a server that sends no bit
-    depth at all): the songs of one suffix and sampling rate together, and their bit rate as ONE number, the mean of
-    the songs that say one, rounded (a half rounds up). The bit rate never splits a kind: every song of a VBR album
-    has its own, and twelve kinds of one song each would say nothing.
+    sampling rate together.
+  - with none (MP3, Opus, Vorbis - Navidrome sends 0, or nothing; and any file of a server that sends no bit
+    depth at all): the songs of one suffix and sampling rate together.
+
+Either way a kind carries its songs' bit rate as ONE number, the mean of the songs that say one, rounded (a half
+rounds up). The bit rate never splits a kind: every song of a VBR album has its own, and twelve kinds of one song
+each would say nothing. (3.0.7) A kind with a bit depth carries it too - 3.0.6 left it out, as saying nothing the
+depth and the rate don't. But a bit depth doesn't make a file lossless: a tag reader says 16 bits of an AAC in an
+MP4 as it does of an ALAC, and of a WMA, and the bit rate is all that tells those apart (the Mac app calls an MP4
+ALAC over 400 kbps, as its Album info does).
 
 The kinds of an album come most songs first; between kinds of as many songs, by suffix (A to Z), then the higher
 bit depth first, then the higher sampling rate first - never by the order the songs came in, so the same songs
@@ -49,7 +53,7 @@ def _kind(suffix: str, depth: int | None, rate: int | None, songs: int, bit_rate
         kind["bitDepth"] = depth
     if rate is not None:
         kind["samplingRate"] = rate
-    if depth is None and said:
+    if said:
         #? the mean, a half rounded up - in whole numbers, so it is the same on every machine
         kind["bitRate"] = (2 * bit_rates + said) // (2 * said)
     kind["songs"] = songs
@@ -88,7 +92,7 @@ def album_files(songs: list) -> dict[str, dict]:
         if kind is None:
             kind = held[2][key] = [0, 0, 0]
         kind[0] += 1
-        bit_rate = _positive(song.get("bitRate")) if key[1] is None else None
+        bit_rate = _positive(song.get("bitRate"))
         if bit_rate is not None:
             kind[1] += bit_rate
             kind[2] += 1

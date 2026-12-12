@@ -121,7 +121,7 @@ src/
                    each result's id and its profile's address (each segment encoded once) - see "The EQ's
                    AutoEq routes (2.1.7)" in notes/ios.md.
   album_files.py   PURE. What each album's files are (3.0.6), summed up from its songs: kinds (suffix, bit
-                   depth and sampling rate - or, lossy, one mean bit rate), size, songs - /album_files'
+                   depth, sampling rate and one mean bit rate - whatever the depth since 3.0.7), size, songs - /album_files'
                    answer; see "The album files route (3.0.6)" in notes/app-library.md.
   pins.py          PURE. What a pin to the app's Home keys on (store:<store_album.id>, mb:<mbid>)
                    and the PUT's list - see "Pins, and a finished Home". Never Navidrome stars.

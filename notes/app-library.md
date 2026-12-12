@@ -316,8 +316,8 @@ answers what each album's files are:
 
 ```json
 {"albums": {
-  "al-1": {"kinds": [{"suffix": "flac", "bitDepth": 16, "samplingRate": 44100, "songs": 2},
-                     {"suffix": "flac", "bitDepth": 24, "samplingRate": 96000, "songs": 1}],
+  "al-1": {"kinds": [{"suffix": "flac", "bitDepth": 16, "samplingRate": 44100, "bitRate": 912, "songs": 2},
+                     {"suffix": "flac", "bitDepth": 24, "samplingRate": 96000, "bitRate": 2840, "songs": 1}],
            "size": 151000000, "songs": 3},
   "al-2": {"kinds": [{"suffix": "mp3", "samplingRate": 44100, "bitRate": 253, "songs": 2}],
            "size": 15000000, "songs": 2}}}
@@ -356,11 +356,15 @@ and reads neither (`radio_order`); its fixtures' songs carry neither and radio.j
 
 **The kinds rule** (src/album_files.py, pure - `album_files(songs)`):
 
-- with a bit depth (a positive whole number): a kind is the songs of one suffix, bit depth and sampling rate. It
-  carries no bit rate - a lossless file's follows from the music;
-- with none (a lossy file: Navidrome sends 0 or nothing - and any file of a server that sends no bit depth): a kind
-  is the songs of one suffix and sampling rate, with ONE `bitRate`, the mean of the songs that say one, rounded with
-  a half going up. The bit rate never splits a kind: every song of a VBR album has its own;
+- with a bit depth (a positive whole number): a kind is the songs of one suffix, bit depth and sampling rate;
+- with none (Navidrome sends 0 or nothing - and any file of a server that sends no bit depth): a kind is the songs
+  of one suffix and sampling rate;
+- either way with ONE `bitRate`, the mean of the songs that say one, rounded with a half going up. The bit rate
+  never splits a kind: every song of a VBR album has its own. **(3.0.7)** A kind with a bit depth carries it too.
+  3.0.6 left it out there, as if a depth meant lossless - but a tag reader says 16 bits of an AAC in an MP4 as it
+  does of an ALAC (and of a WMA), so the Mac app could not have told an AAC album from an ALAC one: found by the
+  build session reading the app's own rule (Album info calls an MP4 ALAC over 400 kbps) against this answer, before
+  any app asked the route. Nothing else of the answer changed, and nothing reads 3.0.6's shape;
 - most songs first; between kinds of as many songs, by suffix A to Z, then the higher bit depth, then the higher
   sampling rate. Never by the order the songs came in, so the same files answer the same bytes - and the same ETag -
   whatever order Navidrome lists them in (`test_the_tag_is_the_same_whatever_order_navidrome_lists_the_songs_in`);
@@ -394,6 +398,7 @@ New: tests/test_album_files.py (66).
 `bitRate` (kbps) on 0.64.2 is from memory of its source - `childFromMediaFile` in server/subsonic/helpers.go setting
 `Size`, `Suffix` and `BitRate` on every child, both `omitempty` in responses.Child - not read again for this, and not
 recorded from a running one; no note in this repo records the child's fields. If a server sends neither, the answer
-has no `size` and lossy kinds no `bitRate`, and the rest stands. Whether a lossy file's `bitDepth` comes as 0 or is
+has no `size` and its kinds no `bitRate`, and the rest stands. Whether Navidrome says 16 bits of an AAC is not
+recorded either: 3.0.7's rule holds whichever it does. Whether a lossy file's `bitDepth` comes as 0 or is
 left out is not known either; the rule reads both the same. The timings are of made-up songs on this laptop. And no
 app has asked the route: the Mac app's columns are to come.
