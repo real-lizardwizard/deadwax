@@ -41633,16 +41633,18 @@ and its bytes together. The phone is untouched: nothing of it is drawn or asked 
 
 - **Asked only while wanted**: one of the three ticked, or the Mac-only order on one (`filesWanted`), and offered, and
   deadwax in reach - the page's `.task(id: FilesKey(person, scope, generation, asks))`. It first awaits
-  `library.load(scope)` - the index's own load, shared, so it is never asked before the index or beside it - then
-  `MacAlbumFiles.shared.load`.
+  `library.load(scope)` - the index's own load, shared, so it is never asked before the index or beside it - then,
+  unless the task was cancelled meanwhile (its review, below), `MacAlbumFiles.shared.load`.
 - **Once per scope and index generation** (`AlbumFilesState.wants`): the generation moves when the album list is
   forgotten (an Add or Remove, a pull, ⌘R, the list a minute old as it shows), so the three are asked again then and
-  no oftener. Each scope keeps its last answer and ETag and sends `If-None-Match`; a 304 changes nothing and draws
-  nothing again (the sort's key carries the answer's serial, which moves only with a fresh answer).
+  no oftener. Each scope keeps its last answer and ETag and sends `If-None-Match`; a 304 changes no answer and
+  re-sorts nothing (the sort's key carries the answer's serial, which moves only with a fresh answer) - though the
+  state's writes around any ask do have the page's body evaluated again.
 - **One ask out per scope**, in an unstructured Task so a page let go mid-ask never strands it; a page arriving while
   one is out waits for it, then asks only if its generation still hasn't been (⌘R mid-ask).
 - **Failures never loop**: any failure is that generation's answer (asked again with the next), the last answer kept;
-  a cancellation is not an answer (asked again at once); FastAPI's 404 is the backstop above; a 413 (past
+  a cancellation is not an answer (the generation is left unasked, so it is asked at the next `load` - nothing
+  re-triggers one by itself); FastAPI's 404 is the backstop above; a 413 (past
   SHUFFLE_MAX, 200,000 songs) stops that scope for the session.
 - **One person at a time**: the state carries who it is for; a sign-in as someone else starts it empty, an answer
   for the person before is dropped, and the page reads the kept answer only for `server.person`.
@@ -41690,21 +41692,30 @@ Added, so those go first. Every column ticked, the name's least growing 0, 8 and
 | deadwax before 3.0.7 (nine) | 892 | 612.4 / 620.4 / 632.4 | all, full | all, squeezed | all, squeezed | Added, as C1 |
 | the four and the three alone | 632 | 458 / 466 / 478 | all, full | all, full | all, full (Album 187) | all, squeezed |
 
-The same at every Row Size. With all twelve the first goes below a page of 740.4 - a window under about 960 with the
-sidebar at 220, or about 1360 beside the panel; docs/ios.md's give-up sentence says so.
+The same at every Row Size. With all twelve, Added goes below a page of 740.4 (748.4, 760.4) and Last Played below
+680.4 (688.4, 700.4) - with the sidebar at 220 and the panel at 400, a window under about 960 and 900, or about 1360
+and 1300 beside the panel - and Plays below 606 (614, 626). Fewer ticked, less is needed: the review's set (Genre,
+Length, the three, Plays, Last Played; leasts 680.4) loses Last Played at 660 and 659. Without one of the three
+ticked Albums never loses a column at 659 or more (632.4 at most), so C1's "the side panel never makes one leave"
+now holds only then: beside the page the panel always leaves 659, and a column goes there only on Albums with one of
+the three ticked. On an album's songs and a playlist's, and on Albums without the three, a column goes only with the
+sidebar dragged past 220 in a window under about 935 (the album page's 654 at Large plus the sidebar's 280).
+docs/ios.md's give-up paragraph says each of these.
 
 ### Pins
 
-- Swift Testing: AlbumFilesColumnsTests (9: the answer read leniently; the gate's versions; one kind; the marks and
+- Swift Testing: AlbumFilesColumnsTests (11: the answer read leniently; the gate's versions; one kind; the marks and
   the pointer; MP4 as ALAC, AAC or M4A, a lossless bit rate ignored, WMA; Quality as the songs' rule and its voice;
-  blanks; the three orders over nine albums; the state - asks, ETag, 304, another person, failures not looping,
-  cancellation, the 404s, 413); MacColumnsTests (albumsC1 twelve, `albumsBefore` nine; the value from before C1, a
+  blanks; the three orders over nine albums; asked once per scope and generation with the ETag, a 304, another
+  person; a failure never looping and keeping the last answer, a cancellation; the 404s - FastAPI's and Navidrome's
+  code 70 in the server's own words - and the 413); MacColumnsTests (albumsC1 twelve, `albumsBefore` nine; the value from before C1, a
   key in the wrong set now Format on an older server, the narrow windows' new widths at 1060, 660, 659 and 600 at each
   Row Size); MacListOrdersTests (the bad-key row now `albums:descending`); ClientTests (124 routes, albumFiles 30 s).
-- tests/test_ios_mac_album_files.py (10): offered from 3.0.7 by /me's version (the rule, `since`, the server's own
+- tests/test_ios_mac_album_files.py (11): offered from 3.0.7 by /me's version (the rule, `since`, the server's own
   docstring and version past it); an older server lists none (the offered columns handed to the list and the cells,
-  the order read as none); the 404 and 413 and failures; asked only while ticked or sorted, after the index, in one
-  place; once per scope and generation with that scope's ETag, Routes' path, query and 30 s; one person, one ask out;
+  the order read as none); the 404 and 413 and failures; Navidrome's code-70 words, read from the server, never among
+  olderDeadwax's and the Swift test's copy of them; asked only while ticked or sorted, after the index and not once
+  cancelled, in one place; once per scope and generation with that scope's ETag, Routes' path, query and 30 s; one person, one ask out;
   each cell Core's words with its pointer and voice, the columns' titles and widths; sorting again on a new answer
   only; the songs' Quality said through the one rule; nothing on the phone.
 - tests/test_ios_contract.py: ROUTE_COUNT 124; test_the_album_files_answer_is_what_the_app_decodes.
@@ -41749,10 +41760,13 @@ none of the three savings proposed taken); Core's 250 stands. `git diff --numsta
 
 ### What the note and the ruling got wrong
 
-- Nothing of the design. Two small things in what came before: C1's notes had the three "declared only when the
+- Nothing of the design. One small thing in what came before: C1's notes had the three "declared only when the
   server offers the route"; they are declared always and handed to the list only when offered, which keeps the page's
-  one `columns` and C1's pins. And the note's `songs` optional: the server writes it on every entry and kind, so the
-  structs need it (a missing one drops the kind).
+  one `columns` and C1's pins. (`songs` is required on every entry and kind, as the server writes it: a kind missing
+  it is dropped.)
+- Mine, found in review (below): C1's give-up sentence and its "the side panel never makes one leave" carried over
+  into docs/ios.md though the three made them false, and "up to ten minutes behind" left out that the app asks only
+  when the album list is asked again.
 
 ### Not verified
 
@@ -41783,3 +41797,45 @@ the main checkout's .venv from the worktree, with the system's own TMPDIR.
   and the test files that read notes/ (or docs/) and every sim run again on it: the 125 files, all passed, and the 100
   sims, all passed.
 - The pins' mutations: 50 of 50 caught, each of test_ios_mac_album_files.py's 10 tests failed by at least one.
+
+### Its review (12 Dec)
+
+One review of 14cb5f2d: no defect in the gate, the words, the sorting, the give-up or the decode. The coordinator
+traced findings 1 and 2 and confirmed both; this round (a second commit) is exactly what it asked for.
+1. **A cancelled files task still asked** (MacAlbumsPage's files task). `LibraryModel.load` returns early on a
+   cancelled task (its `Task.isCancelled` guard) and its other awaits don't throw, so a FilesKey task whose key had
+   moved on - unticked, offline, a re-show where `refreshIfOld` moved the generation - went on to ask: beside the
+   index, against the task's own comment, and offline marking that generation asked, so the ask back online waited
+   for the next one. **Fix**: `guard !Task.isCancelled else { return }` between the two awaits;
+   test_ios_mac_album_files.py's test_asked_only_while_ticked_or_sorted_by_one_after_the_index holds it there.
+2. **docs/ios.md's give-up paragraph kept C1's truths** ("otherwise only in the smallest window with the sidebar
+   dragged wide", "the side panel never makes one leave"), false once the three are ticked. Rewritten so each claim
+   holds for any set of ticks, by the code (Narrow windows above has the figures); checks 1167 and 1177 checked
+   against it (1177 now says the sidebar and panel are at their usual widths, and which comes back first).
+3. **"Up to ten minutes behind an album just added"** left out that the app asks again only when the album list
+   does (a filing doesn't move the generation). The Columns paragraph and check 1179 now say so, and 1179 has James
+   press ⌘R or come back after a minute rather than wait on the page.
+4. **Sorting's Quality** now says what the code ranks by: the first kind that has a Quality (the one the cell
+   names), not "the kind most of its songs are".
+5. **These notes**: a cancellation is asked at the next `load`, not "at once"; AlbumFilesColumnsTests has 11 tests,
+   not 9; the start note never had `songs` optional; a 304 re-sorts nothing, but the state's writes do have the body
+   evaluated again.
+6. **Navidrome's own 404 in the tests**: AlbumFilesColumnsTests now uses the server's real code-70 words, "Navidrome
+   has nothing by that id" (src/api/navidrome_endpoint.py SUBSONIC_ERRORS), and test_ios_mac_album_files.py's
+   test_navidromes_own_404_is_never_read_as_an_older_deadwax reads those words from the server and holds them out of
+   olderDeadwax's ("Not Found", "Method Not Allowed", or none), so a rewording on either side can't turn Navidrome's
+   404 into an older deadwax.
+
+Left as they are, for App Design (the pre-merge note): the Quality cell naming the first kind that has a Quality, so
+an album of M4As with no bit rate and some FLAC reads "M4A +1" beside "16/44.1"; and the page's body evaluated again
+on the column store and the state.
+
+Each new pin fails without its fix (one at a time, in place, restored): the guard removed fails the ask test; the
+Swift test's old words, or olderDeadwax taking Navidrome's words, fail the 404 test. Swift lines outside tests 372 of
+375 (MacAlbumsPage.swift +1); Core 249 of 250, unchanged.
+
+The round's gate, from the same worktree, free space checked before each build: swift test (3034 in 299 suites
+passed; 170 in 21 with DamagedCopyTests' 6 known issues; 12 passed), iOS Debug and Mac Catalyst Release unsigned both
+`** BUILD SUCCEEDED **` with no warning in a file touched here and the project unchanged, check_project.py ok,
+pyflakes nothing, every sim (100) passed on Node 22, and the full pytest after the last change: 7684 passed, 1
+skipped.

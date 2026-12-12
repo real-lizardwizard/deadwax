@@ -853,22 +853,32 @@ The rest of the differences:
   Albums' **Format**, **Quality** and **Size** say the same of an album's files together - "FLAC", "16/44.1", "312
   MB"; "MP3", "245 kbps" (one figure, the average of its songs). An MP4 album says AAC or ALAC by its bit rate, and
   "M4A" with Quality blank when deadwax gives it none. They come from deadwax once one of the three is ticked or the
-  list is sorted by one, so they're blank for a moment the first time, and they can be up to ten minutes behind an
-  album just added; if deadwax can't answer they stay as they were, and are asked again with the album list. An
+  list is sorted by one, so they're blank for a moment the first time. For an album just added they can be up to
+  about ten minutes behind, and then stay so until the album list is next asked again - Albums shown again over a
+  minute after it was last asked, ⌘R, or the app back in front. If deadwax can't answer they stay as they were, and
+  are asked again with the album list. An
   album of more than one kind says the kind most of its songs are, with "+1" (or "+2"...) in each column that
   differs: FLAC with some MP3s reads "FLAC +1" and "16/44.1 +1", a 16-bit album with two 24-bit songs "FLAC" and
   "16/44.1 +1". The pointer over either lists every kind, with how many songs each ("FLAC 24/96 · 2 songs"), and
   VoiceOver says the cell's words, then "and 1 more". VoiceOver says a Quality as "24-bit, 96 kHz", on an album's
   and a playlist's songs too. With a deadwax before 3.0.7 the three aren't offered, in the right-click or View >
   Columns, and an order on one gives way to the Sort pop-up's choice.
-  In a narrow window the columns squeeze, ticked ones too, and once even their narrowest won't fit the ticked ones
-  leave from the right. With every Albums column ticked that's from a window about 960 points wide, or about 1360
-  beside the side panel: Added, then Last Played, then - in the smallest window with the sidebar dragged wide -
-  Plays; Format, Quality and Size never leave. Otherwise it's only in the smallest window with the sidebar dragged
-  wide: Albums' Added, an album's Size (and Quality too at Medium and Large), a playlist's Size. Each stays ticked in the right-click and in View >
-  Columns, and comes back as the page widens; the name, the •••, and the columns a list always had never leave. The
-  side panel never makes one leave: it sits beside the page only where the page keeps its room, and in a smaller
-  window it lies over the page's right-hand columns as a drawer. A list with nothing ticked looks exactly as it did. The other lists - Edit album's Tags and Release, the
+  In a narrow page the columns squeeze, ticked ones too, and once even their narrowest won't fit, the ticked ones
+  leave from the right, one at a time, until the rest fit. The page is the window less the sidebar, and less the side
+  panel too where the panel sits beside the page; where it lies over the page as a drawer it narrows nothing. Without
+  Format, Quality or Size ticked, a column leaves only with the sidebar dragged wider than its usual 220 points in a
+  window under about 935: Albums' Added, an album's Size (and Quality too at Medium and Large), a playlist's Size.
+  Ticking Format, Quality or Size on Albums makes it need more room. With every Albums column ticked, Added leaves
+  once the page is under about 740 points (750 at Medium, 760 at Large) and Last Played under about 680 (690, 700) -
+  so with the sidebar and side panel at their usual widths, Added in a window under about 960, or under about 1360
+  with the side panel beside the page, and Last Played under about 900, or 1300 with the panel - and Plays too in
+  the smallest window with the sidebar dragged wide. With fewer ticked a column leaves in a narrower page, or never:
+  with Genre, Length, the three, Plays and Last Played ticked, Last Played leaves in the smallest window, and beside
+  the side panel in a 1280-wide window. Format, Quality and Size themselves never leave. Each stays ticked in the
+  right-click and in View > Columns, and comes back as the page widens; the name, the •••, and the columns a list
+  always had never leave. So the side panel can make a column leave only on Albums with Format, Quality or Size
+  ticked: beside the page it always leaves it at least 659 points, and in a window too small for that it is a
+  drawer. A list with nothing ticked looks exactly as it did. The other lists - Edit album's Tags and Release, the
   folder lists, Needs a look, Get's tracklist, People - size their columns too, and their right-click has Reset
   Columns alone. On Playlists, Whose and Changed left out for room aren't offered - in the right-click or View >
   Columns - until there's room for them again. **Requests**' table is one of these lists since 5 Dec: its lines drag
@@ -891,8 +901,8 @@ The rest of the differences:
   any titled column's heading to sort the list by it; click it again for the other way, and again to go back. A
   column's first click is A to Z for words, **Most First** for Songs, Albums and Plays, **Largest First** for Size,
   **Newest First** for Year, Last Played, Added and Changed, **Longest First** for Length, **Highest First** for
-  Albums' Quality (lossless above lossy, by the kind most of its songs are: more bits, then a higher sampling rate,
-  then a higher bit rate - **Lowest First** the other way), **Coming
+  Albums' Quality (by the first of an album's kinds that has a Quality - the one its cell names: lossless above
+  lossy, lossless by bit depth then sampling rate, lossy by bit rate - **Lowest First** the other way), **Coming
   First** for Downloaded's On This Mac (what's still coming, then what didn't come, then what's here), **Yours First**
   for Whose and In Your Library, and **On This Mac First** for Playlists' On This Mac. The sorted heading has a small
   arrow after its word, pointing up for A to Z and the "first" orders that start small or old (Oldest, Fewest,
@@ -11802,15 +11812,18 @@ how long deadwax takes to read a whole library for them, or how the words fit th
   filled after you quit and open the app again.
 - **1177 The widths, and given up for room.** (Mac only.) **Not done yet.** With all three ticked, say whether "16/44.1
   +1", "1,411 kbps" or "1.4 GB" is ever cut short, and whether a column looks too wide. Tick every column on Albums
-  and make the window as small as it goes: Added and Last Played leave, the rest squeezed; drag the sidebar as far
-  right as it goes: Plays leaves too. Format, Quality and Size stay. In a 1280-wide window with the side panel beside
-  the page, Added and Last Played leave too. Each is still ticked, and comes back with room.
+  and, with the sidebar at its usual width, make the window as small as it goes: Added and Last Played leave, the rest
+  squeezed; drag the sidebar as far right as it goes: Plays leaves too. Format, Quality and Size stay. Drag the
+  sidebar back and widen the window: Last Played comes back first, then Added (about 900 and 960 wide). In a
+  1280-wide window with the side panel beside the page, the sidebar and panel at their usual widths, Added and Last
+  Played leave too. Each is still ticked, and comes back with room.
 - **1178 VoiceOver.** (Mac only.) **Not done yet.** With VoiceOver on, a row's Quality is read as "16-bit, 44.1 kHz",
   a mixed album's with "and 1 more" after it; Format as "FLAC, and 1 more". On an album's page and a playlist's, a
   song's Quality is read "24-bit, 96 kHz" too.
-- **1179 An album just added.** (Mac only.) **Not done yet.** Download or add an album with Format ticked: say how
-  long before its row is filled (up to ten minutes is meant). Turn the Mac's Wi-Fi off and press ⌘R: the columns keep
-  what they had.
+- **1179 An album just added.** (Mac only.) **Not done yet.** Download or add an album with Format ticked. Its row
+  stays blank (or as it was) until the album list is asked again - waiting on the page asks nothing. Press ⌘R, or go
+  to another page and back after a minute: say how long after it was filed its row filled (up to about ten minutes is
+  meant). Turn the Mac's Wi-Fi off and press ⌘R: the columns keep what they had.
 - **1180 The phones.** **Not done yet.** On Green Anole, then on Ethan's phone, after TestFlight's next build: the
   Library looks and works as before - none of these columns is on a phone, and it asks deadwax for nothing new.
 

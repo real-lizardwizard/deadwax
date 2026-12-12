@@ -256,10 +256,11 @@ import Testing
         #expect(!state.offered(version: "3.0.7") && state.older == "3.0.7", "rolled back under a kept /me")
         #expect(!state.wants("yours", generation: 1, version: "3.0.7", person: 1), "every scope")
         #expect(state.offered(version: "3.0.8"), "offered again once /me says another version")
-        // Navidrome's own 404 has words of its own: not an older deadwax
+        // Navidrome's own 404 has words of its own (code 70's, src/api/navidrome_endpoint.py SUBSONIC_ERRORS -
+        // test_ios_mac_album_files.py holds them to the server's): not an older deadwax
         var navidrome = AlbumFilesState(person: 1)
         _ = navidrome.asking("store")
-        navidrome.ended("store", generation: 1, .failure(Self.failure(404, "Navidrome has no such album")),
+        navidrome.ended("store", generation: 1, .failure(Self.failure(404, "Navidrome has nothing by that id")),
                         version: "3.0.7", person: 1)
         #expect(navidrome.offered(version: "3.0.7") && navidrome.wants("store", generation: 2, version: "3.0.7", person: 1))
         // a library past the Shuffle's most: that scope asked no more, the other still

@@ -17,6 +17,7 @@ Core's rules - the answer read, the words and marks, the orders, what's kept and
 test_ios_contract.py's.
 """
 
+import inspect
 import re
 from pathlib import Path
 
@@ -103,6 +104,22 @@ def test_fastapis_own_404_takes_them_away_and_a_413_stops_the_scope():
     assert 'caseInsensitiveCompare("Not Found")' in older
 
 
+def test_navidromes_own_404_is_never_read_as_an_older_deadwax():
+    # (its review) Navidrome's code 70 comes back as a 404 too (src/api/navidrome_endpoint.py), in words of the
+    # server's own: never among the words olderDeadwax takes as FastAPI's - a rewording there can't turn it into an
+    # older deadwax and take the columns away - and the Swift test's copy is the server's very words
+    from src.api import navidrome_endpoint
+
+    words = navidrome_endpoint.SUBSONIC_ERRORS[70]
+    assert "404 if code == 70 else 502" in inspect.getsource(navidrome_endpoint)
+    older = body(code(CORE / "PlaylistPicture.swift"), "static func olderDeadwax(_ error: any Error) -> Bool {")
+    matched = re.findall(r'caseInsensitiveCompare\("([^"]*)"\)', older)
+    assert matched == ["Not Found", "Method Not Allowed"]
+    assert "words.isEmpty ||" in older and words.strip()
+    assert words.strip().casefold() not in {each.casefold() for each in matched}
+    assert f'Self.failure(404, "{words}")' in (TESTS / "AlbumFilesColumnsTests.swift").read_text(encoding="utf-8")
+
+
 # ----------------------------------------------------------------------------- the ask
 
 
@@ -114,8 +131,14 @@ def test_asked_only_while_ticked_or_sorted_by_one_after_the_index():
     task = (".task(id: FilesKey(person: server.person, scope: scope, generation: library.generations[scope] ?? 0, "
             "asks: filesWanted && filesOffered && reachability.online)) {")
     run = body(page, task)
+    # (its review) a task whose key moved on while the index loaded (unticked, offline, a re-show moving the
+    # generation) asks nothing: LibraryModel.load returns early on a cancelled task, so the ask would go beside the
+    # index, and offline it would mark that generation asked
     assert run == ("guard filesWanted && filesOffered && reachability.online else { return } await library.load(scope) "
+                   "guard !Task.isCancelled else { return } "
                    "await MacAlbumFiles.shared.load(scope, generation: library.generations[scope] ?? 0, server: server)")
+    assert run.index("await library.load(scope)") < run.index("guard !Task.isCancelled else { return }") < run.index(
+        "await MacAlbumFiles.shared.load(")
     assert body(page, "private struct FilesKey: Equatable {") == (
         "let person: Int let scope: AlbumScope let generation: Int let asks: Bool")
     # the one place it is asked

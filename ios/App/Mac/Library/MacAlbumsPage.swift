@@ -170,6 +170,7 @@ struct MacAlbumsPage: View {
                            asks: filesWanted && filesOffered && reachability.online)) {
             guard filesWanted && filesOffered && reachability.online else { return }
             await library.load(scope)
+            guard !Task.isCancelled else { return }
             await MacAlbumFiles.shared.load(scope, generation: library.generations[scope] ?? 0, server: server)
         }
         .task(id: ChosenKey(person: server.person, selected: selected, online: reachability.online)) {
