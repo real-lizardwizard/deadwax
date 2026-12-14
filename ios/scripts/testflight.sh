@@ -4,9 +4,13 @@
 # the app by TestFlight" has what comes first (the paid Apple Developer Program, the app's record in App Store Connect,
 # the testers) and what each phone does.
 #
-#     ios/scripts/testflight.sh [--archive-only | --export-only] [--dry-run]
+#     ios/scripts/testflight.sh [--mac] [--archive-only | --export-only] [--dry-run]
 #
 #   (nothing)       archive, export for App Store Connect and upload it: the build goes to TestFlight
+#   --mac           the Mac's app in place of the iPhone's (Mac Catalyst, Apple silicon alone, as install-mac.sh builds
+#                   it): its own archive and checks, a .pkg for the .ipa, its own question, its rows in sent.txt marked
+#                   macos. Its first export makes the team's Mac Installer Distribution certificate and the Mac's App
+#                   Store profile. One platform a run: the iPhone's is the run without it
 #   --archive-only  the archive alone, signed as install.sh signs (your team's development signing), then what its
 #                   Info.plist and bundle hold - and stop: no export, no distribution certificate, nothing sent
 #   --export-only   the archive and the export, to an .ipa on this Mac, and no upload - for Apple's Transporter app,
@@ -18,7 +22,7 @@
 # What it does: refuses a tree with changes in it (files git ignores in ios/App and DeadwaxKit/Sources included), a
 # shallow clone, and a commit that isn't GitHub's ios branch's newest; asks GitHub whether ios.yml passed on this code -
 # on this commit, or on the newest before it with the same ios/ and ios.yml - and asks you, default no, when it failed,
-# is running, never ran or can't be asked; archives Release for iPhone, signed automatically with your team
+# is running, never ran or can't be asked; archives Release for iPhone (or the Mac), signed automatically with your team
 # (ios/Config/Local.xcconfig), its build number 13.<the commit's count> and its version 0.13.<the same count>, so each
 # commit's is higher than the last - and stops if this Mac already sent one as high (sent.txt); checks what it made; asks you one last time, default no,
 # before the export (which makes your team's distribution certificate the first time) and the upload; exports it for
@@ -44,16 +48,28 @@ derived="$HOME/Library/Caches/deadwax-build-testflight"
 
 mode=full
 dry=0
+mac=0
 for argument in "$@"; do
     case "$argument" in
         --archive-only|--export-only)
             [ "$mode" = full ] || { echo "Choose one of --archive-only and --export-only." >&2; exit 2; }
             mode="${argument#--}" ;;
+        --mac) mac=1 ;;
         --dry-run) dry=1 ;;
         -h|--help) awk 'NR > 1 && /^#/ {sub(/^# ?/, ""); print; next} NR > 1 {exit}' "$0"; exit 0 ;;
         *) echo "Unknown option: $argument (try --help)" >&2; exit 2 ;;
     esac
 done
+# (14 Dec) what --mac changes, in one place (notes/ios.md "The Mac by TestFlight"); everything else is the iPhone's run
+platform=""; for_mac=""; prefix=""; target=iPhone; package=ipa; a_package="an .ipa"; flag=""; offers="on the phones"
+certificate="distribution certificate"; generic='generic/platform=iOS'; archs=""
+checked="its icon catalog and privacy manifest"
+if [ "$mac" = 1 ]; then
+    platform=macos; for_mac=" for the Mac"; prefix=mac-; target="the Mac, Apple silicon alone"; package=pkg
+    a_package="a .pkg"; flag=" --mac"; offers="for Mac"; generic='generic/platform=macOS,variant=Mac Catalyst'
+    certificate="Mac Installer Distribution certificate and the Mac's App Store profile"; archs=ARCHS=arm64
+    checked="its icns, privacy manifest, category, encryption answer, macOS 14, arm64 alone and sandbox"
+fi
 
 say() { printf '%s\n' "$*"; }
 step() { printf '\n== %s\n' "$*"; }
@@ -99,7 +115,7 @@ case "$free" in
         if [ "$free" -lt $((NEEDS_GB * 1024 * 1024)) ]; then
             # named folder by folder: sent.txt beside them is the record of what was sent, which the next run reads
             stop "Only $(free_space). An archive for TestFlight needs about $NEEDS_GB GB free: its build (about 1 GB),
-the archive and the .ipa. Free some space - emptying the Trash, or deleting old archives in
+the archive and the .$package. Free some space - emptying the Trash, or deleting old archives in
 $derived/archives, old exports in $derived/export, or Xcode's
 build files in $derived/Build (made again next time) - then run this again."
         fi ;;
@@ -234,31 +250,42 @@ version="$base_version.$count"
 say "deadwax $version, build $build: Base.xcconfig's $base_version and $base, then how many commits $BRANCH has here ($count)."
 # what this Mac sent before (sent.txt, a line per upload): Apple would refuse a build not above one already sent for
 # this version - but only after the archive, the export and the upload had run. With each send's version its own, the
-# guard reads every send under Base.xcconfig's version: the lines before 12 Dec say 0.13, the ones since 0.13.<count>
-already="$(helper sent "$derived/sent.txt" "$base_version" "$build")"
+# guard reads every send under Base.xcconfig's version: the lines before 12 Dec say 0.13, the ones since 0.13.<count>.
+# (14 Dec) Each platform its own: the iPhone's rows (four columns, as every row before) under that version, the Mac's
+# (a fifth, macos) under any - Apple wants a Mac app's build numbers rising across all its versions
+already="$(helper sent "$derived/sent.txt" "$base_version" "$build" $platform)"
+sent_for="a build this Mac already sent for deadwax $base_version"; rising="a version's build numbers"
+if [ "$mac" = 1 ]; then
+    sent_for="a Mac build this Mac already sent, under any version"; rising="a Mac app's build numbers, across its versions,"
+fi
 if [ -n "$already" ]; then
     if [ "$mode" = full ]; then
-        stop "Build $build isn't above a build this Mac already sent for deadwax $base_version - the line in
+        stop "Build $build isn't above $sent_for - the line in
 $derived/sent.txt:
     $already
-Apple takes a version's build numbers only rising, so it would refuse this one. Is this checkout's $BRANCH shorter
+Apple takes $rising only rising, so it would refuse this one. Is this checkout's $BRANCH shorter
 than the one that sent it? Nothing was built or sent."
     fi
-    say "Build $build isn't above a build this Mac already sent for deadwax $base_version - the line in sent.txt:"
+    say "Build $build isn't above $sent_for - the line in sent.txt:"
     say "    $already"
     say "Apple would refuse to take it; --$mode sends nothing, so going on."
 fi
 
-archive="$derived/archives/deadwax-$version-$build.xcarchive"
-exported="$derived/export/$version-$build"
+# (14 Dec) the Mac's names its own (deadwax-mac-..., mac-...), so neither platform's run deletes the other's
+archive="$derived/archives/deadwax-$prefix$version-$build.xcarchive"
+exported="$derived/export/$prefix$version-$build"
 destination=upload
 [ "$mode" != export-only ] || destination=export
 # the last question, asked after the archive is checked and before the export: nothing after it can be taken back -
 # the export makes the team's distribution certificate the first time, and the upload goes on to the testers
 if [ "$destination" = upload ]; then
-    question="Send deadwax $version ($build), $BRANCH at ${commit:0:7}, to App Store Connect? It goes on to every internal tester's TestFlight."
+    question="Send deadwax $version ($build)$for_mac, $BRANCH at ${commit:0:7}, to App Store Connect? It goes on to every internal tester's TestFlight."
+    # no Mac row in sent.txt yet: asked with build 0, below any, so any Mac row sent answers
+    if [ "$mac" = 1 ] && [ -z "$(helper sent "$derived/sent.txt" "$base_version" 0 macos)" ]; then
+        question="$question The first Mac send makes the team's Mac Installer Distribution certificate and the Mac's App Store profile."
+    fi
 else
-    question="Make the team's distribution certificate (the first time) and export deadwax $version ($build)?"
+    question="Make the team's $certificate (the first time) and export deadwax $version ($build)$for_mac?"
 fi
 
 # The export's options: for App Store Connect, signed automatically with the team (from Local.xcconfig), uploaded
@@ -294,7 +321,7 @@ EOF
 # the archive is signed as install.sh's builds are - automatically, for development, with the team - and re-signed
 # for distribution only by the export
 archive_build=(xcodebuild -project "$ios/Deadwax.xcodeproj" -scheme Deadwax -configuration Release
-    -destination 'generic/platform=iOS' -derivedDataPath "$derived" -archivePath "$archive"
+    -destination "$generic" ${archs:+"$archs"} -derivedDataPath "$derived" -archivePath "$archive"
     -allowProvisioningUpdates "MARKETING_VERSION=$version" "CURRENT_PROJECT_VERSION=$build" archive)
 export_build=(xcodebuild -exportArchive -archivePath "$archive" -exportPath "$exported"
     -exportOptionsPlist "$options" -allowProvisioningUpdates)
@@ -302,7 +329,7 @@ export_build=(xcodebuild -exportArchive -archivePath "$archive" -exportPath "$ex
 if [ "$dry" = 1 ]; then
     step "Dry run ($mode)"
     would "archive: ${archive_build[*]}"
-    would "check $archive: deadwax $version ($build), $BUNDLE_ID, its icon catalog and privacy manifest"
+    would "check $archive: deadwax $version ($build), $BUNDLE_ID, $checked"
     if [ "$mode" = archive-only ]; then
         would "say what the archive's Info.plist and bundle hold, and stop there: no export, nothing sent"
     else
@@ -314,7 +341,7 @@ if [ "$dry" = 1 ]; then
         if [ "$destination" = upload ]; then
             would "upload it to App Store Connect through the Apple ID Xcode is signed in to"
         else
-            would "leave $exported/Deadwax.ipa for Transporter, sending nothing"
+            would "leave $exported/Deadwax.$package for Transporter, sending nothing"
         fi
     fi
     step "Dry run: nothing was built, signed or sent."
@@ -326,7 +353,7 @@ fi
 mkdir -p "$derived/archives" "$derived/export"
 rm -rf "$archive" "$exported"
 log="$derived/last-archive.log"
-step "Archiving (Release, for iPhone) - a few minutes the first time, less after"
+step "Archiving (Release, for $target) - a few minutes the first time, less after"
 built_at=$(date +%s)
 if ! "${archive_build[@]}" > "$log" 2>&1; then
     grep -E "error:|warning: .*(sign|provision)" "$log" | head -20 >&2 || true
@@ -339,17 +366,45 @@ say "Archived in $((built / 60)) min $((built % 60)) s: $archive"
 
 app="$archive/Products/Applications/Deadwax.app"
 [ -d "$app" ] || stop "The archive said it worked, but there's no $app. Nothing was sent."
-made_id="$(helper plist "$app/Info.plist" CFBundleIdentifier)"
-made_version="$(helper plist "$app/Info.plist" CFBundleShortVersionString)"
-made_build="$(helper plist "$app/Info.plist" CFBundleVersion)"
+info="$app/Info.plist"
+[ "$mac" = 0 ] || info="$app/Contents/Info.plist"
+made_id="$(helper plist "$info" CFBundleIdentifier)"
+made_version="$(helper plist "$info" CFBundleShortVersionString)"
+made_build="$(helper plist "$info" CFBundleVersion)"
 [ "$made_id" = "$BUNDLE_ID" ] || stop "The archive's bundle id is '$made_id', not $BUNDLE_ID - it would be another app. Nothing was sent."
 [ "$made_version" = "$version" ] && [ "$made_build" = "$build" ] \
     || stop "The archive is $made_version ($made_build), not $version ($build). Nothing was sent."
-[ -f "$app/Assets.car" ] || stop "The archive has no Assets.car: Apple refuses an app whose icon isn't in an asset catalog. Nothing was sent."
-[ "$(helper plist "$app/Info.plist" CFBundleIconName)" = AppIcon ] \
-    || stop "The archive's Info.plist doesn't name its icon (CFBundleIconName): Apple refuses it. Nothing was sent."
-[ -f "$app/PrivacyInfo.xcprivacy" ] || stop "The archive has no PrivacyInfo.xcprivacy. Nothing was sent."
-say "deadwax $made_version ($made_build), $made_id: its icon in Assets.car, its privacy manifest in place."
+if [ "$mac" = 0 ]; then
+    [ -f "$app/Assets.car" ] || stop "The archive has no Assets.car: Apple refuses an app whose icon isn't in an asset catalog. Nothing was sent."
+    [ "$(helper plist "$info" CFBundleIconName)" = AppIcon ] \
+        || stop "The archive's Info.plist doesn't name its icon (CFBundleIconName): Apple refuses it. Nothing was sent."
+    [ -f "$app/PrivacyInfo.xcprivacy" ] || stop "The archive has no PrivacyInfo.xcprivacy. Nothing was sent."
+    say "deadwax $made_version ($made_build), $made_id: its icon in Assets.car, its privacy manifest in place."
+else
+    # (14 Dec) the Mac's bundle, as ios.yml's macos job checks its unsigned build: make-icon.py's icns by
+    # CFBundleIconFile and no catalog, the privacy manifest in Contents/Resources (where Apple wants a Mac app's), the
+    # category, the encryption answer, macOS 14, arm64 alone - and install-mac.sh's entitlements, the archive having no
+    # profile either
+    resources="$app/Contents/Resources"
+    [ "$(helper plist "$info" CFBundleIconFile)" = AppIcon ] && cmp -s "$resources/AppIcon.icns" "$ios/App/Icon/AppIcon.icns" \
+        || stop "The archive's icon isn't ios/App/Icon/AppIcon.icns, in Contents/Resources and named by CFBundleIconFile AppIcon. Nothing was sent."
+    [ ! -e "$resources/Assets.car" ] && [ -z "$(helper plist "$info" CFBundleIconName)" ] \
+        || stop "The archive holds the phone's icon catalog (Assets.car or CFBundleIconName): the Mac's icon is its icns. Nothing was sent."
+    [ -f "$resources/PrivacyInfo.xcprivacy" ] || stop "The archive has no Contents/Resources/PrivacyInfo.xcprivacy. Nothing was sent."
+    [ "$(helper plist "$info" LSApplicationCategoryType)" = public.app-category.music ] \
+        || stop "The archive's Info.plist has no LSApplicationCategoryType public.app-category.music. Nothing was sent."
+    [ "$(helper plist "$info" ITSAppUsesNonExemptEncryption)" = false ] \
+        || stop "The archive's Info.plist doesn't say ITSAppUsesNonExemptEncryption NO. Nothing was sent."
+    [ "$(helper plist "$info" LSMinimumSystemVersion)" = 14.0 ] \
+        || stop "The archive's LSMinimumSystemVersion isn't 14.0. Nothing was sent."
+    made_archs="$(lipo -archs "$app/Contents/MacOS/Deadwax" 2>/dev/null || true)"
+    [ "$made_archs" = arm64 ] || stop "The archive is built for '$made_archs', not arm64 alone. Nothing was sent."
+    codesign -d --entitlements - --xml "$app" > "$scratch/entitlements.plist" 2>/dev/null || true
+    entitled="$(helper entitlements "$scratch/entitlements.plist")"
+    [ "$entitled" = ok ] || stop "The archive wasn't signed as the Mac app must be: $entitled. Nothing was sent."
+    say "deadwax $made_version ($made_build) for the Mac, $made_id: arm64, its icns, privacy manifest, category,"
+    say "encryption answer, macOS 14 and sandbox in place."
+fi
 
 if [ "$mode" = archive-only ]; then
     step "What the archive holds"
@@ -359,15 +414,20 @@ if [ "$mode" = archive-only ]; then
     signed="$(codesign -dv --verbose=2 "$app" 2>&1 || true)"
     printf '%s\n' "$signed" | awk -F= '$1 == "Authority" && !seen {print "  " $0; seen = 1} $1 == "TeamIdentifier" {print "  " $0}'
     provision=""
-    if security cms -D -i "$app/embedded.mobileprovision" -o "$scratch/profile.plist" 2>/dev/null; then
+    embedded="$app/embedded.mobileprovision"
+    [ "$mac" = 0 ] || embedded="$app/Contents/embedded.provisionprofile"
+    if [ -e "$embedded" ] && security cms -D -i "$embedded" -o "$scratch/profile.plist" 2>/dev/null; then
         provision="$(helper profile "$scratch/profile.plist")"
+    elif [ "$mac" = 1 ] && [ ! -e "$embedded" ]; then
+        # (14 Dec) as install-mac.sh's builds: the Mac's archive is expected to have none (the export adds one)
+        provision="none - the archive has no Contents/embedded.provisionprofile"
     fi
-    say "  profile: ${provision:-none read (security couldn't decode the app's embedded.mobileprovision)}"
+    say "  profile: ${provision:-none read (security couldn't decode the app's ${embedded##*/})}"
     elapsed=$(( $(date +%s) - started ))
     step "Archive only, $(helper now): nothing was exported or sent"
     say "The archive is kept: $archive"
-    say "No export ran, so no distribution certificate was made. To send this build: testflight.sh (or --export-only"
-    say "for an .ipa), which archives again from the same commit."
+    say "No export ran, so no distribution certificate was made. To send this build: testflight.sh$flag (or$flag --export-only"
+    say "for $a_package), which archives again from the same commit."
     say "Took $((elapsed / 60)) min $((elapsed % 60)) s. Space: $space_before before, $(free_space) now."
     exit 0
 fi
@@ -383,14 +443,14 @@ log="$derived/last-export.log"
 if [ "$destination" = upload ]; then
     step "Sending it to App Store Connect, through the Apple ID Xcode is signed in to"
 else
-    step "Exporting the .ipa (--export-only: nothing is sent)"
+    step "Exporting the .$package (--export-only: nothing is sent)"
 fi
 if ! "${export_build[@]}" > "$log" 2>&1; then
     say "What Apple and Xcode said:" >&2
     grep -E "error|Error|ERROR|ITMS-|refused|denied|invalid|Invalid" "$log" | head -25 >&2 || true
     tail -8 "$log" >&2
     if [ "$destination" = upload ]; then
-        stop "Not sent; the whole log is $log. The archive is kept ($archive): run again with --export-only for an .ipa
+        stop "Not sent; the whole log is $log. The archive is kept ($archive): run again with$flag --export-only for $a_package
 to send with Apple's Transporter app, if the upload from here is what failed."
     fi
     stop "The export failed; the whole log is $log."
@@ -399,19 +459,21 @@ fi
 elapsed=$(( $(date +%s) - started ))
 if [ "$destination" = upload ]; then
     # a record of what this Mac sent - the version, the build, the commit and when (UTC, with its year) - written first,
-    # before anything that could fail, as the next run reads it back
-    printf '%s\t%s\t%s\t%s\n' "$version" "$build" "$commit" "$(date -u '+%Y-%m-%d %H:%M UTC')" >> "$derived/sent.txt"
+    # before anything that could fail, as the next run reads it back - (14 Dec) a Mac send's with a fifth column, macos
+    row='%s\t%s\t%s\t%s\n'
+    [ "$mac" = 0 ] || row='%s\t%s\t%s\t%s\tmacos\n'
+    printf "$row" "$version" "$build" "$commit" "$(date -u '+%Y-%m-%d %H:%M UTC')" >> "$derived/sent.txt"
 fi
 when="$(helper now)"
 if [ "$destination" = upload ]; then
-    step "Sent deadwax $version ($build), $BRANCH at ${commit:0:7}, $when"
-    say "Apple processes it for some minutes and emails when it's ready; then TestFlight on the phones offers it."
+    step "Sent deadwax $version ($build)$for_mac, $BRANCH at ${commit:0:7}, $when"
+    say "Apple processes it for some minutes and emails when it's ready; then TestFlight $offers offers it."
     say "(A list of what was sent from this Mac: $derived/sent.txt)"
 else
-    ipa="$(ls "$exported"/*.ipa 2>/dev/null | head -1 || true)"
-    [ -n "$ipa" ] || stop "The export said it worked, but there's no .ipa in $exported."
-    step "Exported deadwax $version ($build), $BRANCH at ${commit:0:7}, $when - nothing was sent"
+    ipa="$(ls "$exported"/*."$package" 2>/dev/null | head -1 || true)"
+    [ -n "$ipa" ] || stop "The export said it worked, but there's no .$package in $exported."
+    step "Exported deadwax $version ($build)$for_mac, $BRANCH at ${commit:0:7}, $when - nothing was sent"
     say "$ipa"
-    say "To send it: open Transporter (Mac App Store), sign in with your Apple ID, and drag the .ipa onto it."
+    say "To send it: open Transporter (Mac App Store), sign in with your Apple ID, and drag the .$package onto it."
 fi
 say "Took $((elapsed / 60)) min $((elapsed % 60)) s. Space: $space_before before, $(free_space) now."

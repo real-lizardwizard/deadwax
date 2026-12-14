@@ -14,13 +14,15 @@ tests/test_ios_install_mac.py.
                                                        seven days, "Wed 8 Dec 2027, 21:40" (the year) otherwise
     install_helper.py now                              this moment, said the same way (testflight.sh's)
     install_helper.py bundle <Deadwax.app>             an app bundle's Info.plist keys an upload reads, the files at
-                                                       its root it looks for, its privacy manifest (testflight.sh's)
+                                                       its root it looks for, its privacy manifest (testflight.sh's) -
+                                                       a Mac's in Contents and Contents/Resources
     install_helper.py profile <profile.plist>          a provisioning profile -> its name, development or distribution,
                                                        its team and how long it runs
-    install_helper.py sent <sent.txt> <version> <build>
+    install_helper.py sent <sent.txt> <version> <build> [macos]
                                                        testflight.sh's record read back -> the line of the highest
                                                        build sent under that version (0.13: as 0.13, or 0.13.<count>
-                                                       since 12 Dec), when <build> isn't above it
+                                                       since 12 Dec), when <build> isn't above it; the iPhone's rows
+                                                       alone - or, with macos, the Mac's under any version
     install_helper.py setting <file.xcconfig> <KEY>    a setting's value in an xcconfig
     install_helper.py plist <file.plist> <key>         a plist's top-level value, as text ("" when it has none)
     install_helper.py entitlements <entitlements.plist>
@@ -150,34 +152,41 @@ def _said(value) -> str:
 BUNDLE_KEYS = ("CFBundleIdentifier", "CFBundleShortVersionString", "CFBundleVersion", "CFBundleIconName",
                "ITSAppUsesNonExemptEncryption", "MinimumOSVersion", "UIDeviceFamily", "DTPlatformName", "DTSDKName",
                "DTXcode")
+# (14 Dec) and a Mac's (testflight.sh --mac): its icon by file, the category, the macOS it needs, its platform
+MAC_KEYS = ("LSMinimumSystemVersion", "LSApplicationCategoryType", "CFBundleIconFile", "CFBundleSupportedPlatforms")
 # and the files at the bundle's root an upload looks for (the icon's, the privacy manifest, the profile)
-BUNDLE_FILES = re.compile(r"Assets\.car|AppIcon.*|PrivacyInfo\.xcprivacy|embedded\.mobileprovision")
+BUNDLE_FILES = re.compile(r"Assets\.car|AppIcon.*|PrivacyInfo\.xcprivacy|embedded\.(mobileprovision|provisionprofile)")
 
 
 def bundle(path: str) -> list[str]:
     """(TestFlight, step 2) An app bundle in words, for testflight.sh --archive-only: its Info.plist's keys that an upload
     reads, the icon Info.plist names, the files at its root an upload looks for (with their sizes), and the privacy
-    manifest's reasons."""
+    manifest's reasons. (14 Dec) A Mac's bundle (Contents/Info.plist) is read where it keeps them: its Info.plist and
+    profile in Contents, the rest in Contents/Resources - and its icon is the icns, so it wants no Assets.car."""
     app = Path(path)
+    mac = (app / "Contents" / "Info.plist").is_file()
+    top = app / "Contents" if mac else app
+    files = top / "Resources" if mac else app
     try:
-        info = plistlib.loads((app / "Info.plist").read_bytes())
+        info = plistlib.loads((top / "Info.plist").read_bytes())
     except Exception as error:  # noqa: BLE001 - nothing readable is the finding
         return [f"its Info.plist couldn't be read: {error}"]
     lines = ["Info.plist:"]
-    lines += [f"  {key:<34}{_said(info.get(key))}" for key in BUNDLE_KEYS]
+    lines += [f"  {key:<34}{_said(info.get(key))}" for key in BUNDLE_KEYS + (MAC_KEYS if mac else ())]
     icons = info.get("CFBundleIcons")
     primary = icons.get("CFBundlePrimaryIcon", {}) if isinstance(icons, dict) else {}
     if isinstance(primary, dict):
         lines.append(f"  {'CFBundleIcons (its primary icon)':<34}CFBundleIconName {_said(primary.get('CFBundleIconName'))}; "
                      f"CFBundleIconFiles {_said(primary.get('CFBundleIconFiles'))}")
-    lines.append("At the bundle's root:")
-    found = sorted(item for item in app.iterdir() if BUNDLE_FILES.fullmatch(item.name)) if app.is_dir() else []
+    lines.append("In Contents and Contents/Resources:" if mac else "At the bundle's root:")
+    found = sorted(item for folder in {top, files} if folder.is_dir() for item in folder.iterdir()
+                   if BUNDLE_FILES.fullmatch(item.name))
     lines += [f"  {item.name:<34}{item.stat().st_size} bytes" for item in found if item.is_file()]
-    for wanted in ("Assets.car", "PrivacyInfo.xcprivacy"):
-        if not (app / wanted).is_file():
+    for wanted in ("AppIcon.icns" if mac else "Assets.car", "PrivacyInfo.xcprivacy"):
+        if not (files / wanted).is_file():
             lines.append(f"  {wanted:<34}MISSING")
     try:
-        privacy = plistlib.loads((app / "PrivacyInfo.xcprivacy").read_bytes())
+        privacy = plistlib.loads((files / "PrivacyInfo.xcprivacy").read_bytes())
     except Exception:  # noqa: BLE001 - said above as missing, or unreadable here
         privacy = None
     if isinstance(privacy, dict):
@@ -220,13 +229,15 @@ def sent_under(sent: str, version: str) -> bool:
     return sent == version or (sent.startswith(version + ".") and sent[len(version) + 1:].isdigit())
 
 
-def sent_before(path: str, version: str, build: str) -> str:
+def sent_before(path: str, version: str, build: str, platform: str = "") -> str:
     """(TestFlight, the fix round) testflight.sh's sent.txt read back - one line per upload: version, build, commit, UTC,
     tab-separated. Apple takes a version's build numbers only rising, so a build not above the highest one already
     sent for the version would be refused: that line, as read, or "" when the build is above them all (or none was
     sent). A line that isn't one of the script's is passed over. (12 Dec) Each send's version is its own now, so
     `version` is Base.xcconfig's and every send under it counts (sent_under): the guard still promises builds that
-    only rise."""
+    only rise. (14 Dec) Each platform its own: a row with no fifth column is the iPhone's (every row before), one ending
+    `macos` the Mac's - and Apple wants a Mac app's builds rising across all its versions, so with `platform` macos every
+    Mac row counts, whatever its version. A fifth column of anything else is no row of the script's."""
     mine = build_number(build)
     try:
         lines = Path(path).read_text(encoding="utf-8").splitlines()
@@ -236,7 +247,9 @@ def sent_before(path: str, version: str, build: str) -> str:
     line_of_it = ""
     for line in lines:
         fields = line.split("\t")
-        number = build_number(fields[1]) if len(fields) >= 2 and sent_under(fields[0], version) else None
+        ours = (fields[4] if len(fields) > 4 else "") == platform
+        counts = ours and len(fields) >= 2 and (platform == "macos" or sent_under(fields[0], version))
+        number = build_number(fields[1]) if counts else None
         if number is not None and (highest is None or number >= highest):
             highest, line_of_it = number, line
     return line_of_it if mine is not None and highest is not None and mine <= highest else ""
@@ -312,8 +325,8 @@ def main(argv: list[str]) -> int:
         print("\n".join(bundle(path)))
     elif command == "profile":
         print(profile(path))
-    elif command == "sent" and len(rest) == 2:
-        print(sent_before(path, rest[0], rest[1]))
+    elif command == "sent" and (len(rest) == 2 or rest[2:] == ["macos"]):
+        print(sent_before(path, *rest))
     elif command == "setting" and rest:
         print(setting(path, rest[0]))
     elif command == "plist" and rest:

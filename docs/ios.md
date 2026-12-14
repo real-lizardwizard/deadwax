@@ -316,6 +316,10 @@ team's **internal testers**, whose builds Apple doesn't review. **Not used yet**
 go, and until it has been seen to keep a phone's downloads and sign-in, both phones keep getting cable installs
 (install.sh, above).
 
+The Mac's app can go the same way (since 14 Dec): `testflight.sh --mac` sends it to **TestFlight for Mac**, for a Mac
+that doesn't build deadwax itself - Ethan's (see [On a Mac](#on-a-mac)). **Not sent yet**: no Mac build has gone to
+Apple, and the first waits for James's go, after `--mac --archive-only` and `--mac --export-only` (below).
+
 ### Once, in App Store Connect (James)
 
 Only James can do these: they are his account's. In a browser, at appstoreconnect.apple.com: accept any agreement it
@@ -323,6 +327,13 @@ shows; **Apps > + > New App** for iOS, with the bundle id `net.lizardlounge.dead
 Connect's label only - the app under the icon stays "deadwax"); **Users and Access > +** for Ethan's Apple ID, role
 Developer; and in the app's **TestFlight** tab, an **Internal Testing** group with James and Ethan in it, automatic
 distribution on. (James said this was done on 8 Dec.)
+
+**For the Mac**, before the first `--mac` send: **Apps > deadwax > Add Platform > macOS > Add**. The Mac's app shares
+the iPhone's record and its bundle id. App Store Connect shows the macOS version as 1.0 - the App Store's - while
+TestFlight lists each build under its own (`0.13.2345`), as the phones' are. **It can't be undone once a Mac build is
+uploaded**: Apple lets a platform be deleted only while no build has been uploaded for it. Once the first Mac build has
+processed, look that the Internal Testing group lists it (automatic distribution is expected to take it; if it
+doesn't, add it there by hand).
 
 ### Sending a build
 
@@ -373,6 +384,7 @@ nothing, it only says so).
 | `--archive-only` | archives and stops: says what the archive's Info.plist and bundle hold, how it was signed and how long its profile runs. Signed as install.sh signs; no export, so no distribution certificate is made and nothing is sent. It asks no last question |
 | `--export-only` | archives and exports an `.ipa` on the Mac, and sends nothing - for Apple's **Transporter** app (Mac App Store: sign in, drag the `.ipa` onto it) if the upload from the script fails. The export makes the team's distribution certificate the first time, so its last question is that: `Make the team's distribution certificate (the first time) and export deadwax 0.13.2345 (13.2345)? [y/N]` - Enter is no |
 | `--dry-run` | checks the code and GitHub's answer, then says what it would run - the archive, the question it would ask, the export and its options - and runs none of it |
+| `--mac` | the Mac's app in place of the iPhone's: archived for the Mac (Apple silicon), checked as the Mac's bundle, a `.pkg` in place of the `.ipa`, its own question, and its own names and lines in `sent.txt` - see [The Mac's app](#the-macs-app---mac). Goes with each of the others |
 
 It works in `~/Library/Caches/deadwax-build-testflight` (about 1 GB): the archives are kept in its `archives`
 folder and the `.ipa`s in `export`, `last-archive.log` and `last-export.log` are the last run's logs, and `sent.txt`
@@ -382,6 +394,55 @@ export's options is removed when it ends, but xcodebuild leaves its `ExportOptio
 `DistributionSummary.plist`, with the team id in them, in the export folder - on the Mac, outside the repo. Nothing
 runs it but you: GitHub never uploads.
 
+#### The Mac's app: `--mac`
+
+```
+ios/scripts/testflight.sh --mac
+```
+
+The same run for the Mac's app, one platform a run: every refusal and question above, then an archive of the Mac's
+app through Mac Catalyst, for **Apple silicon alone** (`ARCHS=arm64`, as install-mac.sh and the checks on GitHub build
+it), with the same version and build as the iPhone's from that commit. It checks what it made where the Mac's bundle
+keeps it: the bundle id, version and build in `Contents/Info.plist`; its icon - `Contents/Resources/AppIcon.icns`,
+named by `CFBundleIconFile` and byte for byte `ios/App/Icon/AppIcon.icns`, with no `Assets.car` and no
+`CFBundleIconName` (the phone's catalog is kept out of the Mac's build); the privacy manifest in `Contents/Resources`,
+where Apple wants a Mac app's; the music category; the encryption answer, NO; macOS 14 as the least it needs; arm64
+alone; and that it was signed as the Mac app must be - sandboxed, allowed out to the network and to open and save a
+file you choose, no keychain groups (install-mac.sh's rule). Then its own last question, again only a typed `y`:
+
+```
+Send deadwax 0.13.2345 (13.2345) for the Mac, ios at 9f6c2ab, to App Store Connect? It goes on to every internal tester's TestFlight. [y/N]
+```
+
+While no Mac build has been sent from this Mac, the question ends with one more sentence: `The first Mac send makes
+the team's Mac Installer Distribution certificate and the Mac's App Store profile.` Without `--mac`, the run and its
+question are the iPhone's, word for word as above.
+
+**What the first Mac export makes on the account**, through Xcode's automatic signing: a **Mac App Store provisioning
+profile** for `net.lizardlounge.deadwax` (TestFlight wants one in a Mac build; it goes only into the copy sent -
+install-mac.sh's builds still carry none), and a **Mac Installer Distribution certificate**, which signs the `.pkg`
+the Mac's app goes to Apple in. The **Apple Distribution certificate** the first iPhone send made is reused, as are the
+App ID and the Apple Development certificate install-mac.sh signs with; no Mac is registered as a device. As for the
+iPhone, no App Store Connect key and no password is made or kept.
+
+Its names are its own - `archives/deadwax-mac-0.13.2345-13.2345.xcarchive` and `export/mac-0.13.2345-13.2345` - so
+neither platform's run deletes the other's. A Mac send's line in `sent.txt` has a fifth column, `macos`; a line
+without one is the iPhone's, as every line before is. Before building, the iPhone's run reads only the iPhone's lines,
+as above, and `--mac` only the Mac's, **under any version** - Apple wants a Mac app's build numbers rising across all
+its versions - so a build not above every Mac build sent stops a full `--mac` run. One commit can go to both
+platforms, once each.
+
+`--mac` goes with each of the other options: `--mac --archive-only` archives and reports - the Mac's Info.plist keys
+(`LSMinimumSystemVersion`, `LSApplicationCategoryType`, `CFBundleIconFile` and `CFBundleSupportedPlatforms` among
+them), what's in `Contents` and `Contents/Resources`, how it was signed, and a profile if one crept in (none is
+expected) - and makes nothing new on the account; `--mac --export-only` leaves `Deadwax.pkg` in the export folder for
+Transporter, sending nothing, after asking `Make the team's Mac Installer Distribution certificate and the Mac's App
+Store profile (the first time) and export deadwax 0.13.2345 (13.2345) for the Mac? [y/N]`; `--mac --dry-run` says the
+Mac's archive line, the question it would ask and the export's options (the iPhone's, unchanged), and runs none of it.
+A Mac send is expected to take 6-8 minutes (estimated, not yet timed) and to keep an archive of about 0.2 GB: old Mac
+archives can go as old iPhone ones can. **Not tried against Apple yet**: the first Mac export and upload are still to
+come, `--mac --export-only` first.
+
 ### On each phone
 
 Install **TestFlight** from the App Store, sign in with the Apple ID that was invited, and accept the invitation.
@@ -389,7 +450,24 @@ deadwax appears in it, with the build number; **Install** puts it over the app a
 and the same team, so its downloads, sign-in, EQ and queue should stay (to be seen on James's phone first, before
 Ethan's: checks 1043 and 1044). After that, a new build shows in TestFlight on its own, and it updates the app.
 
-**The Mac** is installed from the Mac as before (install-mac.sh); TestFlight here is the phones'.
+### On a Mac
+
+For a Mac that gets deadwax by TestFlight - Ethan's:
+
+- **A Mac with Apple silicon** (M1 or later): the Mac's build is arm64 alone, so an Intel Mac can't run it.
+- **macOS 14 or later**, the least the app needs, and **TestFlight for Mac** from the Mac App Store, signed in with the
+  Apple ID that was invited, with the invitation accepted.
+- In TestFlight, **Accept**, then **Install**. A build opens for 90 days from its upload, as the phones' do, and a new
+  one shows in TestFlight on its own.
+- The first time it opens: **Allow** the local network question (macOS 15 or later), then deadwax's address and the
+  sign-in, as in [The first time you open it](#the-first-time-you-open-it). The sign-in is kept in a file, as
+  install-mac.sh's build keeps it ([Where the Mac keeps your sign-in](#where-the-mac-keeps-your-sign-in)), and stays
+  across TestFlight's updates.
+
+**A Mac that installs with install-mac.sh (James's) is best left on it**: it builds the newest commit and never runs
+out. A TestFlight copy there would be a second deadwax under the same id (`/Applications/Deadwax.app` beside
+`~/Applications/deadwax.app`), and install-mac.sh's quit could reach either; and macOS ties the app's folder to the
+signature, so the second copy may ask permission to open it - deny it, and that copy doesn't open.
 
 ## The Mac app
 
@@ -1158,9 +1236,10 @@ new one is in place, and opens it. It ends with the version, how long it took an
 The build happens in `~/Library/Caches/deadwax-build-mac`, and the last build's whole log is `last-build.log` there.
 Deleting that folder only means the next build starts afresh.
 
-**It doesn't run out.** The Mac app is signed with your team and no provisioning profile, so - unlike the phone's
-free install - it opens for as long as you like, and takes none of a free account's three devices. Run
-install-mac.sh again only for a new build. Everything the app keeps - your sign-in, settings, downloads and EQ - is
+**It doesn't run out.** The Mac app install-mac.sh builds is signed with your team and no provisioning profile, so -
+unlike the phone's free install - it opens for as long as you like, and takes none of a free account's three devices.
+Run install-mac.sh again only for a new build. (A build from TestFlight for Mac is another matter: it opens for 90 days
+from its upload, as the phones' do - [On a Mac](#on-a-mac).) Everything the app keeps - your sign-in, settings, downloads and EQ - is
 in its own folder, `~/Library/Containers/net.lizardlounge.deadwax`, so a new install keeps it all. Deleting the app
 leaves that folder; deleting the folder too (with deadwax quit) starts it afresh.
 

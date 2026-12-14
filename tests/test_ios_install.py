@@ -5,7 +5,8 @@ The iPhone app's Mac-side scripts, checked on Linux (notes/ios.md):
     ios.yml passed on a commit, the teams Xcode knows (a free Personal Team first), the paired iPhones
     (iPads and unpaired phones left out, the one used last first), a provisioning profile's expiry
     (with its year when it isn't within the next seven days), and a setting in an xcconfig; and
-    (TestFlight, step 2) a profile and an app bundle in words, for testflight.sh --archive-only;
+    (TestFlight, step 2) a profile and an app bundle in words, for testflight.sh --archive-only; and
+    (14 Dec, testflight.sh --mac) sent.txt read per platform and a Mac's bundle in words;
   - ios/scripts/check_project.py, the project files read without Xcode: it passes on the tree as it
     is, and its old-style plist parser reads the real .pbxproj and refuses what isn't one; and
     (TestFlight, step 2) its icon catalog, Info.plist's icon name and encryption key, and privacy
@@ -297,6 +298,78 @@ def test_a_profile_and_a_bundle_in_words(tmp_path):
     lines = helper.bundle(str(app))
     assert "  SystemBootTime                    35F9.1, 3D61.1" in lines and not any("MISSING" in line for line in lines)
     assert helper.bundle(str(tmp_path / "nothing.app"))[0].startswith("its Info.plist couldn't be read")
+
+
+def test_each_platform_its_own_record(tmp_path, capsys):
+    """(14 Dec, testflight.sh --mac) sent.txt's fifth column: a row with none is the iPhone's (every row before), one
+    ending macos the Mac's. The iPhone's guard reads its own rows under the version, as before; the Mac's every Mac row
+    whatever its version (Apple: a Mac app's builds rise across all its versions); any other fifth column is nobody's."""
+    sent = tmp_path / "sent.txt"
+    lines = ["0.13\t13.1088\taaa\t2026-12-12 03:39 UTC",                        # four columns: the iPhone's
+             "0.13.1095\t13.1095\tbbb\t2026-12-12 10:00 UTC",                   # the iPhone's
+             "0.13.1100\t13.1100\tccc\t2026-12-15 10:00 UTC\tmacos",            # the Mac's
+             "0.12.2000\t13.2000\tddd\t2026-12-15 11:00 UTC\tmacos",            # the Mac's, under another version
+             "0.13.3000\t13.3000\teee\t2026-12-15 12:00 UTC\ttvos"]             # not one of the script's
+    sent.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    # the iPhone's: its own rows alone - the Mac's above them never stop it
+    assert helper.sent_before(str(sent), "0.13", "13.1096") == ""
+    assert helper.sent_before(str(sent), "0.13", "13.1095") == lines[1]
+    assert helper.sent_before(str(sent), "0.13", "13.1000") == lines[1]
+    # the Mac's: its own rows under any version - the iPhone's never stop it
+    assert helper.sent_before(str(sent), "0.13", "13.2001", "macos") == ""
+    assert helper.sent_before(str(sent), "0.13", "13.2000", "macos") == lines[3]
+    assert helper.sent_before(str(sent), "0.13", "13.1100", "macos") == lines[3]
+    assert helper.sent_before(str(sent), "0.14", "13.1500", "macos") == lines[3]
+    sent.write_text("\n".join(lines[:3]) + "\n", encoding="utf-8")
+    assert helper.sent_before(str(sent), "0.13", "13.1100", "macos") == lines[2]      # the same build
+    assert helper.sent_before(str(sent), "0.13", "13.1101", "macos") == ""
+    # build 0 is below any: testflight.sh's "has a Mac build been sent at all" (the first send's sentence)
+    assert helper.sent_before(str(sent), "0.13", "0", "macos") == lines[2]
+    sent.write_text("\n".join(lines[:2] + lines[4:]) + "\n", encoding="utf-8")
+    assert helper.sent_before(str(sent), "0.13", "0", "macos") == ""
+    assert helper.sent_before(str(sent), "0.13", "13.1096") == ""                     # tvos's 13.3000 is nobody's
+    # from the command line: a fifth argument, macos alone
+    sent.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    assert helper.main(["install_helper.py", "sent", str(sent), "0.13", "13.2000", "macos"]) == 0
+    assert capsys.readouterr().out == lines[3] + "\n"
+    assert helper.main(["install_helper.py", "sent", str(sent), "0.13", "13.1", "ios"]) == 2
+    assert helper.main(["install_helper.py", "sent", str(sent), "0.13", "13.1", "macos", "x"]) == 2
+
+
+def test_a_mac_bundle_in_words(tmp_path):
+    """(14 Dec, testflight.sh --mac --archive-only) a Mac's bundle where it keeps things: Contents/Info.plist, with the
+    Mac's keys too; the icns and the privacy manifest in Contents/Resources, a profile in Contents - and no Assets.car
+    wanted, the Mac's icon being its icns."""
+    app = tmp_path / "Deadwax.app"
+    resources = app / "Contents" / "Resources"
+    resources.mkdir(parents=True)
+    (app / "Contents" / "Info.plist").write_bytes(plistlib.dumps({
+        "CFBundleIdentifier": "net.lizardlounge.deadwax", "CFBundleVersion": "13.2345", "CFBundleIconFile": "AppIcon",
+        "LSMinimumSystemVersion": "14.0", "LSApplicationCategoryType": "public.app-category.music",
+        "CFBundleSupportedPlatforms": ["MacOSX"], "ITSAppUsesNonExemptEncryption": False}))
+    (resources / "AppIcon.icns").write_bytes(b"x" * 7)
+    lines = helper.bundle(str(app))
+    for key, value in (("LSMinimumSystemVersion", "14.0"), ("LSApplicationCategoryType", "public.app-category.music"),
+                       ("CFBundleIconFile", "AppIcon"), ("CFBundleSupportedPlatforms", "MacOSX"),
+                       ("CFBundleIconName", "(none)"), ("CFBundleVersion", "13.2345"),
+                       ("AppIcon.icns", "7 bytes"), ("PrivacyInfo.xcprivacy", "MISSING")):
+        assert f"  {key:<34}{value}" in lines, key
+    assert "In Contents and Contents/Resources:" in lines and not any("Assets.car" in line for line in lines)
+    shutil.copy(project.IOS / "App" / "PrivacyInfo.xcprivacy", resources)
+    (app / "Contents" / "embedded.provisionprofile").write_bytes(b"p" * 4)
+    lines = helper.bundle(str(app))
+    assert f"  {'embedded.provisionprofile':<34}4 bytes" in lines and f"  {'SystemBootTime':<34}35F9.1, 3D61.1" in lines
+    assert not any("MISSING" in line for line in lines)
+    # an Assets.car there is said: the Mac's archive check refuses one
+    (resources / "Assets.car").write_bytes(b"c")
+    assert f"  {'Assets.car':<34}1 bytes" in helper.bundle(str(app))
+    # the iPhone's bundle keeps its own keys and heading
+    phone = tmp_path / "Phone.app"
+    phone.mkdir()
+    (phone / "Info.plist").write_bytes(plistlib.dumps({"CFBundleIdentifier": "net.lizardlounge.deadwax"}))
+    lines = helper.bundle(str(phone))
+    assert "At the bundle's root:" in lines and not any("LSMinimumSystemVersion" in line for line in lines)
+    assert f"  {'Assets.car':<34}MISSING" in lines
 
 
 def test_a_setting_in_an_xcconfig(tmp_path):

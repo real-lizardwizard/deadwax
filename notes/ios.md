@@ -80,7 +80,7 @@ ios/
                             make-eq-fixtures.py (the EQ's fixtures; numpy and scipy, run with python -I),
                             make-fonts.py (App/Fonts from the web's Noto Sans; fontTools and brotli),
                             testflight.sh (James's, by hand only: a build archived and sent to App Store
-                            Connect - "TestFlight, step 2")
+                            Connect - "TestFlight, step 2"; the Mac's with --mac - "The Mac by TestFlight")
   README.md                 a pointer to docs/ios.md and this file
 .github/workflows/ios.yml   branches '**' + paths: ios/** and itself (never a tag: GitHub applies no paths
                             filter to a tag push) - linux (swift:6.4.1-noble), project (check_project.py),
@@ -88,10 +88,11 @@ ios/
                             UNSIGNED device build)
 tests/test_ios_contract.py  the routes, fields and bounds the app relies on, against the server (8 tests)
 tests/test_ios_install.py   install_helper.py, check_project.py, install.sh against stand-ins, and the
-                            test album, on Linux (50 tests)
+                            test album, on Linux (53 tests)
 tests/test_ios_testflight.py  testflight.sh run under bash against stand-ins for Apple's tools and a real git
                             repo with a bare origin: its refusals, its questions, which commit's checks count,
-                            its arguments, its modes (TestFlight, step 2; 83 tests)
+                            its arguments, its modes, --mac (TestFlight, step 2; The Mac by TestFlight;
+                            151 tests)
 tests/test_ios_eq_fixtures.py  make-eq-fixtures.py run into a temporary folder against what is committed:
                             byte for byte on the machine made.json names, within a float's last bits
                             elsewhere (10 tests; skipped without scipy, which tests.yml installs pinned)
@@ -41897,3 +41898,163 @@ App Design's first idea - a linear animation across each tick - was withdrawn fo
   draws up to 30 small frames a second there, as the phone's do in their own terms - accepted; closing it would need
   the window's occlusion read, which the app doesn't read anywhere today (how to read it under Catalyst wasn't looked
   into). Its cost in CPU while playing.
+
+## The Mac by TestFlight: testflight.sh --mac (14 Dec)
+
+App Design's start note (deadwax-plans/mac-testflight-start-note.md, read at ios eeb6df87) laid out what a Mac upload
+needs that testflight.sh didn't do; its rulings below are binding, and this slice builds its section 8 on ios at
+10a9d3c8. Scripts, tests and docs only: no Swift, no project file, no ios/Config, check_project.py or ios.yml change,
+and the app stays 0.13 (13). Nothing real was run - no archive, export, codesign, upload or keychain - only the
+stand-ins of tests/test_ios_testflight.py.
+
+### The rulings (App Design, binding)
+
+- **`--mac`, one platform a run, one question naming it.** With no flag the iPhone's run is unchanged word for word -
+  above all its send question, `Send deadwax 0.13.<count> (13.<count>), ios at <sha7>, to App Store Connect? It goes on
+  to every internal tester's TestFlight.`, which an outside driver (tf-send-once.py) matches exactly. The Mac's: `Send
+  deadwax 0.13.N (13.N) for the Mac, ios at abc1234, to App Store Connect? It goes on to every internal tester's
+  TestFlight.`, and while sent.txt has no `macos` row, ` The first Mac send makes the team's Mac Installer
+  Distribution certificate and the Mac's App Store profile.` after it. Enter is no; no option answers it.
+- **arm64 alone** (`ARCHS=arm64`, destination `generic/platform=macOS,variant=Mac Catalyst`), as install-mac.sh and
+  ios.yml's macos job build it - so the archive sent is what the checks built (the note's D2).
+- **Names per platform**: `archives/deadwax-mac-<version>-<build>.xcarchive` and `export/mac-<version>-<build>`, so
+  neither platform's run deletes the other's (the run deletes its own two before archiving, as before).
+- **The sent-before guard per platform**; sent.txt gains a fifth column, `macos`, on Mac rows only; a row without it
+  reads as the iPhone's, so the twelve rows already there are read as they were and nothing is rewritten.
+- **The Mac archive's own checks** (the note's 1.1), nothing the note doesn't justify.
+- `--mac` goes with `--export-only` (the `.pkg` named), `--archive-only` and `--dry-run`.
+- **Left as they are**: no NSHumanReadableCopyright (D6 is James's); Info-Mac.plist's CFBundleIcons naming
+  AppIcon60x60; Debug's install line on a TestFlight Mac build (InstallExpiry.swift - a later Swift slice, once the
+  first Mac check says what it reads).
+- Nothing creates or needs an App Store Connect key, app-specific password or stored credential; the upload goes
+  through Xcode's sign-in, as the iPhone's does.
+
+### What was built
+
+**testflight.sh.** `--mac` sets, in one block after the options, the few things that differ: the destination and
+`ARCHS=arm64` (passed as `${archs:+"$archs"}`, so the iPhone's command line has no empty word - bash 3.2's `set -u`
+refuses an empty array), the names' `mac-` prefix, `.pkg` for `.ipa`, the words (`for the Mac`, `the Mac, Apple
+silicon alone`, `TestFlight for Mac`), the --export-only question's certificate (`Make the team's Mac Installer
+Distribution certificate and the Mac's App Store profile (the first time) and export deadwax 0.13.N (13.N) for the
+Mac?`) and the dry run's list of checks. Everything else is the iPhone's run as it was: the tree, origin and
+shallow-clone guards, GitHub's checks, the version and build (the same `0.13.<count> (13.<count>)` from the same
+commit), the space gate, the team, the questions' machinery, the export's options (unchanged, key for key - with
+`signingStyle automatic` Xcode picks the installer certificate itself) and the export's command line.
+
+- **The guard.** `helper sent <sent.txt> 0.13 <build> macos` for the Mac. Its stop says `Build 13.N isn't above a Mac
+  build this Mac already sent, under any version - the line in ... Apple takes a Mac app's build numbers, across its
+  versions, only rising, so it would refuse this one.` The iPhone's words are the same as before, built from two
+  variables whose iPhone values are the old text.
+- **The first send's sentence** is decided by `helper sent ... 0 macos`: build 0 is below any build, so any Mac row
+  answers - no new helper command for it.
+- **The Mac archive's checks**, after the bundle id, version and build (read from `Contents/Info.plist`): CFBundleIconFile
+  AppIcon and `Contents/Resources/AppIcon.icns` the same bytes as `ios/App/Icon/AppIcon.icns` (`cmp`, as ios.yml); no
+  `Contents/Resources/Assets.car` and no CFBundleIconName; `Contents/Resources/PrivacyInfo.xcprivacy`;
+  LSApplicationCategoryType `public.app-category.music`; ITSAppUsesNonExemptEncryption NO; LSMinimumSystemVersion
+  14.0; `lipo -archs Contents/MacOS/Deadwax` exactly `arm64`; and `codesign -d --entitlements - --xml` through
+  install_helper's `entitlements` (install-mac.sh's rule: sandbox, network client, user-selected read-write, no
+  keychain or app groups - the archive is development-signed with no profile, as install-mac.sh's builds are). Each is
+  a stop with "Nothing was sent", before any question, in every mode.
+- **--archive-only** reports the Mac's bundle (install_helper's `bundle`), its signature, and its profile: it reads
+  `Contents/embedded.provisionprofile` when there is one, and says `none - the archive has no
+  Contents/embedded.provisionprofile` when there isn't (the expected case: `security` isn't run then). Its closing
+  line names `testflight.sh --mac (or --mac --export-only for a .pkg)`.
+- **--export-only** leaves `export/mac-<version>-<build>/Deadwax.pkg` (any `*.pkg` there, so the name Xcode picks
+  doesn't matter) and says to drag the `.pkg` onto Transporter; a refused upload offers `--mac --export-only for a
+  .pkg`.
+- **sent.txt's row**: `printf` with a format of four columns, or five ending `\tmacos`.
+
+**install_helper.py.** `sent_before(path, version, build, platform="")`: a row's platform is its fifth column, ""
+when it has none; a row counts only for its own platform, the iPhone's under `sent_under(version)` as before, the
+Mac's whatever its version; a fifth column of anything else is no row of the script's and is passed over. `main`
+takes `sent <file> <version> <build> [macos]` (any other fifth argument is the usage). `bundle()` reads a Mac bundle
+where it keeps things - `Contents/Info.plist`, with MAC_KEYS (LSMinimumSystemVersion, LSApplicationCategoryType,
+CFBundleIconFile, CFBundleSupportedPlatforms) after BUNDLE_KEYS; the files in `Contents` and `Contents/Resources`
+(`embedded.provisionprofile` added to the names it lists); AppIcon.icns, not Assets.car, said MISSING when it isn't
+there; the privacy manifest's reasons from Contents/Resources. An iPhone bundle is read exactly as before.
+
+**Size.** testflight.sh +100 (of the 140 stop), install_helper.py +30 (of 45), counted as `git diff --numstat`'s added
+lines, comments included.
+
+### Pinned
+
+tests/test_ios_testflight.py, 98 tests to 151. FakeMac's xcodebuild stand-in makes a Mac archive when the destination
+is Mac Catalyst (make_mac.py: `Contents/Info.plist` with the Mac's keys, `Contents/MacOS/Deadwax`, the repo's icns
+and the privacy manifest in `Contents/Resources`; FAKE_SET and FAKE_DROP change or drop a key, FAKE_NO_ICNS,
+FAKE_OTHER_ICNS, FAKE_MAC_CATALOG and FAKE_PROFILE the files) and a `Deadwax.pkg` for a Mac export; codesign's
+stand-in answers `-d --entitlements` with a plist (MAC_ENTITLEMENTS unless a test writes another); `lipo` is a
+stand-in (FAKE_ARCHS); the fake repo carries ios/App/Icon/AppIcon.icns. New cases:
+
+- the `--mac` dry run: its archive line (Release, the Mac Catalyst destination with `ARCHS=arm64`,
+  `-allowProvisioningUpdates`, the version and build, `deadwax-mac-...xcarchive`, no device registration), its export
+  path, the options line for line the iPhone's, the question with the first-send sentence, nothing run; the iPhone's
+  dry run without ARCHS or Mac names; `--mac --export-only --dry-run`'s `Deadwax.pkg`;
+- the Mac's question word for word, with the first-send sentence and without it (a Mac row sent before), each of
+  "", Enter, n, yes and y - only a y sends, and every row then written ends in `macos`;
+- the iPhone's question word for word, with a Mac row in sent.txt and without;
+- a full `--mac` run: the archive, `lipo -archs` and `codesign -d --entitlements` asked of the Mac's binary and app,
+  the export path, the options equal to the iPhone's, `Sent deadwax ... for the Mac`, `TestFlight for Mac`, sent.txt's
+  row with its fifth column, no `security`;
+- names: the iPhone's --export-only, then the Mac's, then the iPhone's again - neither removes the other's archive or
+  export;
+- the guard: an iPhone row (and an old four-column row) of the same build never stops the Mac; a Mac row never
+  stops the iPhone; a Mac row of this build stops a second Mac send, quoting it; Mac rows under 0.12 and 0.14 stop
+  it too; a lower Mac row doesn't; --mac --export-only and --archive-only only say so;
+- seventeen archive refusals, each before any question and with nothing exported or recorded: the archive failing,
+  another bundle id, the build, the version, no icns, another icns, no CFBundleIconFile, an Assets.car, a
+  CFBundleIconName, no privacy manifest, no category, no encryption key, encryption YES, macOS 13.0, a universal
+  binary, no sandbox, a keychain group; three of them again in --archive-only and --export-only;
+- --mac --archive-only's report (the Mac's keys, `In Contents and Contents/Resources:`, the icns and the manifest, no
+  MISSING and no Assets.car, the signature, `profile: none - ...` with no `security` run, the closing line); with a
+  profile Xcode embedded after all, `security` reads `Contents/embedded.provisionprofile`;
+- --mac --export-only's question (Enter and no answer are no), the `.pkg` named and nothing sent; Apple's refusal of
+  a Mac upload offering `--mac --export-only for a .pkg`;
+- --help names `--mac`.
+
+tests/test_ios_install.py, 51 to 53: `sent` per platform (the iPhone's own rows, the Mac's under any version, a tvos
+row nobody's, build 0 for "any Mac row", the fifth argument from the command line, `ios` refused) and `bundle` on a
+Mac bundle (its keys, its two folders, no Assets.car wanted, the profile listed; the iPhone's heading and keys kept).
+
+**Mutations**, each applied alone, its tests run, the file put back and its SHA-256 checked: in install_helper.py the
+Mac's rows counted only under this version, and every row counted whatever its platform; in testflight.sh the guard
+asked without the platform, the Mac's row written without `macos`, the Mac's names the iPhone's (both, and the
+archive's alone), the Mac's question's words changed, the first-send sentence always (and for the iPhone too), Enter
+taken as yes, the icns's bytes not compared, the architectures not read, the entitlements not held, and no ARCHS for
+the Mac. Each failed the tests that pin it.
+
+**The iPhone's run, compared.** The old script (10a9d3c8) and this one, each in an identical stand-in Mac: fourteen
+iPhone runs (the three dry runs, a full run answered Enter and y, --export-only, --archive-only, Apple's refusal, an
+archive without its catalog, an unreadable profile, too little space, a build sent before in a full run and in
+--export-only, and a Mac row in sent.txt) gave the same stdout, stderr, exit and sent.txt, normalized only for the
+temporary folder, the commit's sha, times and dates.
+
+### Docs
+
+docs/ios.md "Getting the app by TestFlight": the intro says the Mac too (not sent yet); "Once, in App Store Connect"
+gains Add Platform > macOS, its permanence once a Mac build is uploaded and the group to look at; "Sending a build"
+gains `--mac` in the options table and a part of its own, "The Mac's app: `--mac`" (the run, its checks, its question
+and first-send sentence, what the first Mac export makes on the account, the names, sent.txt's fifth column and the
+guard, the three options with it, the cost estimated, not tried against Apple); a new "On a Mac" for Ethan's Mac
+(Apple silicon, macOS 14 or later, TestFlight for Mac, 90 days, the local network question, the sign-in) and why a
+Mac on install-mac.sh is best left on it, in place of "TestFlight here is the phones'". "The Mac app"'s "It doesn't
+run out" is said of install-mac.sh's build, beside TestFlight's 90 days. The note's check group wasn't added here:
+the checks come with the first Mac send, numbered then.
+
+### Not verified
+
+Everything of Apple's - the slice ran only against stand-ins:
+
+- a real `--mac` archive: that Xcode archives the Catalyst app with `ARCHS=arm64` as install-mac.sh builds it, that
+  `lipo -archs` answers exactly `arm64`, that the archive's `Contents/Info.plist` holds what ios.yml's unsigned build
+  holds, and that the archive stays profile-free (`--mac --archive-only` shows it, nothing new on the account);
+- the first Mac export and upload - still to come, `--mac --export-only` first: that automatic signing makes the Mac
+  App Store profile and the Mac Installer Distribution certificate (and whether that certificate is Apple-managed or
+  local), that the export makes a `.pkg` (and what it's named), and that the export's options need nothing more for
+  the Mac;
+- what App Store Connect says of the upload: the icns with no catalog or CFBundleIconName, CFBundleIcons naming a
+  file the Mac bundle hasn't, arm64 alone, the iPhone's build number shared by the Mac's, no NSHumanReadableCopyright
+  - the note's "only trying tells" list, all open;
+- that the macOS platform added in App Store Connect and the internal group's automatic distribution take the Mac
+  build; TestFlight for Mac on Ethan's Mac; Debug's install line there;
+- tf-send-once.py (outside the repo) - it needs `--mac` and the Mac's question word for word to send a Mac build,
+  the coordinator's change after James's word on D4.
