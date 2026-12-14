@@ -31,6 +31,7 @@ Three rules keep this honest:
 
 from pathlib import Path
 
+from src import audio_check
 from src.library import edition_from_dirname
 from src.organizer import album_folder_template, build_album_dirname, country_in_folder, sanitize_filename
 
@@ -77,6 +78,30 @@ ISSUE_TYPES: dict[str, dict] = {
                 "have scanned it yet (start a scan in Navidrome), may not be able to read its files "
                 "(check they can be read by the user Navidrome runs as), or the folder is outside "
                 "Navidrome's music folder (point Navidrome at the same folder as LIBRARY_PATH).",
+        "severity": WRONG,
+    },
+    #? (3.0.8) "fake" FLACs, raised from the songs' kept audio checks (src/audio_check.py album_verdict - the
+    #? route passes the verdicts in as `checks`), never stored. Each hint is the general case; WHAT WAS
+    #? MEASURED on an album travels with the album, as `audio_check.evidence[code]` - a sentence the pages draw
+    #? in the hint's place. WRONG, not BLOCKING: the album may be perfectly identified, and it is a likelihood,
+    #? never proof. Not COSMETIC: it is the one issue about the sound itself. Title Case, as the spec has them.
+    "looks_lossy": {
+        "label": "Looks Like a Lossy Copy",
+        "hint": "At least half of this album's songs stop dead at a frequency where MP3 and AAC encoders cut "
+                "the sound off, and a CD rip tails away instead. It was probably made from a lossy file and "
+                "saved as FLAC. It is a likelihood, not proof: ignore it if you trust this copy, or get another.",
+        "severity": WRONG,
+    },
+    "padded_24bit": {
+        "label": "24-Bit in Name Only",
+        "hint": "At least half of this album's songs say they are 24-bit and use no more than 16 of the bits: "
+                "16-bit files padded out. They sound exactly as the 16-bit copy does and take more room.",
+        "severity": WRONG,
+    },
+    "looks_upsampled": {
+        "label": "Looks Upsampled",
+        "hint": "At least half of this album's songs have a hi-res sample rate and hold nothing above what a "
+                "CD holds: CD-rate files stretched. They sound as the CD-rate copy does and take more room.",
         "severity": WRONG,
     },
     "split_discs": {
@@ -194,7 +219,7 @@ def _has_no_artist_tag(album: dict) -> bool:
     )
 
 
-def inspect_album(album: dict, unlisted: bool = False) -> list[str]:
+def inspect_album(album: dict, unlisted: bool = False, audio: tuple[str, ...] | list[str] = ()) -> list[str]:
     """
     Every issue this album has, worst first.
 
@@ -204,6 +229,10 @@ def inspect_album(album: dict, unlisted: bool = False) -> list[str]:
 
     `unlisted` is Navidrome not listing the folder - a fact about Navidrome, not the files, so
     it is handed in (navidrome_listing.py works it out) rather than read off the album.
+
+    `audio` (3.0.8) is the issue codes its songs' kept audio checks raise - looks_lossy, padded_24bit,
+    looks_upsampled (audio_check.album_verdict's `issues`) - handed in the same way: what was measured is
+    kept by the song's audio, not on the album, and attach_issues() works it out.
     """
     tracks = album.get("tracks") or []
     found: list[str] = []
@@ -219,6 +248,8 @@ def inspect_album(album: dict, unlisted: bool = False) -> list[str]:
 
     if unlisted:
         found.append("not_in_navidrome")
+
+    found.extend(code for code in audio if code in ISSUE_TYPES)
 
     #? set by library._mark_multi_edition, which is the one place that sees the other folders
     if album.get("split_discs"):
@@ -274,7 +305,8 @@ def outstanding(issues: list[str], ignored: list[str]) -> list[str]:
 #? (2.1.47) what tells two decorated scans of the same albums apart: decorations() below, which the
 #? scan's route keeps its encoded answer by. A field added to attach_issues is added here
 #? (tests/test_metadata_health.py holds the two together).
-DECORATIONS = ("issues", "ignored_issues", "needs_attention", "severity", "first_seen", "imported", "reviewed")
+DECORATIONS = ("issues", "ignored_issues", "needs_attention", "severity", "first_seen", "imported", "reviewed",
+               "audio_check")
 
 
 def decorations(albums: list[dict]) -> tuple:
@@ -286,13 +318,13 @@ def decorations(albums: list[dict]) -> tuple:
     return tuple(
         (album.get("path"), tuple(album.get("issues") or ()), tuple(album.get("ignored_issues") or ()),
          album.get("needs_attention"), album.get("severity"), album.get("first_seen"),
-         album.get("imported"), album.get("reviewed"))
+         album.get("imported"), album.get("reviewed"), album.get("audio_check"))
         for album in albums
     )
 
 
 def attach_issues(albums: list[dict], reviews: dict[str, dict] | None = None,
-                  unlisted: set[str] | frozenset[str] | None = None) -> dict:
+                  unlisted: set[str] | frozenset[str] | None = None, checks: dict | None = None) -> dict:
     """
     Give every album its issue list and review state, and summarise what the queue holds.
 
@@ -308,9 +340,16 @@ def attach_issues(albums: list[dict], reviews: dict[str, dict] | None = None,
 
     `unlisted` is the paths of the albums Navidrome doesn't list (2.0.0-player.46 - navidrome_listing
     .NavidromeListing.unlisted), empty or None when Navidrome hasn't said: nothing is raised then.
+
+    `checks` (3.0.8) is every checked song's verdict by audio key (audio_check_kept.verdicts() - a mapping
+    of audio_check.Verdict), None or empty when nothing has been checked. Each album with a FLAC song is
+    given `audio_check` - what its songs' checks came to (audio_check.AlbumVerdict.summary(): the counts,
+    whether it is flagged, the issues it raises and each one's evidence in a sentence) - and an album
+    with no FLAC song None. A song not checked yet raises nothing; it is counted as `unchecked`.
     """
     reviews = reviews or {}
     unlisted = unlisted or set()
+    checks = checks or {}
 
     by_issue: dict[str, int] = {}
     needing = 0
@@ -320,10 +359,12 @@ def attach_issues(albums: list[dict], reviews: dict[str, dict] | None = None,
         review = reviews.get(album["path"]) or {}
         ignored = review.get("ignored_issues") or []
 
-        issues = inspect_album(album, album["path"] in unlisted)
+        audio = audio_check.album_of_tracks(album.get("tracks") or [], checks)
+        issues = inspect_album(album, album["path"] in unlisted, audio.issues if audio is not None else ())
         remaining = outstanding(issues, ignored)
 
         album["issues"] = issues
+        album["audio_check"] = audio.summary() if audio is not None else None
         album["ignored_issues"] = ignored
         album["needs_attention"] = bool(remaining)
         album["severity"] = worst_severity(remaining)

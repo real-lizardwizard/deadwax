@@ -453,6 +453,30 @@ CREATE TABLE IF NOT EXISTS loudness (
     measured_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS audio_check (
+    -- (3.0.8) What deadwax measured of each FLAC song it checked for being a "fake" - a lossy copy saved as
+    -- FLAC, a 24-bit file padded out, a hi-res file upsampled (src/audio_check.py, notes/audio-check.md). The
+    -- MEASUREMENT is kept, never the verdict: the verdict is judged from the row each time it is loaded, so a
+    -- threshold can change without a file being read again. Keyed by the AUDIO as `loudness` is ('s:' + sha256
+    -- of the FLAC's STREAMINFO), so a retag, a rename or a re-file keeps it - or 'f:' + a hash of its
+    -- STREAMINFO, size and modified time for a file whose MD5 is all zeros (audio_check.file_key), which a
+    -- retag measures again. About 300 bytes a CD song.
+    audio_key   TEXT PRIMARY KEY,
+    shape       INTEGER NOT NULL,   -- audio_check.SHAPE: a row of another is measured again
+    state       TEXT NOT NULL CHECK (state IN ('measured', 'unreadable')),
+    rate        INTEGER NOT NULL,
+    bits        INTEGER NOT NULL,   -- the depth the file says it is
+    bits_used   INTEGER NOT NULL,   -- the bits its samples really use; 0 for digital silence
+    channels    INTEGER NOT NULL,
+    band_hz     INTEGER NOT NULL,   -- the width of each band of `bands`
+    bands       BLOB NOT NULL,      -- each band's mean power, int16 little-endian, hundredths of a dBFS
+    spectra     INTEGER NOT NULL,   -- how many spectra were averaged; 0 for a song too short for one
+    peak        REAL NOT NULL,      -- the largest |sample| read, 1.0 = full scale
+    seconds     REAL NOT NULL,
+    why         TEXT,               -- 'unreadable': what libsndfile said
+    checked_at  TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS play_queue (
     -- (2.0.0-player.64) What each person was playing, as deadwax last saved it - beside Navidrome's own play queue
     -- (savePlayQueueByIndex, as them), which is the interchange any Subsonic app sees and the authority on what was
@@ -3921,6 +3945,51 @@ class JobStore:
             return await asyncio.to_thread(write)
         except Exception as e:
             logger.error(f"failed to keep a song's loudness: {e}")
+            return False
+
+
+    # ===== the audio check (3.0.8) ============================================
+    #
+    # What deadwax measured of each FLAC it checked for being a "fake" (src/audio_check.py, kept in memory and
+    # judged by src/audio_check_kept.py). A failure here costs a measurement kept for next time, never
+    # anything of the library: the caller keeps the verdict in memory and carries on.
+
+    async def audio_check_all(self, shape: int) -> list[dict] | None:
+        """Every kept row of this shape (audio_check.SHAPE) - rows of another are measured again, so they
+        are not read. None when they can't be read (asked again later), [] when there are none."""
+        if not self.available:
+            return None
+
+        def read():
+            with self._connect() as connection:
+                return [dict(row) for row in connection.execute("SELECT * FROM audio_check WHERE shape = ?", (shape,))]
+
+        try:
+            return await asyncio.to_thread(read)
+        except Exception as e:
+            logger.error(f"failed to read the songs' audio checks: {e}")
+            return None
+
+    async def audio_check_put(self, row: dict) -> bool:
+        """One song's check kept (replacing what was kept under its key). False on any failure."""
+        if not self.available:
+            return False
+
+        def write():
+            with self._connect() as connection:
+                connection.execute(
+                    "INSERT OR REPLACE INTO audio_check (audio_key, shape, state, rate, bits, bits_used, channels, "
+                    "band_hz, bands, spectra, peak, seconds, why, checked_at) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (row["audio_key"], row["shape"], row["state"], row["rate"], row["bits"], row["bits_used"],
+                     row["channels"], row["band_hz"], row["bands"], row["spectra"], row["peak"], row["seconds"],
+                     row.get("why"), row.get("checked_at") or _now()))
+            return True
+
+        try:
+            return await asyncio.to_thread(write)
+        except Exception as e:
+            logger.error(f"failed to keep a song's audio check: {e}")
             return False
 
 

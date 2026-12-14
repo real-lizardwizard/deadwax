@@ -54,6 +54,9 @@ Each album is checked for these, fresh on every scan:
 | Unnumbered tracks | some files have no track number, so the order is alphabetical | apply a release |
 | No cover art | no cover beside the tracks or inside them | **Edit → Artwork → Get cover** |
 | Not in Navidrome | Navidrome doesn't list the album, so the app can't show or play it ([below](#not-in-navidrome)) | let Navidrome scan it, make its files readable to Navidrome, or point Navidrome at this music folder |
+| Looks Like a Lossy Copy | at least half of its FLAC songs stop dead where an MP3 or AAC encoder cuts the sound off ([below](#flac-files-that-arent-what-they-say)) | get another copy, or mark it fine if you trust this one |
+| 24-Bit in Name Only | at least half of its FLAC songs say 24-bit and use 16 bits or fewer: 16-bit files padded out | get another copy, or mark it fine: it sounds as the 16-bit copy does |
+| Looks Upsampled | at least half of its FLAC songs are 88.2 kHz or more with nothing above a CD's range | get another copy, or mark it fine |
 
 Each chip's line - in **Edit → Release**, and when you point at a chip in **Needs a look** - says the same in a
 sentence or two: what's wrong, then what fixes it.
@@ -106,6 +109,53 @@ panel opens on it like any other.
   Navidrome, make the files readable by the user Navidrome runs as, or point Navidrome at the folder
   `LIBRARY_PATH` reads. **It's fine as it is** marks it fine, as for any issue - and **Needs a look →
   Marked fine** keeps it in reach.
+
+### FLAC files that aren't what they say
+
+A FLAC can hold less than its name promises: an MP3 somebody saved as FLAC, a 16-bit file padded out
+to 24, a CD rip stretched to 96 kHz. deadwax looks for all three in **each download's FLAC files, just
+after it files them**, and raises an album that looks like one in **Needs a look**. It only reads the
+files: nothing is held back, changed, moved or removed, and the download is filed and playable as ever.
+
+**It is a likelihood, never proof**, and it never says a file is genuine - only that it found nothing.
+
+- **Looks Like a Lossy Copy.** A lossy encoder throws away everything above a set frequency, and what
+  is left above it is next to nothing; a CD rip tails off gradually or runs to 22 kHz. A song whose sound falls
+  off a cliff at 19.6 kHz or lower counts: an MP3 of about 128 kbps stops near 16 to 17 kHz, one of
+  about 192 kbps near 19 kHz.
+- **24-Bit in Name Only.** The song says 24-bit, and the lowest 8 of its bits are never used. This one
+  is exact for what was read. Such a file sounds exactly as the 16-bit one it was made from, and takes
+  more room.
+- **Looks Upsampled.** The song is 88.2 kHz or more, and its sound stops at a CD's limit (22 kHz) or a
+  48 kHz file's (24 kHz), with nothing above.
+
+**An album is raised when at least half of its checked songs have one of these.** One odd song among
+good ones raises nothing. The line the event log writes when a download is found to be one says what
+was measured - *Portishead - Dummy (1994): 9 of 11 songs have nothing above 16.0 kHz. An MP3 of about
+128 kbps stops there; a CD rip doesn't. Needs a look will list it.* - and the album is in **Needs a
+look** at its next read, under a chip of its own.
+
+What to know before trusting it either way:
+
+- **It can't catch the best lossy files.** An MP3 at V0 or an AAC at 256 kbps keeps the whole range,
+  and reads as nothing found. An MP3 at 256 or 320 kbps, or an Opus file, cuts off at 20 to 21 kHz -
+  where plenty of real masters stop too - so that is only noted, never raised.
+- **It can be wrong about a real album.** A recording of an FM broadcast (15 kHz), and some old
+  digital recordings and tape transfers, stop early for real. **It's fine as it is** marks the album
+  fine for that issue, as for any other.
+- **The limits are first guesses**, not yet tried against a real library.
+- **Only FLAC is checked**, and only 8-, 16- and 24-bit FLAC: a 20- or 32-bit one can't be read by the
+  library deadwax reads sound with, and is left alone. An MP3 is what it says it is. And a file is only
+  called a lossy copy at a CD's rate or more (44.1 kHz): a slower one, a 32 kHz recording say, stops
+  early by its own nature.
+- **About a minute of each song is read**, in forty short stretches spread through it, once: what was
+  measured is kept by the song's sound itself, so editing its tags, renaming it or re-filing it never
+  reads it again.
+- **Albums that were already in your library aren't checked yet.** Only what this version files is.
+  A run over the rest, in Library care, comes with a later version.
+
+To replace a copy you don't trust, delete the album (**Edit → Delete**) and **Get** it again from
+another source ([choosing a source](downloading.md#choosing-a-source)).
 
 ## Editing an album
 

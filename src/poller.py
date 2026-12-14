@@ -18,6 +18,7 @@ from src.api.slskd_endpoint import is_slskd_down
 from src.config import Config
 from src.flac_check import damage_reason
 from src.library import note_library_changed
+from src.audio_check_kept import check_filed
 from src.levels import measure_filed
 from src.library_ledger import grant_job
 from src.logger import logger
@@ -310,7 +311,10 @@ async def _organize_if_enabled(job: dict, store, slskd_client=None) -> None:
                 await _enrol_for_review(job, results, store)
                 #? (2.0.0-player.62) its FLAC songs measured for the player's Normalization, in the
                 #? background, so the album's first levelled play waits only for its make
-                _measure_later(results, store)
+                measuring = _measure_later(results, store)
+                #? (3.0.8) and checked for being a lossy copy saved as FLAC, a padded 24-bit or an upsampled
+                #? file, once that is done - so a suspect download is in Needs a look (notes/audio-check.md)
+                _check_later(results, store, measuring)
         elif results.get("skipped") and plan.get("album_dir"):
             #? nothing filed, everything already there: the folder it was all in, for the grant below
             album_id = await index_folder(store, Config.LIBRARY_PATH, plan.get("album_dir"))
@@ -597,6 +601,34 @@ def _measure_later(results: dict, store):
     if not paths:
         return None
     task = asyncio.create_task(measure_filed(store, paths))
+    _measure_tasks.add(task)
+    task.add_done_callback(_measure_tasks.discard)
+    return task
+
+
+def _check_later(results: dict, store, after=None):
+    """
+    (3.0.8, notes/audio-check.md) The FLAC songs just filed checked for being "fake" - a lossy copy saved as
+    FLAC, a 24-bit file padded out, a hi-res file upsampled - and what was measured kept: a TASK, as the
+    loudness is, on the same low-priority thread of its own (src/audio_check_kept.py check_filed), started
+    once `after` (the loudness task) has ended, so the two never read the same files at once - and the
+    check then reads them from memory the loudness has just filled. Reads the files and writes only
+    deadwax's database: not a writer to the library. Never raises, never holds up the poller.
+    """
+    paths = _filed_flacs(results)
+    if not paths:
+        return None
+
+    async def run():
+        try:
+            if after is not None:
+                await asyncio.wait([after])
+            return await check_filed(store, paths)
+        except Exception as e:
+            logger.warning(f"checking the filed songs failed ({type(e).__name__}: {e})")
+            return 0
+
+    task = asyncio.create_task(run())
     _measure_tasks.add(task)
     task.add_done_callback(_measure_tasks.discard)
     return task

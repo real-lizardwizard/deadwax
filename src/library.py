@@ -27,7 +27,7 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
-from src import index_keep
+from src import audio_check, index_keep
 from src.logger import logger
 from src.artists import ARTIST_ART_STEMS
 from src.matching import AUDIO_EXTENSIONS, file_extension
@@ -50,7 +50,8 @@ from src.tagkeys import easy_file
 #?   8  tracks carry `disc_title`, albums `disc_titles` - each disc's own title
 #?   9  albums carry `changed_at` - the folder's mtime or its ctime, the later - and, once deadwax
 #?      has written the folder, `written_at` (2.0.0-player.46, "Not in Navidrome")
-SCAN_FORMAT = 9
+#?  10  FLAC tracks carry `audio_key` - what the song's audio check is kept under (3.0.8, src/audio_check.py)
+SCAN_FORMAT = 10
 
 #? path -> (mtime, album dict). Reading tags costs milliseconds per file and a real library
 #? is thousands of files, so a rescan re-reads only the folders that actually changed. The
@@ -508,9 +509,10 @@ def read_track(path: Path) -> dict | None:
         length = 0.0
 
     try:
-        size = path.stat().st_size
+        status = path.stat()
+        size, modified_ns = status.st_size, status.st_mtime_ns
     except OSError:
-        size = 0
+        size = modified_ns = 0
 
     #? Recorded separately because the fallback below is invisible afterwards: an untitled
     #? file shows its filename stem, which for anything ripped by a normal tool is very close
@@ -548,7 +550,19 @@ def read_track(path: Path) -> dict | None:
         #? What notices one artist filed under two names (v0.9.14): the names differ, the id
         #? doesn't. Written by deadwax since v0.6.15 and by Picard, absent from older rips.
         "albumartist_mbids": _all(audio, "musicbrainz_albumartistid"),
+        #? (3.0.8) what a FLAC's audio check is kept under - the key of its AUDIO, the one its loudness is
+        #? kept under (src/audio_check.py file_key) - so the queue knows each song's verdict without opening
+        #? a file. From the STREAMINFO mutagen has already parsed: no second open, no read. '' for anything
+        #? that isn't a FLAC by both its name and its contents.
+        "audio_key": _audio_key(audio, path, size, modified_ns),
     }
+
+
+def _audio_key(audio, path: Path, size: int, modified_ns: int) -> str:
+    """A FLAC track's audio key, '' for any other file - see read_track."""
+    if file_extension(path.name) != "flac":
+        return ""
+    return audio_check.file_key(audio_check.tagged_streaminfo(audio), size, modified_ns) or ""
 
 
 #? Where Picard writes the release-group id in an MP4 file. mutagen's easy MP4 layer has no
@@ -1466,7 +1480,8 @@ def read_album_details(directory: Path) -> list[dict]:
 TRACK_DEFAULT_FIELDS = ("artist", "album", "albumartist", "date", "originaldate", "release_mbid", "format")
 
 #? Per-track fields the interface never reads (the album carries its own), dropped on the wire.
-TRACK_SERVER_ONLY_FIELDS = ("release_group_mbid", "albumartist_mbids", "disc_title")
+#? (`audio_key`, 3.0.8: the album carries what its songs' checks came to, as `audio_check`.)
+TRACK_SERVER_ONLY_FIELDS = ("release_group_mbid", "albumartist_mbids", "disc_title", "audio_key")
 
 #? Album fields only the server reads - when the folder changed and when deadwax wrote it, for "Not in
 #? Navidrome" (2.0.0-player.46) - dropped on the wire too.

@@ -641,6 +641,28 @@ ask MusicBrainz through deadwax, so the same slow minutes reach them.
 - **The Library tab** is Navidrome's: an album shows there once Navidrome has scanned it (see
   [the app's Library looks empty](#the-apps-library-looks-empty)).
 
+## An album says "Looks Like a Lossy Copy", "24-Bit in Name Only" or "Looks Upsampled"
+
+deadwax read the FLAC files of a download it had just filed, and at least half of them look like
+something other than what they say: sound that stops dead where an MP3 or AAC encoder cuts it off, 24-bit
+files that use only 16 of their bits, or hi-res files with nothing above a CD's range
+([the library](library.md#flac-files-that-arent-what-they-say) has how each is told). The event log's
+line from when it was filed says what was measured. Nothing was held back or changed: the album is in
+your library and plays.
+
+- **To replace it**: delete the album (**Edit → Delete**), then **Get** it again and choose another
+  source. deadwax won't fetch a second copy of a pressing while the first is there
+  ([above](#get-says-already-in-your-library-but-i-want-another-copy)).
+- **If you trust this copy** - a radio broadcast, an old recording that really does stop at 15 or 16
+  kHz - press **It's fine as it is** in **Edit → Release**. It is a likelihood, never proof, and its
+  limits are first guesses.
+- **A copy you know is an MP3 saved as FLAC isn't raised**: the best lossy files (MP3 V0, AAC 256) keep
+  the whole range, and nothing can be found in them; MP3 at 256 or 320 kbps is only borderline, which is
+  never raised. And only downloads filed since this was added are checked - albums that were in your
+  library before aren't yet.
+- **Nothing is ever raised, for any download**: the check needs numpy and soundfile, which the image
+  has; a deadwax run from source without them files as ever and checks nothing.
+
 ## Lots of albums say "Folder name doesn't match the tags"
 
 Their folder names don't match what the template makes from their tags: albums filed by

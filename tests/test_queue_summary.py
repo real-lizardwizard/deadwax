@@ -270,14 +270,15 @@ def count_inspections(monkeypatch):
     real = route._count_queue
     seen = {"counts": 0, "on_the_loop": 0}
 
-    def counted(albums, reviews, unlisted):
+    #? (3.0.8) and the songs' audio checks, handed in beside Navidrome's listing
+    def counted(albums, reviews, unlisted, checks=None):
         seen["counts"] += 1
         try:
             asyncio.get_running_loop()
             seen["on_the_loop"] += 1
         except RuntimeError:
             pass
-        return real(albums, reviews, unlisted)
+        return real(albums, reviews, unlisted, checks)
 
     monkeypatch.setattr(route, "_count_queue", counted)
     return seen
