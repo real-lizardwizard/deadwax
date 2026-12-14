@@ -37,13 +37,14 @@ from src.retag import (NOT_A_PICTURE, changes_player_ids, execute_retag, hold_ba
 from src.api.json_etag import answer_packed, json_with_etag, pack
 from src.api.picture_body import read_picture
 from src.api.navidrome_endpoint import NavidromeClient, NavidromeError, SignedOut, client_for, navidrome
+from src.routes.download import ClientGone, unless_abandoned
 from src.scan_wait import (SCAN_CALL_TIMEOUT_SECONDS, SCAN_MAX_POLLS, SCAN_POLL_SECONDS,
                            SCAN_WAIT_CAP_SECONDS, ScanStatus, WaitState, begin, read_status,
                            scanned_since_hold, step)
 from src.store_index import index_folder, mark_deleted, reconcile_scan, reindex_merged, reindex_moved
 from src.track_tags import execute_tag_edits, plan_tag_edits
 from src.users import LOCAL_USER, current_user, require
-from src import index_keep, library_ledger
+from src import audio_check, audio_check_kept, index_keep, library_ledger
 
 #? One client for the process, closed with the app in src/api/app.py. Cover art is fetched
 #? rarely and one at a time, so there is nothing to gain from per-request clients and a
@@ -250,6 +251,8 @@ async def _scan_with_queue(request: Request, force: bool, snapshot: bool = False
         await _persist_cache(request, result, root)
 
     reviews = await store.album_reviews() if store else {}
+    #? (3.0.8) every checked song's verdict (src/audio_check_kept.py): from memory, but for the first ask
+    checks = await audio_check_kept.verdicts(store)
 
     #? a real scan prunes the verdicts of folders it didn't find (unlisted() keeps them when it found
     #? none); a snapshot never does - it lacks a folder a writer has just forgotten
@@ -262,7 +265,8 @@ async def _scan_with_queue(request: Request, force: bool, snapshot: bool = False
     #? in a worker thread (2.1.47): every album inspected is tens of milliseconds on a thousand albums,
     #? and on the event loop that was every other request - the audio's byte ranges too - standing still.
     #? The albums are this request's own copies (library.py), so nothing else reads them meanwhile.
-    result["queue"] = await asyncio.to_thread(attach_issues, result["albums"], reviews, unlisted)
+    result["queue"], result["audio_check"] = await asyncio.to_thread(
+        _decorate, result["albums"], reviews, unlisted, checks)
     result["issue_types"] = ISSUE_TYPES
     result["navidrome_check"] = check
     #? so the interface can say "your ignores aren't being saved" rather than silently
@@ -285,6 +289,21 @@ async def _scan_with_queue(request: Request, force: bool, snapshot: bool = False
             await store.forget_missing_albums({a["path"] for a in result["albums"]})
 
     return result
+
+
+def _decorate(albums: list[dict], reviews: dict[str, dict], unlisted: set[str], checks: dict) -> tuple[dict, dict]:
+    """
+    A scan's albums given their issues (attach_issues) - and (3.0.8) what Library care's "fake FLAC" run is
+    drawn from, counted over them: whether this server can check at all (`available`; `missing` names the
+    libraries it lacks), the measurement's `shape`, and audio_check.library_summary()'s counts - how many
+    album folders hold a FLAC not yet checked, how many songs that is, how many are flagged. Each album
+    carries its own `audio_check` beside its issues. A worker thread's work. (`unchecked_albums` may never
+    reach 0 - a damaged file keeps nothing and is unchecked for good; see library_summary - so nothing may
+    loop on it.)
+    """
+    queue = attach_issues(albums, reviews, unlisted, checks)
+    return queue, {"available": audio_check_kept.available(), "missing": audio_check_kept.missing_libraries(),
+                   "shape": audio_check.SHAPE, **audio_check.library_summary(albums)}
 
 
 #? The parts of a scan that change on EVERY scan whatever the library holds - when it was read,
@@ -1632,9 +1651,9 @@ async def new_imports(request: Request):
 _kept_summary: tuple[tuple, dict] | None = None
 
 
-def _count_queue(albums: list[dict], reviews: dict[str, dict], unlisted: set[str]) -> dict:
+def _count_queue(albums: list[dict], reviews: dict[str, dict], unlisted: set[str], checks: dict | None = None) -> dict:
     """queue_summary's counts over a saved scan's albums - every album inspected, so a worker thread's work."""
-    queue = attach_issues(albums, reviews, unlisted)
+    queue = attach_issues(albums, reviews, unlisted, checks)
     listed = sum(1 for album in albums if album["needs_attention"] or (album["imported"] and not album["reviewed"]))
     held = {album["path"] for album in albums}
     #? the same rule attach_issues reads an import by: filed by deadwax, not looked at
@@ -1680,8 +1699,10 @@ async def queue_summary(request: Request):
     the scan cache's generation (library.generation - a retag, a delete, a scan that read a folder afresh),
     the review rows BY VALUE (read from SQLite on every ask, in the store's own thread: an ignore, a look,
     an import enrolled each make another count with no writer having to say so), Navidrome's listing and
-    its verdicts (navidrome_listing.stamp), and the settings an issue is judged by
-    (metadata_health.settings_read). A saved scan that can't say which generation it is keeps nothing.
+    its verdicts (navidrome_listing.stamp), the settings an issue is judged by
+    (metadata_health.settings_read), and (3.0.8) the songs' audio checks (audio_check_kept.stamp - a check
+    kept at filing or by Library care's run makes another count). A saved scan that can't say which
+    generation it is keeps nothing.
     """
     global _kept_summary
     root = Config.LIBRARY_PATH or ""
@@ -1709,10 +1730,16 @@ async def queue_summary(request: Request):
     #? there is none yet (the first answer waited for, a bounded while) or it is past
     #? LISTING_STALE_SECONDS (behind this count, for the next)
     await navidrome_listing.ask(LISTING_STALE_SECONDS)
+    #? (3.0.8) the songs' audio checks, as /albums judges by them - and which they are, read in the same
+    #? turn of the loop: the mapping is never changed (a newer one takes its place), so a check kept while
+    #? this count is worked out leaves it a count of these, kept under their stamp
+    checks = await audio_check_kept.verdicts(store)
+    checked_by = audio_check_kept.stamp()
 
     #? read together, with nothing awaited between them and the look for a kept count
     kept = _kept_summary
-    if kept is not None and kept[0] == (root, scan_generation(), navidrome_listing.stamp(), settings_read(), reviews):
+    if kept is not None and kept[0] == (root, scan_generation(), navidrome_listing.stamp(), settings_read(),
+                                        checked_by, reviews):
         return {**answer, **kept[1]}
 
     snapshot = await asyncio.to_thread(snapshot_library, root)
@@ -1724,8 +1751,8 @@ async def queue_summary(request: Request):
     albums = snapshot["albums"]
     #? the verdicts, and what they were judged by, in one turn of the loop - then the inspecting, off it
     unlisted = navidrome_listing.unlisted(albums)
-    judged_by = (navidrome_listing.stamp(), settings_read())
-    counts = await asyncio.to_thread(_count_queue, albums, reviews, unlisted)
+    judged_by = (navidrome_listing.stamp(), settings_read(), checked_by)
+    counts = await asyncio.to_thread(_count_queue, albums, reviews, unlisted, checks)
     if snapshot.get("generation") is not None:
         _kept_summary = ((root, snapshot["generation"], *judged_by, reviews), counts)
 
@@ -1786,6 +1813,88 @@ async def reviewed(request: Request, body: QueueRequest):
 
     await store.mark_album_reviewed(body.album_path)
     return {"reviewed": True, "album_path": body.album_path}
+
+
+class AudioCheckRequest(BaseModel):
+    #? relative to LIBRARY_PATH, as the scan reports it
+    album_path: str
+    #? measure every FLAC of the folder again, whatever is kept of it - off by default: a run reads only
+    #? what is new
+    again: bool = False
+    #? measure nothing: answer what is kept of each song, and "unchecked" for the rest - an album's detail
+    kept_only: bool = False
+
+
+@router.post("/audio_check", dependencies=LIBRARY)
+async def check_audio(request: Request, body: AudioCheckRequest):
+    """
+    (3.0.8) One album folder's FLAC songs checked for being "fake" - a lossy copy saved as FLAC, a 24-bit file
+    padded out, a hi-res file upsampled (src/audio_check.py; notes/audio-check.md) - and every song's verdict
+    answered, with the album's.
+
+    Library care's run, one album a call: the run is driven from the client, an album at a time, like the
+    other bulk runs (notes/decisions.md) - never a loop of its own on the server. Only the songs with no
+    kept measurement of the shape as it is now are read (every one with `again`), on a low-priority thread,
+    one song at a time in the whole process; the rest are answered from what is kept. The songs are the
+    scan's own - library.read_album_dir()'s tracks that carry an audio key, in the album's order - so `album`
+    in the answer is the scan's `audio_check` for the folder. It reads files and
+    writes only deadwax's database: nothing in the library is written, moved or deleted, so this is the
+    `library` permission's for what it costs the disk, not for what it changes.
+
+    A client that goes away STOPS it (unless_abandoned - uvicorn cancels no handler by itself): the measuring
+    ends at its next stretch, what was already measured stays kept, the song being read is not kept, and the
+    answer is a 204 nobody reads. That is what a run's Stop can rest on.
+
+    The folder is checked as /deletion_summary checks its own: inside LIBRARY_PATH (resolved, so a `..` or a
+    link out of it is refused) and a folder - a 400 in words otherwise. A server without numpy and
+    soundfile answers 503: it can check nothing (the scan's `audio_check.available` says so beforehand).
+
+    `kept_only` measures nothing and answers what is kept of each song ("unchecked" for the rest) - an
+    album's detail, which a server without the libraries can still answer.
+
+    The answer: {album_path, shape, measured (how many songs this call read), songs: [{file, state
+    ("checked", "unreadable" - a depth deadwax can't read; kept, not tried again - "failed" - not kept, tried
+    again next run - or, kept only, "unchecked"), fresh, verdict ("lossy", "borderline", "padded",
+    "upsampled", "nothing", "unreadable" or null), findings, borderline, khz, fall_db, over_db, rate, bits,
+    bits_used, words, why}], album: the summary the scan carries for it}.
+    """
+    root_path = Config.LIBRARY_PATH or ""
+
+    if not root_path:
+        raise HTTPException(status_code=400, detail="LIBRARY_PATH is not set")
+    if not body.album_path:
+        raise HTTPException(status_code=400, detail="no album given")
+
+    root = Path(root_path)
+    directory = root / body.album_path
+
+    if not is_within(directory, root) or not directory.is_dir():
+        raise HTTPException(status_code=400, detail="that album is not inside the library")
+
+    missing = audio_check_kept.missing_libraries()
+    if missing is not None and not body.kept_only:
+        raise HTTPException(status_code=503,
+                            detail=f"deadwax is running without {missing}, so it can't check what a file's sound holds")
+
+    try:
+        answer = await unless_abandoned(request, audio_check_kept.check_album(
+            _store(request), root_path, body.album_path, body.again, body.kept_only))
+    except ClientGone:
+        #? nobody to answer, and the measuring has been stopped
+        return Response(status_code=204)
+    except Exception as e:
+        logger.error(f"Exception in /audio_check endpoint: {e}")
+        raise HTTPException(status_code=500, detail=f"Error checking the album's files: {e}")
+
+    if answer["measured"]:
+        album = answer["album"]
+        found = ", ".join(f"{album[kind]} {kind}" for kind in ("lossy", "padded", "upsampled", "borderline", "unreadable")
+                          if album[kind]) or "nothing found"
+        #? in the event log only when there is something to see: a run over a library is a line an album
+        logger.info(f"checked {answer['measured']} song(s) of {body.album_path} for lossy, padded and upsampled "
+                    f"copies: {found}", extra={"frontend": True} if album["flagged"] or album["unreadable"] else None)
+
+    return answer
 
 
 class DeleteRequest(BaseModel):

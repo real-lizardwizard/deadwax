@@ -148,6 +148,9 @@ ROUTES = {
     ("POST", "/deadwax/library/queue/ignore"): "library",
     ("POST", "/deadwax/library/queue/unignore"): "library",
     ("POST", "/deadwax/library/queue/reviewed"): "library",
+    #? (3.0.8) Library care's "fake FLAC" run, one album a call: reads the album's files, writes only deadwax's
+    #? database - Look after the library's, like the other care routes (tests/test_audio_check.py)
+    ("POST", "/deadwax/library/audio_check"): "library",
     ("POST", "/deadwax/library/delete"): "library",
     ("GET", "/deadwax/library/deletion_summary"): "library",
     ("GET", "/deadwax/library/artist"): "user",

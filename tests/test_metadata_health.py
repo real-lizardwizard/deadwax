@@ -92,8 +92,9 @@ def test_every_issue_code_is_described():
                  "has_title_tag": False, "artist": "", "albumartist": ""}],
     )
 
-    #? Navidrome not listing it is handed in (2.0.0-player.46), not read off the album
-    issues = inspect_album(album, unlisted=True)
+    #? Navidrome not listing it is handed in (2.0.0-player.46), not read off the album - and so is what its
+    #? songs' audio checks raise (3.0.8, tests/test_audio_check.py)
+    issues = inspect_album(album, unlisted=True, audio=("looks_lossy", "padded_24bit", "looks_upsampled"))
 
     assert set(issues) == set(ISSUE_TYPES), "the worst-case album should trip every rule"
     for code in issues:
@@ -109,7 +110,8 @@ def test_each_issue_is_said_in_sentences_a_person_can_act_on():
         hint = issue["hint"]
         assert hint[0].isupper() and hint.endswith("."), (code, hint)
         assert not re.search(r"originaldate|\bdate tag|title tag|\bthe editor\b|metadata editor|off-convention|re-files?", hint), (code, hint)
-        assert issue["label"][0].isupper(), code
+        #? (3.0.8) "24-Bit in Name Only" begins with its number
+        assert issue["label"][0].isupper() or issue["label"][0].isdigit(), code
     assert ISSUE_TYPES["no_release"]["label"] == "Not matched to MusicBrainz"
     assert ISSUE_TYPES["misfiled"]["label"] == "Folder name doesn't match the tags"
     #? read as text only on the Release tab itself, so none sends you to the tab you are on, and no_art's says
@@ -455,7 +457,8 @@ def test_decorations_hold_every_field_attach_issues_adds():
     #? and each one changing changes the value compared
     base = decorations([album])
     for field, other in (("issues", ["no_art"]), ("ignored_issues", ["no_art"]), ("needs_attention", True),
-                         ("severity", 3), ("first_seen", 12.5), ("imported", True), ("reviewed", True)):
+                         ("severity", 3), ("first_seen", 12.5), ("imported", True), ("reviewed", True),
+                         ("audio_check", {"flacs": 2, "unchecked": 2})):
         assert field in DECORATIONS
         assert decorations([{**album, field: other}]) != base, field
     assert decorations([{**album, "path": "Elsewhere/Album"}]) != base

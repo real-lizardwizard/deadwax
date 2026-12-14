@@ -152,6 +152,13 @@ src/
                    and the gain that levels it under its peak - the player's Normalization (2.0.0-player.62);
                    levels.py measures (on demand, at filing), keeps it in SQLite (`loudness`) and resolves
                    each copy's gain, applied by resample.py. See "Normalization (2.0.0-player.62)".
+  audio_check.py   PURE but measure_file(). Whether a FLAC looks like what it says (3.0.8, "fake" FLACs): about a
+                   minute of a song read by seeking, its spectrum kept in 250 Hz bands and the bits it uses; judge()
+                   says lossy (a cliff at or under 19.6 kHz, at 44.1 kHz and up), borderline, padded (24-bit using 16), upsampled or
+                   nothing; album_verdict() flags an album at half its judged songs. Every threshold a first guess.
+                   audio_check_kept.py keeps the MEASUREMENTS (store.py `audio_check`, by audio key - loudness's own),
+                   judges them in memory, checks each filed FLAC (the poller's _check_later) and one album a call
+                   (POST /deadwax/library/audio_check). Reads only: not a writer. See notes/audio-check.md.
   flac_mp4.py      PURE. A FLAC file as an MP4 of the very same frames, no ffmpeg - what makes
                    Safari's seeks land. See "FLAC in an MP4, for Safari". And as a FRAGMENTED
                    MP4, `fmp4_layout()`, for the gapless stream - see "One stream for FLAC".
@@ -394,7 +401,7 @@ ui/                Preact + Vite + TypeScript: the app (src/player/main.tsx -> s
                    ui/src/lab/ is the turntable's test bench at /player/lab/, a third page built
                    in a pass of its own: the real Turntable and deck over signals it makes, set
                    beside an ideal turntable - see notes/turntable-bench.md.
-tests/             6677 tests, all Python, all fixture-driven (+ ui/test/*.sim.cjs scripts)
+tests/             7776 tests, all Python, all fixture-driven (+ ui/test/*.sim.cjs scripts)
 ios/               the native iPhone app (SwiftUI), built on James's Mac, never in the image:
                    DeadwaxKit/ (its Core tested on Linux with swift.org's toolchain in
                    ~/.local/swift, its Audio engine on ios.yml's macOS runner), App/, the
@@ -461,6 +468,7 @@ section of that title in notes/: `grep -rn "### X" notes/` finds it.
 | play history that lasts: every song started, per person, kept for ever - the table, the routes, Up Next's list | `notes/play-history.md` |
 | Last.fm: `LASTFM_API_KEY`, the client and its pace, refusals, the kept answers, the match keys and their vectors, the recorder and what it recorded; the artist route (listeners, top songs, similar artists, top albums) and its fold; the radio route and radio_order | `notes/lastfm.md` |
 | song credits: who played what from MusicBrainz - the lookup kept parsed, the four cases, the pairing rule, the band on the album's date, the route (one lookup per key) | `notes/credits.md` |
+| the audio check ("fake" FLACs): a lossy copy saved as FLAC, a padded 24-bit, an upsampled file - the measuring, the thresholds (first guesses), the album rule, what is kept, the route and the scan's `audio_check`, what it can't catch | `notes/audio-check.md` |
 
 **A change's write-up goes into its area's notes file** (a new file for a new area, added to the
 table above), never here. Add to this file only a rule that holds everywhere.
@@ -618,7 +626,7 @@ phone's sheet.
 
 ```bash
 .venv/bin/python -m src.main          # needs .env; the dev one sets DB_PATH=.devdata/jimbrainz.db
-.venv/bin/python -m pytest tests/ -q  # 6677 tests (the audio ones skip without numpy, soxr and soundfile)
+.venv/bin/python -m pytest tests/ -q  # 7776 tests (the audio ones skip without numpy, soxr and soundfile)
 ```
 
 Frontend, from `ui/`. **Needs Node `^20.19.0 || >=22.12.0`** — see `notes/tooling.md`:
@@ -656,7 +664,7 @@ code sees before James's Mac (notes/ios.md).
 
 ## What the tests cannot tell you
 
-All 6677 tests are fixture-driven, and **nothing in the suite has ever talked to a real
+All 7776 tests are fixture-driven, and **nothing in the suite has ever talked to a real
 slskd** - the application now has, once, and the first search it tried was refused. The parts
 most likely to break on deployment are exactly the parts tests can't reach:
 
