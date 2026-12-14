@@ -111,8 +111,13 @@ final class ArtistPageModel {
     var coverArt: String? { answer.map(\.coverArt) ?? route.preview?.coverArt }
     /// The artist is gone - `{}` or a 404: the page draws what opened it and ErrorWords.artistGone alone.
     var gone: Bool { AlbumGone.isGone(empty: empty, failure: failure) }
-    /// Who they are on MusicBrainz (ArtistJoin.mbid), for the answer in hand and `/library/owned` as of `version`.
+    /// (One artist page on the Mac) Who they are is in hand: their answer - or, for an artist known only by MusicBrainz
+    /// (`route.musicBrainz`), from the start: nothing of theirs is Navidrome's to ask.
+    var answered: Bool { answer != nil || route.musicBrainz != nil }
+    /// Who they are on MusicBrainz (ArtistJoin.mbid), for the answer in hand and `/library/owned` as of `version` -
+    /// (One artist page on the Mac) the route's own id first.
     func mbid(index: OwnedIndex?, version: Int) -> String? {
+        if let known = route.musicBrainz { return known }
         if let made = mbidMade, made.owned == version, made.answer == answer { return made.mbid }
         let found = ArtistJoin.mbid(answer, index: index)
         mbidMade = (answer, version, found)
@@ -153,6 +158,8 @@ final class ArtistPageModel {
     /// `key` is who and which artist; `kept` (Speed A) the stamp the albums' answers are kept under for the album pages.
     func load(key: String, client: DeadwaxClient?, online: Bool, artists: ArtistsModel, again: Bool = false,
               kept: KeptAnswers<Album>.Stamp? = nil) async {
+        // (One artist page on the Mac) an artist known only by MusicBrainz: their "mb:" id is never asked of Navidrome
+        guard route.musicBrainz == nil else { return }
         if let kept { self.kept = kept }
         if key != self.key {
             self.key = key
@@ -424,7 +431,7 @@ final class ArtistPageModel {
     /// they are made from: the page is drawn again as each album lands.
     func topRows(_ mine: [ArtistPage.Row], online: Bool, downloads: DownloadModel) -> [TopSongs.Row] {
         let order = ArtistPage.playOrder(mine)
-        let library = online && answer == nil ? nil
+        let library = online && !answered ? nil
             : TopSongs.library(order: order, asks: asks, online: online) { (id: String) -> Album? in
                 downloads.keptAlbum(id)
             }

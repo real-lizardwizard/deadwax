@@ -173,9 +173,9 @@ def test_about_is_at_the_top_of_both_pages_on_both_devices():
 def test_each_page_asks_by_its_ids_keyed_on_the_page():
     artist = code(ARTIST)
     assert body(artist, "private var aboutQuestion: AboutBlock.Question {") == (
-        "private var aboutQuestion: AboutBlock.Question { AboutBlock.artist(answered: model.answer != nil, gone: "
-        "model.gone, navidromeId: route.id, mbid: mbid, indexKnown: search.ownedIndex != nil, waited: ownedWaited, "
-        "factsSettled: model.factsSettled(for: mbid)) }")
+        "private var aboutQuestion: AboutBlock.Question { AboutBlock.artist(answered: model.answered, gone: "
+        "model.gone, navidromeId: route.musicBrainz == nil ? route.id : \"\", mbid: mbid, indexKnown: "
+        "search.ownedIndex != nil, waited: ownedWaited, factsSettled: model.factsSettled(for: mbid)) }")
     album = code(ALBUM)
     # (A4's review) the bridge's release group first - the web's own source, its word waited for when it is asked - else
     # the library's folders', once /library/owned has answered or failed since the page asked: never a fixed wait

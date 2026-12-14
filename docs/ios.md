@@ -672,7 +672,15 @@ menus and keys, and these differences.
   shown after Year. An artist you have is drawn so however you reach them - from Search, a credit, Info's Credits, a
   Similar Artists picture or a pin made on the web: the Mac looks for them in your library first (by their MusicBrainz
   id, else by name), showing nothing under the toolbar for a moment (a second and a half at most) when it hasn't
-  heard from deadwax's library yet.
+  heard from deadwax's library yet - or deciding at once, by what it last heard, while deadwax can't be reached. It
+  decides once a visit, by the library's word as it has it then (asked again when that is a minute old, for the next
+  visit). **An artist you don't have** has the same page (since 14 Dec; before, the phone's
+  narrow one): the band with an empty round picture, who they are, their listeners, About and "10 more to get"; a
+  toolbar of Studio Only | Everything, Singles & EPs, **Pin** and the box - no Play or Shuffle, and none of the
+  managers' three; then Top Songs (each opening its album you don't have), their discography with **Get** (or **Open**
+  for one the collection holds) on every row, and Similar Artists. Their rows wait for your library's word a second
+  and a half at most from when you opened them, so an album you have shows **Get** first only when that word is
+  slower than that. While deadwax can't be reached it says "Their albums show once deadwax is back."
   **Search their albums and songs**, the box last in the toolbar, after the managers' three and Pin (or the •••),
   searches this artist alone, [as on the phone](#artists); ⌘F puts the cursor in it, its words selected. Type, and
   **Studio Only | Everything** and **Singles & EPs** dim - the search looks through all of theirs whatever they say -
@@ -2346,9 +2354,8 @@ album** to open its page.
   deadwax can't find on MusicBrainz, only what you have is searched, and it says so; with MusicBrainz away the songs
   say "Their other songs can't be searched right now - try again in a few minutes." with **Try Again**, never that
   there are none; while deadwax can't be reached nothing new is looked for ("Search works once deadwax is back.").
-  Search's page for an artist you don't have has the box too, under the top - on the Mac as well, where the top stays,
-  ⌘F puts the cursor in it, and Escape empties the box, then lets it go. On the Mac's own artist page the box is in the
-  toolbar ([The Mac app](#the-mac-app)).
+  Search's page for an artist you don't have has the box too, under the top. On the Mac every artist's page has the
+  box in its toolbar, an artist you don't have's too ([The Mac app](#the-mac-app)).
 - deadwax finds the artist on MusicBrainz by Navidrome's MusicBrainz id for them, or else by the
   MusicBrainz tags in their albums' folders. For an artist it can't find, or while deadwax can't be
   reached, the page lists only your albums and says nothing about the rest.
@@ -2789,7 +2796,8 @@ go.
   EPs, each saying what it is, as on [an artist's page](#artists). Tap an album: the album you don't have's page, or yours. An artist with
   over 500 says "Showing their first 500 albums."; if MusicBrainz couldn't list them, "Their other albums
   can't be shown right now - try again in a few minutes." and **Try Again**. Their description and links
-  come later. On an album you don't have's page the artist is a link to theirs when they aren't in your
+  come later on the phone; on the Mac it's [an artist's page](#the-mac-app), with About, Top Songs, Similar Artists
+  and Pin. On an album you don't have's page the artist is a link to theirs when they aren't in your
   library.
 - **An album of yours MusicBrainz finds** that Navidrome's search didn't list is drawn among yours, "in
   your library", and opens your album's page. Finding that page can take a moment (the row shows it's
@@ -11458,9 +11466,8 @@ one can't list their singles and EPs, and says so under the albums). **Not verif
   yours or not, as Search reads it - one you don't have with "Shows the albums it's on."
 - **1083 Search's artist page, and the Mac.** (A phone, then the Mac.) **Not done yet.** Search for an artist you
   don't have and open them: the box under the top. On the phone it folds the top away as 1073 does, with Cancel; type
-  a word: Albums (theirs, every kind), Songs, the quiet line. On the Mac the same page: the box under the name, the
-  top staying; type, and the albums give way to the results; Return asks at once; **Escape** with words in the box
-  empties it, Escape again lets the box go. ⌘F puts the cursor in the box (1104).
+  a word: Albums (theirs, every kind), Songs, the quiet line. On the Mac (rewritten 14 Dec) it's the Mac's own artist
+  page (1186): the box is the toolbar's, and works as 1092-1097 say.
 - **1084 Both phones.** (The phones.) **Not done yet.** On Green Anole, then on Ethan's phone (or "not done yet"):
   1073-1078.
 
@@ -11564,10 +11571,9 @@ the phone's. **Not verified anywhere yet.**
   status if it isn't official, its credit if it isn't the song's, its year, its length if it's another version of the
   song, and where it's held, if it is - "Powerage, Album · 1978", or for a bootleg of another length its title then
   "Live album · Bootleg · 2008 · 6:06" - with Get (or Open). A cover's viewer names the artist, never the album.
-- **1104 Search's artist page on the Mac.** (The Mac.) **Not done yet.** Search for an artist you don't have and open
-  them: ⌘F puts the cursor in the box under their name, its words selected. Scroll down first, so the box is out of
-  sight: ⌘F brings it back into view with the cursor in it - if the cursor doesn't land the first time, a second ⌘F
-  gives it. Return and Escape are 1083's, as before.
+- **1104 Search's artist page on the Mac.** (The Mac.) **Not done yet.** (Rewritten 14 Dec: the page is the Mac's own
+  now.) Search for an artist you don't have and open them: ⌘F puts the cursor in the toolbar's box, its words
+  selected, wherever the page is scrolled. Return and Escape are 1096's and 1097's.
 
 #### A cover from a picture of your own (1105-1116)
 
@@ -11931,11 +11937,12 @@ build after 14 Dec), any deadwax.
   smooth again or still. Then turn on **System Settings > Accessibility > Display > Reduce motion**: playing, the line
   steps every half second as it used to, and a click while paused still moves it; turn it off again.
 
-#### One artist page on the Mac (1183-1185)
+#### One artist page on the Mac (1183-1191)
 
 On the Mac, an artist you have opens their own page however you reach them - Search, a credit, Info's Credits, a
-Similar Artists tile, a pin made on the web - since the Mac looks for them in your library first (see
-[The Mac app](#the-mac-app)). The phone is as it was. App 0.13 (a build after 14 Dec), any deadwax. **Not verified
+Similar Artists tile, a pin made on the web - since the Mac looks for them in your library first; and an artist you
+don't have has the same page, without Play and Shuffle (see [The Mac app](#the-mac-app)). 1104 and 1083's Mac half are
+rewritten for it. The phone is as it was. App 0.13 (a build after 14 Dec), any deadwax. **Not verified
 anywhere yet.**
 
 - **1183 Your artist, reached the MusicBrainz way.** (The Mac.) **Not done yet.** Each of these opens their own page,
@@ -11952,6 +11959,31 @@ anywhere yet.**
   Say which visit it was, and how long after the filing.
 - **1185 The phone is unchanged.** (The phones.) **Not done yet.** On Green Anole, then on Ethan's phone (or "not done
   yet"), after TestFlight's next build: an artist you don't have, from Search or Info's Credits, is the page it was.
+- **1186 An artist you don't have.** (The Mac.) **Not done yet.** Search for an artist you don't have and open them.
+  It's the same page as your artists': the band with an empty round picture, their name, who they are, listeners
+  and About, and "10 more to get" at its right; the toolbar with Studio Only | Everything, Singles & EPs, Pin and the
+  box - no Play, no Shuffle, nothing before Studio Only. Then Top Songs, the discography table, and Similar Artists at
+  the foot; no Your Most Played. The status bar reads "N albums". Say whether it reads as one page with yours.
+- **1187 Get from it.** (The Mac.) **Not done yet.** A row's **Get** opens the album you don't have with Sources
+  starting; an album the collection holds says **Open**, which opens your album. Double-click a Top Songs row: its
+  album you don't have opens (a spinner in the row while it's found).
+- **1188 Waits and troubles.** (The Mac.) **Not done yet.** Open one not opened since the app started: "Loading their
+  albums…" under the table's heading while MusicBrainz answers. Their rows wait for your library's word a second and
+  a half at most, counted from your click; only when it is slower than that can a row show **Get** and then turn to
+  **Open** - say if you see one do it. Tick Singles & EPs: their own line under the albums'. Turn the Mac's Wi-Fi off and open another: "Their albums show
+  once deadwax is back." under the band, and nothing spins.
+- **1189 Search on it.** (The Mac.) **Not done yet.** Type "the" in the toolbar's box: the found tables take the
+  page's place, as 1093 says. ⌘F puts the cursor in the box, its words selected; Escape empties the box, then lets it
+  go (1097). Open an album found, then go Back: the box still holds "the".
+- **1190 Pin.** (The Mac.) **Not done yet.** Click Pin on an artist you don't have: **Pinned**, lit, and they're in the
+  sidebar's Pinned. Click them there: their page, as before. Then get an album of theirs: once it is filed and
+  Navidrome has scanned it, click the pin a minute or more later, and again after that - their own page, with Play
+  and Shuffle, on one of those visits (each visit decides by the library's word as the Mac has it then, and asks it
+  again for the next once it is a minute old). Say which visit it was. If deadwax can't be reached while a visit
+  waits, that visit decides at once by what the Mac last heard, and stays on that page.
+- **1191 Narrow, and beside the panel.** (The Mac.) **Not done yet.** In a window as it first opens, and with the side
+  panel open: the toolbar folds as 1092 says - Pin into the •••, then Studio Only, Everything and Singles & EPs too -
+  with no Play or Shuffle, and the box always last.
 
 ## What it can't do yet
 
@@ -11960,7 +11992,8 @@ there. Looking after deadwax isn't among them any more: every managing tool is t
 
 - **The visualizer**: it stays the web app's, on a desktop.
 - **The page following an artist** whose albums [Move albums](#managing-an-artist) moved to their name now.
-- In **Search**, an artist you don't have's page lists their albums, without their description or links. A search
+- In **Search**, an artist you don't have's page lists their albums, without their description or links, on the
+  phone (on the Mac it's an artist's page, About included, still without the links). A search
   of what's downloaded while deadwax can't be reached isn't built: offline, Search keeps a list already drawn, and
   new words wait for deadwax.
 - **Home** and **pins** - and so Home's Arriving: outside Requests, the tab's badge is the phone's only sign of a

@@ -392,7 +392,10 @@ def test_the_macs_band_toolbar_and_status():
     tools = body(mac, "@ViewBuilder private func tools(_ fit: Fit) -> some View {")
     #? (A4b, moved by intent - App Design's third fit) the switches in the toolbar in every fit but the tightest, which
     #? folds them into its ••• (tests/test_ios_artist_find_mac.py)
-    assert "if let theirs = desk.theirs, fit != .tight { MacGroove() DWSegmented(options: [true, false]," in tools
+    #? (One artist page on the Mac, 14 Dec, moved by intent) the groove only beside Play and Shuffle - an artist's of
+    #? the library (tests/test_ios_mac_one_artist_page.py)
+    assert ("if let theirs = desk.theirs, fit != .tight { if desk.library { MacGroove() } "
+            "DWSegmented(options: [true, false],") in tools
     assert "set: { (studio: Bool) -> Void in desk.studio(studio) }), spoken: ArtistPageFacts.Words.studioLabel" in tools
     #? (A4b's fix round, moved by intent - App Design's Q3 re-ruled (a)) the three fits in an HStack with the artist's
     #? own search box, one, after them (tests/test_ios_artist_find_mac.py)

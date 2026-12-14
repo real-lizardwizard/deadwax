@@ -216,10 +216,21 @@ struct MBArtistRoute: Hashable {
 struct ArtistRoute: Hashable {
     let id: String
     var preview: Artist?
+    /// (One artist page on the Mac, 14 Dec - notes/ios.md "One artist page on the Mac (14 Dec)") An artist known only
+    /// by MusicBrainz, their id - the Mac's alone (MacArtistOpen). `id` is then "mb:<mbid>": it keeps the session's
+    /// answers for them apart, and is never Navidrome's - nothing is asked of Navidrome by it.
+    let musicBrainz: String?
 
     init(id: String, preview: Artist? = nil) {
         self.id = id
         self.preview = preview
+        musicBrainz = nil
+    }
+
+    init(musicBrainz route: MBArtistRoute) {
+        id = "mb:\(route.mbid)"
+        preview = Artist(id: id, name: route.name)
+        musicBrainz = route.mbid
     }
 
     /// An artists list's row.

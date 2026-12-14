@@ -15,7 +15,9 @@ extension PinTarget {
     @MainActor
     static func artistPage(_ model: ArtistPageModel, route: ArtistRoute, mbid: String?) -> PinTarget? {
         guard !model.gone else { return nil }
-        return .artist(mbid: mbid, navidromeId: route.id, name: model.name, cover: model.coverArt)
+        // (One artist page on the Mac) an artist known only by MusicBrainz: by their id alone
+        return .artist(mbid: mbid, navidromeId: route.musicBrainz == nil ? route.id : nil, name: model.name,
+                       cover: model.coverArt)
     }
 
     /// An artist's row in a list (the Mac's Artists): the list's own artist.

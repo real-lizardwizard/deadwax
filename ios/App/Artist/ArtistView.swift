@@ -76,6 +76,9 @@ import SwiftUI
 /// artist is this?. On the Mac (`desk`, from MacArtist.page(for:)), MacArtistPage draws the artist in the ScrollView's
 /// place, handed this page's model, its rows and its actions (ArtistDesk): every ask, wait and letting go stays this
 /// page's - the Mac draws, nothing more. On the iPhone there is no desk (`init(route:)`).
+///
+/// (One artist page on the Mac, 14 Dec - notes/ios.md) On the Mac it is also an artist known only by MusicBrainz
+/// (`route.musicBrainz`): nothing asked of Navidrome, their albums all theirs, no Play, Shuffle or managing.
 struct ArtistView<Desk: View>: View {
     let route: ArtistRoute
     /// (R6) The Mac's artist page, drawn in the ScrollView's place - none on the iPhone.
@@ -116,12 +119,16 @@ struct ArtistView<Desk: View>: View {
     @State private var find: ArtistFindModel
     @FocusState private var findFocused: Bool
 
-    /// (R6) The Mac's: the artist drawn by `desk` (MacArtistPage).
-    init(route: ArtistRoute, desk: @escaping (ArtistDesk) -> Desk) {
+    /// (R6) The Mac's: the artist drawn by `desk` (MacArtistPage). (One artist page on the Mac) `ownedWaited`: the
+    /// wait for `/library/owned` already spent - MacArtistOpen waited it before deciding.
+    init(route: ArtistRoute, desk: @escaping (ArtistDesk) -> Desk, ownedWaited: Bool = false) {
         self.route = route
         self.desk = desk
+        _ownedWaited = State(initialValue: ownedWaited)
         _model = State(initialValue: ArtistPageModel(route: route))
-        _find = State(initialValue: ArtistFindModel(page: ArtistFind.Session.page(navidrome: route.id)))
+        // (One artist page on the Mac) an artist known only by MusicBrainz: the session MBArtistView keeps for them
+        let session = route.musicBrainz.map { (mbid: String) -> String in ArtistFind.Session.page(mbid: mbid) }
+        _find = State(initialValue: ArtistFindModel(page: session ?? ArtistFind.Session.page(navidrome: route.id)))
     }
 
     /// Who and which artist: a new person asks everything again.
@@ -142,6 +149,8 @@ struct ArtistView<Desk: View>: View {
     /// (Last.fm) Who Last.fm is asked about - their MusicBrainz id, when known, and their name - once their answer is in
     /// hand.
     private var lastfmAsk: LastfmPage.Ask? {
+        // (One artist page on the Mac) known only by MusicBrainz: by their id and the name they were opened by
+        if route.musicBrainz != nil { return LastfmPage.Ask(mbid: mbid, name: model.name) }
         guard let answer = model.answer else { return nil }
         return LastfmPage.Ask(mbid: mbid, name: answer.name)
     }
@@ -154,7 +163,7 @@ struct ArtistView<Desk: View>: View {
 
     /// (Last.fm) Last.fm's answer asked for now - or, with `again`, asked again (a pull).
     private func askLastfm(again: Bool = false) {
-        model.askLastfm(page: taskKey, ask: lastfmAsk, inHand: model.answer != nil, state: server.access.lastfm,
+        model.askLastfm(page: taskKey, ask: lastfmAsk, inHand: model.answered, state: server.access.lastfm,
                         client: server.client, online: reachability.online, artists: artists, again: again)
     }
 
@@ -162,7 +171,8 @@ struct ArtistView<Desk: View>: View {
     /// they are on MusicBrainz is settled - the library's folders answered or waited for, and with an id, MusicBrainz's
     /// facts in (the lookup deadwax's Wikipedia side makes too) - by that id and Navidrome's.
     private var aboutQuestion: AboutBlock.Question {
-        AboutBlock.artist(answered: model.answer != nil, gone: model.gone, navidromeId: route.id, mbid: mbid,
+        AboutBlock.artist(answered: model.answered, gone: model.gone,
+                          navidromeId: route.musicBrainz == nil ? route.id : "", mbid: mbid,
                           indexKnown: search.ownedIndex != nil, waited: ownedWaited,
                           factsSettled: model.factsSettled(for: mbid))
     }
@@ -580,6 +590,8 @@ struct ArtistView<Desk: View>: View {
     /// What the artist tools need, as the page is now: the person's permissions, the library's names for them, the folder
     /// Artist images writes to and why none can be, the names Move albums moves and their name now.
     private func managing() -> ArtistManaged {
+        // (One artist page on the Mac) none for an artist the library doesn't hold
+        guard route.musicBrainz == nil else { return ArtistManaged(may: Managing.artistManaging([])) }
         let may = Managing.artistManaging(server.access.permissions)
         guard may.any else { return ArtistManaged(may: may) }
         let current = model.facts?.name
@@ -703,7 +715,8 @@ struct ArtistView<Desk: View>: View {
 
     /// The line under Play and Shuffle: what of their albums plays - offline, only what's downloaded.
     private func playsLine(online: Bool, personal: Bool) -> String {
-        online ? model.asks.line(library: model.library, personal: personal) : DownloadWords.onlyDownloadedPlay
+        if route.musicBrainz != nil { return "" }
+        return online ? model.asks.line(library: model.library, personal: personal) : DownloadWords.onlyDownloadedPlay
     }
 
     /// What plays offline: each album of theirs in the page's order, its kept answer's songs on this phone only.
@@ -849,7 +862,7 @@ struct ArtistView<Desk: View>: View {
             AlbumRoute(album)
         } ?? AlbumRoute(id: row.albumId, name: row.title, coverArt: row.coverArt)
         if album.artist == nil { album.artist = model.name }
-        if album.artistId == nil { album.artistId = route.id }
+        if album.artistId == nil, route.musicBrainz == nil { album.artistId = route.id }
         navigation.open(.album(album))
     }
 
@@ -858,9 +871,10 @@ struct ArtistView<Desk: View>: View {
     /// What the search goes by: who they are on MusicBrainz, their id in the library, their name - settled once their
     /// answer (or its failure) is in hand, or deadwax is out of reach.
     private var findContext: ArtistFindModel.Context {
-        ArtistFindModel.Context(mbid: mbid, libraryId: route.id, name: model.name, online: reachability.online,
+        ArtistFindModel.Context(mbid: mbid, libraryId: route.musicBrainz == nil ? route.id : nil, name: model.name,
+                                online: reachability.online,
                                 navidromeOk: search.navidromeAway == nil,
-                                settled: model.answer != nil || model.failure != nil || !reachability.online)
+                                settled: model.answered || model.failure != nil || !reachability.online)
     }
 
     /// The box, 16 from the page's edges - and, words in it for an artist deadwax can't tie to MusicBrainz, that only
@@ -918,7 +932,7 @@ struct ArtistView<Desk: View>: View {
         let more = draws ? (theirs?.every(.singles)?.groups ?? theirSingles(online: online)) : nil
         // (fix round) none drawn until the page's rows may draw, who they are known - then every one laid, so a row a
         // list brings later goes under those drawn (the web's `drawRows`)
-        let known = model.answer != nil || model.failure != nil
+        let known = model.answered || model.failure != nil
         let drawn = ArtistFind.drawsFound(online: online, theirs: draws, known: known)
         let rows = drawn ? find.found(ArtistJoin.rows(albums: albums, groups: groups, index: search.ownedIndex, more: more))
             : []
@@ -961,7 +975,8 @@ struct ArtistView<Desk: View>: View {
         let offlineAlbums = online ? [] : offlinePlayable(order)
         let theirs = online ? model.discography : nil
         return ArtistDesk(
-            model: model, route: route, mbid: mbid, byChoice: byChoice, online: online, personal: personal,
+            model: model, route: route, library: route.musicBrainz == nil, mbid: mbid, byChoice: byChoice,
+            online: online, personal: personal,
             mayGet: server.access.can(.request), rows: shown.rows, plays: shown.plays, albumOrder: choice,
             theirs: theirs, holding: !ArtistJoin.drawsTheirs(online: online, indexKnown: search.ownedIndex != nil,
                                                               waited: ownedWaited),
@@ -1061,6 +1076,9 @@ extension ArtistView where Desk == EmptyView {
 struct ArtistDesk {
     let model: ArtistPageModel
     let route: ArtistRoute
+    /// (One artist page on the Mac) An artist of the library's - false for one known only by MusicBrainz, who has no
+    /// Play, Shuffle or groove.
+    let library: Bool
     /// Who they are on MusicBrainz, and whether that was chosen on this visit.
     let mbid: String?
     let byChoice: Bool

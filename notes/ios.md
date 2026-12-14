@@ -42128,6 +42128,69 @@ Built on branch mac-artist-page from ios c1f59496, in two commits: step 1 (the f
   the visit after decides by the new list (this visit decides at once by the list in hand - the ruling).
 - **The phone**: appRoutes still draws `MBArtistView(route: artist).readableOnMac()` for `.mbArtist`, and ArtistOpen is
   named from MacArtist.swift alone.
+- **Known, left (the review's)**: the task's `search.refreshOwned()` runs on every showing - one more `/library/owned`
+  ask (a 304 when nothing changed) each time; MBArtistView asked the same, so it is no worse than before.
+
+### Step 2: one page for an artist you don't have (Mac only)
+
+MacArtistOpen's `.theirs` draws `ArtistView(route: ArtistRoute(musicBrainz: route), desk: MacArtistPage.init(desk:))` -
+the page your artists get, by their MusicBrainz id alone. No Mac file draws MBArtistView now; the phone's appRoutes
+still does, and MBArtistView.swift and MBArtistModel.swift have no diff.
+
+- **The route.** `ArtistRoute.musicBrainz` (nil for every route of Navidrome's; `init(id:preview:)` sets it so) and
+  `init(musicBrainz:)`: `id` is `"mb:<mbid>"` - it keys the visit's task, the session's kept Last.fm answer, the chosen
+  artist and the page's search apart from any Navidrome id - and `preview` the name they were opened by. Only
+  MacArtist.swift makes one.
+- **Nothing asked of Navidrome by that id.** `ArtistPageModel.load` returns first thing for it, so `client.artist(id:)`
+  (its one call) never sees it; with no answer there are no albums of yours, so no album's songs are asked either.
+  `answered` (their answer, or a MusicBrainz route from the start) stands where "their answer in hand" gated what
+  follows: Last.fm's ask (`LastfmPage.Ask(mbid:, name: model.name)`), About (`AboutBlock.artist`, with Navidrome's id
+  empty - AboutBlock.Ask drops an empty one, so deadwax's description is asked by the MBID alone), the search's
+  `settled` and the found rows' `known`, and Top Songs (`TopSongs.library` over no albums: every row theirs, opened by
+  the opener's MusicBrainz lookup). `mbid(index:version:)` returns the route's own first. The search's `libraryId` is
+  nil for the visit. Not quite MBArtistView's way: it worked `held?.id` out from the live list each time, so a list
+  landing mid-visit turned its "your songs" on; here, when step 1 chose `.theirs` only because the wait ran out with
+  the list still out, the page never gets a library id, and the search's "your songs" (ArtistFindModel.yoursAsked)
+  stays off even after the list lands - until the page is shown again and step 1 decides again (then, the library
+  having them, their own page). Its session is `ArtistFind.Session.page(mbid:)`, the key MBArtistView kept, so words
+  typed there before carry over. Pins carry no
+  Navidrome id for them (`PinTarget.artistPage`), so the pin opens `.mbArtist` and is looked up as step 1 says - their
+  own page once the library has them. An album row's artist id is set from `route.id` only for a Navidrome route
+  (unreachable for theirs - no albums of yours - but guarded so the rule is one line to read).
+- **What isn't drawn for them.** `ArtistDesk.library` (false for them): MacArtistPage's toolbar draws Play, Shuffle and
+  the groove only with it, so Studio Only | Everything leads; out of reach with nothing in hand the band says
+  `MBArtistPage.offline` ("Their albums show once deadwax is back.") instead of "only downloaded albums play". The
+  managers' three: `managing()` returns no permissions for them, so ArtistManage.offered offers none (and nothing is
+  asked of deadwax's artist folders). Your most played: `mostPlayed` is empty while their answer isn't in hand - always,
+  for them. The plays line is "". Pin is drawn whatever `library` says.
+- **Counted**: Swift outside tests for both steps, +158 with the review's fix round (Core's 20), under the 300 the
+  ruling set.
+
+### The review's fix round (14 Dec, folded into step 2's commit)
+
+The review found no ruling broken (the phone unchanged, `mb:` never reaching Navidrome) and five things to fix:
+
+- **Similar Artists' See All with no artist page under it** (a kept or rebuilt stack where MacArtistOpen never
+  appeared): SimilarArtistsScreen gated Last.fm's ask on `own.answer`, which never comes for them - nothing asked, its
+  spinner forever with no Try Again. Its `ownAsk`, its task key and `inHand` go by `own.answered` now, the name
+  `own.name`. For a library route `answered` is `answer != nil` and `name` is the answer's name once it is in, so the
+  phone's page asks exactly as before.
+- **Their rows waited twice**: MacArtistOpen deciding `.theirs` only because its 1.5 s ran out with `/library/owned`
+  still out made an ArtistView whose own `ownedWaited` started from nothing - about 3 s, and still a Get that could turn
+  to Open. ArtistView's Mac init takes `ownedWaited` (one parameter, default false, its State's first value) and
+  MacArtistOpen passes its `waited` to both pages it draws, so the rows wait 1.5 s at most from the click. A State's
+  first value only: a page made before the wait ran out keeps its own. A page drawn again after `onAppear` decides
+  again starts with the wait spent if the first showing's had run out - its index is almost always in hand by then.
+  The docs now say a row can show Get and then Open only when the library's word is slower than that.
+- **Check 1190 overpromised**: each visit decides at once by the list in hand, however old; `askIfOld`'s fresh list
+  counts from the next showing; and a visit undecided when deadwax looks out of reach decides at once and stays. Worded
+  as 1184 is: a minute or more later, and again after that.
+- **The search's library id**: the notes said MBArtistView's was "nil the same way" - it wasn't (above, step 2).
+- **The holes in ROUTE_ID_USES**: it now reads MacArtistPage.swift (`desk.route`, handed to the pin) and
+  SimilarArtistsScreen.swift (five `route.id`s: its keys, the page under it, the choice, the tiles' own artist - the
+  device's own), and the `desk.route`/`model.route` forms beside `route.id`; and PREVIEW_USES lists every `preview` in
+  the same files - only its name and cover read, never its `"mb:<mbid>"` id. (ArtistsModel's `pages[page.route.id]`
+  is the session's registry of pages shown, keyed by it - the device's own; not pinned.)
 
 ### Known gaps (not fixed here: Core's shared rules, which the web and the phone share through vectors)
 
@@ -42151,6 +42214,15 @@ Built on branch mac-artist-page from ios c1f59496, in two commits: step 1 (the f
   still drawing MBArtistView, ArtistOpen named from MacArtist.swift alone.
 - test_ios_mac_reach.py: `.mbArtist` is off PHONES_PAGES; the phone's is MBArtistView, the Mac's MacArtistOpen in
   MacArtist's area.
+- tests/test_ios_mac_one_artist_page.py, step 2: `.theirs` is ArtistView with MacArtistPage by
+  `ArtistRoute(musicBrainz:)`, no Mac file draws MBArtistView, only Mac files make such a route; `load`'s guard first
+  and one `client.artist(`; EVERY line naming `route.id` in ArtistView.swift, ArtistPageModel.swift and
+  PinControls.swift listed (ROUTE_ID_USES) - each the device's own key or Navidrome's only for a Navidrome route - so
+  a new use fails until someone decides it (with MacArtistPage.swift's `desk.route` and SimilarArtistsScreen.swift's,
+  and every `preview` - PREVIEW_USES - since the fix round); Similar Artists' own Last.fm ask by `answered`; the wait
+  passed on (`ownedWaited`, both pages); About, Last.fm, Top Songs, the search's settling and session by
+  `answered` and the MBID; `managing()` and `playsLine` empty for them, Most played gated on the answer, Play, Shuffle
+  and the groove inside `desk.library`, Pin outside it and pinning without a Navidrome id, the offline words.
 - ArtistOpenTests (Swift, Core): in hand, found - and not found, theirs, at once; the list or the index out before the
   wait, nothing; out after it, theirs (the list alone: what it says); two artists carrying one MBID, theirs; out of
   reach, decided at once.
@@ -42160,10 +42232,20 @@ Built on branch mac-artist-page from ios c1f59496, in two commits: step 1 (the f
   the index; Core by another rule; the list left out; MBArtistView.swift and MBArtistModel.swift touched; the phone's
   route resolving too; the old page drawn while waiting - 13 of 13 caught. In Swift, Core's guard without the index
   fails ArtistOpenTests' `theListOutBeforeTheWaitDrawsNothing` (`swift test --filter ArtistOpenTests`, the file then
-  restored, its hash checked).
+  restored, its hash checked). Step 2's, the same way: theirs drawn by MBArtistView again; load's guard gone; a new
+  `client.album(id: route.id)`; About, the search's library id, the search's session, the pin and an album row's
+  artist id each given the `mb:` id as Navidrome's; Play, the groove drawn for them; Pin only for the library's; the
+  managers' tools, Most played, the plays line, Last.fm's ask, the route's own MBID, Top Songs and the offline words
+  back to the library's rule; the phone making such a route; the id without `mb:` - 20 of 20 caught. The fix round's:
+  Similar's Last.fm ask and `inHand` back on their answer; a new `route.id` in Similar Artists, a new `desk.route` in
+  the Mac's page, the preview's id read; theirs not told the wait was spent; the init ignoring it - 7 of 7 caught.
 - Verified here: the Mac (Release, Catalyst) and iPhone (Debug) builds succeed with no new warnings; `swift test`
   passes (Core's 3039, ArtistOpenTests' five among them; the audio run's 170 with its 6 known issues); every
-  tests/test_ios_*.py passes (1817), pyflakes is clean, check_project.py is, and every sim passes.
+  tests/test_ios_*.py passes (1817), pyflakes is clean, check_project.py is, and every sim passes. After step 2 the
+  same: both builds, `swift test` (Core's 3039, audio's 170 with its 6 known issues), the test_ios files reading the
+  touched code or the docs (1182 and 596 - five older pins quoting lines step 2 changed moved by intent, `#?`-marked),
+  pyflakes, check_project.py, every sim. After the review's fix round: both builds, the same test_ios files (1779
+  passed, 1 skipped), pyflakes, every sim; `swift test` not run again (Core unchanged since).
 
 ### Not verified (James's eyes)
 
@@ -42175,3 +42257,10 @@ Built on branch mac-artist-page from ios c1f59496, in two commits: step 1 (the f
 - That `onAppear` fires on Catalyst when a page is shown again (back from a page over it, a sidebar tab and back) -
   read from SwiftUI's NavigationStack as on the phone, not watched on the Mac.
 - How often each known gap happens in his library.
+- Step 2's page (checks 1186-1191): whether it reads as one page with his artists' - the empty round picture above
+  all; the toolbar's widths with no Play or Shuffle before Studio Only; VoiceOver over it; whether About and Last.fm
+  answer by the MBID alone as well as they do with Navidrome's id beside it; that words typed in the box before (the
+  session key MBArtistView kept) carry over as they should rather than surprise.
+- The fix round's: Similar Artists' See All for them, reached from a kept stack, asking Last.fm and drawing its tiles
+  (no such stack was made here); their rows waiting 1.5 s at most from the click, with no Get turning to Open when the
+  library answers in time (check 1188).

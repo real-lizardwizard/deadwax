@@ -295,7 +295,9 @@ def test_their_songs_are_asking_only_while_a_request_is_out():
     # who they are: nothing paced until it is settled, and Return's question needs their id
     assert flat(member(code(FIND), "private func pace() {")).startswith("guard let context, context.settled else { return }")
     assert "if let query = ArtistFind.songQuery(mbid: context?.mbid, text, entered: true) { askTheirs(" in find
-    assert "settled: model.answer != nil || model.failure != nil || !reachability.online)" in flat(code(VIEW))
+    #? (One artist page on the Mac, 14 Dec, moved by intent) `answered`: their answer, or a MusicBrainz route from the
+    #? start (tests/test_ios_mac_one_artist_page.py)
+    assert "settled: model.answered || model.failure != nil || !reachability.online)" in flat(code(VIEW))
     # (after the second review) the request's other end: a request called off with no change to the half would leave it
     # asking with nothing out (Core's theirsFailed ignores a cancellation), so each of the three calls-off is paired -
     # with a kept answer taken, a new ask, or the half let go
@@ -326,7 +328,8 @@ def test_the_name_is_the_bars_title_whenever_the_top_is_folded():
 def test_found_albums_wait_to_be_laid_and_the_heading_counts_them_alone():
     # (A4b, moved by intent) worked out in `found` for both devices
     results = flat(member(code(VIEW), "private func found(albums: [Album], online: Bool, personal: Bool) -> ArtistFound {"))
-    assert "let known = model.answer != nil || model.failure != nil" in results
+    #? (One artist page on the Mac, 14 Dec, moved by intent) `answered`, as above
+    assert "let known = model.answered || model.failure != nil" in results
     assert "let drawn = ArtistFind.drawsFound(online: online, theirs: draws, known: known)" in results
     assert ("let rows = drawn ? find.found(ArtistJoin.rows(albums: albums, groups: groups, index: search.ownedIndex, "
             "more: more)) : []") in results

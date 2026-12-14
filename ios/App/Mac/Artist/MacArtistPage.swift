@@ -409,19 +409,22 @@ struct MacArtistPage: View {
 
     @ViewBuilder private func tools(_ fit: Fit) -> some View {
         HStack(spacing: 6) {
-            Button(action: desk.play) {
-                HStack(spacing: 6) {
-                    SharpSymbol(.play)
-                    Text(PlaylistWords.play.titled)
+            // (One artist page on the Mac) none of Play, Shuffle or the groove for an artist you don't have
+            if desk.library {
+                Button(action: desk.play) {
+                    HStack(spacing: 6) {
+                        SharpSymbol(.play)
+                        Text(PlaylistWords.play.titled)
+                    }
                 }
-            }
-            .buttonStyle(DWButtonStyle(kind: .pri))
-            .disabled(!desk.playable)
-            Button(ShuffleWords.shuffle.titled, action: desk.shuffle)
-                .buttonStyle(DWButtonStyle())
+                .buttonStyle(DWButtonStyle(kind: .pri))
                 .disabled(!desk.playable)
+                Button(ShuffleWords.shuffle.titled, action: desk.shuffle)
+                    .buttonStyle(DWButtonStyle())
+                    .disabled(!desk.playable)
+            }
             if let theirs = desk.theirs, fit != .tight {
-                MacGroove()
+                if desk.library { MacGroove() }
                 DWSegmented(options: [true, false],
                             words: { (studio: Bool) -> String in
                                 studio ? ArtistPageFacts.Words.studioOnly : ArtistPageFacts.Words.everything
@@ -643,7 +646,7 @@ struct MacArtistPage: View {
         switch standing {
         case .outOfReach:
             // nothing of theirs in hand, and deadwax out of reach: a state, not a failure - nothing was asked
-            quiet(DownloadWords.onlyDownloadedPlay)
+            quiet(desk.library ? DownloadWords.onlyDownloadedPlay : MBArtistPage.offline)
         case .gone:
             ErrorNote(text: ErrorWords.artistGone)
                 .padding(Drawn.side)

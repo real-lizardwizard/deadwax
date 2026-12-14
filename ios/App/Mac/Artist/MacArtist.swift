@@ -27,9 +27,10 @@ enum MacArtist {
 }
 
 /// (One artist page on the Mac, 14 Dec - notes/ios.md "One artist page on the Mac (14 Dec)") An artist known by
-/// MusicBrainz - Search's rows, a credit, a Similar Artists tile, Info's Credits, a pin with no Navidrome id - looked for
-/// in the library first, by the web's rule (Core's ArtistOpen): their own page when it has them, else the page for an
-/// artist you don't have. Decided at once with the library's artists and `/library/owned` in hand, else once they come or
+/// MusicBrainz - Search's rows, a credit, a Similar Artists tile, Info's Credits, a pin with no Navidrome id - looked
+/// for in the library first, by the web's rule (Core's ArtistOpen): their own page when it has them, else the page for
+/// an artist you don't have - the same ArtistView and MacArtistPage, by their MusicBrainz id alone (ArtistRoute's
+/// `musicBrainz`). Decided at once with the library's artists and `/library/owned` in hand, else once they come or
 /// `SearchPacing.ownedWaitMs` has passed, nothing under the toolbar meanwhile; kept for the visit - never swapped under
 /// the pointer - and decided again each time the page is shown.
 struct MacArtistOpen: View {
@@ -54,10 +55,10 @@ struct MacArtistOpen: View {
         ZStack {
             switch shown {
             case .library(let artist)?:
-                ArtistView(route: ArtistRoute(artist), desk: MacArtistPage.init(desk:))
+                ArtistView(route: ArtistRoute(artist), desk: MacArtistPage.init(desk:), ownedWaited: waited)
                     .id(artist.id)
             case .theirs?:
-                MBArtistView(route: route).readableOnMac()
+                ArtistView(route: ArtistRoute(musicBrainz: route), desk: MacArtistPage.init(desk:), ownedWaited: waited)
             case nil:
                 MacPage { EmptyView() } content: { Color.clear }
             }

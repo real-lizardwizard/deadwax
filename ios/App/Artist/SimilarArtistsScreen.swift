@@ -46,21 +46,22 @@ struct SimilarArtistsScreen: View {
         model.mbid(index: search.ownedIndex, version: search.ownedVersion) ?? artists.chosen[route.id]?.mbid
     }
 
-    /// (Its own only) Last.fm asked once the artist's answer is in hand, for who they are.
+    /// (Its own only) Last.fm asked once the artist's answer is in hand, for who they are - (One artist page on the
+    /// Mac) at once for an artist known only by MusicBrainz, by the name they were opened by (`answered`).
     private var ownAsk: LastfmPage.Ask? {
-        guard let answer = own.answer else { return nil }
-        return LastfmPage.Ask(mbid: mbid, name: answer.name)
+        guard own.answered else { return nil }
+        return LastfmPage.Ask(mbid: mbid, name: own.name)
     }
 
     private var ownLastfmKey: String {
-        "\(taskKey)|\(ownAsk?.key ?? "")|\(own.answer != nil)|\(server.access.lastfm)|\(reachability.online)"
+        "\(taskKey)|\(ownAsk?.key ?? "")|\(own.answered)|\(server.access.lastfm)|\(reachability.online)"
     }
 
     /// (Its own only) Last.fm asked for who they are - a failure the session keeps asked again at once: this page has
     /// nothing else to show.
     private func askLastfm(again: Bool = false) {
         guard alone else { return }
-        own.askLastfm(page: taskKey, ask: ownAsk, inHand: own.answer != nil, state: server.access.lastfm,
+        own.askLastfm(page: taskKey, ask: ownAsk, inHand: own.answered, state: server.access.lastfm,
                       client: server.client, online: reachability.online, artists: artists, again: again,
                       retryFailed: true)
     }

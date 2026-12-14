@@ -121,7 +121,9 @@ def test_the_switches_are_off_by_one_rule_in_the_toolbar_and_the_more_menu():
     assert "private var switchesOff: Bool { desk.find.searching }" in flat(text)
     tools = flat(member(text, "@ViewBuilder private func tools(_ fit: Fit) -> some View {"))
     # the toolbar's two: in every fit but the tightest
-    assert "if let theirs = desk.theirs, fit != .tight { MacGroove() DWSegmented(" in tools
+    #? (One artist page on the Mac, 14 Dec, moved by intent) the groove only beside Play and Shuffle - an artist's of the
+    #? library (tests/test_ios_mac_one_artist_page.py)
+    assert "if let theirs = desk.theirs, fit != .tight { if desk.library { MacGroove() } DWSegmented(" in tools
     assert tools.count(".disabled(switchesOff) .opacity(switchesOff ? DWPalette.off : 1)") == 2
     # (App Design's third fit) beside a side panel the two in the ••• first, then a line, then its own - only where the
     # toolbar would draw them, off by the same rule
