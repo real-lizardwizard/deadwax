@@ -11827,15 +11827,25 @@ how long deadwax takes to read a whole library for them, or how the words fit th
 - **1180 The phones.** **Not done yet.** On Green Anole, then on Ethan's phone, after TestFlight's next build: the
   Library looks and works as before - none of these columns is on a phone, and it asks deadwax for nothing new.
 
-#### Pause in the middle of its key, on the Mac (1181)
+#### Pause in the middle of its key, and a smooth bar, on the Mac (1181-1182)
 
 On the Mac, the player bar's Pause sits in the middle of its round key; Play is where it was, a little right of the
-middle so the triangle looks centred. The phone is as it was. App 0.13 (a build after 14 Dec), any deadwax.
+middle so the triangle looks centred. And the bar's progress line moves smoothly while a song plays, as the phone's
+does, instead of in half-second steps; under Reduce Motion it steps as before. The phone is as it was. App 0.13 (a
+build after 14 Dec), any deadwax.
 
 - **1181 Pause in the middle.** (Mac only.) **Not done yet.** Play something and look at Pause in the bar's big round
   key: the two bars are the same distance from the key's left and right edges. Pause it: Play's triangle looks
   centred, where it was before, and the key doesn't move or change size as it turns. Turn it back and forth a few
   times: the crossfade is as it was.
+- **1182 The bar moves smoothly.** (Mac only.) **Not done yet.** Play a song and watch the line under the song in the
+  player bar: its grey fill grows steadily, with no half-second jumps, and the times either side change once a second,
+  never flickering, the elapsed time turning as the fill reaches each second. Click further along it, and drag it and
+  let go: it goes straight there, never gliding back or forward to it. Let a song end into the next: the line starts
+  again from the left at once. Pause: it stops where it is; click along it while paused: the fill and the times go
+  there. Hide deadwax (⌘H) and come back, and put another app's window in front with deadwax still showing: it's
+  smooth again or still. Then turn on **System Settings > Accessibility > Display > Reduce motion**: playing, the line
+  steps every half second as it used to, and a click while paused still moves it; turn it off again.
 
 ## What it can't do yet
 

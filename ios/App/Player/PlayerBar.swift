@@ -342,11 +342,16 @@ private struct BarEQButton: View {
 /// The bar's scrubber (the drawing's third line: the elapsed clock, .meter, the time left, 8 apart) - every rule Now
 /// Playing's scrubber's (Scrub): a click seeks where it lands, a drag follows the pointer and seeks where it is let go,
 /// the song changing under it drops it, and PlayerModel's `shownPosition` holds a seek's target until the engine says it
-/// landed. A slider to VoiceOver, 5 s a step. Drawn from the ticker, twice a second at most - no frames of its own (the
-/// bar is small, and the clocks move a second at a time). Its track is .meter's - the well, its line, the shade inside
-/// its top, the grey fill inside the line - 6 tall, 8 while held; the room a pointer takes is the line's whole height.
+/// landed. A slider to VoiceOver, 5 s a step. Smooth (14 Dec, James: "smooth progress instead of jumping"), as the
+/// phone's bars are (ScrubberView): the fill and its clocks drawn every frame, up to 30 a second, from PlayerModel's
+/// `barPosition(at:)` while the song plays, unheld and on screen - the clocks redrawn only when their words change;
+/// under Reduce Motion or hidden, the ticker's, twice a second, as before. Its track is .meter's - the well, its line,
+/// the shade inside its top, the grey fill inside the line - 6 tall, 8 while held; the room a pointer takes is the
+/// line's whole height.
 private struct BarScrubber: View {
     @Environment(PlayerModel.self) private var player
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
     @State private var drag: Scrub.Drag?
     @State private var pressed = false
     @GestureState private var touching = false
@@ -360,18 +365,26 @@ private struct BarScrubber: View {
         let length = player.duration
         let held = Scrub.dragFor(drag, track: track)
         let shown = Scrub.shownTime(held, position: player.shownPosition, length: length)
+        let runs = smooth && player.barsRun && held == nil
         HStack(spacing: Self.gap) {
-            Text(PlayerWords.elapsed(shown: shown))
+            TimelineView(.animation(minimumInterval: PlayClock.frame, paused: !runs)) {
+                (_: TimelineViewDefaultContext) in
+                BarClock(words: PlayerWords.elapsed(shown: drawn(held, length: length))).equatable()
+            }
             GeometryReader { (bar: GeometryProxy) in
                 let width = bar.size.width
                 DWCorners.meterShape
                     .fill(DWPalette.well.shadow(.inner(color: DWPalette.meterShade, radius: 1, x: 0, y: 1)))
                     .overlay { DWCorners.meterShape.strokeBorder(DWPalette.line, lineWidth: 1) }
                     .overlay(alignment: .leading) {
-                        DWCorners.meterFillShape
-                            .fill(DWPalette.meterFill)
-                            .frame(width: max(width - 2, 0) * Self.part(shown, length: length))
-                            .padding(1)
+                        TimelineView(.animation(minimumInterval: PlayClock.frame, paused: !runs)) {
+                            (_: TimelineViewDefaultContext) in
+                            DWCorners.meterFillShape
+                                .fill(DWPalette.meterFill)
+                                .frame(width: max(width - 2, 0)
+                                    * Self.part(drawn(held, length: length), length: length))
+                        }
+                        .padding(1)
                     }
                     .frame(height: held == nil ? CGFloat(DWLook.here.meterHeight) : Self.held)
                     .frame(maxHeight: .infinity)
@@ -379,7 +392,10 @@ private struct BarScrubber: View {
                     .gesture(press(track: track, width: width, length: length))
             }
             .frame(height: Self.room)
-            Text(PlayerWords.remaining(shown: shown, length: length))
+            TimelineView(.animation(minimumInterval: PlayClock.frame, paused: !runs)) {
+                (_: TimelineViewDefaultContext) in
+                BarClock(words: PlayerWords.remaining(shown: drawn(held, length: length), length: length)).equatable()
+            }
         }
         .font(Typeface.Mac.mono(.label))
         .foregroundStyle(DWPalette.t2)
@@ -403,6 +419,16 @@ private struct BarScrubber: View {
             pressed = false
             drag = Scrub.dragEnd(drag, pointer: 0, how: .cancel).drag
         }
+    }
+
+    /// Drawn smooth: not under Reduce Motion, and the scene not in the background (hidden or minimised).
+    private var smooth: Bool { !reduceMotion && scenePhase != ScenePhase.background }
+
+    /// The time the fill and the clocks draw now: the pointer's, else the bars' (the carried reading while they run,
+    /// standing while they wait) - or the ticker's, stepping, when not smooth. Read inside their timelines alone.
+    private func drawn(_ held: Scrub.Drag?, length: Double) -> Double {
+        Scrub.shownTime(held, position: smooth ? player.barPosition(at: Monotonic.seconds()) : player.shownPosition,
+                        length: length)
     }
 
     /// The played part of the bar, 0...1 (none for no length).
@@ -431,5 +457,15 @@ private struct BarScrubber: View {
                 drag = next
                 if let seek { player.seek(to: seek) }
             }
+    }
+}
+
+/// One of the bar's clocks: its words alone, so a frame that leaves them as they were draws nothing again (the phone's
+/// ScrubberClocks).
+private struct BarClock: View, Equatable {
+    let words: String
+
+    var body: some View {
+        Text(words)
     }
 }

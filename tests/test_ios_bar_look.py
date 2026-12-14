@@ -179,6 +179,47 @@ def test_the_nudge_moves_play_alone_so_pause_is_at_the_keys_centre():
         assert "PlayPauseGlyph(" in code and "playNudge" not in code, name
 
 
+def test_the_bars_scrubber_moves_smooth_as_the_phones_do():
+    # 14 Dec, James: "I'd rather the progress bar be smooth progress instead of jumping". The phone's bars' own way
+    # (ScrubberView, "The bars, smooth (15 Nov)"): the fill and the clocks drawn every frame from PlayerModel's
+    # barPosition(at:) - PlayClock's carried reading, the rules of seeks, waits and song changes its own - while the
+    # song plays, nothing is held and the scene is on screen; else what PlayerModel says, as before.
+    code = source(BAR)
+    plain = flat(bare(code))
+    scrubber = plain[plain.index("private struct BarScrubber: View {"):plain.index("private struct BarClock")]
+    assert "@Environment(\\.accessibilityReduceMotion) private var reduceMotion " \
+           "@Environment(\\.scenePhase) private var scenePhase " in scrubber
+    # frames only smooth (no Reduce Motion, the scene not hidden or minimised), playing and unheld
+    assert "private var smooth: Bool { !reduceMotion && scenePhase != ScenePhase.background }" in scrubber
+    assert "let runs = smooth && player.barsRun && held == nil " in scrubber
+    timeline = "TimelineView(.animation(minimumInterval: PlayClock.frame, paused: !runs)) { (_: TimelineViewDefaultContext) in "
+    assert scrubber.count(timeline) == 3 and scrubber.count("TimelineView(") == 3
+    # the fill and both clocks read the one time; the clocks are drawn again only when their words change
+    for part in (timeline + "BarClock(words: PlayerWords.elapsed(shown: drawn(held, length: length))).equatable() }",
+                 timeline + "DWCorners.meterFillShape .fill(DWPalette.meterFill) .frame(width: max(width - 2, 0) "
+                 "* Self.part(drawn(held, length: length), length: length)) } .padding(1)",
+                 timeline + "BarClock(words: PlayerWords.remaining(shown: drawn(held, length: length), "
+                 "length: length)).equatable() }"):
+        assert part in scrubber, part
+    # smooth, the carried reading (standing while the bars wait, the ticker's paused); else the ticker's, which the body
+    # also reads - so under Reduce Motion or hidden the paused timelines still follow each tick and a seek, stepping
+    assert "Scrub.shownTime(held, position: smooth ? player.barPosition(at: Monotonic.seconds()) : " \
+           "player.shownPosition, length: length)" in scrubber
+    assert "let shown = Scrub.shownTime(held, position: player.shownPosition, length: length) " in scrubber
+    # VoiceOver's value and its swipes stay on the ticker's, never the frames'
+    assert ".accessibilityValue(PlayerWords.scrubberValue(shown: shown, length: length))" in scrubber
+    assert "Scrub.adjusted(increment: increment, from: shown, length: length)" in scrubber
+    assert scrubber.count("barPosition(") == 1 and scrubber.count("drawn(held, length: length)") == 3
+    # the track, its line and the pointer's room stay outside the timelines
+    fill = scrubber[scrubber.index(".overlay(alignment: .leading) {"):]
+    fill = fill[:fill.index(".padding(1)")]
+    for outside in (".gesture(", "GeometryReader", "strokeBorder", "contentShape"):
+        assert outside not in fill, outside
+    clock = flat(bare(code[code.index("private struct BarClock"):]))
+    assert clock.startswith("private struct BarClock: View, Equatable { let words: String var body: some View { "
+                            "Text(words) } }")
+
+
 def test_every_key_acts_in_the_click():
     code = bare(source(BAR))
     for call in (r"if !paged \{ player\.toggleShuffle\(\) \}", r"player\.previous\(\)", r"player\.toggle\(\)",

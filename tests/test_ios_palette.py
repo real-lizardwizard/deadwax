@@ -1271,7 +1271,8 @@ TICKING = [
      None),
     ("Player/MiniPlayerView.swift", "        Text(words)\n            .font(Typeface.Phone.mono(.extraSmall))", None),
     ("Player/PlayerBar.swift",
-     "            Text(PlayerWords.remaining(shown: shown, length: length))\n        }\n        .font(Typeface.Mac.mono(.label))",
+     "BarClock(words: PlayerWords.remaining(shown: drawn(held, length: length), length: length)).equatable()\n"
+     "            }\n        }\n        .font(Typeface.Mac.mono(.label))",
      None),
     # the Queue's time left on the phone, as iQueue draws it (the Mac's is in the words, as drawn)
     ("UpNext/UpNextScreen.swift",

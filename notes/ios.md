@@ -41840,7 +41840,7 @@ passed; 170 in 21 with DamagedCopyTests' 6 known issues; 12 passed), iOS Debug a
 pyflakes nothing, every sim (100) passed on Node 22, and the full pytest after the last change: 7684 passed, 1
 skipped.
 
-## Pause in the middle of the Mac's Play key (14 Dec)
+## Pause in the middle of the Mac's Play key, and the Mac's bar smooth (14 Dec)
 
 James, 14 Dec: "on mac the pause icon looks off-center". App Design traced it and the build session confirmed it.
 
@@ -41858,3 +41858,42 @@ James, 14 Dec: "on mac the pause icon looks off-center". App Design traced it an
   measurement, and the phone's callers passing none. It fails each of four mutations: the bar padding the whole glyph
   again; pause nudged too; the nudge on the stack; a phone caller passing one.
 - **Not verified.** How it looks on the Mac: check 1181.
+
+### The Mac's bar, smooth
+
+James, 14 Dec: "I'd rather the progress bar be smooth progress instead of jumping". App Design read it as the Mac
+player bar's scrubber, which drew from the ticker ("Drawn from the ticker, twice a second at most - no frames of its
+own"), so its fill stepped every half second. The phone's bars have been smooth since 15 Nov ("The bars, smooth"), so
+App Design's first idea - a linear animation across each tick - was withdrawn for the phone's own mechanism.
+
+- **What.** BarScrubber's fill and both clocks are each drawn inside `TimelineView(.animation(minimumInterval:
+  PlayClock.frame, paused: !runs))`, 30 frames a second at most, from `drawn(_:length:)`: the pointer's time while
+  held; else, when `smooth`, `player.barPosition(at: Monotonic.seconds())` (PlayClock's carried reading while the bars
+  run, standing where it drew while they wait, `shownPosition` while paused); else `shownPosition`, the ticker's.
+  `runs` is `smooth && player.barsRun && held == nil`; `smooth` is `!reduceMotion && scenePhase != ScenePhase.background`.
+  The clocks are `BarClock`, Equatable on their words (the phone's ScrubberClocks), so a frame that leaves them as they
+  were draws nothing, and they never disagree with the fill. The track, its line, the GeometryReader and the pointer's
+  gesture stay outside the timelines. VoiceOver's value and its adjust stay on `shown` (`shownPosition`).
+- **Glide or land** is PlayClock's, already pure in Core and tested (the floor and `holdWithin`, the entry, `reach`):
+  a seek shows its target at once and never lands with a jump back; a song change starts from the new entry's
+  reading; a drag's release seeks; a wait stands where it drew.
+- **Reduce Motion** steps, as before: the timelines are paused and `drawn` reads `shownPosition`, which the struct's
+  body also reads for VoiceOver - so each tick and a seek made while paused still redraw the fill and the clocks. The
+  phone's bars don't look at Reduce Motion; nobody has asked, so they're left.
+- **`scenePhase != .background`, not `== .active`** (App Design accepted the change from its ruling): whether
+  Catalyst's scenePhase goes inactive when another app is in front is unverified (see above, around "whether
+  Catalyst's scenePhase goes inactive"); if it does, `== .active` would step the bar whenever deadwax is watched from
+  behind another app. By this reading, hidden (⌘H) and minimised stop the frames (the scene's background, unverified
+  on Catalyst too); behind another app's window they run.
+- **The phone has no diff**: ScrubberView, MiniPlayerView and PlayerModel are untouched.
+- **Pinned.** tests/test_ios_bar_look.py's `test_the_bars_scrubber_moves_smooth_as_the_phones_do`, failed by each of
+  nine mutations (Reduce Motion dropped from `smooth`; `== .active`; frames always; a held bar running; VoiceOver from
+  the frames; a clock as plain Text; a clock from the ticker; the fill's timeline never paused; the body from the
+  frames). test_ios_palette.py's ticking readouts follow the remaining clock into its timeline.
+- **Size.** 51 Swift lines with the pause (App Design raised the stop from 30 to 52, no cuts): PlayerBar +46/-11,
+  SharpGlyphs +5/-1.
+- **Not verified.** How it looks on a Mac (check 1182). Whether Catalyst's scenePhase reaches `.background` for ⌘H and
+  a minimised window, so the frames stop. A window merely covered by another stays on screen to the scene, so the bar
+  draws up to 30 small frames a second there, as the phone's do in their own terms - accepted; closing it would need
+  the window's occlusion read, which the app doesn't read anywhere today (how to read it under Catalyst wasn't looked
+  into). Its cost in CPU while playing.
