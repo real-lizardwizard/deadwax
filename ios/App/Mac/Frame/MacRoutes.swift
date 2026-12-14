@@ -22,9 +22,9 @@ enum MacRoutes {
         case .artist(let artist): MacArtist.page(for: .artist(artist))
         case .topSongs(let artist): MacArtist.page(for: .topSongs(artist))
         case .similarArtists(let artist): MacArtist.page(for: .similarArtists(artist))
-        // Search's: the album you don't have, a MusicBrainz artist
+        case .mbArtist(let artist): MacArtist.page(for: .mbArtist(artist))
+        // Search's: the album you don't have
         case .group(let group): MacSearch.page(for: .group(group))
-        case .mbArtist(let artist): MacSearch.page(for: .mbArtist(artist))
         // Settings' own
         case .downloaded: MacSettings.page(for: .downloaded)
         case .downloads: MacSettings.page(for: .downloads)

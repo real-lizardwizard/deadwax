@@ -42074,3 +42074,104 @@ Everything of Apple's - the slice ran only against stand-ins:
   reuses, refuses keychain-access-groups and app groups, and a profile could bring the first. install-mac.sh signs the
   same way and has never been given one; the `--mac --export-only` run, which reports to App Design before any upload,
   is where it would show.
+
+## One artist page on the Mac (14 Dec)
+
+James, 14 Dec: "what's going on with the artist pages on mac? sometimes it looks completely different and bad" - and,
+asked whether it was the page for artists he doesn't have: "Yes, that one". App Design's start note
+(deadwax-plans/mac-artist-page-start-note.md, read at ios 10a9d3c8) read it right: a library artist got MacArtistPage,
+but an artist known only by MusicBrainz (`.mbArtist`) got the phone's MBArtistView in a 760 column - a centred empty
+picture, the name, chevron rows, no toolbar, band, table or status bar. And an artist he HAS could land there too: six
+places open `.mbArtist` (Search's MusicBrainz rows and credits, the album you don't have's credit, a Similar Artists
+tile, Info's Credits - which never looks in the library at all - and a pin with an MBID and no Navidrome id), and
+MBArtistView never looks for the artist in the library once open, where the web's page does (`libraryArtistFor`).
+
+Built on branch mac-artist-page from ios c1f59496, in two commits: step 1 (the fault) and step 2 (the one page).
+
+### The rulings (the coordinator's, binding)
+
+- **(a) When it decides**: at once when the library's artists and the owned index are in hand; otherwise it waits up to
+  `SearchPacing.ownedWaitMs` (1.5 s) with nothing under the toolbar, decides again each time the page is shown, and
+  never swaps the page under the pointer mid-visit. The decision is a pure Core function with Swift tests.
+- **(b) The phone has the same fault** (Routes.swift's appRoutes draws MBArtistView for `.mbArtist`): left alone - a
+  later slice. The phone's pages don't change at all; MBArtistView.swift and MBArtistModel.swift get no diff.
+- **(c) Pin**: yes, on the page for an artist you don't have (step 2).
+- **(d) Their rows wait** up to 1.5 s for `/library/owned`, as your artists' do (`ArtistJoin.drawsTheirs`): accepted.
+- **Not in this slice**: the phone's step 1; Core's shared matching (`SearchAlbums.libraryArtist` and the rest, held to
+  the web's vectors) is untouched; the note's "facts step" (resolving by MusicBrainz's facts' id and name too) is not
+  taken.
+- **Shape**: two commits; at most 300 Swift lines outside tests for both (`git diff --numstat c1f59496 -- '*.swift'
+  ':!ios/DeadwaxKit/Tests'`, added lines, comments included) - past it, step 1 alone is the slice.
+
+### Step 1: `.mbArtist` looks in the library first (Mac only)
+
+- **Where it goes.** MacRoutes hands `.mbArtist` to MacArtist's area (`MacArtist.page(for: .mbArtist(_))`), which
+  draws **MacArtistOpen**; MacSearch's area no longer has the case. Every opener is covered at once, none of them
+  changed: Search, the credits, the tiles, Info's Credits, the sidebar's MBID-only pins.
+- **The rule** is Core's `ArtistOpen.page(_:index:mbid:name:online:waited:)`: `SearchAlbums.libraryArtist` - by MBID
+  when exactly one library artist carries it, else among artists carrying none the one named as the folders with that
+  MBID are filed, else as the opener named them - giving `.library(artist)` or `.theirs`; nil (wait) unless the list
+  and the index are both in hand, the wait is over, or deadwax is out of reach (nothing more is coming, so it decides
+  at once by what is in hand - an addition to the ruling's wording, since waiting 1.5 s offline for nothing serves no
+  one). After the wait, no list means theirs.
+- **The view.** `.library(artist)` draws `ArtistView(route: ArtistRoute(artist), desk: MacArtistPage.init(desk:))`,
+  `.id(artist.id)`; `.theirs` draws what the Mac drew before (MBArtistView, until step 2); nil draws an empty MacPage -
+  the toolbar's strip and nothing under it, so the page that follows doesn't move the window's top. The decision is
+  `shown`, set once a visit: `onChange(of: shown == nil ? now : nil, initial: true)` reads the rule only while
+  undecided, so a list landing mid-visit never swaps the page under the pointer; `onAppear` decides again (back from a
+  page over it, or a tab and back).
+- **What it asks.** Its task asks the library's artists as the Artists page does - `artists.askIfOld(writes:)`, once
+  the list in hand is over a minute old or a write was told of, and at once with none - and `/library/owned`
+  (`search.refreshOwned()`, a 304 when nothing changed), then waits `ownedWaitMs`. `askIfOld` rather than the note's
+  "ask if nil" is a choice made here: with "if nil" a list in hand stays as it was until the Artists page is visited, so
+  an artist just got would keep opening the other page; with it, a visit a minute after the list landed asks again, and
+  the visit after decides by the new list (this visit decides at once by the list in hand - the ruling).
+- **The phone**: appRoutes still draws `MBArtistView(route: artist).readableOnMac()` for `.mbArtist`, and ArtistOpen is
+  named from MacArtist.swift alone.
+
+### Known gaps (not fixed here: Core's shared rules, which the web and the phone share through vectors)
+
+- **Last.fm's MBID for a similar artist differs from the one Navidrome carries** (an old MBID MusicBrainz has merged
+  into another, say). The tile opens `.mbArtist` by Last.fm's id; nobody carries it, the folders aren't filed under it,
+  and the name step looks only among artists carrying no MBID - so the library's artist, carrying the other, isn't
+  found, and the page for an artist you don't have opens. (SimilarArtists' own match refuses the same way, by design.)
+  The note's facts step (MusicBrainz's answer for the old id may name the merged artist) might catch it; not taken,
+  and whether MusicBrainz answers a merged id with the artist it was merged into wasn't checked.
+- **Two library artists carrying one MBID** ("Beyoncé" and "Beyonce" folders tagged with one id): `libraryArtist`
+  returns nil when two carry it and never tries the name, so the page for an artist you don't have opens (ArtistOpen's
+  Swift test pins this as it is). Whether Navidrome produces two artists so is a guess.
+
+### Pinned
+
+- tests/test_ios_mac_one_artist_page.py: `.mbArtist` on the Mac is MacArtist's MacArtistOpen (and not MacSearch's); it
+  decides by `ArtistOpen.page` over `artists.list` and `search.ownedIndex`, Core's rule `libraryArtist` behind the
+  wait's guard; their own page through `ArtistView(…, desk: MacArtistPage.init(desk:))`, an empty MacPage while
+  waiting; the task's `askIfOld`, `refreshOwned` and `ownedWaitMs`; the decision set by its two places alone, read
+  only while undecided; MBArtistView.swift and MBArtistModel.swift unchanged by content hash, the phone's appRoutes
+  still drawing MBArtistView, ArtistOpen named from MacArtist.swift alone.
+- test_ios_mac_reach.py: `.mbArtist` is off PHONES_PAGES; the phone's is MBArtistView, the Mac's MacArtistOpen in
+  MacArtist's area.
+- ArtistOpenTests (Swift, Core): in hand, found - and not found, theirs, at once; the list or the index out before the
+  wait, nothing; out after it, theirs (the list alone: what it says); two artists carrying one MBID, theirs; out of
+  reach, decided at once.
+- Each pin was mutated and seen to fail, on a copy of the sources (the worktree untouched while the builds ran), each
+  file restored and its hash checked: `.mbArtist` drawn by MBArtistView again; the decision read whatever is shown; set
+  whenever it changes; not decided again when shown; another wait; the list asked only if nil; Core deciding without
+  the index; Core by another rule; the list left out; MBArtistView.swift and MBArtistModel.swift touched; the phone's
+  route resolving too; the old page drawn while waiting - 13 of 13 caught. In Swift, Core's guard without the index
+  fails ArtistOpenTests' `theListOutBeforeTheWaitDrawsNothing` (`swift test --filter ArtistOpenTests`, the file then
+  restored, its hash checked).
+- Verified here: the Mac (Release, Catalyst) and iPhone (Debug) builds succeed with no new warnings; `swift test`
+  passes (Core's 3039, ArtistOpenTests' five among them; the audio run's 170 with its 6 known issues); every
+  tests/test_ios_*.py passes (1817), pyflakes is clean, check_project.py is, and every sim passes.
+
+### Not verified (James's eyes)
+
+- That an artist he has opens their own page from each way in (check 1183) - Info's Credits above all, and a pin made
+  on the web; whether the blank moment while it waits (up to 1.5 s, only with the library's word not in hand) feels
+  wrong; that no page turns into another mid-visit.
+- When the page becomes his artist's after a Get (check 1184): it needs Navidrome's scan and a list asked after it -
+  `askIfOld` asks once the list is a minute old - so "a later visit", not at once. The timing is a guess.
+- That `onAppear` fires on Catalyst when a page is shown again (back from a page over it, a sidebar tab and back) -
+  read from SwiftUI's NavigationStack as on the phone, not watched on the Mac.
+- How often each known gap happens in his library.

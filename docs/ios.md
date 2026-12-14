@@ -669,7 +669,10 @@ menus and keys, and these differences.
   FLAC" - its Play, Open and Get as its actions. The status bar: "16 albums", "6 in your library", "59 songs" - with
   Singles & EPs ticked and their answer in, "16 albums", "58 singles and EPs", and "in your library" counts every row
   listed, as the band's chips do. Columns you've resized or hidden on a Mac before Type came are kept, and Type is
-  shown after Year.
+  shown after Year. An artist you have is drawn so however you reach them - from Search, a credit, Info's Credits, a
+  Similar Artists picture or a pin made on the web: the Mac looks for them in your library first (by their MusicBrainz
+  id, else by name), showing nothing under the toolbar for a moment (a second and a half at most) when it hasn't
+  heard from deadwax's library yet.
   **Search their albums and songs**, the box last in the toolbar, after the managers' three and Pin (or the •••),
   searches this artist alone, [as on the phone](#artists); ⌘F puts the cursor in it, its words selected. Type, and
   **Studio Only | Everything** and **Singles & EPs** dim - the search looks through all of theirs whatever they say -
@@ -11927,6 +11930,28 @@ build after 14 Dec), any deadwax.
   there. Hide deadwax (⌘H) and come back, and put another app's window in front with deadwax still showing: it's
   smooth again or still. Then turn on **System Settings > Accessibility > Display > Reduce motion**: playing, the line
   steps every half second as it used to, and a click while paused still moves it; turn it off again.
+
+#### One artist page on the Mac (1183-1185)
+
+On the Mac, an artist you have opens their own page however you reach them - Search, a credit, Info's Credits, a
+Similar Artists tile, a pin made on the web - since the Mac looks for them in your library first (see
+[The Mac app](#the-mac-app)). The phone is as it was. App 0.13 (a build after 14 Dec), any deadwax. **Not verified
+anywhere yet.**
+
+- **1183 Your artist, reached the MusicBrainz way.** (The Mac.) **Not done yet.** Each of these opens their own page,
+  with Play, Shuffle and Your Most Played - never the narrow page with a big empty circle:
+  - Play a song by a solo artist you have, open Info, **Credits**, and click their name.
+  - On an artist's page, click a Similar Artists picture of someone you have as soon as it shows.
+  - A pin made on the web for an artist you have (one pinned from the web's page for an artist you don't have, before
+    you had them).
+  Then quit the app, open it, go straight to Search, open an album you don't have by an artist you have, and click
+  its artist line at once: their own page, perhaps after a moment with nothing under the toolbar (a second and a half
+  at most). Say whether that moment feels wrong, and whether a page ever turns into another while you look at it.
+- **1184 After a Get.** (The Mac.) **Not done yet.** Get an album by an artist you didn't have. Once it is filed and
+  Navidrome has scanned it, open them from Search again, a minute or more later, and again after that: their own page.
+  Say which visit it was, and how long after the filing.
+- **1185 The phone is unchanged.** (The phones.) **Not done yet.** On Green Anole, then on Ethan's phone (or "not done
+  yet"), after TestFlight's next build: an artist you don't have, from Search or Info's Credits, is the page it was.
 
 ## What it can't do yet
 

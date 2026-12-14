@@ -395,9 +395,11 @@ def test_mac_routes_says_every_route_once_each_to_its_area():
 #? R12 took .needsALook: the Mac's Needs a look (MacNeedsALook), the queue beside the editor - asserted below.
 #? (Last.fm, slice A2) .similarArtists came as the phone's page: Similar Artists' See All grid (SimilarArtistsScreen), in
 #? the text styles and the look's pieces alone, so a mouse reaches every tile - as .topSongs is.
+#? (One artist page on the Mac, 14 Dec) .mbArtist went to MacArtist's area: the library looked in first (MacArtistOpen),
+#? the phone's page never drawn on the Mac - asserted below and in test_ios_mac_one_artist_page.py.
 PHONES_PAGES = {"downloads", "serverAddress", "debug", "eq", "gettingAlbums", "playback",
                 "account", "thisPhone", "about", "allSongs",
-                "mbArtist", "topSongs", "similarArtists",
+                "topSongs", "similarArtists",
                 "changePassword"}
 #? (R13) the routes each slice gave a Mac page of its own in place of the phone's, and the page - (R12) Needs a look's
 MACS_OWN = {"libraryCare": "MacLibraryCarePage()", "heldByNobody": "MacLibraryCarePage()", "eventLog": "MacEventLogPage()",
@@ -442,6 +444,9 @@ def test_every_area_page_is_still_the_phones_own():
     # (R7) the album you don't have: the phone's GroupView, its Mac half the Get page
     assert phone["group"] == "GroupView(route: _).readableOnMac()"
     assert drawn["group"] == "GroupView(route: _) { (desk: GroupDesk) in MacGetPage(desk: desk) }"
+    # (14 Dec) an artist known by MusicBrainz: the phone's MBArtistView, the Mac's looked up in the library first
+    assert phone["mbArtist"] == "MBArtistView(route: _).readableOnMac()"
+    assert drawn["mbArtist"] == "MacArtistOpen(route: _)" and areas["Artist/MacArtist.swift"]["mbArtist"] == drawn["mbArtist"]
     # (R13) Library care and the event log: the Mac's own pages, in Manage's area; the phone's are still the phone's
     for case, page in MACS_OWN.items():
         assert drawn[case] == page, f".{case}: {drawn[case]}"
