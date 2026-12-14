@@ -823,7 +823,7 @@ def test_apples_refusal_is_said_in_its_words(mac):
 
 MAC_DESTINATION = " -destination generic/platform=macOS,variant=Mac Catalyst ARCHS=arm64 -derivedDataPath "
 FIRST_MAC = (" The first Mac send makes the team's Mac Installer Distribution certificate and the Mac's App Store "
-             "profile.")
+             "profile, unless an export made them already.")
 OPTIONS = {"method": "app-store-connect", "destination": "upload", "signingStyle": "automatic", "teamID": TEAM,
            "manageAppVersionAndBuildNumber": False, "testFlightInternalTestingOnly": True, "uploadSymbols": True}
 

@@ -282,7 +282,8 @@ if [ "$destination" = upload ]; then
     question="Send deadwax $version ($build)$for_mac, $BRANCH at ${commit:0:7}, to App Store Connect? It goes on to every internal tester's TestFlight."
     # no Mac row in sent.txt yet: asked with build 0, below any, so any Mac row sent answers
     if [ "$mac" = 1 ] && [ -z "$(helper sent "$derived/sent.txt" "$base_version" 0 macos)" ]; then
-        question="$question The first Mac send makes the team's Mac Installer Distribution certificate and the Mac's App Store profile."
+        question="$question The first Mac send makes the team's Mac Installer Distribution certificate and the Mac's"
+        question="$question App Store profile, unless an export made them already."
     fi
 else
     question="Make the team's $certificate (the first time) and export deadwax $version ($build)$for_mac?"
@@ -352,7 +353,7 @@ fi
 
 mkdir -p "$derived/archives" "$derived/export"
 rm -rf "$archive" "$exported"
-log="$derived/last-archive.log"
+log="$derived/last-${prefix}archive.log"
 step "Archiving (Release, for $target) - a few minutes the first time, less after"
 built_at=$(date +%s)
 if ! "${archive_build[@]}" > "$log" 2>&1; then
@@ -439,7 +440,7 @@ if ! asks "$question"; then
     [ "$destination" = upload ] || stop "Nothing was exported and no certificate was made. The archive is kept: $archive"
     stop "Nothing was sent. The archive is kept: $archive"
 fi
-log="$derived/last-export.log"
+log="$derived/last-${prefix}export.log"
 if [ "$destination" = upload ]; then
     step "Sending it to App Store Connect, through the Apple ID Xcode is signed in to"
 else

@@ -41914,7 +41914,10 @@ stand-ins of tests/test_ios_testflight.py.
   to every internal tester's TestFlight.`, which an outside driver (tf-send-once.py) matches exactly. The Mac's: `Send
   deadwax 0.13.N (13.N) for the Mac, ios at abc1234, to App Store Connect? It goes on to every internal tester's
   TestFlight.`, and while sent.txt has no `macos` row, ` The first Mac send makes the team's Mac Installer
-  Distribution certificate and the Mac's App Store profile.` after it. Enter is no; no option answers it.
+  Distribution certificate and the Mac's App Store profile, unless an export made them already.` after it (the
+  review's nit: after `--mac --export-only` the first send's sentence would otherwise be untrue). Enter is no; no
+  option answers it. Each platform writes its own logs (`last-archive.log`/`last-export.log` the iPhone's,
+  `last-mac-archive.log`/`last-mac-export.log` the Mac's), so a Mac run never overwrites the log an iPhone stop named.
 - **arm64 alone** (`ARCHS=arm64`, destination `generic/platform=macOS,variant=Mac Catalyst`), as install-mac.sh and
   ios.yml's macos job build it - so the archive sent is what the checks built (the note's D2).
 - **Names per platform**: `archives/deadwax-mac-<version>-<build>.xcarchive` and `export/mac-<version>-<build>`, so
@@ -42058,3 +42061,16 @@ Everything of Apple's - the slice ran only against stand-ins:
   build; TestFlight for Mac on Ethan's Mac; Debug's install line there;
 - tf-send-once.py (outside the repo) - it needs `--mac` and the Mac's question word for word to send a Mac build,
   the coordinator's change after James's word on D4.
+- **The shared archive staging (the review's first finding, set aside as unproven, App Design 14 Dec).** Both platforms
+  archive with one `-derivedDataPath`, and xcodebuild stages the app at
+  `Build/Intermediates.noindex/ArchiveIntermediates/Deadwax/InstallationBuildProductsLocation/Applications/Deadwax.app`,
+  a path with no platform in it: a stale iPhone bundle there under a Mac archive (or back) could mix the two layouts.
+  The cache after the 1097 send holds no `InstallationBuildProductsLocation` at all - only
+  `BuildProductsPath/Release-iphoneos` - so xcodebuild clears it after an archive and the next starts without it.
+  Unproven either way: whether it is left behind by an archive that fails part-way. So **after an archive that fails
+  part-way, the cache's `Build/Intermediates.noindex/ArchiveIntermediates` folder is cleared before the next run**
+  (it's xcodebuild's own staging, rebuilt by the next archive). No code for it now.
+- **A profile embedded at archive time** (the review's second, low): install-mac.sh's entitlements rule, which this
+  reuses, refuses keychain-access-groups and app groups, and a profile could bring the first. install-mac.sh signs the
+  same way and has never been given one; the `--mac --export-only` run, which reports to App Design before any upload,
+  is where it would show.

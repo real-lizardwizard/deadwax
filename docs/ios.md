@@ -386,9 +386,10 @@ nothing, it only says so).
 | `--dry-run` | checks the code and GitHub's answer, then says what it would run - the archive, the question it would ask, the export and its options - and runs none of it |
 | `--mac` | the Mac's app in place of the iPhone's: archived for the Mac (Apple silicon), checked as the Mac's bundle, a `.pkg` in place of the `.ipa`, its own question, and its own names and lines in `sent.txt` - see [The Mac's app](#the-macs-app---mac). Goes with each of the others |
 
-It works in `~/Library/Caches/deadwax-build-testflight` (about 1 GB): the archives are kept in its `archives`
-folder and the `.ipa`s in `export`, `last-archive.log` and `last-export.log` are the last run's logs, and `sent.txt`
-lists every build sent from this Mac - keep it, as each run reads it back. It needs about 4 GB free; short of that, it
+It works in `~/Library/Caches/deadwax-build-testflight` (about 1 GB, about 2 GB once the Mac's app has been
+through it): the archives are kept in its `archives` folder and the `.ipa`s and `.pkg`s in `export`,
+`last-archive.log` and `last-export.log` are the last iPhone run's logs (`last-mac-archive.log` and
+`last-mac-export.log` the Mac's), and `sent.txt` lists every build sent from this Mac - keep it, as each run reads it back. It needs about 4 GB free; short of that, it
 names what can go (old archives and exports, and Xcode's build files in `Build`). The script's own copy of the
 export's options is removed when it ends, but xcodebuild leaves its `ExportOptions.plist` and
 `DistributionSummary.plist`, with the team id in them, in the export folder - on the Mac, outside the repo. Nothing
@@ -415,7 +416,8 @@ Send deadwax 0.13.2345 (13.2345) for the Mac, ios at 9f6c2ab, to App Store Conne
 ```
 
 While no Mac build has been sent from this Mac, the question ends with one more sentence: `The first Mac send makes
-the team's Mac Installer Distribution certificate and the Mac's App Store profile.` Without `--mac`, the run and its
+the team's Mac Installer Distribution certificate and the Mac's App Store profile, unless an export made them
+already.` Without `--mac`, the run and its
 question are the iPhone's, word for word as above.
 
 **What the first Mac export makes on the account**, through Xcode's automatic signing: a **Mac App Store provisioning
