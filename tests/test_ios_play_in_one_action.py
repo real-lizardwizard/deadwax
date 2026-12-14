@@ -242,7 +242,7 @@ def test_the_play_button_is_tokens_only_and_square():
     # the player bar's Play is the same glyph
     glyph = flat(body(code("Shared/SharpGlyphs.swift"), "struct PlayPauseGlyph: View {"))
     assert "SharpSymbol(.play)" in glyph
-    assert "PlayPauseGlyph(playing: player.isPlaying)" in code("Player/PlayerBar.swift")
+    assert "PlayPauseGlyph(playing: player.isPlaying, playNudge: Self.playNudge)" in code("Player/PlayerBar.swift")
     # MacLook's numbers, App Design's answer 3 (test_ios_mac_look.py holds them with the rest)
     look = (CORE / "MacLook.swift").read_text(encoding="utf-8")
     for name, value in (("coverPlaySize", "28"), ("coverPlayInset", "6"), ("coverPlayGlyph", "12"),

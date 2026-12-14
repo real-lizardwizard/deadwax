@@ -41839,3 +41839,22 @@ passed; 170 in 21 with DamagedCopyTests' 6 known issues; 12 passed), iOS Debug a
 `** BUILD SUCCEEDED **` with no warning in a file touched here and the project unchanged, check_project.py ok,
 pyflakes nothing, every sim (100) passed on Node 22, and the full pytest after the last change: 7684 passed, 1
 skipped.
+
+## Pause in the middle of the Mac's Play key (14 Dec)
+
+James, 14 Dec: "on mac the pause icon looks off-center". App Design traced it and the build session confirmed it.
+
+- **Why.** PlayerBar padded the whole `PlayPauseGlyph` with `.padding(.leading, Self.playNudge)` (2 points, dw's
+  `.key.big svg margin-left`). MacKeyStyle centres its label in a fixed circle, so a 2-point leading pad moves what it
+  pads 1 point right. That suits play, whose ink isn't centred in its frame (Core's `SharpGlyph.ink` 0.1429 to 0.9773).
+  But it moved pause too, whose bars are even in theirs (0.1477 to 0.8523, centre 0.5; vertically 0.0893 to 0.9078,
+  0.03 points off at 22, not the cause). So pause stood a point right of the key's centre.
+- **The change.** `PlayPauseGlyph` takes `playNudge` (0 unless given) and pads play's symbol alone, inside the ZStack.
+  The stack keeps the room of the larger, so play is exactly where it was (the stack's centre plus 1), and pause sits
+  at the stack's centre, which is the key's. PlayerBar passes `playNudge: Self.playNudge` and pads nothing itself.
+  The phone's three callers (MiniPlayerView, NowPlayingView, DebugView) pass none, so nothing moves for them.
+- **Pinned.** tests/test_ios_bar_look.py's `test_the_nudge_moves_play_alone_so_pause_is_at_the_keys_centre`: the bar's
+  call, nothing padding or offsetting the glyph in the key, the nudge on play's symbol alone, pause's ink even in Core's
+  measurement, and the phone's callers passing none. It fails each of four mutations: the bar padding the whole glyph
+  again; pause nudged too; the nudge on the stack; a phone caller passing one.
+- **Not verified.** How it looks on the Mac: check 1181.

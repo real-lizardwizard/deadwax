@@ -66,14 +66,18 @@ struct SharpSymbol: View {
 
 /// Play/Pause's glyph: pause while playing, play while not - crossfaded over 0.15 s as it turns (the symbols were
 /// swapped at once; at once under Reduce Motion, as the EQ's are), in the room of the larger, so the button never
-/// changes size.
+/// changes size. `playNudge` moves play alone right, to sit centred by eye (the Mac's bar: dw's .key.big svg
+/// margin-left); pause's bars are even in their frame, so it stays at the centre (14 Dec, James's "the pause icon
+/// looks off-center").
 struct PlayPauseGlyph: View {
     let playing: Bool
+    var playNudge: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
             SharpSymbol(.play)
+                .padding(.leading, playNudge)
                 .opacity(playing ? 0 : 1)
             SharpSymbol(.pause)
                 .opacity(playing ? 1 : 0)

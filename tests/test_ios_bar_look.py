@@ -136,7 +136,7 @@ def test_the_keys_are_one_row_in_the_drawings_order():
     order = [keys.index(part) for part in (
         "player.toggleShuffle()", "DWToggleStyle(on: player.shuffle)",
         "player.previous()", "SharpSymbol(.previous)", "MacKeyStyle()",
-        "player.toggle()", "PlayPauseGlyph(playing: player.isPlaying)", "MacKeyStyle(big: true)",
+        "player.toggle()", "PlayPauseGlyph(playing: player.isPlaying, playNudge: Self.playNudge)", "MacKeyStyle(big: true)",
         "player.next()", "SharpSymbol(.next)",
         "player.setRepeat(nextRepeat(mode))", "DWToggleStyle(on: mode != .off)")]
     assert order == sorted(order)
@@ -147,6 +147,36 @@ def test_the_keys_are_one_row_in_the_drawings_order():
         assert look_size("MacLook", name, "MacLook.swift") == mac(selector, prop), name
     # the transport's glyphs drawn sharp (SharpSymbol, PlayPauseGlyph), round keys the Mac's own
     assert "forward.fill" not in keys and "backward.fill" not in keys and "play.fill" not in keys
+
+
+def test_the_nudge_moves_play_alone_so_pause_is_at_the_keys_centre():
+    # 14 Dec, James: "on mac the pause icon looks off-center". The 2-point nudge (dw's .key.big svg margin-left)
+    # centres play's triangle by eye; padding the whole glyph moved pause's bars, even in their own frame, a point
+    # right of the key's centre. Now the glyph is handed the nudge and gives it to play alone.
+    keys = flat(bare(source(BAR)))
+    keys = keys[keys.index("private var keys: some View {"):keys.index("private func display(")]
+    play = keys[keys.index("player.toggle()"):keys.index("MacKeyStyle(big: true)")]
+    assert "PlayPauseGlyph(playing: player.isPlaying, playNudge: Self.playNudge) .font(Typeface.symbol(size: " \
+           "Self.playGlyph)) .opacity(" in play
+    # nothing in the key moves the glyph as a whole: no padding or offset of its own (MacKeyStyle centres its label)
+    for own in (".padding(", ".offset(", ".position(", "alignment:"):
+        assert own not in play, own
+    glyphs = flat(bare((APP / "Shared" / "SharpGlyphs.swift").read_text(encoding="utf-8")))
+    glyph = glyphs[glyphs.index("struct PlayPauseGlyph: View {"):glyphs.index("private struct GlyphShape")]
+    assert "let playing: Bool var playNudge: CGFloat = 0 " in glyph
+    # the nudge reaches play's symbol alone, inside the stack that keeps the room of the larger; pause has none
+    assert "ZStack { SharpSymbol(.play) .padding(.leading, playNudge) .opacity(playing ? 0 : 1) " \
+           "SharpSymbol(.pause) .opacity(playing ? 1 : 0) }" in glyph
+    assert glyph.count("playNudge") == 2 and ".offset(" not in glyph
+    # pause's ink is even in its frame, so with no nudge its centre is the frame's (Core's measurement)
+    sharp = (CORE / "SharpGlyph.swift").read_text(encoding="utf-8")
+    left, right = map(float, re.search(r"case \.pause: return Box\(left: ([0-9.]+), top: [0-9.]+, right: ([0-9.]+),",
+                                       sharp).groups())
+    assert abs((left + right) / 2 - 0.5) < 1e-9
+    # the phone's three keep the glyph as it was: no nudge passed
+    for name in ("Player/MiniPlayerView.swift", "Player/NowPlayingView.swift", "You/DebugView.swift"):
+        code = (APP / name).read_text(encoding="utf-8")
+        assert "PlayPauseGlyph(" in code and "playNudge" not in code, name
 
 
 def test_every_key_acts_in_the_click():

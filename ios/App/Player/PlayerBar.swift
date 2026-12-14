@@ -128,9 +128,8 @@ struct PlayerBar: View {
                 player.toggle()
             } label: {
                 ZStack {
-                    PlayPauseGlyph(playing: player.isPlaying)
+                    PlayPauseGlyph(playing: player.isPlaying, playNudge: Self.playNudge)
                         .font(Typeface.symbol(size: Self.playGlyph))
-                        .padding(.leading, Self.playNudge)
                         .opacity(player.isLoading ? DWPalette.off : 1)
                     if player.isLoading {
                         ProgressView()

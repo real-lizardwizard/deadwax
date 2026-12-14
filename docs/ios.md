@@ -11827,6 +11827,16 @@ how long deadwax takes to read a whole library for them, or how the words fit th
 - **1180 The phones.** **Not done yet.** On Green Anole, then on Ethan's phone, after TestFlight's next build: the
   Library looks and works as before - none of these columns is on a phone, and it asks deadwax for nothing new.
 
+#### Pause in the middle of its key, on the Mac (1181)
+
+On the Mac, the player bar's Pause sits in the middle of its round key; Play is where it was, a little right of the
+middle so the triangle looks centred. The phone is as it was. App 0.13 (a build after 14 Dec), any deadwax.
+
+- **1181 Pause in the middle.** (Mac only.) **Not done yet.** Play something and look at Pause in the bar's big round
+  key: the two bars are the same distance from the key's left and right edges. Pause it: Play's triangle looks
+  centred, where it was before, and the key doesn't move or change size as it turns. Turn it back and forth a few
+  times: the crossfade is as it was.
+
 ## What it can't do yet
 
 These are the web app's for now - open deadwax's address in a browser for them, since nothing in the app takes you
