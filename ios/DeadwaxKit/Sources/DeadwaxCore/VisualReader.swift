@@ -11,15 +11,21 @@ import Foundation
 ///   breaks inside one read's new frames can't both be seen: the older is read as joined sound.
 /// - A new rate (a new output): the old rate's hops are finished to its last frame, then new plans - the only allocation
 ///   after the first read - and a grid from the break; the curve, the tempo and the beat carry on.
+/// - (V3a, notes/ios.md "Mac visualizers, V3a: the first drawings (15 Dec)") A reader whose gone hops (their frames out of
+///   the window) number 1,200 or more - a window plus 12 s behind - starts again past them in one step: each counted
+///   lost, the curve emptied, the lock let go, the tempo kept, the beat moved on at it. Then, as `wants` asks, the
+///   drawings' FFTs of the window's newest frames: the short one again and the long one, made at the first that wants it.
 public final class VisualReader {
-    private var sizes: SoundSizes?, fft: SoundFFT?, bands: SoundBands?
+    private var sizes: SoundSizes?, fft: SoundFFT?, bands: SoundBands?, long: SoundFFT?
+    /// What the drawings shown read beyond the reading: nothing else costs.
+    public var wants = VisualWants()
     private(set) var features = SoundFeatures(), curve = OnsetCurve(), clock = BeatClock()
     let tempo: TempoFinder
     /// the grid's first frame, and its last hop; the last break and the one before it; the frames reached; the tap's end
     /// as Debug's Listen came on
     private var origin: Int64 = 0, k: Int64 = 0, valid: Int64 = 0, before: Int64 = 0, reached: Int64 = 0, heard: Int64?
-    /// hops passed and lost; plans made (allocations after the first read)
-    private(set) var hops = 0, lost = 0, plans = 0
+    /// hops passed and lost; plans made (allocations after the first read); starts again past a gap
+    private(set) var hops = 0, lost = 0, plans = 0, starts = 0
     private var last = VisualReading()
 
     public init(lag: Double = TempoFinder.lag) { tempo = TempoFinder(lag: lag) }
@@ -48,6 +54,11 @@ public final class VisualReader {
         guard w.end > reached else { last.fresh = false; return last }
         hop(w, to: w.end, first: first)
         reached = w.end
+        if wants.contains(.spectrum), let fft, let sizes {
+            if long?.size != sizes.long { (long, plans) = (SoundFFT(size: sizes.long), plans + 1) }
+            newest(w, fft)
+            newest(w, long!)
+        }
         (last.seconds, last.fresh, last.bpm, last.confidence) = (Double(hops) / 100, true, tempo.bpm, tempo.confidence)
         (last.locked, last.beat, last.lost, last.rings) = (tempo.locked, clock.beat, lost, features.ring)
         (last.level, last.bright, last.noisy) = (Float(features.level), Float(features.bright), Float(features.noisy))
@@ -64,10 +75,35 @@ public final class VisualReader {
         return w.end > from ? read(w) : nil
     }
 
-    /// The grid's hops ending by `end`: each read, or a 0 slot - across a break, or its frames gone (lost).
+    /// The Spectrum's two powers, short and long, of the window's newest frames at the last read - while `wants` asks.
+    public var spectrum: (short: UnsafeMutableBufferPointer<Float>, long: UnsafeMutableBufferPointer<Float>)? {
+        guard wants.contains(.spectrum), let fft, let long else { return nil }
+        return (fft.power, long.power)
+    }
+
+    /// An FFT of the window's newest `size` frames, mono, zeros before its first.
+    private func newest(_ w: SoundWindow, _ f: SoundFFT) {
+        let have = Swift.min(f.size, w.left.count), skip = w.left.count - have, gap = f.size - have, input = f.input
+        for i in 0..<gap { input[i] = 0 }
+        for i in 0..<have { input[gap + i] = (w.left[skip + i] + w.right[skip + i]) * 0.5 }
+        f.transform()
+    }
+
+    /// The grid's hops ending by `end`: each read, or a 0 slot - across a break, or its frames gone (lost) - the gone ones
+    /// skipped in one step when there are 1,200 or more.
     private func hop(_ w: SoundWindow, to end: Int64, first: Int64) {
         guard let sizes, let fft, let bands else { return }
-        let n = Int64(fft.size), input = fft.input, left = w.left, right = w.right
+        let n = Int64(fft.size), input = fft.input, left = w.left, right = w.right, r = Int64(sizes.rate.rounded())
+        // the last hop by a frame: hop(j) <= x for j <= (100 x + 49) / r
+        let gone = Swift.min(end, first + n - 1) - origin, last = gone < 0 ? k : (100 * gone + 49) / r
+        if last - k >= Int64(OnsetCurve.count) {
+            let skipped = Int(last - k)
+            (k, hops, lost, starts) = (last, hops + skipped, lost + skipped, starts + 1)
+            curve.reset()
+            tempo.reset()
+            clock.skip(skipped, bpm: tempo.bpm)
+            features.restart()
+        }
         while origin + sizes.hop(k + 1) <= end {
             k += 1
             let p = origin + sizes.hop(k), s = p - n, across = (s < valid && p > valid) || (s < before && p > before)
@@ -93,6 +129,13 @@ public final class VisualReader {
         if fft?.size != s.short { fft = SoundFFT(size: s.short) }
         (sizes, bands, plans) = (s, SoundBands(rate: rate, size: s.short), plans + 1)
     }
+}
+
+/// What the drawings shown read beyond the reading (V3a): the Spectrum's FFTs. V3b's add theirs.
+public struct VisualWants: OptionSet, Sendable {
+    public let rawValue: Int
+    public init(rawValue: Int) { self.rawValue = rawValue }
+    public static let spectrum = VisualWants(rawValue: 1)
 }
 
 /// What the reader says at a read - values, no arrays - each as at the last hop it reached.

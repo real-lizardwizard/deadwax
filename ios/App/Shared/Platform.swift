@@ -521,6 +521,9 @@ extension View {
         keyboardShortcut(on() ? .cancelAction : nil)
     }
 
+    /// (V3a) A button pressed by one key alone - the visualizers' cover's 1 and 2, only while it is up.
+    func pressedBy(_ key: Character) -> some View { keyboardShortcut(KeyEquivalent(key), modifiers: []) }
+
     /// (Slice 2) A sheet's root: while it is up the page under it is out of the menus' reach - ⌘R, Settings…, Find and
     /// Go to Current Song dimmed, unless a page inside the sheet has a Refresh of its own (MacRefresh, MacSheet).
     func macSheet() -> some View {
@@ -1106,6 +1109,9 @@ extension View {
     func escapeCloses(_ on: @autoclosure () -> Bool = true) -> some View {
         self
     }
+
+    /// The Mac's alone.
+    func pressedBy(_ key: Character) -> some View { self }
 
     /// The Mac's alone: a sheet as before.
     func macSheet() -> some View {

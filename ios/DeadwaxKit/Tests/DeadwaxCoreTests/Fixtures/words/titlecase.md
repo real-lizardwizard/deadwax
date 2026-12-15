@@ -860,6 +860,7 @@ Not in it: server settings' choices and group names, which arrive from the serve
 | App: DebugView | Copied | Copied |
 | App: DebugView | Downloads | Downloads |
 | App: VisualizerDebugSection | Visualizer | Visualizer |
+| App: VisualizerDebugSection | Show visualizer… | Show Visualizer… |
 | ArtistFindWords.albumsFor | Albums, singles and EPs for “back” | Albums, Singles and EPs for “back” |
 | ArtistFindWords.songsFor | Songs for “back” | Songs for “back” |
 | ArtistManageWords.moveItem | Move albums to Wilco… | Move Albums to Wilco… |

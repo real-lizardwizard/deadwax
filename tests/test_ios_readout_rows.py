@@ -149,6 +149,10 @@ ALONE = [
     ("EQ/EQPagePieces.swift",
      "static var readout: Font { Platform.mac ? DockType.readout : Typeface.Phone.mono(.extraSmall) }",
      "a refusal's own words, a line of its own under the words that say it"),
+    #? (V3a) the Spectrum's Hz marks, drawn into the visualizers' Canvas, each alone at its place under the curve
+    ("You/VisualizerCover.swift",
+     'g.draw(Text(f >= 1_000 ? "\\(Int(f / 1_000)) kHz" : "\\(Int(f)) Hz").font(Typeface.readout(.caption2))',
+     "the Spectrum's Hz marks, each drawn alone in its Canvas under the curve"),
 ]
 
 

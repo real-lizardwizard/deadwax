@@ -4469,6 +4469,15 @@ Debug, under Settings > This Phone for an admin, is where Phase 0's test screen 
   (what the copy held from before isn't read). Tempo starts again for each song you hear (back to "Finding the beat"),
   whether the queue moved on or you played something else, and all four hold while nothing plays or Listen is off. These
   are for [the checks](#the-mac-visualizers-reading-1212-1219).
+  **Show Visualizer…** covers the window with the first two drawings, the approved prototype's: the **Spectrum** (press
+  1) and the **Wave** (press 2), in the colours of the song's cover (purple when it has none), at the prototype's
+  settings. **Done**, or Esc, closes it; play and pause still work over it, from Controls in the menu bar or the media
+  keys. Both are drawn from the sound you hear: held back by the output's own delay - a few hundredths of a second on
+  the Mac's speakers, about a fifth of a second on AirPods - so the picture lands with the sound. It can hold back at
+  most about 1.2 s (0.17 s at 192 kHz): over AirPlay, about 2 s behind, the picture leads the sound by the rest. While
+  it's up, Listen stays on whatever its switch says, and the rows under Level rest. Two switches are for comparing the
+  Wave in [the checks](#the-mac-visualizers-first-drawings-1220-1225): **The Wave searches as the prototype does** draws
+  it from older sound, as the prototype does, and **The Wave in Left and Right** draws each channel on its own line.
 - **Engine Log**: the app's audio engine says what it does, line by line - each song's lane starting,
   joins, a buffer played, a stream that ran dry, an edit held for the next song, a failure - and Debug
   keeps its last 500 lines, the newest last. While a song plays it writes about two lines a second, so
@@ -12181,13 +12190,45 @@ without signing and run in its tests on made sound, never on a real song or draw
   a minute with Listen off and a minute with Listen on, against what 1210 read. At 96 or 192 kHz too if a DAC allows.
   Say each, and the rate.
 
+#### The Mac visualizers' first drawings (1220-1225)
+
+The first two drawings, the approved prototype's Spectrum and Wave, on the Mac: Debug's Visualizer has **Show
+Visualizer…** (described under [Debug](#debug)), which covers the window with them. Compare them with the prototype
+itself (deadwax-plans/visualizers/index.html in a browser, its Spectrum at Smooth, Detail 112, Decay 0.16 s, Peaks on
+and Cover colours; its Wave at One line, Cover colours and Decay 0.26 s - its defaults). App 0.13 (a build after 15
+Dec), any deadwax. **Not verified anywhere yet**: built on James's Mac and run in its tests on made sound and the
+prototype's own numbers, never drawn on a screen with music playing.
+
+- **1220 The Spectrum against the prototype.** (Mac only.) **Not done yet.** The same song in the prototype's Spectrum
+  and in Show Visualizer…'s: the same curve - its shape across the Hz marks, its glow, the thin peak line falling slowly
+  back to it, the fade toward the foot. Say what differs, if anything.
+- **1221 The Spectrum follows the music.** (Mac only.) **Not done yet.** A song with loud and quiet passages: the curve
+  rises and falls with them, the low end jumps with the kick and the top with cymbals. Pause: the curve holds where it
+  was, and carries on when you play. Say if it ever moves while nothing plays.
+- **1222 The Wave, and its span against the prototype's.** (Mac only.) **Not done yet.** Press 2: on a held note the
+  line stands still, and a kick or a snare is drawn as it sounds; older shapes fade behind it within about a quarter of
+  a second. Then switch **The Wave searches as the prototype does** on and back off while the same song plays: with it
+  on, the line is drawn from older sound (about 0.15 s old, against about 0.05 s) and may look steadier but later.
+  **The Wave in Left and Right** draws the two channels apart. Say which span looks better with the music.
+- **1223 Colours.** (Mac only.) **Not done yet.** Play songs from three albums with colourful covers and one whose
+  cover is grey or black and white: the drawings take each cover's colours as its song starts, and the grey cover
+  gives greys and white, not a colour of its own. A song with no cover: purple. Say each album and what you saw.
+- **1224 Its cost at full screen.** (Mac only.) **Not done yet.** Make deadwax's window full screen, Show
+  Visualizer…, and play a song: a minute on the Spectrum, then a minute on the Wave, each with Activity Monitor's %
+  CPU for deadwax, against 1219's. Say both, and whether either ever stutters.
+- **1225 The kick lands with the sound.** (Mac only.) **Not done yet.** A song with a clear kick drum, on the
+  Spectrum: on the Mac's speakers, the low end jumps as you hear each kick - not before it, not after. Then the same on
+  AirPods, whose sound is about a fifth of a second behind: it should still land with the kick. Say for each whether
+  the picture leads, lags or lands on the sound.
+
 ## What it can't do yet
 
 These are the web app's for now - open deadwax's address in a browser for them, since nothing in the app takes you
 there. Looking after deadwax is the app's own (see [Manage](#manage)), all but one run:
 
 - **Check for fake FLACs**, in Library care, and what it found under a row of Needs a look (since 3.0.10, 15 Dec).
-- **The visualizer**: it stays the web app's, on a desktop.
+- **The visualizer**: it stays the web app's, on a desktop. The Mac's Debug shows its first two drawings, for the
+  checks.
 - **The page following an artist** whose albums [Move albums](#managing-an-artist) moved to their name now.
 - In **Search**, an artist you don't have's page lists their albums, without their description or links, on the
   phone (on the Mac it's an artist's page, About included, still without the links). A search

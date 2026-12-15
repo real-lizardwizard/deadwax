@@ -821,6 +821,8 @@ ESCAPES = {
     "Edit/OwnPictureSheet.swift": 1,
     #? (P3b) Your Password's Cancel (a playlist's picture) - none while it checks
     "Playlists/PlaylistPictureBox.swift": 1,
+    #? (V3a) the visualizers' cover's Done (Debug's, the Mac's alone)
+    "You/VisualizerCover.swift": 1,
 }
 
 
@@ -1055,6 +1057,8 @@ SHEET_ROOTS = {
     "Edit/OwnPictureSheet.swift": 1,
     #? (P3b) Your Password, asked before a playlist's picture is sent - a playlist's Edit, both devices'
     "Playlists/PlaylistView.swift": 1,
+    #? (V3a) the visualizers' cover, over Debug (the Mac's): Play/Pause works over it, the page's ⌘R and Find don't
+    "You/VisualizerDebugSection.swift": 1,
 }
 
 

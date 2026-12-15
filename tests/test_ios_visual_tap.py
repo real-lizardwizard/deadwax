@@ -94,7 +94,8 @@ def test_debugs_visualizer_is_the_macs_alone():
     assert debug.count("VisualizerDebugSection()") == 1
     assert "EQDebugSection() if Platform.mac { VisualizerDebugSection() }" in debug
     section = flat(code(IOS / "App" / "You" / "VisualizerDebugSection.swift"))
-    assert ".onDisappear { listen = false player.visualTap?.listening = false }" in section
+    # (V3a, ruled) Listen has one owner, VisualAsks: Debug's switch goes off as it closes, and the cover may keep it on
+    assert ".onDisappear { (listen, asks.debug) = (false, false) asks.apply(player.visualTap, active: phase == .active) }" in section
 
 
 def _git(*args: str) -> subprocess.CompletedProcess:

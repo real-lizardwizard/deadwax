@@ -21,7 +21,18 @@
  *     peak, at eight placings of the frames against the kicks. The Swift reading's peak, from its own sound clock and
  *     2-hop rise, is held to their mean within 20% - the calibration.
  *
- * The page's other pieces (the drawings' feeds, V3's) aren't read. Never edit the fixture by hand.
+ * And the drawings' (V3a, notes/ios.md "Mac visualizers, V3a: the first drawings (15 Dec)"), the same way:
+ *
+ *   - bars: `buildBars` and `feedBars` (the Spectrum's levels) frame by frame at 60 fps over made dB spectra, the long
+ *     and the short analysers' (`madeBarsDb`, which VisualDrawingTests makes too), at Detail 8, 112 and 256 and Decay
+ *     0, 48 and 100 of 100 (0.03, 0.16 and 1 s), and once at 192 kHz: the reference each frame, the levels and caps at
+ *     some.
+ *   - covers: `readCover` over the page's five sample covers, each drawn by its own `DEMO_COVERS` code on a stand-in 2D
+ *     context written to the canvas spec (gradients sampled at pixel centres, the arc's edge covered 8 x 8) - so the
+ *     pixels are this script's, not a browser's - with the pixels (base64) and `coverMix` at 64 points.
+ *   - palettes: `pal` at 64 points for Purple, Rainbow and Ember.
+ *
+ * The page's other pieces aren't read. Never edit the fixture by hand.
  *
  *   node ios/scripts/export-visualizer-vectors.cjs <index.html>           write the fixture
  *   node ios/scripts/export-visualizer-vectors.cjs <index.html> --check   write nothing; exit 1 when it differs
@@ -224,6 +235,126 @@ const kicks = (() => {
   return { rate: RATE, kicks: KICKS, noise: NOISE, fps: 60, alignments: ALIGNMENTS, peaks }
 })()
 
+/* ===== the drawings (V3a): the Spectrum's levels, the cover's colours, the palettes ===== */
+
+const DRAWN = [
+  piece('the little maths', /^const clamp = .*\n^const lerp = .*\n^const frac = .*$/m),
+  piece('barDecaySeconds', /^const barDecaySeconds = .*$/m),
+  piece('the bar state', /^let barSpec = .*$/m),
+  piece('buildBars', /^function buildBars\(\) \{\n[\s\S]*?\n\}$/m),
+  piece('barWas', /^let barWas = 0;$/m),
+  piece('feedBars', /^function feedBars\(dt\) \{\n[\s\S]*?\n\}$/m),
+  piece('TAU and PALS', /^const TAU = .*\n^const PALS = \[\n[\s\S]*?\n\];$/m),
+  piece('pal', /^function pal\(t, which, alpha\) \{\n[\s\S]*?\n\}$/m),
+  piece('COVER', /^let COVER = .*$/m),
+  piece('hslOf', /^function hslOf\(r, g, b\) \{.*\n.*$/m),
+  piece('rgbOf', /^function rgbOf\(.*$/m),
+  piece('readCover', /^function readCover\(\) \{\n[\s\S]*?\n\}$/m),
+  piece('coverMix', /^function coverMix\(.*$/m),
+  piece('DEMO_COVERS', /^const DEMO_COVERS = \[\n[\s\S]*?\n\];$/m),
+].join('\n') + `
+globalThis.reach = { buildBars, feedBars, pal, readCover, coverMix, DEMO_COVERS, get barNow() { return barNow },
+  get barCap() { return barCap }, get barRef() { return barRef }, get COVER() { return COVER } }`
+
+/** The drawings' pieces evaluated afresh: the analysers stubbed at `long` and `short`, a 64 x 64 cover's pixels. */
+function drawings(rate, long, short, settings) {
+  const pixels = new Uint8ClampedArray(64 * 64 * 4)
+  const context = vm.createContext({
+    Math, Float32Array, Uint8Array, Uint8ClampedArray, ctx: { sampleRate: rate },
+    anSpec: { fftSize: long }, anFast: { fftSize: short },
+    freqDb: new Float32Array(long / 2), fastDb: new Float32Array(short / 2),
+    S: { specColour: 'magma', bars: 112, barDecay: 48, ...settings }, setRamp() {},
+    $: () => ({}), coverC: { getContext: () => ({ getImageData: () => ({ data: pixels }) }) },
+  })
+  vm.runInContext(DRAWN, context)
+  return { reach: context.reach, context, pixels }
+}
+
+/** Frame f's dB at each of n bins, the long analyser's (0) or the short's (1): noise rising, silence, a tone, a loud
+ *  low end, silence - each at -140 dB at least, as the Swift's FFT floors it. */
+function madeBarsDb(f, n, which, out) {
+  let s = (f * 7919 + 1 + which * 31) >>> 0
+  for (let i = 0; i < n; i++) {
+    s = lcg(s)
+    const jitter = (s % 1000) / 100
+    if (f < 20) out[i] = -50 + jitter
+    else if (f < 40) out[i] = -140
+    else if (f < 60) out[i] = Math.abs(i - Math.round(n / 10)) <= 2 ? -10 - jitter : -120 + jitter
+    else if (f < 75) out[i] = i < n / 16 ? -20 + jitter : -100 + jitter
+    else out[i] = -140
+  }
+}
+const BAR_FRAMES = 90, BAR_SNAPSHOTS = [0, 2, 10, 19, 25, 39, 45, 60, 89]
+const BAR_RUNS = [8, 112, 256].flatMap((bars) => [0, 48, 100].map((barDecay) => ({ rate: 48000, long: 8192, short: 2048, bars, barDecay })))
+  .concat([{ rate: 192000, long: 32768, short: 8192, bars: 112, barDecay: 48 }])
+const bars = BAR_RUNS.map((run) => {
+  const d = drawings(run.rate, run.long, run.short, { bars: run.bars, barDecay: run.barDecay }), c = d.context
+  vm.runInContext('buildBars()', c)
+  const refs = [], snapshots = []
+  for (let f = 0; f < BAR_FRAMES; f++) {
+    madeBarsDb(f, run.long / 2, 0, c.freqDb)
+    madeBarsDb(f, run.short / 2, 1, c.fastDb)
+    d.reach.feedBars(1 / 60)
+    refs.push(round(d.reach.barRef))
+    if (BAR_SNAPSHOTS.includes(f)) {
+      const keep = (a) => [...a.slice(0, run.bars)].map((x) => Number(x.toPrecision(7)))
+      snapshots.push({ frame: f, now: keep(d.reach.barNow), cap: keep(d.reach.barCap) })
+    }
+  }
+  return { ...run, fall: round(0.03 * Math.pow(1 / 0.03, run.barDecay / 100)), dt: 1 / 60, refs, snapshots }
+})
+
+/** A 2D context to the canvas spec, as much of it as the sample covers draw with: solid fills, linear and (concentric)
+ *  radial gradients sampled at each pixel's centre, rectangles on whole pixels, a filled arc covered 8 x 8. */
+function standInCanvas(pixels) {
+  const hex = (h) => { const x = h.length === 4 ? h.slice(1).split('').map((d) => d + d).join('') : h.slice(1); return [0, 2, 4].map((k) => parseInt(x.slice(k, k + 2), 16)) }
+  const between = (stops, t) => {
+    const sorted = stops.slice().sort((a, b) => a[0] - b[0]), u = Math.min(1, Math.max(0, t))
+    let k = 0; while (k < sorted.length - 1 && sorted[k + 1][0] < u) k++
+    if (k === sorted.length - 1 || u <= sorted[0][0]) return hex(sorted[u <= sorted[0][0] ? 0 : k][1])
+    const [a, ca] = sorted[k], [b, cb] = sorted[k + 1], f = b > a ? (u - a) / (b - a) : 0
+    return hex(ca).map((v, i) => v + (hex(cb)[i] - v) * f)
+  }
+  const gradient = (at) => { const stops = []; return { stops, at, addColorStop: (o, c) => stops.push([o, c]) } }
+  let path = null
+  const paint = (style, x, y) => typeof style === 'string' ? hex(style) : between(style.stops, style.at(x, y))
+  const put = (x, y, rgb, a) => { const i = (y * 64 + x) * 4; for (let k = 0; k < 3; k++) pixels[i + k] = Math.round(rgb[k] * a + pixels[i + k] * (1 - a)); pixels[i + 3] = Math.round(255 * a + pixels[i + 3] * (1 - a)) }
+  return {
+    fillStyle: '#000',
+    createLinearGradient: (x0, y0, x1, y1) => gradient((x, y) => ((x - x0) * (x1 - x0) + (y - y0) * (y1 - y0)) / ((x1 - x0) ** 2 + (y1 - y0) ** 2)),
+    createRadialGradient: (x0, y0, r0, x1, y1, r1) => gradient((x, y) => (Math.hypot(x - x0, y - y0) - r0) / (r1 - r0)),
+    clearRect() { pixels.fill(0) },
+    fillRect(x0, y0, w, h) { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) put(x, y, paint(this.fillStyle, x + 0.5, y + 0.5), 1) },
+    beginPath() { path = null },
+    arc(cx, cy, r) { path = { cx, cy, r } },
+    fill() {
+      for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
+        let n = 0
+        for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) if (Math.hypot(x + (i + 0.5) / 8 - path.cx, y + (j + 0.5) / 8 - path.cy) <= path.r) n++
+        if (n) put(x, y, paint(this.fillStyle, x + 0.5, y + 0.5), n / 64)
+      }
+    },
+  }
+}
+const covers = (() => {
+  const d = drawings(48000, 8192, 2048, {})
+  return d.reach.DEMO_COVERS.map((draw, i) => {
+    const c = standInCanvas(d.pixels)
+    c.clearRect()
+    draw(c)
+    d.reach.readCover()
+    const COVER = d.reach.COVER
+    return {
+      cover: i, pixels: Buffer.from(d.pixels).toString('base64'), colours: COVER.map((q) => q.map(round)),
+      mix: Array.from({ length: 64 }, (_, k) => d.reach.coverMix(k / 64).map(round)),
+    }
+  })
+})()
+const palettes = (() => {
+  const d = drawings(48000, 8192, 2048, {})
+  return [0, 1, 2].map((which) => ({ which, rgb: Array.from({ length: 64 }, (_, k) => /rgba\((\d+),(\d+),(\d+),1\)/.exec(d.reach.pal(k / 64, which)).slice(1).map(Number)) }))
+})()
+
 /* ===== the file ===== */
 
 const flat = (value) => JSON.stringify(value)
@@ -234,7 +365,10 @@ const body = [
   `  "bands": [\n${bands.map((row) => `    ${flat(row)}`).join(',\n')}\n  ],`,
   `  "features": [\n${features.map(({ frames, ...run }) => `    ${flat(run).slice(0, -1)}, "frames": [\n${frames.map((row) => `      ${flat(row)}`).join(',\n')}\n    ]}`).join(',\n')}\n  ],`,
   `  "tempo": [\n${tempo.map((row) => `    ${flat(row)}`).join(',\n')}\n  ],`,
-  `  "kicks": ${flat(kicks)}`,
+  `  "kicks": ${flat(kicks)},`,
+  `  "bars": [\n${bars.map((row) => `    ${flat(row)}`).join(',\n')}\n  ],`,
+  `  "covers": [\n${covers.map((row) => `    ${flat(row)}`).join(',\n')}\n  ],`,
+  `  "palettes": [\n${palettes.map((row) => `    ${flat(row)}`).join(',\n')}\n  ]`,
   '}',
   '',
 ].join('\n')

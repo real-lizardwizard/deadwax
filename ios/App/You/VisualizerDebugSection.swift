@@ -7,6 +7,7 @@ import SwiftUI
 /// peak, read ten times a second. Listen goes off as Debug closes and while the app isn't in front (checks 1205-1211).
 /// And (V2a, checks 1212-1219) the reading's Tempo, Brightness, Noisiness and Bass, of what Listen brings - "Nothing yet"
 /// until it brings some - its reader started again on each song heard (the engine's key: a queue's own start again at 0).
+/// And (V3a, checks 1220-1225) Show Visualizer… and the Wave's comparisons; Listen asked through VisualAsks, its owner.
 struct VisualizerDebugSection: View {
     @Environment(PlayerModel.self) private var player
     @Environment(\.scenePhase) private var phase
@@ -15,6 +16,8 @@ struct VisualizerDebugSection: View {
     @State private var level = VisualTapWords.level(nil, fresh: false)
     @State private var reader = VisualReader()
     @State private var reading: VisualReading?
+    @State private var asks = VisualAsks.shared
+    @State private var showing = false
 
     var body: some View {
         HoldoutGroup(legend: "Visualizer", note: "Listen copies what plays from inside the EQ, for the visualizers to come.") {
@@ -29,14 +32,19 @@ struct VisualizerDebugSection: View {
                 HoldoutFact(row.label, row.value, note: row.note)
             }
             HoldoutSwitch(words: "Listen", on: $listen)
+            HoldoutSwitch(words: "The Wave searches as the prototype does", on: $asks.prototypeSpan)
+            HoldoutSwitch(words: "The Wave in Left and Right", on: $asks.twoLines)
+            HoldoutButtons { Button { showing = true } label: { HoldoutWords("Show visualizer\u{2026}") } }
         }
+        .appCover(isPresented: $showing) { VisualizerCover().macSheet() }
         .task(id: phase) {
-            guard phase == .active else { player.visualTap?.listening = false; return }
+            guard phase == .active else { asks.apply(player.visualTap, active: false); return }
             var tick = 0
             while !Task.isCancelled {
-                if let tap = player.visualTap {
+                if let tap = player.visualTap, !asks.cover {
                     // the switch reaches the render here, within a tenth of a second - an engine made since included
-                    tap.listening = listen
+                    asks.debug = listen
+                    asks.apply(tap, active: true)
                     var peak: Float?
                     let fresh = tap.latest { (window: SoundWindow) -> Void in
                         peak = window.peak(frames: Int(window.rate / 10))
@@ -51,8 +59,8 @@ struct VisualizerDebugSection: View {
         }
         .onChange(of: player.engineState.key) { reader.reset() }
         .onDisappear {
-            listen = false
-            player.visualTap?.listening = false
+            (listen, asks.debug) = (false, false)
+            asks.apply(player.visualTap, active: phase == .active)
         }
     }
 }

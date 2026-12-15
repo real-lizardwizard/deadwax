@@ -19,4 +19,7 @@ public struct BeatClock: Sendable {
         pending -= fix
         beat += Swift.max(step * 0.5, step + fix)
     }
+
+    /// (V3a) `n` hops skipped at once (a reader that came back late): on at `bpm`, nothing pending.
+    public mutating func skip(_ n: Int, bpm: Double) { (beat, pending) = (beat + Double(n) * 0.01 * bpm / 60, 0) }
 }

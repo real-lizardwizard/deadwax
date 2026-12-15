@@ -43262,3 +43262,167 @@ it.
 **For V3**: on a skip or a new queue, the queue's `current` moves at the tap (QueueController's `next`, `playTracks`)
 and Debug resets on the engine's key soon after, so up to one read interval of the old song's frames already copied (0.1
 s for Debug) can land in the new song's curve.
+
+## Mac visualizers, V3a: the first drawings (15 Dec)
+
+The first two drawings of the Mac's visualizers (deadwax-plans/visualizers.md; the start note,
+deadwax-plans/mac-visualizer-v3-start-note.md, its section 4's first row), the approved prototype's Spectrum and Wave in
+SwiftUI `Canvas` (no Metal: ruled, Metal is V3b's way A), shown by Debug's **Show Visualizer…** over the window. The
+coordinator's rulings (binding where they differ from the note) are each below with what holds them. Against 0b85cabf:
+no diff in DeadwaxAudio's sources (its tests gain one allocation test), the engine, .github, the .xcodeproj, Config or
+Package.swift; no .metal file.
+
+### Step 1, first: the Wave in Canvas at 2,560 x 1,600
+
+Ruled before anything else: over 4 ms a frame on the main thread and the Wave would go to V3b's Metal. Measured with a
+scratch macOS SwiftUI app (a Swift package outside the repo, built `-c release`, removed after): a 1,280 x 800 pt window
+on this Mac's Retina screen (2,560 x 1,600 px), `TimelineView(.animation)` over a `Canvas` drawing the Wave's worst -
+32 old shapes of 320 segments a line, then the line's 640 quad segments in three wide gradient strokes and the thin white
+one, all plus-lighter in a three-colour gradient - its sound a moving sum of sines; the main thread's CPU read with
+`thread_info` over 10 s after 3 s of warming, divided by the frames drawn. **Main thread 0.88, 1.28 and 2.46 ms a frame
+(three runs, one line), 1.52 and 1.54 ms (two lines)**, at 60.0 fps; the Canvas closure alone mean 0.39-0.87 ms, 99th
+0.43-1.85, worst 0.51-4.93; the whole process 0.95-2.69 ms. A blank Canvas in the same window: 0.20 ms. The window
+server spent 0.42-0.44 s of CPU a second while either drew (0.02 idle) - the 60 fps composite of a window that size, not
+the Wave. **Not** Mac Catalyst (an AppKit SwiftUI window; Catalyst's Canvas is assumed to cost the same - check 1224
+says), and the GPU's own time isn't in these.
+
+### The latency trace (ruled: trace and measure before using `latency()`)
+
+`AudioSessionController.latency()` is outputLatency + ioBufferDuration, how far the ear is behind the render reckoned
+from the render's own count. A window's `renderHost` is the render stamp's host time past its last frame. Traced with a
+scratch test (DeadwaxAudioTests, gated by an environment variable, never committed): the EQ unit with V1's copy in a
+real AVAudioEngine playing to this Mac's default output (MacBook Air Speakers, 44.1 kHz), the tap read every 1 ms for 4
+s, beside the output device's own figures from Core Audio. **renderHost - received: 23.6 ms at least, 24.4 median, 25.2
+at most** (344 blocks of 557-558 frames at the engine's 48 kHz: 512 at the device's 44.1). The device: an IO buffer of
+512 frames (11.61 ms), a safety offset of 74 (1.68 ms), device latency 65 (1.47 ms), stream latency 1,181 (26.78 ms);
+`outputNode.presentationLatency` 1.47 ms. So renderHost = the IO cycle's start + one IO buffer + the safety offset + the
+block itself (11.61 + 1.68 + 11.6 = 24.9 ms, less the read's half millisecond): **the IO buffer is in renderHost
+already**, and adding outputLatency + ioBufferDuration would count it twice. The ear is the output's own latency behind
+renderHost - here device + stream, 28.25 ms - so the cover takes `latency() - ioBuffer()` (outputLatency alone). At a
+frame drawn as the copy arrives, the picture is held back about 24 + 28 = 53 ms on these speakers. **Assumed, not
+traced**: that Catalyst's AVAudioSession `outputLatency` is the HAL's device + stream latency (perhaps with the 1.7 ms
+safety offset, which renderHost already holds - under a 10 ms hop either way); AVAudioSession isn't on macOS, where the
+trace ran. Check 1225 (speakers and AirPods) is the ear's word.
+
+### What was built
+
+- **HeardPlace** (Core): from a window, the host time the frame shows and the output's latency, the same window ending
+  at the frame heard then - its end, `since`, `renderSample` and `renderHost` moved back with it. Every feed and the
+  reader read that one cut window. The cut end never goes back, whatever the latency does (a latency jumping up holds
+  the picture still until the ear catches up; down, it steps forward), so the reader never takes it for a tap begun
+  again; a tap begun again (its end going back) starts the hold again. Never back past the window's newest break (it
+  knows one break and one rate): at a break the picture steps to it and waits there. At most what the window holds
+  after the longest FFT (65,536 - 8,192 frames: 1.19 s at 48 kHz, 1.30 s at 44.1; 65,536 - 32,768: 0.17 s at 192 kHz):
+  past that (AirPlay's 2 s) the picture leads by the rest, said in docs/ios.md's Debug. No renderHost: no hold. No beat
+  is extrapolated: nothing is drawn past the window's last frame. The frame's show time is the read's
+  `mach_absolute_time` plus one frame (the dt, at most 34 ms): Core Animation shows a frame at a refresh after it is
+  drawn - an estimate, not the screen's own timestamp, which TimelineView doesn't give.
+- **The late reader** (VisualReader, ruled): a reader whose gone hops (their frames left the window) number 1,200 or
+  more - a window plus 12 s behind - starts again past them in one step: each counted lost, the curve emptied, the lock
+  let go, the tempo kept, the beat moved on at it (BeatClock's `skip`), the features restarted; then the window's own
+  hops are read as before. Not equal to hop-by-hop, and not tested as if it were.
+- **VisualWants and the long FFT on demand**: the reader makes the drawings' FFTs of the window's newest frames only
+  while `wants` asks (the Spectrum's: the short again and the long, 8,192 x the rate's scale, made at the first frame
+  that wants it, counted in `plans`); the Wave asks for none.
+- **SpectrumBars**: the prototype's `buildBars` and `feedBars` as written (index.html:373-401), the levels and caps the
+  Spectrum draws, fed only by a fresh read (the prototype feeds them only while playing).
+- **WaveTrace**: the prototype's `drawWave` up to its drawing (index.html:534-565): two box passes, the steepest rising
+  crossing, the eased, peak-scaled line of 641 points. **The ruled change**: the crossing is searched in the newest
+  `span` (25 ms at 48 kHz, scaled with the rate) before the line's own 27 ms and a 6 ms margin - so the line drawn is 6
+  to 58 ms old - not the prototype's whole 8,192 frames (up to 164 ms old; Debug's switch "The Wave searches as the
+  prototype does", check 1222). The trail is kept on time, not per frame: a shape at most each 1/60 s, faded by its
+  age over 0.26 s (the prototype's Decay 42: 0.42² x 1.5), so 120 Hz keeps 60 a second; after a stall the catch-up is
+  capped at one shape (the next due within 1/60 s), and with nothing new the line holds and the trail ages away (the
+  prototype's page clock).
+- **CoverColours and the palettes**: `readCover` (the stable sort by weight, then order), `coverMix`, and `pal` for
+  Purple, Rainbow and Ember. No cover: Purple's three. The App draws the song's cover (`player.current?.track.coverArt`,
+  CoverCache at the row size: PlayerModel's own `artwork` is the lock screen's and private) into 64 x 64 sRGB,
+  premultiplied, its middle square, and reads that.
+- **VisualFrame** (Core): one frame - the cut, the read, the shown drawing's feed - in a class the App holds, so nothing
+  is copied a frame. Each feed is made at its first frame and again at a new rate or another Wave: the only
+  allocations after the first. The host clock's tick is the App's (mach_timebase_info), passed as a value: Core keeps no
+  `#if` (test_ios_mac's test_core_takes_the_device_as_a_value).
+- **The cover** (App/You/VisualizerCover.swift): Spectrum (Smooth, Detail 112, Decay 0.16 s, Peaks on, Cover colours)
+  and Wave (One line, Cover colours, Decay 0.26 s) - the prototype's defaults - drawn as index.html:403-443 and
+  :566-590 draw them, the L/R labels left out. Keys 1 and 2 (Platform's `pressedBy`, a key alone, live only while the
+  cover is up) and Esc (`escapeCloses`, Done); `.macSheet()` on its root, so ⌘R, Find and Settings… leave Debug under
+  it alone while Controls' Play/Pause and the media keys work. Presented by `appCover` from Debug's Visualizer section,
+  which Debug shows on the Mac alone (`Platform.mac`).
+- **Listen has one owner** (ruled): VisualAsks, asked by Debug's switch or by the cover - either keeps it on - and the
+  only writer of the tap's `listening` in the App (while it's in front). Before, Debug wrote `listen` ten times a second,
+  so with its switch off under the cover it would have turned the cover's listening off. Debug's reads rest while the
+  cover is up. Pinned by tests/test_ios_visual_drawing.py.
+
+### Golden vectors
+
+export-visualizer-vectors.cjs (same sha256 refusal, same `--check`) also writes, from the page's own pieces in a `vm`
+context: **bars** - `buildBars` and `feedBars` at 60 fps over 90 frames of made dB spectra (`madeBarsDb`, an LCG recipe
+VisualDrawingTests makes too: noise, silence, a tone, a low shelf, silence again), at Detail 8, 112 and 256 x Decay 0,
+48 and 100 (0.03, 0.16 and 1 s) at 48 kHz and once at 192 kHz: the reference every frame, the levels and caps at nine
+frames; **covers** - `readCover` over the page's five sample covers, each drawn by its own `DEMO_COVERS` code on a
+stand-in 2D context written to the canvas spec (so the pixels are the script's, not a browser's), with the pixels
+(base64) and `coverMix` at 64 points; **palettes** - `pal` at 64 points for Purple, Rainbow and Ember. The fixture is
+546 KB. VisualDrawingTests replays them: the bars' references within 1e-4 and levels and caps within 2e-5 (Float
+stores), the covers' three colours exactly (cover 2, the grey one, reads [232,232,238], [150,150,168] and white), the
+mix within 1e-6, `pal` exactly.
+
+**The Wave's newest trigger has no counterpart in the page**, so it is held on made sound instead: 440 Hz at 48 and 192
+kHz and 40 Hz at 48 kHz stand still frame to frame (each point within a crossing's sub-sample step, 0.1), start at a
+rising crossing, and their newest frame drawn is always 6 to 31 ms old; on 440 Hz the line's first frame averages
+50.4 ms old with the newest span against 151.1 ms with the prototype's; a kick in silence is flat before it and drawn
+(over 0.5) from inside the newest span as it sounds; the trail keeps one shape a frame at 60 fps and the same count at
+120 fps, its alphas rising with youth, 14-16 shapes inside 0.26 s; a 0.1 s stall keeps one shape; nothing new for 0.3 s
+leaves no trail and the line as it was.
+
+### Proved (this Mac: M2, macOS 27.2.1, Swift 6.4.2)
+
+Release numbers unless said, the tests alone, three runs (Spotlight and the Neural Engine's compiler using about 1.5 of
+8 cores throughout - system services, not stopped).
+
+- **A frame's read and feed** (VisualDrawingTests' theCostOfAFrame: the cut, the read and the shown drawing's feed, 60 a
+  second over 20 s of the dotted bass and kick, after the first): **48 kHz Spectrum mean 0.094 ms, 99th 0.465, worst
+  0.467-0.488; Wave mean 0.049, 99th 0.406, worst 0.410-0.416. 192 kHz Spectrum mean 0.378-0.381, 99th 0.747-0.749,
+  worst 0.751-0.817; Wave mean 0.155, 99th 0.512-0.514, worst 0.538.** Against the ruling's 2 ms (mean and 99th,
+  bounded in release). The 99th is a tempo find's frame. The first frame (plans, the long FFT, the feeds made): 0.32 ms
+  at 48 kHz, 1.25 at 192.
+- **No allocation per frame after the first** (DeadwaxAudioTests' aFrameAllocatesNothingAfterTheFirst, CAllocHook as
+  V2a's): 300 frames of a 60th of a second after a first of 1 s, **0 allocations and 0 frees** for the Spectrum and for
+  the Wave in two lines, at 48 and 192 kHz. Debug counts millions (unspecialised generics, as V2a's).
+- **The heard placement** (VisualDrawingTests): 10 + 20 ms holds 1,440 frames at 48 kHz, its renderHost moved back
+  30 ms; no renderHost or a window ahead of the ear, no hold; 300 frames at 60 fps with the render 12 ms +-1.5 ahead of
+  each frame and the latency 20 +-5 ms, jumping to 200 ms at frame 100 and back to 20 at 200 - the cut end never goes
+  back, the reader begins again never (1 plan, 0 lost, every hop read), the picture held still about 11 frames
+  (bounded 9-12: the ear catching up 180 ms at 800 frames a frame), then 212 ms back, then a step forward of over 8,000 frames to about 32 ms;
+  at a break: stepped to it, waited there, then on; 2 s asked: 57,344 frames held at 48 kHz (1.19 s) and 32,768 at
+  192 kHz (0.17 s); a tap begun again holds afresh.
+- **The late reader** (the ruling's list, each tested): 120 BPM clicks to 21 s then silence, read to 10 s, then once at
+  25 s: **lost exactly the gone hops** (1,367 at 48 kHz, 1,470 at 192 - reckoned in the test from the window), one
+  start, 2,500 hops; the curve empty; the lock gone; the tempo kept (==); the beat on by 1,500 hops at the kept tempo
+  within 1e-9, never back. At the edge: 1,199 gone walked hop by hop (1,199 lost, no start), 1,200 skipped (1,200 lost,
+  one start).
+
+**Not held: the late reader under 2 ms.** The start-again read costs 1.58 ms at 48 kHz and 1.47 at 192 with silence in
+the window, but **2.24 ms at 48 kHz with clicks in it** - the same as a new reader's first read of that window (2.26
+ms): the gap itself costs nothing (bounded in release: no more than 1.5 x a first read); the window's own 132 hops
+(about 0.011 ms each) and their two tempo finds (about 0.38 ms each) cost 2.2 ms, as any reader's first read of a full
+window does (V2a's cost test leaves its first read out). At 44.1 kHz (144 hops, three finds) it would be about 2.7 ms.
+And **under the bound, 1,199 gone hops walked one by one cost 10.7 ms** (24 tempo finds over the zero slots) - V2a's
+own walk, which the start note guessed at 3-4 ms for a reader 546 hops behind. Both are the coordinator's to rule: a
+first read of a full window (opening the cover while music plays, Debug's rows after the cover closes) costs this
+once; the ways to bring it under 2 ms change the reading (no tempo find over a start-again's first hops, or a lower
+start-again bound) or the count (in-window hops skipped as well as gone ones).
+
+### Lines
+
+Against 0b85cabf: **Core 375** (VisualReader 48 added and 5 changed, BeatClock 3, HeardPlace 40, SpectrumBars 65,
+WaveTrace 104, CoverColours 75, VisualFrame 40) and **App 189** (VisualizerCover 170, VisualizerDebugSection 13 added
+and 5 changed, Platform 6): **564**, against the ruling's 420, 190 and 600.
+
+### Not verified
+
+Nothing has been drawn with music on a screen: checks 1220-1225 (docs/ios.md). The Wave's step 1 ran in an AppKit
+SwiftUI window, not Catalyst; the latency trace on macOS, not through Catalyst's AVAudioSession; the speakers only,
+never AirPods, a DAC or AirPlay. The frame's show time is the read's moment plus one frame, an estimate. Linux: no
+Linux toolchain here; Core's new files use Foundation alone and no `#if`, so ios.yml's ubuntu run is the first to
+build them there. ios.yml runs Core's tests in debug only, so the 2 ms bounds and the allocation counts are this Mac's,
+by hand.
