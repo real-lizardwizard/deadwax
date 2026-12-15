@@ -232,8 +232,11 @@ def test_the_count_is_asked_only_while_a_page_that_uses_it_shows():
     # lasts or a read is out (Core's NeedsLookPage.pullReads, test_ios_needs_look_look's pin)
     page = app_file("Manage", "NeedsLookModel.swift")
     pulled = swift_like(page, "pulled")
-    assert ("guard NeedsLookPage.pullReads(online: online, samePerson: samePerson, allowed: page.allowed,"
-            in pulled and "session: session != nil, reading: scan.reading) else { return }" in pulled)
+    # (14 Dec) the rule's call is the model's `pullReads`, which the Mac's Refresh is dimmed by too
+    assert "guard pullReads else { return }" in pulled
+    assert ("var pullReads: Bool {\n        NeedsLookPage.pullReads(online: online, samePerson: samePerson, "
+            "allowed: page.allowed,\n                                session: session != nil, reading: scan.reading)"
+            "\n    }") in page
     assert pulled.index("count?.pulled()") < pulled.index("await read()")
     assert ".pullToRefresh {\n            await model.pulled()\n        }" in screen
     # (slice 7's review) nothing read or noted under the sign-in over the app: every read of the page's goes through

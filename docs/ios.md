@@ -3954,7 +3954,10 @@ Rush". With Reduce Motion on, cards don't slide as the list changes. Every line 
 <a id="needs-a-look-on-the-mac"></a>**On the Mac**, the sidebar's Needs a look is one page: the list at the left and
 the album's editor at the right - the very editor Edit an album has, its tabs and its foot. Over the list, **Show** and
 its pop-up ("Every Issue · 3 Albums", and each kind of issue with how many albums), then **Marked Fine · 2**, lit while
-it shows; in a narrow window Show's word goes first, then Marked fine moves into the pop-up, then the pop-up says just
+it shows, and **Refresh** last: the circling arrow, the Library's own sign for Refresh, there whatever the page shows
+(the list, nothing to look at, or a read that failed, with its Try Again too). It reads the library again, as ⌘R does,
+and is dimmed while the library is being read, while an album is open beside the list, and while deadwax can't be
+reached. As the room runs out Show's word goes first, then Marked fine moves into the pop-up, then the pop-up says just
 Show. The list: Album with its cover and its issues - the first one and "+2" when they don't all fit, every one under
 the pointer with the folder - then Artist and Issues, how many each still has. Under it: "The count in the sidebar and
 this list always agree: an album leaves once its issues are fixed or marked fine." Click an album (or reach it with
@@ -3972,11 +3975,11 @@ cut short when it's long (the pointer and VoiceOver have it whole, and What Appl
 is applied, the purple **Apply** is **Next Album**. When the steps are dimmed because the library or your files
 couldn't be read again, the editor says so over its tabs, whichever is open, with **Look Again**. The status bar says
 how many albums need a look - the number beside Needs a look in the sidebar - and how many are marked fine, then
-Navidrome's note. ⌘R reads the library again. **View > Previous Album** ⌘[ and **Next Album** ⌘] are ‹ and Skip ›,
-and File's ⌘S is the foot's Apply (see "Edit album's keys" in [The Mac app](#the-mac-app)). Right-click an album for
-**Open Album** - its page, over this one, which waits under it - **Copy Path**, and **It's Fine as It Is**, which marks
-it fine without opening it. While the editor holds something typed, the window can't be closed and the page stays
-under anything opened over it, as Edit an album's does.
+Navidrome's note. ⌘R reads the library again, as Refresh does. **View > Previous Album** ⌘[ and **Next Album** ⌘] are
+‹ and Skip ›, and File's ⌘S is the foot's Apply (see "Edit album's keys" in [The Mac app](#the-mac-app)). Right-click
+an album for **Open Album** - its page, over this one, which waits under it - **Copy Path**, and
+**It's Fine as It Is**, which marks it fine without opening it. While the editor holds something typed, the window
+can't be closed and the page stays under anything opened over it, as Edit an album's does.
 
 ### Library care
 
@@ -12013,6 +12016,27 @@ signing, and the Mac's icon compared there size by size with the one it replaces
 - **1194 Apple takes the Mac's build.** (Mac only.) **Not done yet.** After the next `testflight.sh --mac`: it isn't
   refused for its icon (or anything else - say what Apple said if it is), and once processed, App Store Connect's
   TestFlight page and TestFlight for Mac show the Mac's build with the record on the rounded square.
+
+#### Refresh on Needs a look, on the Mac (1195)
+
+On the Mac, Needs a look has a **Refresh** button at the end of the bar over its list - the circling arrow the
+Library's ••• shows beside Refresh - doing what ⌘R does there: the library read again, and the count beside Needs a
+look in the sidebar with it (see [Needs a look on the Mac](#needs-a-look-on-the-mac)). Library care has none. The phone
+keeps its pull and has no button. App 0.13 (a build after 14 Dec), any deadwax. **Not verified anywhere yet**: built
+on James's Mac without signing, never drawn on a screen.
+
+- **1195 Refresh.** (Mac only.) **Not done yet.** Open Needs a look: the circling arrow is the last thing on the bar
+  over the list - with the list there, with nothing to look at, and after a read that failed (at the bar's end as
+  ever, Try Again staying in the page under the bar) - always the arrow, never the word. Under the pointer it says
+  "Refresh", then "Read the library again" on a line of its own; VoiceOver reads it as "Refresh". Mark an album fine
+  on the web (or fix one there), then click it: the list and the sidebar's number change to match, as ⌘R would. It's
+  dimmed, and clicking it does nothing, whenever ⌘R would do nothing: while the library is read, while an album is
+  open beside the list, and with the Mac's Wi-Fi off (under the amber line - turn it on again and it lights). End the
+  run with a choice in Show: it lights at once, dims for a moment while the list is read again after the run, then
+  lights again. With ten or more albums needing a look and some marked fine, in a window as it first opens (the side
+  panel shut): **Marked Fine · N** keeps its own button and the pop-up its whole words ("Every Issue · 12 Albums"),
+  only Show's word before the pop-up gone - say if Marked Fine ever moves into the pop-up there. Open the side panel,
+  or make the window as narrow as it goes: the pop-up keeps its whole words, the arrow beside it.
 
 ## What it can't do yet
 

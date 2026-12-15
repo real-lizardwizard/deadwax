@@ -331,7 +331,10 @@ private struct MacNeedsLookList: View {
             MacToolbar {
                 if model.state == .list {
                     tools
+                } else {
+                    Spacer(minLength: 0)
                 }
+                refresh
             }
             notes(page)
             switch model.state {
@@ -466,6 +469,22 @@ private struct MacNeedsLookList: View {
         .accessibilityLabel(NeedsLookWords.facetSpoken(fine))
         .accessibilityAddTraits(on ? .isSelected : [])
         .fixedSize()
+    }
+
+    /// (14 Dec - notes/ios.md "Needs a look's Refresh on the Mac") ⌘R as a button, the bar's last in every state the bar
+    /// is drawn: the model's own pull, dimmed whenever that pull would read nothing (NeedsLookModel.pullReads). App
+    /// Design's ruling: the Library's own glyph for the word, one form everywhere, drawn as an album page's folded •••.
+    private var refresh: some View {
+        Button {
+            Task { await model.pulled() }
+        } label: {
+            Image(systemName: "arrow.clockwise")
+        }
+        .buttonStyle(DWButtonStyle())
+        .fixedSize()
+        .accessibilityLabel(LibrarySwitchWords.refresh)
+        .help(NeedsLookPage.refreshHelp)
+        .disabled(!model.pullReads)
     }
 
     // MARK: the list

@@ -191,10 +191,16 @@ final class NeedsLookModel {
     /// review) Held as Try again and a sign-in again are (NeedsLookPage.pullReads): never while a read is out, nor while
     /// a session lasts - the Mac's ⌘R beside the editor would take over from the editor's own read of this scan.
     func pulled() async {
-        guard NeedsLookPage.pullReads(online: online, samePerson: samePerson, allowed: page.allowed,
-                                      session: session != nil, reading: scan.reading) else { return }
+        guard pullReads else { return }
         count?.pulled()
         await read()
+    }
+
+    /// (14 Dec) Whether a pull reads now - Core's rule over the page's facts: `pulled()` asks it, and the Mac's Refresh
+    /// is dimmed by it, so the button is never live when ⌘R would do nothing.
+    var pullReads: Bool {
+        NeedsLookPage.pullReads(online: online, samePerson: samePerson, allowed: page.allowed,
+                                session: session != nil, reading: scan.reading)
     }
 
     /// Try again (the first read's, or the status line's): never while a read is out.

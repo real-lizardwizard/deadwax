@@ -20,6 +20,7 @@ NeedsLookPage, is NeedsLookPageTests'.
 """
 
 import importlib.util
+import math
 import re
 from pathlib import Path
 
@@ -426,10 +427,12 @@ def _said(name: str, key: str) -> str:
 def test_a_refresh_never_strands_the_editor():
     # (finding 1) ⌘R is held as Try again and a sign-in again are - never while a read is out, nor while a session
     # lasts - by Core's rule (NeedsLookPageTests and ScanReadsTests drive it), the model's pull asking it with the facts
+    # (14 Dec) asked through the model's `pullReads`, the Mac's Refresh's rule too (test_the_macs_refresh_is_cmd_r)
     pulled = flat(body(bare(source(MODEL)), "func pulled() async {"))
-    assert pulled == ("func pulled() async { guard NeedsLookPage.pullReads(online: online, samePerson: samePerson, "
-                      "allowed: page.allowed, session: session != nil, reading: scan.reading) else { return } "
-                      "count?.pulled() await read() }")
+    assert pulled == "func pulled() async { guard pullReads else { return } count?.pulled() await read() }"
+    reads = flat(body(bare(source(MODEL)), "var pullReads: Bool {"))
+    assert reads == ("var pullReads: Bool { NeedsLookPage.pullReads(online: online, samePerson: samePerson, "
+                     "allowed: page.allowed, session: session != nil, reading: scan.reading) }")
     page = flat(bare(core("NeedsLookPage.swift")))
     assert ("public static func pullReads(online: Bool, samePerson: Bool, allowed: Bool, session: Bool, reading: Bool) "
             "-> Bool { online && samePerson && allowed && !session && !reading }") in page
@@ -788,3 +791,93 @@ def test_the_macs_queue_bar_waits_for_the_step_gate():
             "needsRead: retag?.flow.needsRead == true || tags?.flow.needsRead == true, "
             "deletePending: unansweredDelete != nil)") in gate
     assert "var canStep: Bool { stepGate.open }" in flat(bare(source(EDIT_MODEL)))
+
+
+# ----------------------------------------------------------------------------- Refresh (14 Dec)
+
+def test_the_macs_refresh_is_cmd_r_as_a_button():
+    # (14 Dec - notes/ios.md "Needs a look's Refresh on the Mac"; James: "I need a refresh button on ... needs a look")
+    # ⌘R's pull as a button, the bar's last, in every state the bar is drawn - the list, nothing listed, a read failed
+    # (its Try again kept), the first read, the library's problem - and the tools still the list's alone
+    mac = bare(source(MAC))
+    listing = flat(body(mac, "private struct MacNeedsLookList: View {"))
+    assert "MacToolbar { if model.state == .list { tools } else { Spacer(minLength: 0) } refresh }" in listing
+    assert listing.count("{ tools }") == 1 and listing.count(" refresh ") == 1
+    assert "case .failed: VStack(alignment: .leading, spacing: MacNeedsLookLook.gap) { ErrorNote(" in listing
+    assert "ErrorNote(text: model.failure ?? NeedsLook.readFailed) tryAgain }" in listing
+    # exactly what ⌘R does - the model's pull, nothing new - dimmed whenever that pull would read nothing: the rule
+    # pulled() itself asks (Core's NeedsLookPage.pullReads - test_a_refresh_never_strands_the_editor). (App Design's
+    # ruling, 14 Dec) The Library's own glyph for the word, drawn as an album page's folded ••• is (DWButtonStyle, fixed,
+    # its word to VoiceOver): one form in every state, so no word and no switch by width - and the glyph drawn once
+    refresh = flat(body(kept(source(MAC)), "private var refresh: some View {"))
+    assert refresh == ('private var refresh: some View { Button { Task { await model.pulled() } } label: { '
+                       'Image(systemName: "arrow.clockwise") } .buttonStyle(DWButtonStyle()) .fixedSize() '
+                       '.accessibilityLabel(LibrarySwitchWords.refresh) .help(NeedsLookPage.refreshHelp) '
+                       '.disabled(!model.pullReads) }')
+    assert kept(source(MAC)).count('"arrow.clockwise"') == 1 and "LibrarySwitchWords.refresh.titled" not in mac
+    assert mac.count("model.pulled()") == 2 and mac.count(".pullToRefresh {") == 1
+    model = flat(bare(source(MODEL)))
+    assert "func pulled() async { guard pullReads else { return } count?.pulled() await read() }" in model
+    assert model.count("NeedsLookPage.pullReads(") == 1
+    # its word: View > Refresh's own (MacMenu.words), and the glyph the Library's ••• and a page's ••• draw beside it;
+    # spoken as Core holds it (a spoken label is never titled - test_ios_title_case's), the same word either way
+    assert _said("LibrarySwitch.swift", "refresh") == "Refresh"
+    assert "case .refresh: return LibrarySwitchWords.refresh" in core("MacMenu.swift")
+    assert 'case .refresh: Button(action: refresh) { Label(words, systemImage: "arrow.clockwise") }' in flat(
+        kept(source("Library/LibraryView.swift")))
+    assert 'Button(LibrarySwitchWords.refresh.titled, systemImage: "arrow.clockwise")' in kept(source("Player/QueueMenu.swift"))
+    # on the pointer it names itself first, then what it does on a line of its own - the shape of the app's helps that
+    # put a name before more (Pressings.pullDownHelp, CarePages.albumHelp) - built from that word, so they can't drift
+    page = kept(core("NeedsLookPage.swift"))
+    assert 'public static let refreshHelp = "\\(LibrarySwitchWords.refresh)\\nRead the library again"' in page
+    # the phone keeps its pull, its one call of it, and gets no button; nothing else reads the rule or the words
+    screen = bare(source(SCREEN))
+    assert ".pullToRefresh {\n            await model.pulled()\n        }" in screen
+    assert screen.count("model.pulled()") == 1 and screen.count("pulled()") == 1
+    assert "LibrarySwitchWords.refresh" not in screen and "arrow.clockwise" not in kept(source(SCREEN))
+    for path in sorted(APP.rglob("*.swift")):
+        rel = path.relative_to(APP).as_posix()
+        if rel not in (MODEL, MAC):
+            code = bare(path.read_text(encoding="utf-8"))
+            assert "pullReads" not in code and "refreshHelp" not in code, rel
+    # its room (App Design's ruling: measured, never bought by shrinking the button or touching the ladder). MacToolbar:
+    # 12 in either side, 6 apart; DWPopUp: its words, 6, the caret's 8, 11 either side; DWButtonStyle on the Mac: 11
+    # either side, no least width. The glyph is 13 wide at a button's 12.5, medium - arrow.clockwise as AppKit's symbol
+    # image and SwiftUI's laid-out Image give it on this Mac (14 Dec), its button 35 - not the 1.3 of the size other
+    # rooms take for a symbol (16.25), which would leave fit 2 at 398 short.
+    toolbar = flat(bare(source("Mac/Components/MacToolbar.swift")))
+    assert "HStack(spacing: 6) { content } .padding(.horizontal, 12)" in toolbar
+    popup = flat(bare(source("Look/DWPopUp.swift")))
+    assert "HStack(spacing: 6) {" in popup and ".frame(width: 8, height: 4)" in popup
+    assert "buttonPadding: 11," in core("DWLook.swift") and "case control = 12.5" in source("Shared/Typeface.swift")
+    side, gap, glyph = 12, 6, 13.0
+    narrow = float(re.search(r"public static let narrowList: Double = (\d+)", core("EditAlbumPage.swift")).group(1))
+    wide = float(re.search(r"public static let folderListWidth: Double = (\d+)", core("MacLook.swift")).group(1))
+    button = 2 * 11 + glyph
+
+    def words(said: str, whole: bool = False) -> float:
+        # whole: rounded up to the point, as a screen at scale 1 lays a word out
+        width = fonts.words(said, 12.5, "medium")
+        return math.ceil(width) if whole else width
+
+    def pop(said: str, whole: bool = False) -> float:
+        return words(said, whole) + 6 + 8 + 2 * 11
+
+    def facet(albums: str) -> str:
+        return f"{_said('NeedsLookPage.swift', 'everyIssue')} · {albums} albums".title()
+
+    def marked(n: int) -> str:
+        return f"{_said('NeedsLook.swift', 'markedFine')} · {n}".title()
+
+    # (App Design's second ruling, 14 Dec: the room accepted as built, pinned at a case with margin that holds at scale
+    # 1) at 398 with marks, fit 2 - the pop-up's whole words, Marked fine, then Refresh - at 999 albums and 99 marked
+    # fine, every word rounded up to the point: 363 of 374 (362 at scale 2). The measured edge, 1,234 and 30 (374.0 of
+    # 374 at scale 2 to the pixel, 375 at scale 1, so Marked fine folds there), is the notes', not a pin.
+    every, fine = facet("999"), marked(99)
+    assert (every, fine) == ("Every Issue · 999 Albums", "Marked Fine · 99")
+    assert not fonts.lacks(every + fine, "MPLUS1-Medium")
+    assert 2 * side + pop(every, whole=True) + gap + gap + words(fine, whole=True) + 2 * 11 + gap + button <= wide
+    # at 280, fit 3 - the pop-up's whole words, then Refresh - at 1,234 (245.0 of 256)
+    edge = facet("1,234")
+    assert edge == "Every Issue · 1,234 Albums" and not fonts.lacks(edge, "MPLUS1-Medium")
+    assert 2 * side + pop(edge) + gap + gap + button <= narrow

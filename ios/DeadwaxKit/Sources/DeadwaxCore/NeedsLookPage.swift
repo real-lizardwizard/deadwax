@@ -183,4 +183,8 @@ public enum NeedsLookPage {
     public static let pickAnAlbum = "Choose an album at the left to look at it here."
     /// The Mac's foot under Release in queue mode, beside It's fine as it is, while there is an album after this one.
     public static let movesOnLine = "After Apply, Next album takes its place."
+    /// (14 Dec) The Mac's Refresh glyph at the end of the list's bar, under the pointer: its name first - View >
+    /// Refresh's own word - then what it does on a line of its own, as the app's helps put a name before what follows
+    /// (Pressings.pullDownHelp, CarePages.albumHelp).
+    public static let refreshHelp = "\(LibrarySwitchWords.refresh)\nRead the library again"
 }

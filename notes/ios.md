@@ -42433,3 +42433,125 @@ fails on a copy without Assets.car, without CFBundleIconName, and on the old way
 
 Not verified: the icon in the Dock, the app switcher and Finder (check 1192), the phones' after TestFlight's next
 build (1193), Apple taking the Mac's build (1194), and whether a Mac upload says anything of the background modes.
+
+## Needs a look's Refresh on the Mac (14 Dec)
+
+James: "I need a refresh button on library care and needs a look", then "scratch that, just needs a look". The Mac's
+Needs a look had ⌘R (`.pullToRefresh { await model.pulled() }`, MacRefreshing) and nothing on the page said so. Built
+on mac-refresh at 07f43ee8 to App Design's readings, then (the same commit, amended) to its ruling on the room - the
+glyph, below; Library care, the phone and the web (main's 3.0.9) untouched. No engine file, nothing under
+DeadwaxAudio, no server data new; the app stays 0.13 (13), `__version__` untouched.
+
+### What it is
+
+- **MacNeedsLookList's bar**: `MacToolbar { if model.state == .list { tools } else { Spacer(minLength: 0) } refresh }`
+  - the tools (Show, the pop-up, Marked fine · N, folding four ways, R12's ladder unchanged) still the list's alone,
+  and **Refresh** the bar's last in every state the bar is drawn: the list, nothing listed ("Nothing needs a look."),
+  a read failed (its Try Again kept under it), the first read, LIBRARY_PATH's problem.
+- **Its look** (App Design's ruling, and James's "Arrow is fine", 14 Dec): `Image(systemName: "arrow.clockwise")` -
+  the glyph the Library's ••• (LibraryView's `.refresh`) and a page's ••• (QueueMenu) draw beside the word - in
+  DWButtonStyle at its standard size, `.fixedSize()`, drawn as an album page's folded ••• is (MacAlbumPage). One form
+  in every state: no word in the empty or failed states, no switch by width.
+- **What it does**: `Task { await model.pulled() }` - exactly ⌘R's call, nothing new: the count asked and the library
+  read again (`GET /library/albums?tracks=false` with its ETag). pulled() is unchanged in what it does; the review
+  found it can't fire twice (a second click finds `scan.reading` already set before the first read's first wait).
+- **When it's dimmed**: `.disabled(!model.pullReads)`. `NeedsLookModel.pullReads` (new) is Core's
+  `NeedsLookPage.pullReads(online:samePerson:allowed:session:reading:)` over the model's own facts - the very call
+  pulled() made, moved into a property pulled() now guards on, so the button is live exactly when the pull would read.
+  The rule was already Core's and driven by NeedsLookPageTests and ScanReadsTests, so Core's rule didn't change and no
+  Swift test was added; the view couldn't have asked it itself (`samePerson` is the model's private). By state: the
+  list, an empty list, a failed read and the library's problem - live (in reach, the same person, allowed, no
+  session, no read out); the first read and any read under way (the page's, Try Again's, the editor's of this scan) -
+  dimmed; out of reach with the list kept under the amber line - dimmed (the model's `online`, which NeedsLookLife's
+  `reach` keeps); signed in as someone else since the page opened - dimmed; an album open beside the list (a session)
+  - dimmed, as ⌘R does nothing then (R12's review: a read under the editor's would strand it); without Look after the
+  library - no bar at all (MacEditNote), so no button; out of reach with nothing read yet - the same. A run ended (a
+  choice in Show) lets it light at once - `session` is nil as the run ends - then the ending's read, which waits for
+  the "looked at" POST, dims it until it lands; a click between is harmless (the ending is let go by its own read,
+  `endingRead`), and ⌘R is the same.
+- **Its word**: `.accessibilityLabel(LibrarySwitchWords.refresh)` - "Refresh", View > Refresh's own
+  (`MacMenu.words(.refresh)`). Not `.titled`, as the ruling wrote it: test_ios_title_case's
+  `test_the_words_voiceover_says_are_unchanged` holds that no spoken label is titled, and "Refresh" is the same word
+  either way. So the titled sites list has no line for it (the first build's `Button(... .titled)` line went).
+- **Its help**: Core's `NeedsLookPage.refreshHelp`, `"\(LibrarySwitchWords.refresh)\nRead the library again"` - its
+  name first, then what it does on a line of its own: the shape of the app's helps that put a name before more
+  (Pressings.pullDownHelp's label then facts, CarePages.albumHelp's album then folder, RequestSpoken.help's lines).
+  No help in the app has a "Name: what it does" shape, so none was made. Built from Core's word, so the two can't
+  drift.
+
+### The room (App Design's rulings and James's answer, 14 Dec)
+
+The list's column is 398 at a page of 1000 or more and 280 under it, so the bar has 374 or 256 (MacToolbar's 12
+either side); Marked fine was already at the trailing end after a Spacer, and HStacks are 6 apart, a Spacer of 0
+taking a gap either side (measured: 24 for two words 6 apart, 30 with a Spacer between).
+
+- **The first build**, the word "Refresh" (68.6 wide): at 398 with albums marked fine Marked fine moved into the pop-up
+  once ten or more albums needed a look or were marked fine (fit 2 379-407 of 374), and at 280 the pop-up said just
+  Show from ten albums. A groove before it was tried and dropped (it left Marked fine no room at all).
+- **Weighed, and not taken**: (a) accept that - Marked fine folds for any real library; (b) the pop-up's words going
+  before Marked fine - the pop-up saying only Show at 398; (c) a small Refresh (DWButtonStyle .small, 60.7) - only
+  moves the line to 99 albums.
+- **Ruled: (d), the glyph** - App Design's ruling, and James's word since: asked "Round arrow for Refresh on the Mac,
+  or the word?", he answered "Arrow is fine" (14 Dec). arrow.clockwise at a button's 12.5, medium, is 13 wide
+  (AppKit's symbol image, and SwiftUI's laid-out Image in M PLUS 1 at 12.5 medium, both on this Mac, 14 Dec), so the
+  button is 35 (11 either side, no least width on the Mac) - not the 1.3 of its size other rooms here take for a
+  symbol (16.25, a button of 38.25, which would not fit). With tests/ios_fonts.py's widths:
+  - **At 398 with marks, fit 2 holds** - the pop-up's whole words, Marked fine, the glyph - at "Every Issue · 1,234
+    Albums" and "Marked Fine · 30": 198.0 + 6 + 6 + 122.4 + 6 + 35 = **373.5 of 374**, the measured edge (below).
+    Show's word before the pop-up (fit 1) goes whenever albums are marked fine; with none it stays (282 at 1,234).
+  - **At 280, fit 3 holds** at 1,234: 198.0 + 6 + 6 + 35 = **245.0 of 256**.
+  - **Seen in a scripted SwiftUI window on this Mac, not in the Catalyst app** (a Swift script's own window on its
+    screen, scale 2.0, the toolbar's row rebuilt there with the real ViewThatFits and its four fits, M PLUS 1
+    registered from ios/App/Fonts): 398 with 1,234 and 30 drew fit 2 beside the glyph (fit 1 without it), 398 with 99
+    and 9 fit 2, and 280 with 1,234 and 30 fit 3, with or without it. The app itself has not drawn it (check 1195).
+  - **The margin at 398 is 0.5 pt by the fonts' widths (373.46 of 374), and none once rounded.** At scale 2 each part
+    rounds up to the half point - pop-up 198.5, Marked fine 122.5, the glyph's button 35 - so the row is exactly 374.0
+    of 374 and the list exactly 398.0 of 398 (the review of d10bf8ff's figure): it fits with nothing to spare. At
+    scale 1 (a non-Retina display; whole points, pop-up 199, Marked fine 123) the row is 375 and **folds**: Marked
+    fine moves into the pop-up at those counts, as a no-window layout in whole points drew it (fit 3). Four-figure
+    counts with two-figure marks are the edge; anything wider in the row (a longer facet chosen, a wider font) folds
+    it as before.
+- **Accepted as built** (App Design's second ruling, 14 Dec, after the review of d10bf8ff): no smaller button, the
+  ladder untouched, and the pin moved off the edge to a case with margin that holds at scale 1 too - "Every Issue ·
+  999 Albums" with "Marked Fine · 99" (its words 150.06 and 100.43): **363 of 374 at scale 1** (each word rounded up
+  to the point: pop-up 187, Marked fine 123), 362 at scale 2, 361.5 unrounded - 11 under at scale 1, past the 4 the
+  ruling asked before taking it over the reviewer's 99 and 9 (347 at scale 1). 1,234 and 30 stay here as the measured
+  edge - 374.0 of 374 at scale 2 to the pixel, folding Marked fine at scale 1 - and are no assert. The 280 pin stays
+  at 1,234 (245.04 of 256).
+
+### Pinned
+
+tests/test_ios_needs_look_look.py's `test_the_macs_refresh_is_cmd_r_as_a_button`: the bar (the tools inside the list's
+check, Spacer and Refresh outside it, Refresh once); the failed state's Try again kept; the button whole (the glyph,
+DWButtonStyle, fixed, the spoken word, the help, `.disabled(!model.pullReads)`), the glyph once in the file and no
+titled word; pulled() guarding on `pullReads` and the rule called once in the model; the words (Refresh, MacMenu's
+same word, the Library's and QueueMenu's glyph beside it - one form everywhere - and the help's source); the phone's
+pull as it was, its one `model.pulled()` (the review's: a Try again added there
+calling the pull passed every pin before), and no button there; nothing else in App reading `pullReads` or
+`refreshHelp`; the room - fit 2 at 398 with 999 and 99, each word rounded up to the point as at scale 1; fit 3 at 280
+with 1,234; the glyph 13.
+`test_a_refresh_never_strands_the_editor` and test_ios_needs_look.py's pull pin re-pinned on the property (the rule's
+call, its facts, the count before the read). Pins on other files' own code that only coupled them - MacAlbumPage's •••
+chain and Pressings' help string - were dropped after the review of d10bf8ff; the shapes they name stay as prose above.
+
+Each new or moved pin mutated once (applied, its tests run, the file put back and its sha256 checked). The first
+build's: Refresh moved inside the list's check; `.disabled` dropped; the action a retry; pulled() guarding on a rule
+of its own (3 tests failed); the property's `reading:` made false (2); the phone's pull dimmed by the rule; the narrow
+list 130. The glyph's: the word as the label again; the spoken word dropped; `.titled` on it (3: this test, and
+test_ios_title_case's spoken-label rule and its sites list); the help as "Refresh: read the library again"; a second
+glyph in the bar's else; the wide list 396 (fit 2 short, at 1,234 and 30); a Try again on the phone calling the pull.
+The second ruling's room pin: the wide list 386 (363 at scale 1 over its 362 - 396 no longer fails it, the margin
+being the point). All caught; all put back.
+
+Checked (this worktree, build-locked.sh, derived data of its own, unsigned): swift test, the whole package, on the first
+build (Core's 3039 in 300 suites, the 12, and Audio's 170 with its 6 known issues, as before) and again on the amend
+(Core's word changed); the iPhone Debug build and the Mac Catalyst Release arm64 build, each "** BUILD SUCCEEDED **"
+with only AppIntents' "Metadata extraction skipped"; no project-file change; pyflakes on src and tests; the test_ios
+files reading what changed; every sim on Node 22.
+
+Not verified: drawn on a screen (check 1195) - the arrow at the bar's end in each state, its dimming whenever ⌘R would
+do nothing (the brief dim after a run ends among them), Marked fine and the pop-up's whole words keeping their place
+at ten albums and more (on his screen; a scale-1 screen folds Marked fine from four-figure counts with two-figure
+marks), and the help on the pointer. Also unseen: VoiceOver may say "Refresh" twice on Catalyst if it reads `.help`
+as the accessibility hint, the help starting with the label's word; Pressings' help (its label, then its facts) has
+the same shape, so one finding fixes both, later.
