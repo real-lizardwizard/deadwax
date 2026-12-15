@@ -42815,11 +42815,11 @@ No correctness bug; these were found and are left as they are, each said here:
 
 ## Main's 3.0.10 merged (15 Dec)
 
-Main at a58ecfca - 3.0.9 (Needs a look's Refresh on the web) and 3.0.10 (the web half of fake FLACs, notes/audio-check.md
-"F2") - merged into ios at 76ae357f, and what the apps' ports of the web's words and lists needed of it followed. The
-apps call none of 3.0.10: the run, its route (`POST /deadwax/library/audio_check`), the scan's `audio_check` and the
-evidence are F3's. No engine file, nothing under DeadwaxAudio, App, Config or the project file; the app stays 0.13
-(13), and `__version__` came in at main's 3.0.10.
+Main at a58ecfca - 3.0.9 (Needs a look's Refresh on the web) and 3.0.10 (the web half of fake FLACs,
+notes/audio-check.md "F2") - merged into ios at 76ae357f, and what the apps' ports of the web's words and lists needed
+of it followed. The apps call none of 3.0.10: the run, its route (`POST /deadwax/library/audio_check`), the scan's
+`audio_check` and the evidence are F3's. No engine file, nothing under DeadwaxAudio, App, Config or the project file;
+the app stays 0.13 (13), and `__version__` came in at main's 3.0.10.
 
 ### What followed
 

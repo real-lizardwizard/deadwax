@@ -12100,8 +12100,9 @@ never drawn on a screen.
 ## What it can't do yet
 
 These are the web app's for now - open deadwax's address in a browser for them, since nothing in the app takes you
-there. Looking after deadwax isn't among them any more: every managing tool is the app's own (see [Manage](#manage)).
+there. Looking after deadwax is the app's own (see [Manage](#manage)), all but one run:
 
+- **Check for fake FLACs**, in Library care, and what it found under a row of Needs a look (since 3.0.10, 15 Dec).
 - **The visualizer**: it stays the web app's, on a desktop.
 - **The page following an artist** whose albums [Move albums](#managing-an-artist) moved to their name now.
 - In **Search**, an artist you don't have's page lists their albums, without their description or links, on the
