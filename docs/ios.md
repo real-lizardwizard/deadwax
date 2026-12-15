@@ -12082,6 +12082,21 @@ anywhere yet**: built on James's Mac without signing, never drawn on a screen.
   yet"), after TestFlight's next build: Edit album's header reads "FLAC · 12 tracks" where it read "flac". Tags is as
   it was, with no quality.
 
+#### Look after the library's words in People (1204)
+
+deadwax 3.0.10 gave the web app's Library care a run that checks FLAC files for lossy copies and fake hi-res, **Check
+for fake FLACs**, and Look after the library opens it. So People's words for that permission name it now, as the web
+app's do: "Delete albums, move an artist's albums, Needs a look, Rescan, Check for fake FLACs, In nobody's library."
+The run itself is only the web page's for now: the apps' Library care is as it was, and they get the check later.
+App 0.13 (a build after 15 Dec), any deadwax. **Not verified anywhere yet**: built on James's Mac without signing,
+never drawn on a screen.
+
+- **1204 The words, and nothing else new.** (Both.) **Not done yet.** In People, open someone who isn't an admin. On
+  the Mac, hold the pointer over **Look after the library**: it says the line above. On Green Anole, then on Ethan's
+  phone (or "not done yet"), after TestFlight's next build, with VoiceOver on: the Look after the library switch's
+  hint says the same. Then open Library care: no Check for fake FLACs anywhere, and the runs are still headed Covers,
+  CD art and lyrics - that's expected until the apps get the check. Say if the line is cut short anywhere.
+
 ## What it can't do yet
 
 These are the web app's for now - open deadwax's address in a browser for them, since nothing in the app takes you

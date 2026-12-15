@@ -146,8 +146,10 @@ piece(PAGE, /\{MARKED_FINE\}\n\s*<\/span>/, "a row's Marked fine")
 const markedFineTitleOf = compiled(['album', 'library', 'MARKED_FINE', 'markedFineIssues', 'issueLabel'],
   `return ${piece(PAGE, /title=\{(`\$\{MARKED_FINE\}: \$\{markedFineIssues\(album\)\.map\(\(code\) => issueLabel\(code, library\.issueTypes\)\)\.join\(', '\)\}`)\}/, "a row's Marked fine title")[1]}`)
 //? (review, 16 Nov) their order as the page writes them, read from where each sits in the row's chips - the whole
-//? block hashed, so moving one of them stops this script; a mark, written first, stands in for all of them
-const chipsBlock = piece(PAGE, /<span class="app-queue-chips">\n([\s\S]*?)\n\s*<\/span>\n\s*<\/button>/, "a row's chips, in order")[1]
+//? block hashed, so moving one of them stops this script; a mark, written first, stands in for all of them. (main's
+//? 3.0.10) the cover, names and chips are a fragment now (`line`, drawn bare or inside app-queue-main beside the audio
+//? check's evidence - F3's, not the phone's yet), so the chips close before the fragment's `</>`, not the button's
+const chipsBlock = piece(PAGE, /<span class="app-queue-chips">\n([\s\S]*?)\n\s*<\/span>\n\s*<\/>/, "a row's chips, in order")[1]
 if (!/^\s*\{mark \? \(\n\s*<span class="app-queue-mark">\{MARK_WORDS\[mark\]\}<\/span>\n\s*\) : \(/.test(chipsBlock)) {
   throw new Error(`a row's mark no longer stands in for its chips in ui/src/${PAGE} - change this script with it`)
 }

@@ -179,7 +179,8 @@ public enum LibraryCare {
     public static let rescanTitle = "Rescan"
     public static let rescan = "Rescan"
     public static let rescanning = "Rescanning…"
-    /// The runs' heading, the narrowing's label and its prompt.
+    /// The runs' heading, the narrowing's label and its prompt. (main's 3.0.10) The heading is the Get runs' alone - the
+    /// one the apps draw: the web's names its fake FLAC check too (`runsTitle(bulk:audio:)`), F3's here.
     public static let runsTitle = "Covers, CD art and lyrics"
     public static let narrowTo = "Narrow to"
     public static let narrowPrompt = "Artist, album or folder"
@@ -196,14 +197,27 @@ public enum LibraryCare {
         + "covers, CD art and lyrics across many albums at once - one album at a time, and Stop ends a run after the "
         + "album it's on."
 
-    /// `careLine(parts)`: what the page is for, naming only the parts it draws for this person.
-    public static func careLine(rescan: Bool, bulk: Bool) -> String {
-        if rescan && bulk { return careLineAll }
-        if bulk {
-            return "Fill in missing covers, CD art and lyrics across many albums at once - one album at a time, and Stop "
-                + "ends a run after the album it's on."
+    /// `careLine(parts)`: what the page is for, naming only the parts it draws for this person - (main's 3.0.10) each
+    /// part a clause, the fake FLAC check's (`audio`) among them; Rescan alone a sentence of its own.
+    public static func careLine(rescan: Bool, bulk: Bool, audio: Bool) -> String {
+        if !bulk && !audio {
+            return "Rescan reads every file of the library again - use it after changing tags in another program."
         }
-        return "Rescan reads every file of the library again - use it after changing tags in another program."
+        let jobs = [
+            rescan ? "rescan the library after changing tags in another program" : nil,
+            bulk ? "fill in missing covers, CD art and lyrics across many albums at once" : nil,
+            audio ? "check FLAC files for lossy copies and fake hi-res" : nil,
+        ].compactMap { $0 }
+        let said = jobs.count == 1 ? jobs[0] : jobs.dropLast().joined(separator: ", ") + ", and " + jobs[jobs.count - 1]
+        return said.prefix(1).uppercased() + said.dropFirst() + " - one album at a time, and Stop ends a run after the "
+            + "album it's on."
+    }
+
+    /// (main's 3.0.10) `runsTitle(parts)`: the runs' heading, by the runs drawn - the three Get runs, the fake FLAC
+    /// check, or both. The apps draw no check until F3, so they head their runs with `runsTitle` alone.
+    public static func runsTitle(bulk: Bool, audio: Bool) -> String {
+        if bulk && audio { return "Covers, CD art, lyrics and fake FLACs" }
+        return audio ? "Fake FLACs" : runsTitle
     }
 
     /// `RESCAN_WORDS`: why Rescan is there - when to use it first, then why.
@@ -692,26 +706,29 @@ public struct CareRuns: Sendable, Equatable {
 }
 
 /// The parts of Library care each person sees (permissions.ts `careParts`): Rescan and In nobody's library Look after
-/// the library's, the runs Edit albums' - an admin has both.
+/// the library's, the runs Edit albums' - an admin has both. (main's 3.0.10) And the fake FLAC check, `audio`, Look
+/// after the library's again: named as the web names it, drawn nowhere in the apps until F3.
 extension Managing {
     public struct CareParts: Sendable, Equatable, Decodable {
         public let shown: Bool
         public let rescan: Bool
         public let held: Bool
         public let bulk: Bool
+        public let audio: Bool
 
-        public init(shown: Bool, rescan: Bool, held: Bool, bulk: Bool) {
+        public init(shown: Bool, rescan: Bool, held: Bool, bulk: Bool, audio: Bool) {
             self.shown = shown
             self.rescan = rescan
             self.held = held
             self.bulk = bulk
+            self.audio = audio
         }
     }
 
     /// permissions.ts `careParts(perms)`.
     public static func careParts(_ permissions: Set<Access.Permission>) -> CareParts {
         let library = permissions.contains(.library), edit = permissions.contains(.edit)
-        return CareParts(shown: library || edit, rescan: library, held: library, bulk: edit)
+        return CareParts(shown: library || edit, rescan: library, held: library, bulk: edit, audio: library)
     }
 
     /// In nobody's library is drawn (LibraryCare.tsx): logins on, and Look after the library.

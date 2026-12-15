@@ -101,7 +101,9 @@ public enum People {
         case .request: return "Search Soulseek and download - Get, Sources, Another source, Same source again."
         case .edit: return "Tags, covers, CD art, lyrics, artist pictures, applying a release - one album or Library "
             + "care's runs."
-        case .library: return "Delete albums, move an artist's albums, Needs a look, Rescan, In nobody's library."
+        // (main's 3.0.10) the permission opens the web's Check for fake FLACs too - the apps' is F3's, not here yet
+        case .library: return "Delete albums, move an artist's albums, Needs a look, Rescan, Check for fake FLACs, "
+            + "In nobody's library."
         case .downloads: return "See who asked for what, cancel or retry anyone's, clear everyone's finished."
         case .server: return "The server settings and the event log."
         case .people: return peopleLine

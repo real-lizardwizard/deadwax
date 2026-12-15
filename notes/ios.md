@@ -42812,3 +42812,52 @@ No correctness bug; these were found and are left as they are, each said here:
   "alac" nor "mp4a.40.*", so AC-3 at 640 kbps reads as ALAC ("ALAC 16/48" in a mixed folder), MP3 at 320 as AAC.
 - **The header's pointer says "songs"** ("FLAC 16/44.1 · 9 songs", C2's words) where the editor says "tracks". Left
   as is, as the start note flagged it.
+
+## Main's 3.0.10 merged (15 Dec)
+
+Main at a58ecfca - 3.0.9 (Needs a look's Refresh on the web) and 3.0.10 (the web half of fake FLACs, notes/audio-check.md
+"F2") - merged into ios at 76ae357f, and what the apps' ports of the web's words and lists needed of it followed. The
+apps call none of 3.0.10: the run, its route (`POST /deadwax/library/audio_check`), the scan's `audio_check` and the
+evidence are F3's. No engine file, nothing under DeadwaxAudio, App, Config or the project file; the app stays 0.13
+(13), and `__version__` came in at main's 3.0.10.
+
+### What followed
+
+- **People's words** (permissions.ts `LINES.library`, People.swift `line(.library)`): Look after the library's line
+  names "Check for fake FLACs" - the permission opens the web's run. The apps draw it as the phone switch's VoiceOver
+  hint and the Mac box's pointer help; check 1204 says what James will see, and that the run isn't the apps' yet.
+- **`CareParts.audio`** (= Look after the library), as `careParts()` names it. Drawn nowhere in the apps.
+- **`LibraryCare.careLine(rescan:bulk:audio:)` and `runsTitle(bulk:audio:)`**: libraryCare.ts's, each part a clause,
+  replayed case for case (eight lines, four headings). No app page calls careLine; the apps head their runs with the
+  constant `runsTitle` - the Get runs' alone, `runsTitle(bulk: true, audio: false)` - because they draw no check, which
+  is the web's rule too ("name only the runs drawn").
+- **The exporters' patterns, not their cases.** export-care-vectors.cjs: a Needs a look row's cover, names and chips
+  are a fragment now (`line`, drawn bare, or inside `app-queue-main` beside the evidence), so "a row's chips, in
+  order" closes on the fragment's `</>`, not the button's - the chips block itself is unchanged. And
+  export-library-care-vectors.cjs (ioscare.sim runs both, so it was red too, behind the first): LibraryCare.tsx draws
+  every run through one function now, `runSection`, so a Get run's note, result, Stop and Start words are read from
+  what the page hands it (`plan:`, `result:`, `running`, `count`, `label`), the runs' heading from `runsTitle(parts)`,
+  the card by `(parts.bulk || parts.audio)` and the Get runs by `parts.bulk`; `careLines` gains the audio part and
+  `runsTitles` is new. The pages' 60 cases came out byte for byte as before.
+- **Fixtures written again by their exporters**: care and library-care (the patterns above, careParts' `audio`, the
+  care lines and headings), people (LINES.library's words) - and edit, log, managing and server for permissions.ts's
+  hash alone, their cases unchanged.
+
+### What didn't, and why it's F3
+
+- Library care's fourth run, its found lists and their rows opening Edit album; and the runs' card for someone with
+  Look after the library alone, which the web now draws with the check in it - the apps' card is still the Get runs',
+  for Edit albums.
+- The evidence: under a Needs a look row (lib/audioCheck.ts `evidenceLines`) and in place of the hint on the editor's
+  issue lines (`audioEvidence`). No exporter's inputs carry an `audio_check`, so no vector reaches either; the three
+  issue codes (looks_lossy, padded_24bit, looks_upsampled) still show as any other issue does, by the server's label
+  and hint.
+- `checkAudio`, useLibrary's `audioCheck` (the scan's `audio_check` - ScanAlbums decodes nothing of it), and
+  lib/audioCheck.ts itself.
+- 3.0.9 needed nothing: the Mac has had its own Refresh on Needs a look since 14 Dec, and the phone its pull.
+
+Verified: all 100 sims on Node 22 (the six once red - ioscare, iosedit, ioslog, iosmanaging, iospeople, iosserver -
+among them); swift test (12, 3048 in 301 suites, 170 in 21 with the 6 known issues - the counts as before); both
+apps built unsigned (one warning each, AppIntents' as before); check_project; pyflakes; the 100 Python test files that
+read docs/ios.md or notes/ios.md, with test_logins, test_ios_contract and test_source_bytes (1894 passed, 1 skipped).
+Not verified: check 1204 on a screen - the phone switch's VoiceOver hint and the Mac box's pointer help.

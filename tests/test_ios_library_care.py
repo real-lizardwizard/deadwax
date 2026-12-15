@@ -106,7 +106,9 @@ def test_the_routes_are_the_servers_by_method_path_and_permission():
         assert ROUTES[("POST", path)] == "edit", path
     parts = swift_function("LibraryCare.swift", "careParts")
     assert "let library = permissions.contains(.library), edit = permissions.contains(.edit)" in parts
-    assert "CareParts(shown: library || edit, rescan: library, held: library, bulk: edit)" in parts
+    # (main's 3.0.10) the fake FLAC check's part named as the web names it, Look after the library's - drawn nowhere in
+    # the apps until F3
+    assert "CareParts(shown: library || edit, rescan: library, held: library, bulk: edit, audio: library)" in parts
     assert "loginsOn && parts.held" in swift_function("LibraryCare.swift", "heldShown")
     # the page is the app's own now: no Safari for Library care (since slice 12 Core has no address of the web app's at
     # all, and tests/test_ios_no_web_app.py refuses a way out to it)

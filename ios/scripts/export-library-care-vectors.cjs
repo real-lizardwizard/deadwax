@@ -115,15 +115,19 @@ const inScopeOf = compiled(['narrowAlbums', 'library', 'care'],
   `return ${piece(PAGE, /\n\s*const inScope = (narrowAlbums\(library\.albums, care\.narrow\))\n/, 'the albums in scope')[1]}`)
 const targetsOf = compiled(['real', 'care', 'kind', 'bulkTargets', 'inScope'],
   `return ${piece(PAGE, /\n\s*const targets = (real && !care\.behind\[kind\] \? bulkTargets\(kind, inScope\) : null)\n/, "a kind's albums")[1]}`)
+//? (main's 3.0.10) each run is drawn by one function now, runSection, handed its words and counts - a Get run's are
+//? read out of what the page hands it; the fake FLAC check, the card's fourth run, is F3's and not read here
 const planNoteOf = compiled(['targets', 'planWords', 'kind', 'care'],
-  `return ${piece(PAGE, /\{(targets \? planWords\(kind, targets\.length, care\.narrow\) : 'Checking the library…')\}/, "a kind's note")[1]}`)
-const stopLabelOf = compiled(['stopping', 'run'],
-  `return ${piece(PAGE, /\{(stopping \? `Stopping after \$\{run\.done \+ 1\} of \$\{run\.total\}` : `Stop after this album · \$\{Math\.min\(run\.done \+ 1, run\.total\)\} of \$\{run\.total\}`)\}/, 'Stop, its words')[1]}`)
-piece(PAGE, /\{run\?\.running \? \(\n\s*<button[\s\S]*?\) : targets && targets\.length > 0 \? \(\n\s*<button/, 'Stop, else Start with albums to take')
-says(PAGE, '{BULK_LABELS[kind]} · {targets.length}', 'Start, its words')
+  `return ${piece(PAGE, /\n\s*plan: (targets \? planWords\(kind, targets\.length, care\.narrow\) : 'Checking the library…'),\n/, "a kind's note")[1]}`)
+const stopLabelOf = compiled(['stopping', 'running'],
+  `return ${piece(PAGE, /\{(stopping \? `Stopping after \$\{running\.done \+ 1\} of \$\{running\.total\}` : `Stop after this album · \$\{Math\.min\(running\.done \+ 1, running\.total\)\} of \$\{running\.total\}`)\}/, 'Stop, its words')[1]}`)
+piece(PAGE, /\{running \? \(\n\s*<button[\s\S]*?\) : count !== null && count > 0 \? \(\n\s*<button/, 'Stop, else Start with albums to take')
+says(PAGE, '{label} · {count}', 'Start, its words')
+//? what a Get run hands runSection: the run while it runs, its stopping, its count of albums and its label
+says(PAGE, 'running: run?.running ? run : null,\n                  stopping: care.stopping[kind],\n                  count: targets ? targets.length : null,\n                  label: BULK_LABELS[kind],', "a kind's run, count and label")
 says(PAGE, "aria-disabled={stopping ? 'true' : undefined}", 'Stop pressed once')
 const resultOf = compiled(['run', 'bulkSummary', 'kind'],
-  `return ${piece(PAGE, /\{(run && !run\.running \? bulkSummary\(kind, run\) : '')\}/, "a kind's result")[1]}`)
+  `return ${piece(PAGE, /\n\s*result: (run && !run\.running \? bulkSummary\(kind, run\) : ''),\n/, "a kind's result")[1]}`)
 const heldShownOf = compiled(['me', 'parts'],
   `return !!(${piece(PAGE, /\{(sessionMe\(\)\?\.auth === 'on' && parts\.held) && <HeldByNobody live=\{live\} \/>\}/, 'In nobody\'s library, when')[1].replace('sessionMe()', 'me')})`)
 //? the ladder before the sections: LIBRARY_PATH's problem, reading, a first read failed, else the sections
@@ -132,7 +136,11 @@ const stateOf = (library) => library.problem ? 'problem' : !library.loaded ? 're
 says(PAGE, '{errorNote(library.error, { failed: READ_FAILED, retry: true })}', 'a first read failed')
 says(PAGE, "{sayError(library.error, '', { failed: REREAD_FAILED, retry: true })}", 'a read again failed')
 says(PAGE, '{parts.rescan && <section', 'Rescan, by its part')
-says(PAGE, '{parts.bulk && <section', 'the runs, by their part')
+//? (main's 3.0.10) the card is drawn for the Get runs or the fake FLAC check, each run by its own part - the apps draw
+//? the card for the Get runs alone until F3 gives them the check
+says(PAGE, '{(parts.bulk || parts.audio) && <section', 'the runs, by their part')
+says(PAGE, '{parts.bulk && BULK_KINDS.map((kind) => {', 'the Get runs, by their part')
+says(PAGE, '<h2 id="app-care-runs" class="app-care-title">{runsTitle(parts)}</h2>', "the runs' heading, by the parts")
 says(PAGE, '{careLine(parts)}', 'the line, by the parts')
 says(PAGE, '<p class="app-placeholder-text">{MANAGING_ADMINS_ONLY}</p>', 'neither part')
 says(PAGE, 'if (admin && live && !wasLive.current && library.loaded && !library.loading) void library.reload(false)', 'read again on showing')
@@ -183,10 +191,12 @@ const words = {
   rescanTitle: piece(PAGE, /<h2 id="app-care-rescan" class="app-care-title">([^<]+)<\/h2>/, "Rescan's heading")[1],
   rescan: piece(PAGE, /\{rescanning \? '[^']+' : '([^']+)'\}/, 'Rescan')[1],
   rescanning: piece(PAGE, /\{rescanning \? '([^']+)' : '[^']+'\}/, 'Rescanning')[1],
-  runsTitle: piece(PAGE, /<h2 id="app-care-runs" class="app-care-title">([^<]+)<\/h2>/, "the runs' heading")[1],
+  //? (main's 3.0.10) the heading names the runs drawn (runsTitle, every case in `runsTitles`): this, the Get runs
+  //? alone's, is the one the apps draw until F3
+  runsTitle: C.runsTitle({ bulk: true, audio: false }),
   narrowTo: piece(PAGE, /<span class="app-care-label">([^<]+)<\/span>/, 'Narrow to')[1],
   narrowPrompt: piece(PAGE, /placeholder="([^"]+)"/, "Narrow to's prompt")[1],
-  checking: piece(PAGE, /\{targets \? planWords\(kind, targets\.length, care\.narrow\) : '([^']+)'\}/, 'checking')[1],
+  checking: piece(PAGE, /\n\s*plan: targets \? planWords\(kind, targets\.length, care\.narrow\) : '([^']+)',\n/, 'checking')[1],
   readFailed: C.READ_FAILED,
   checkFailed: C.CHECK_FAILED,
   rereadFailed: C.REREAD_FAILED,
@@ -319,9 +329,16 @@ for (const bytes of [0, 1, 524287, 524288, 1048576, 1073217535, 1073217536, 1073
   sizes.push({ bytes, words: F.formatSize(bytes) })
 }
 
-//? what the page says it is for, by the parts drawn
+//? what the page says it is for, by the parts drawn - (main's 3.0.10) and with the fake FLAC check or without; and the
+//? runs' heading the same way
 const careLines = []
-for (const rescan of [false, true]) for (const bulk of [false, true]) careLines.push({ rescan, bulk, words: C.careLine({ rescan, bulk }) })
+for (const rescan of [false, true]) {
+  for (const bulk of [false, true]) {
+    for (const audio of [false, true]) careLines.push({ rescan, bulk, audio, words: C.careLine({ rescan, bulk, audio }) })
+  }
+}
+const runsTitles = []
+for (const bulk of [false, true]) for (const audio of [false, true]) runsTitles.push({ bulk, audio, words: C.runsTitle({ bulk, audio }) })
 
 //? a run's summary, over runs of every shape
 const summaries = []
@@ -498,6 +515,7 @@ async function main() {
     formatAges,
     sizes,
     careLines,
+    runsTitles,
     summaries,
     runs: ran,
     steps,
@@ -506,8 +524,8 @@ async function main() {
     permissions,
     held: [held],
   }
-  const listedKeys = new Set(['libraries', 'narrows', 'plans', 'targets', 'ownDisc', 'totals', 'ages', 'formatAges', 'sizes', 'careLines', 'summaries',
-    'runs', 'steps', 'failedAs', 'pages', 'permissions', 'held'])
+  const listedKeys = new Set(['libraries', 'narrows', 'plans', 'targets', 'ownDisc', 'totals', 'ages', 'formatAges', 'sizes', 'careLines',
+    'runsTitles', 'summaries', 'runs', 'steps', 'failedAs', 'pages', 'permissions', 'held'])
   const body = [
     '{',
     Object.entries(fixture).map(([key, value]) => listedKeys.has(key)

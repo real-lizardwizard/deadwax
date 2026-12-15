@@ -145,9 +145,19 @@ import Testing
         for each in fixture["sizes"].list {
             #expect(Self.same(Sources.size(each["bytes"].num!), each["words"].string), "\(each)")
         }
+        //? (main's 3.0.10) with the fake FLAC check's part and without - and the runs' heading the same way, the Get runs'
+        //? alone the one the apps draw
+        #expect(fixture["careLines"].list.count == 8)
         for each in fixture["careLines"].list {
-            #expect(Self.same(LibraryCare.careLine(rescan: each["rescan"].bool!, bulk: each["bulk"].bool!), each["words"].string))
+            #expect(Self.same(LibraryCare.careLine(rescan: each["rescan"].bool!, bulk: each["bulk"].bool!, audio: each["audio"].bool!),
+                              each["words"].string), "\(each)")
         }
+        #expect(fixture["runsTitles"].list.count == 4)
+        for each in fixture["runsTitles"].list {
+            #expect(Self.same(LibraryCare.runsTitle(bulk: each["bulk"].bool!, audio: each["audio"].bool!), each["words"].string),
+                    "\(each)")
+        }
+        #expect(LibraryCare.runsTitle(bulk: true, audio: false) == LibraryCare.runsTitle)
     }
 
     // MARK: runs
