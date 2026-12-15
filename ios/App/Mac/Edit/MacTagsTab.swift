@@ -57,14 +57,15 @@ struct MacTagsTab: View {
     /// The fields in the order the tab draws them: Tab's.
     private static let order = TagEdit.fields.map { (field: TagEdit.Field) -> String in field.key }
 
-    /// The list's columns (Main.dc.html's `.cols`): the checkbox, #, Title, Length - the checkbox's 34 its 13 box and the
-    /// list's 10 each side.
-    private static let columns = [
-        MacListColumn(title: "", width: .fixed(34), key: "check"),
-        MacListColumn(title: EditAlbumPage.Words.number, width: .fixed(38), key: "number"),
-        MacListColumn(title: EditAlbumPage.Words.title, width: .flexible, key: "title"),
-        MacListColumn(title: EditAlbumPage.Words.length, width: .fixed(62), key: "length"),
-    ]
+    /// The list's columns (Main.dc.html's `.cols`): the checkbox, #, Title, (Quality in the album editor) Quality - 100
+    /// in a folder of mixed formats - and Length; the checkbox's 34 its 13 box and the list's 10 each side.
+    private static func columns(mixed: Bool) -> [MacListColumn] {
+        [MacListColumn(title: "", width: .fixed(34), key: "check"),
+         MacListColumn(title: EditAlbumPage.Words.number, width: .fixed(38), key: "number"),
+         MacListColumn(title: EditAlbumPage.Words.title, width: .flexible, key: "title"),
+         MacListColumn(title: MacAlbumFacts.Words.quality, width: .fixed(mixed ? 100 : 80), key: "quality"),
+         MacListColumn(title: EditAlbumPage.Words.length, width: .fixed(62), key: "length")]
+    }
 
     var body: some View {
         let names = (tags.files ?? []).map { (file: AlbumFile) -> String in file.filename }
@@ -243,9 +244,11 @@ struct MacTagsTab: View {
         let headings = drawn.count - rows.count
         let tall = CGFloat(rowSize.boxHeight(rows: rows.count, headings: headings))
         let busy = tags.flow.applying || model.writing
+        let mixed = AlbumFilesWords.mixed(files)
+        let columns = Self.columns(mixed: mixed)
         return VStack(spacing: 0) {
-            MacColumnList(columns: Self.columns, rows: rows, lines: headings > 0 ? drawn : nil,
-                          voice: { (line: TrackLine) -> MacRowVoice in voice(line.file, names: names, busy: busy) },
+            MacColumnList(columns: columns, rows: rows, lines: headings > 0 ? drawn : nil,
+                          voice: { (line: TrackLine) -> MacRowVoice in voice(line.file, mixed: mixed, names: names, busy: busy) },
                           // (U4b) a click ticks: the row the cursor, its tick turned over - a double-click's second
                           // click opening nothing - and the ticked rows drawn in the selection's look
                           ticks: MacListTicks(clicked: { (line: TrackLine, click: MacListClick) -> Bool in
@@ -256,7 +259,7 @@ struct MacTagsTab: View {
                           key: "edit.tags", selected: $selected,
                           open: { (line: TrackLine) -> Void in everyTag = EveryTag(filename: line.file.filename) },
                           menu: { (_: TrackLine) -> EmptyModifier in EmptyModifier() }) { (line: TrackLine, column: Int) in
-                cell(line.file, column, names: names, busy: busy)
+                cell(line.file, columns[column].key, mixed: mixed)
             }
             // as tall as its lines: the tab's own page scrolls - a list that fits is never a scroll of its own
             .frame(height: tall)
@@ -327,23 +330,28 @@ struct MacTagsTab: View {
         }
     }
 
-    @ViewBuilder private func cell(_ file: AlbumFile, _ column: Int, names: [String], busy: Bool) -> some View {
-        switch column {
-        case 0:
+    @ViewBuilder private func cell(_ file: AlbumFile, _ key: String, mixed: Bool) -> some View {
+        // (Quality in the album editor) by key, as C1's lists: a column put in moves no other's cell
+        switch key {
+        case "check":
             // (U4b) the box alone: a click anywhere on the row ticks it (the list's `ticks`), the box's cell too
             DWCheckMark(on: tags.selection.contains(file.filename))
-        case 1:
+        case "number":
             Text(tags.label(file))
                 .font(Typeface.Mac.mono(.small))
                 .foregroundStyle(DWPalette.t2)
-        case 2:
+        case "title":
             HStack(spacing: 6) {
+                // (Quality in the album editor) the whole title under the pointer, Quality's room taken from it
                 Text(file.title ?? file.filename)
+                    .help(file.title ?? file.filename)
                 if let artist = TagEditWords.artist(file, album: tags.album) {
                     Text(artist)
                         .foregroundStyle(DWPalette.t2)
                 }
             }
+        case "quality":
+            qualityCell(AlbumFilesWords.song(file, mixed: mixed))
         default:
             Text(TrackInspector.trackTime(file.length))
                 .font(Typeface.Mac.mono(.small))
@@ -351,9 +359,16 @@ struct MacTagsTab: View {
         }
     }
 
-    /// A row to VoiceOver: one element - its words, its length and whether it is ticked - its actions Select (or
+    /// (Quality in the album editor) A file's quality as Albums' readouts are: its format and quality under the pointer.
+    private func qualityCell(_ cell: AlbumFilesWords.Cell) -> some View {
+        MacReadout(words: cell.words)
+            .help(cell.help)
+            .accessibilityLabel(cell.spoken)
+    }
+
+    /// A row to VoiceOver: one element - its words, quality, length and whether it is ticked - its actions Select (or
     /// Deselect) and See a file's every tag….
-    private func voice(_ file: AlbumFile, names: [String], busy: Bool) -> MacRowVoice {
+    private func voice(_ file: AlbumFile, mixed: Bool, names: [String], busy: Bool) -> MacRowVoice {
         let ticked = tags.selection.contains(file.filename)
         let row = TagEditWords.trackRow(label: tags.label(file), title: file.title ?? file.filename,
                                         artist: TagEditWords.artist(file, album: tags.album))
@@ -363,8 +378,8 @@ struct MacTagsTab: View {
         let open = MacRowAction(words: EditAlbumPage.Words.seeEveryTag) {
             everyTag = EveryTag(filename: file.filename)
         }
-        return MacRowVoice(label: EditAlbumPage.Words.tagRow(row, length: TrackInspector.trackTime(file.length),
-                                                             ticked: ticked),
+        return MacRowVoice(label: EditAlbumPage.Words.tagRow(row, quality: AlbumFilesWords.song(file, mixed: mixed).spoken,
+                                                             length: TrackInspector.trackTime(file.length), ticked: ticked),
                            actions: [toggle, open])
     }
 

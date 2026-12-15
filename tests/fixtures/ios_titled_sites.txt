@@ -526,6 +526,7 @@ Mac/Edit/MacTagsTab.swift | EditWords.discard | table: EditWords.discard
 Mac/Edit/MacTagsTab.swift | EditWords.discard | table: EditWords.discard
 Mac/Edit/MacTagsTab.swift | EditWords.keepEditing | table: EditWords.keepEditing
 Mac/Edit/MacTagsTab.swift | EditWords.lookAgain | table: EditWords.lookAgain
+Mac/Edit/MacTagsTab.swift | MacAlbumFacts.Words.quality | table: MacAlbumFacts.Words.quality
 Mac/Edit/MacTagsTab.swift | TagEditWords.undo | table: TagEditWords.undo
 Mac/Edit/MacTagsTab.swift | TrackInspector.editThis | table: TrackInspector.editThis
 Mac/Edit/MacTagsTab.swift | TrackInspector.pictures | table: TrackInspector.pictures

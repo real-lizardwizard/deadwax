@@ -1077,9 +1077,13 @@ The rest of the differences:
   - **Edit Album** is a page, not a sheet: Settings' **Edit an Album**, every album folder down its left (**Find**,
     and **All | Needs a Look**) and the folder you pick at its right - its header, **Release | Tags | Artwork | Lyrics
     | Delete** as tabs, and Release's boxes, with **Revert** and **Apply** at its foot. An album page's **Edit** and a
-    Needs a look row open this page on that folder. **Tags** is the folder's tracks, each with its tick, beside the
-    fields for the ones ticked (**Edit 3 Tracks**, or all of them with none ticked), **Apply to 3 Tracks** at the foot,
-    and **See a File's Every Tag…** (or Return) for everything in the file of the row you last clicked. A click
+    Needs a look row open this page on that folder. The header's line says the folder's formats and quality once its
+    files are read ("FLAC 24/96 · 12 tracks · 2 discs · 1.2 GB"; a folder of two kinds "FLAC 16/44.1 +1 · …", each
+    kind under the pointer). **Tags** is the folder's tracks - each with its tick, its title (whole under the pointer),
+    its **Quality** ("16/44.1", "320 kbps"; with its format too, "MP3 320 kbps", in a folder of more than one) and its
+    length - beside the fields for the ones ticked (**Edit 3 Tracks**, or all of them with none ticked),
+    **Apply to 3 Tracks** at the foot, and **See a File's Every Tag…** (or Return) for everything in the file of the
+    row you last clicked. A click
     anywhere on a row ticks it, or unticks it - ⌘-click too - and a ticked row is drawn as a selected one; ⇧-click
     gives every row from the one you last clicked to this one the tick your click left that row with, so click 2 and
     ⇧-click 6 ticks 2 to 6 (a click you took back with **Keep Editing** doesn't count, and after Select All or
@@ -12037,6 +12041,43 @@ on James's Mac without signing, never drawn on a screen.
   panel shut): **Marked Fine · N** keeps its own button and the pop-up its whole words ("Every Issue · 12 Albums"),
   only Show's word before the pop-up gone - say if Marked Fine ever moves into the pop-up there. Open the side panel,
   or make the window as narrow as it goes: the pop-up keeps its whole words, the arrow beside it.
+
+#### Quality in Edit album, on the Mac (1196-1203)
+
+On the Mac, Edit album's **Tags** has a **Quality** column between Title and Length: each track's depth and rate
+("16/44.1", "24/96"), or a lossy file's bit rate ("320 kbps") - and, in a folder of more than one format, its format
+too ("FLAC 16/44.1", "MP3 320 kbps"). Under the pointer it says the format and the quality; a title cut short says
+itself whole. The header's line has the folder's quality after its formats: "FLAC 24/96 · 12 tracks · 2 discs ·
+1.2 GB", or "FLAC 16/44.1 +1 · …" for a folder of more than one kind of file, each kind under the pointer. Both are
+read from the files themselves, as Tags reads them, so the header fills a moment after a folder opens, on any tab;
+the words are the Albums list's Format and Quality's. On the phones, Edit album's header says the format in capitals
+("FLAC", where it said "flac"), and nothing else changes. App 0.13 (a build after 15 Dec), any deadwax. **Not verified
+anywhere yet**: built on James's Mac without signing, never drawn on a screen.
+
+- **1196 Each song's quality.** (Mac only.) **Not done yet.** Edit a FLAC album and open Tags: a Quality column sits
+  between Title and Length, reading "16/44.1" (or "24/96"). On an MP3 album each song reads its own figure, like
+  "320 kbps" or "245 kbps". Tick Quality on the album's own page and compare: the same words, a VBR song's perhaps
+  1 kbps apart - say if one is.
+- **1197 A folder of two formats.** (Mac only.) **Not done yet.** In a folder of FLAC and MP3 files every row names its
+  format: "FLAC 16/44.1", "MP3 320 kbps", the column a little wider. Say whether any row is cut short.
+- **1198 M4A.** (Mac only.) **Not done yet.** An AAC album reads like "256 kbps", an ALAC album "16/44.1". Hold the
+  pointer over a cell: "AAC 256 kbps" or "ALAC 16/44.1". Say whether it matches the Albums list's Format and Quality,
+  and the album's Properties.
+- **1199 The header.** (Mac only.) **Not done yet.** Once the files are read it reads like "FLAC 24/96 · 12 tracks ·
+  2 discs · 1.2 GB". A folder of two kinds reads "FLAC 16/44.1 +1 · …", the pointer on it listing each kind ("FLAC
+  16/44.1 · 9 songs"). With **Artwork** showing, pick another folder: its header fills too, a moment later. Say how
+  long that moment is on Artwork, Lyrics and Delete.
+- **1200 VoiceOver.** (Mac only.) **Not done yet.** A Tags row reads like "Track 3, Shoot to Thrill, 16-bit, 44.1 kHz,
+  5:17, checked". The header says its quality in words ("FLAC, 24-bit, 96 kHz, 12 tracks…").
+- **1201 Room for titles.** (Mac only.) **Not done yet.** In a window as it first opens, Tags beside the editor, titles
+  have less room than before - the column takes it. Say how they read: whether too many are cut short, and whether a
+  title held under the pointer reads whole. Then with the side panel open, or the window narrower, while Tags is
+  still beside the editor.
+- **1202 After Apply.** (Mac only.) **Not done yet.** Change a tag and Apply: the column and the header stay filled
+  while the files are read again, then say what the files say now.
+- **1203 The phones' header.** (The phones.) **Not done yet.** On Green Anole, then on Ethan's phone (or "not done
+  yet"), after TestFlight's next build: Edit album's header reads "FLAC · 12 tracks" where it read "flac". Tags is as
+  it was, with no quality.
 
 ## What it can't do yet
 

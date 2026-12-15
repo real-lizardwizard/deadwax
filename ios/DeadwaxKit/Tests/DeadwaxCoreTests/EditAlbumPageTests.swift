@@ -400,13 +400,16 @@ import Testing
         #expect(EditAlbumPage.Words.seeEveryTag == "See a file's every tag\u{2026}")
         // (R11's review) a ticked row says so once, a checkbox's word: "selected" is VoiceOver's own, for the row the
         // list has selected
-        #expect(EditAlbumPage.Words.tagRow("Track 3, Shoot to Thrill", length: "5:17", ticked: true)
+        #expect(EditAlbumPage.Words.tagRow("Track 3, Shoot to Thrill", quality: "", length: "5:17", ticked: true)
                 == "Track 3, Shoot to Thrill, 5:17, checked")
-        #expect(EditAlbumPage.Words.tagRow("Track 3, Shoot to Thrill", length: "5:17", ticked: false)
+        #expect(EditAlbumPage.Words.tagRow("Track 3, Shoot to Thrill", quality: "", length: "5:17", ticked: false)
                 == "Track 3, Shoot to Thrill, 5:17")
+        // (Quality in the album editor) its quality, VoiceOver's words, before its length
+        #expect(EditAlbumPage.Words.tagRow("Track 3, Shoot to Thrill", quality: "16-bit, 44.1 kHz", length: "5:17",
+                                           ticked: true) == "Track 3, Shoot to Thrill, 16-bit, 44.1 kHz, 5:17, checked")
         for ticked in [true, false] {
-            #expect(!EditAlbumPage.Words.tagRow("Track 3, Shoot to Thrill", length: "5:17", ticked: ticked)
-                .lowercased().contains("select"))
+            #expect(!EditAlbumPage.Words.tagRow("Track 3, Shoot to Thrill", quality: "16-bit, 44.1 kHz", length: "5:17",
+                                                ticked: ticked).lowercased().contains("select"))
         }
         #expect(EditAlbumPage.Words.compareWithPressing == "Compare with this pressing\u{2026}")
     }

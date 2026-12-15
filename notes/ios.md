@@ -42624,3 +42624,165 @@ at ten albums and more (on his screen; a scale-1 screen folds Marked fine from f
 marks), and the help on the pointer. Also unseen: VoiceOver may say "Refresh" twice on Catalyst if it reads `.help`
 as the accessibility hint, the help starting with the label's word; Pressings' help (its label, then its facts) has
 the same shape, so one finding fixes both, later.
+
+## Quality in the album editor (15 Dec)
+
+James, 14 Dec: "when I'm editing albums, I want to be able to see somewhere the quality of each song or album". Built
+on edit-quality from ios 349c2512 to App Design's ruling of 14 Dec (deadwax-plans/edit-quality-start-note.md, its
+section 11 the ruling as built): the Mac's Edit album, and on the phones the header's formats in capitals and nothing
+more. No server change: `/library/tracks` (src/library.py `read_track_details`) already sent each file's format, bit
+rate, rate, depth and codec, and AlbumFile already decoded them. No engine file, nothing under DeadwaxAudio, Config
+or the project file; the app stays 0.13 (13), `__version__` untouched.
+
+### What it is
+
+- **Tags' Quality column** (MacTagsTab): before Length, key `quality`, 80 wide - 100 when the folder holds more than
+  one format (`columns(mixed:)`, Core's `AlbumFilesWords.mixed(files)`: more than one format's word). Titled as
+  Albums' Quality (`MacAlbumFacts.Words.quality`), so sizeable as that one is: its rules drag, and a width dragged is
+  kept under `edit.tags` beside Length's. Its cell is `qualityCell(AlbumFilesWords.song(file, mixed:))`: MacReadout,
+  `.help` its format and quality always ("FLAC 16/44.1"), `.accessibilityLabel` VoiceOver's words - MacAlbumsPage's
+  `readout`, one private function so F3's fake-FLAC mark has one place to go.
+- **The cells by key**: Tags switched on the column's index; it now switches on its key, as C1 moved the song lists.
+- **Title's squeeze** (ruled, check 1201): `.help(title)` on the title's Text. The artist beside a title (shown only
+  when it isn't the album's) has no help, as before.
+- **The row's voice**: `EditAlbumPage.Words.tagRow(row, quality:, length:, ticked:)` - "Track 3, Shoot to Thrill,
+  16-bit, 44.1 kHz, 5:17, checked"; with no quality known, the row's words as before.
+- **The header** (MacEditHeader): `EditWords.facts(album, files: model.tags?.files, size: true)`, a Cell - the line
+  ("FLAC 24/96 · 12 tracks · 2 discs · 1.2 GB"), VoiceOver's (commas for the dots) and the pointer's (each kind, when
+  they differ) - drawn as `Text(facts.words)` with `.help` and `.accessibilityLabel`, inside the header's one combined
+  element as before. Observed: it fills when Tags' read lands, and follows every read again after a write.
+- **The phones**: `EditWords.facts(album)` (a String, as before) is now the Cell's words with no files and no size:
+  the scan's formats upper-cased. src/library.py builds `formats` from `file_extension`, lower case, so a real
+  server's header read "flac · 12 tracks" (traced in the start note; the contract fixture says "flac"). No quality
+  on the phone: its files are read only as Tags opens, and its header is one line already full.
+
+### The words (Core, AlbumFilesColumns.swift beside C2's)
+
+- **`kind(_ file:)`**, a file as a kind of one song. Its suffix trimmed and lower-cased; an MP4 (m4a, mp4, m4b) is
+  `alac` when its codec is "alac", `aac` when it begins "mp4a.40." (AAC's object types), else keeps its suffix so
+  `format`'s 400 kbps rule decides (ALAC over it, AAC under it, "M4A" with no bit rate) - MP3 in an MP4 (mp4a.69,
+  mp4a.6B) and AC-3 fall there too. Depth and rate whole numbers above 0; the bit rate is bits a second ÷ 1000,
+  rounded half away from zero (245,499 reads 245, 245,500 reads 246), none for 0 or under half a kbps. Lossless is
+  the format word's, as C2's `quality` has it, never a depth: the route's own M4A (mp4a.40.2, 16 bits, 8 kHz, 359
+  bits a second) reads AAC with a blank Quality - never "16/8", never "0 kbps".
+- **`named(_ kind:, spoken:)`**: "FLAC 16/44.1", VoiceOver's "FLAC, 16-bit, 44.1 kHz". C2's pointer lines now take
+  it (the same words they built inline).
+- **`song(_ file:, mixed:)`**, the Tags cell: the quality ("16/44.1", "320 kbps"), or with `mixed` the format and
+  quality ("MP3 320 kbps"); spoken the same way; the help always both. An AAC with no bit rate is blank in a folder
+  of its own (its help "AAC"), "AAC" in a mixed one.
+- **`entry(_ files:)`**, src/album_files.py `album_files` for one album: a kind per suffix (kind's - so ALAC and AAC
+  in .m4a files are two kinds, where the route's Navidrome suffix makes them one), depth and rate; the mean bit rate
+  of the files that say one, `(2 * sum + n) / (2 * n)` in whole numbers (a half up); most songs first, then the
+  suffix, the higher depth, the higher rate; 8 kept (KINDS_MAX); the bytes added up (none for no files); the songs
+  counted. Each file's kbps is rounded before the mean, as Navidrome's figures are whole kbps.
+- **`EditWords.facts(_:files:size:)`** (RetagFlow.swift): the kinds naming a format, through C2's `cell` with
+  `named` as its words - "FLAC 24/96"; "FLAC 16/44.1 +1" ("…, and 1 more" spoken) with every kind under the pointer
+  ("FLAC 16/44.1 · 9 songs") while formats or qualities differ. No files, none read, or none naming a format: the
+  scan's formats in capitals, joined by ", ". Then the tracks, the discs, and with `size` the folder's size - joined
+  " · ", VoiceOver's ", ". The help says "songs" where the editor says "tracks" (C2's words; the start note flagged
+  it for App Design, unchanged here).
+
+### The read on every tab
+
+- MacEditHeader runs `.task(id: model.tags.map { ObjectIdentifier($0) }) { model.tags?.start() }` - Tags' own read,
+  guarded (`started`), once a folder held; `/library/tracks` is open to anyone signed in, Delete's own people
+  included. The Mac now starts it in three places (Tags, Release for its lengths, the header); the phone's two
+  (TagsPages) are as they were. The header never asks itself: `albumFiles(` stays TagsModel's alone in the editor.
+- What follows from a started read, which before held only once Release or Tags had opened for the folder (the tab is
+  kept from folder to folder, so a folder picked on Artwork, Lyrics or Delete never started it): a scan read again
+  after a write reads the files again (`albumRead`), and a write makes Tags' flow wait for that read
+  (`folderChanged`) - so after a Get on Artwork or Lyrics the header follows the files, queue mode's ‹, Skip and
+  Next album wait for that read as they did once Release had opened, and a failed read again is said over the tabs
+  on any tab (`readFailedOverTabs`). A first read never holds a step (RetagFlow.couldNotRead), as before. The cost:
+  one read of the folder's files on those tabs, and again after each write.
+
+### The widths, measured
+
+MacReadout is `Typeface.Mac.mono(.small)`: M PLUS 1 Code Regular at a fixed 12, each character half an em - 6.0 pt
+(tests/ios_fonts.py `readout`, CoreText's own widths for this face). MacColumnList pads each cell 10 either side, so
+Quality's words have 60 of 80 and 80 of 100.
+
+| words (plain, in 80) | pt | words (mixed, in 100) | pt |
+| --- | --- | --- | --- |
+| 16/44.1 | 42 | FLAC 16/44.1 | 72 |
+| 24/192 | 36 | MP3 320 kbps | 72 |
+| 320 kbps | 48 | FLAC 24/192 | 66 |
+| 24/176.4, 32/352.8 | 48 | ALAC 24/96 | 60 |
+| 176.4 kHz | 54 | FLAC 24/176.4, AIFF 24/352.8, OPUS 510 kbps | 78 |
+| 1,411 kbps | 60 | WMA 1,411 kbps | **84** |
+
+Every word of a format the library takes fits, plain and mixed, but one: a lossy figure of four digits beside a
+format, which only Windows Media's lossless files reach (WMA isn't in the lossless list, so it says its bit rate) -
+in a folder of WMA Lossless at 1,000 kbps or more with another format, "WMA 1,411 kbps" (84 of 80) is cut with "…",
+whole under the pointer. Plain, "1,411 kbps" fits exactly (60.0 of 60). Reported for App Design, not widened.
+
+**Title's room**, from EditAlbumPage.Layout (the folder list 398 from a page of 1000, 280 under; the editor the page
+less the list and 1; two columns from an editor of 620) and MacTable.widths with nothing kept: Tags' box is (editor -
+32 - 14) / 2 in two columns (16 either side, 14 between), editor - 32 in one; Title the box less the fixed columns -
+134 before, 214 now, 234 mixed; its words 20 less (the cell's padding).
+
+| page | editor | box | Title before | with Quality 80 | with Quality 100 (mixed) |
+| --- | --- | --- | --- | --- | --- |
+| 1060 (the opening 1280 window) | 661 | 307.5 | 173.5 (words 153.5) | 93.5 (73.5) | 73.5 (53.5) |
+| an editor of 620 (page 1019, or 901) | 620 | 287 | 153 (133) | 73 (53) | 53 (33) |
+| 1220 (a 1440 window) | 821 | 387.5 | 253.5 (233.5) | 173.5 (153.5) | 153.5 (133.5) |
+| 660 (the smallest, one column) | 379 | 347 | 213 (193) | 133 (113) | 113 (93) |
+
+Section 4's traced figures hold. Titles in M PLUS 1 Regular at 13: "Speak to Me" 78.0, "Shoot to Thrill" 90.9,
+"Comfortably Numb" 118.4, "Wish You Were Here" 123.1 - so in the opening window "Shoot to Thrill" is cut, and at an
+editor of 620 in a mixed folder a title has 33 points. Ruled and accepted, with the help, and James asked (1201).
+
+**With a width kept**: once a rule in Tags is dragged (`edit.tags` keeps points), MacColumns.widths keeps Title at
+its least (160, more at larger Row Sizes) by shrinking the sizeable fixed columns - Quality to its least 48 (60
+mixed) and Length to 40 - wherever that is enough: a box of 320 to 374 (332 to 394 mixed), as on a page between the
+opening window's and a 1440's. There Quality can be squeezed under its words ("16/44.1" in 28 at the worst). Before,
+the same squeeze took Length alone. Not seen on a screen.
+
+### Pinned
+
+- Swift (DeadwaxCoreTests/EditQualityTests.swift): the route's own answers (files.json: FLAC "16/44.1", MP3
+  "128 kbps", the M4A AAC with a blank Quality, the deadwax cases); files by hand (ALAC and AAC by codec, an MP4 by
+  400 kbps or "M4A", 245,499 and 245,500, WAV, AIFF, a rate alone, a depth alone, a FLAC's bit rate ignored, the
+  suffix trimmed, nothing known, values that aren't numbers above 0); the cell plain and mixed with its spoken words
+  and help; `mixed`; `entry` with test_album_files.py's cases (one kind and its size, a depth's mean, none saying
+  one, the half-up mean, VBR, the order and its ties, any order of files, lossy kinds by suffix and rate, ALAC and AAC
+  apart, 8 kept); the header's facts (one kind, a mix with its help, two qualities, nil, empty and unreadable files,
+  the scan's lower case, the phone's String, no size); the row's voice. EditAlbumPageTests' tagRow with `quality:`,
+  RetagModelTests' 481 and 485 unchanged and passing, a lower-case case beside them.
+- Python: test_ios_mac_columns.py's keys (check, number, title, quality, length); test_ios_edit_parts_look.py's two
+  new tests (the column and its widths, the cells by key, the cell's readout, help and label, Title's help, the voice
+  through Core; the header's facts from `model.tags?.files` with its help and label, its start, no client or
+  `albumFiles(` or `readFiles(` there, `albumFiles(` in the editor TagsModel's alone, exactly three Mac start sites,
+  no AlbumFilesWords under App/Edit, Core's facts upper-casing through C2's cell); test_ios_readout_rows.py (the cell
+  MacReadout's face in the table's row, no font of its own); test_ios_mac_pointer.py's HELP (the title, the cell, the
+  header); tests/fixtures/ios_titled_sites.txt written again (Quality's title).
+- C2's `test_nothing_is_asked_on_the_phone` (test_ios_mac_album_files.py) let AlbumFilesWords into the Albums page and
+  its model alone; it now lets MacTagsTab and MacEditHeader read the words too, as section 11 rules - MacAlbumFiles,
+  AlbumFilesState, AlbumFilesEntry and `Routes.albumFiles` stay the Albums page's and its model's alone.
+
+Each pin mutated (applied by script, its tests run, the file put back and its sha256 checked): 21 on the App's files
+and Core's upper-casing against the five pin files with C2's (each caught by the new look tests first - the width,
+the key, the title, Quality after Length, never mixed, a cell by index, the closure on unmixed columns, Title's,
+the cell's and the header's help and label, the cell a Text, never mixed in the cell, the voice without its quality,
+the header's files nil, no start, a read of its own, the route asked, the phone reading the words, the formats as
+sent); 7 against the other files' pins alone (the key - test_ios_mac_columns; a Text, and a font of its own -
+test_ios_readout_rows; Title's and the header's help - test_ios_mac_pointer; Format's title - test_ios_title_case;
+the Albums' model read by the header - C2's); and 12 of Core's rules under the Swift tests (ALAC and AAC by codec,
+kbps rounded down, the bit rate undivided, the mean rounded down, the lower depth first, nine kinds, mixed by
+quality, the plain cell's help, the formats as sent, the size always, the voice's quality dropped). 40, all caught;
+all put back.
+
+Checked (this worktree, build-locked.sh, derived data of its own, unsigned): swift test, the whole package (Core's
+3048 in 301 suites - 3039 and these 9 - the 12, and Audio's 170 with its 6 known issues); the iPhone Debug build and
+the Mac Catalyst Release arm64 build, each "** BUILD SUCCEEDED **" with only AppIntents' "Metadata extraction
+skipped"; no project-file change; pyflakes on src and tests; every test_ios file reading docs/ios.md, notes/ios.md
+or what changed, with test_ios_contract, test_ios_title_case and test_source_bytes (98 files: C2's pin the one red,
+widened above, and passing since); every sim on Node 22 (100, none failed).
+
+Not verified: drawn on a screen (checks 1196-1202) - the column, its words and pointer, the mixed folder's 100, the
+header's line and its pointer on every tab, VoiceOver's row and header, how Title's squeeze reads, the column after
+Apply; and the phones' capitals (1203). Not seen against real files: mutagen's figures on James's library (an ALAC's
+codec string, Opus and Vorbis, a VBR mean beside Navidrome's on the Albums page - each file rounded first here, and
+Navidrome's own figure may differ by 1 kbps); how long the read takes on Artwork, Lyrics and Delete, and what a
+slow one does there; the squeeze with a width kept (above); whether an always-shown scroll bar takes Title's room;
+how VoiceOver says "+1" and "…" in the header.

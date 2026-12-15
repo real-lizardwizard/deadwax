@@ -476,6 +476,11 @@ HELP = {
                                      'case "artist": MacSongArtist(song: song)',
                                      "struct MacSongArtist: View { let song: Song var body: some View { "
                                      "Text(song.artist ?? \"\").help(song.artist ?? \"\").foregroundStyle(DWPalette.t2) } }"],
+    #? (Quality in the album editor) Edit album's Tags: Title's whole words, Quality taking room from it, and Quality's
+    #? format and quality always; the header's line every kind of file when they differ
+    "Mac/Edit/MacTagsTab.swift": ["Text(file.title ?? file.filename) .help(file.title ?? file.filename)",
+                                  "MacReadout(words: cell.words) .help(cell.help) .accessibilityLabel(cell.spoken)"],
+    "Mac/Edit/MacEditHeader.swift": ["Text(facts.words)", ".help(facts.help) .accessibilityLabel(facts.spoken)"],
 }
 
 

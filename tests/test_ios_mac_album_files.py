@@ -247,6 +247,10 @@ def test_nothing_is_asked_on_the_phone():
         text = code(path)
         if rel not in ("Mac/Library/MacAlbumsPage.swift", "Mac/Library/MacAlbumFiles.swift"):
             for name in ("MacAlbumFiles", "AlbumFilesWords", "AlbumFilesState", "AlbumFilesEntry", "Routes.albumFiles"):
+                # (Quality in the album editor, 15 Dec) the Mac's Edit album says its files in these words - read
+                # from Tags' own read, never the route (test_ios_edit_parts_look holds the phone's Edit to none)
+                if name == "AlbumFilesWords" and rel in ("Mac/Edit/MacTagsTab.swift", "Mac/Edit/MacEditHeader.swift"):
+                    continue
                 assert name not in text, (rel, name)
     # the route asked by the model alone, the model read by the Albums page alone; the shared models untouched
     assert "Routes.albumFiles" in code(MODEL) and "Routes.albumFiles" not in code(ALBUMS)

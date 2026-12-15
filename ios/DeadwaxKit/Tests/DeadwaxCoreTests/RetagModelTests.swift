@@ -483,6 +483,8 @@ import Testing
         #expect(EditWords.artworkValue(bare) == "No cover")
         #expect(EditWords.artworkValue(ScanAlbum(path: "E", discArt: ["disc1.jpg"])) == "CD art")
         #expect(EditWords.byline(bare).isEmpty && EditWords.facts(bare) == "1 track")
+        // (Quality in the album editor) the scan sends its formats in lower case ("flac"): said in capitals
+        #expect(EditWords.facts(ScanAlbum(path: "F", trackCount: 10, formats: ["flac", "mp3"])) == "FLAC, MP3 · 10 tracks")
         #expect(EditWords.releaseValue(bare, pressing: nil) == EditWords.notMatched)
         #expect(EditWords.folderRow(full) == "Dummy, Portishead, A/B")
     }

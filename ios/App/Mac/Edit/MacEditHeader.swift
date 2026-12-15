@@ -51,6 +51,10 @@ struct MacEditHeader<Bar: View>: View {
             }
         }
         .padding(EdgeInsets(top: 14, leading: 16, bottom: 12, trailing: 16))
+        // (Quality in the album editor) the files read on every tab, for the facts - Tags' own read (TagsModel.start)
+        .task(id: model.tags.map { (tags: TagsModel) -> ObjectIdentifier in ObjectIdentifier(tags) }) {
+            model.tags?.start()
+        }
     }
 
     private var words: some View {
@@ -65,10 +69,13 @@ struct MacEditHeader<Bar: View>: View {
                         .font(Typeface.Mac.text(.base))
                         .foregroundStyle(DWPalette.t2)
                 }
-                Text(facts)
+                let facts = self.facts
+                Text(facts.words)
                     .font(Typeface.Mac.mono(.small))
                     .foregroundStyle(DWPalette.t3)
                     .padding(.top, 3)
+                    .help(facts.help)
+                    .accessibilityLabel(facts.spoken)
             }
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityElement(children: .combine)
@@ -83,11 +90,9 @@ struct MacEditHeader<Bar: View>: View {
         }
     }
 
-    /// Its formats and tracks, and its size on disk.
-    private var facts: String {
-        [EditWords.facts(album), album.totalSize > 0 ? Sources.size(album.totalSize) : ""]
-            .filter { !$0.isEmpty }.joined(separator: " · ")
-    }
+    /// Its formats and tracks, and its size on disk - (Quality in the album editor) its kinds of file once Tags' read
+    /// of them is in (read again after every write), observed: never an ask of its own.
+    private var facts: AlbumFilesWords.Cell { EditWords.facts(album, files: model.tags?.files, size: true) }
 
     private var trailing: some View {
         let matched = EditAlbumPage.matched(album)

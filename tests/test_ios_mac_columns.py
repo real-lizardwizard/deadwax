@@ -215,7 +215,8 @@ COLUMN_KEYS = {
     #? (A4b) the artist's own search's songs table: a header of its own, fixed (no list key - nothing kept), over
     #? Search's columns, the Kind slot titled Album
     "Mac/Artist/MacArtistFind.swift": ["song", "album", "year", "inYourLibrary", "actions"],
-    "Mac/Edit/MacTagsTab.swift": ["check", "number", "title", "length"],
+    #? (Quality in the album editor) Quality before Length - 80, 100 in a folder of mixed formats (columns(mixed:))
+    "Mac/Edit/MacTagsTab.swift": ["check", "number", "title", "quality", "length"],
     "Mac/Edit/MacReleaseTab.swift": ["number", "title", "length", "yourFile", "itsLength", "note"],
 }
 ENUM_KEYS = {

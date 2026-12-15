@@ -488,13 +488,14 @@ public enum EditAlbumPage {
         public static let seeEveryTag = "See a file's every tag…"
         /// What VoiceOver says a track's › does on the phone - and the Mac's row, on a double-click.
         public static let everyTagHint = "Shows everything in the track's file"
-        /// The Mac's Tags row as VoiceOver hears it: the row's words (TagEditWords.trackRow), its length, and whether its
-        /// checkbox is ticked - "Track 3, Shoot to Thrill, 5:17, checked", a checkbox's own word for it. Never
+        /// The Mac's Tags row as VoiceOver hears it: the row's words (TagEditWords.trackRow), (Quality in the album
+        /// editor) its quality when it has one (AlbumFilesWords.song's spoken), its length, and whether its checkbox is
+        /// ticked - "Track 3, Shoot to Thrill, 16-bit, 44.1 kHz, 5:17, checked", a checkbox's own word for it. Never
         /// "selected": VoiceOver says that of the row the list has selected, the one See a file's every tag… opens
         /// (R11's review - a ticked row was "selected" twice). Its actions: Select or Deselect, and See a file's every
         /// tag….
-        public static func tagRow(_ row: String, length: String, ticked: Bool) -> String {
-            "\(row), \(length)" + (ticked ? ", checked" : "")
+        public static func tagRow(_ row: String, quality: String, length: String, ticked: Bool) -> String {
+            "\(row), " + (quality.isEmpty ? "" : "\(quality), ") + length + (ticked ? ", checked" : "")
         }
         /// (R11's review) The Mac's editor once a release applied has renamed every track the typed work was for
         /// (EditAlbumPage.AfterRead.stranded): said, with Discard - the typed work is never put away unasked.

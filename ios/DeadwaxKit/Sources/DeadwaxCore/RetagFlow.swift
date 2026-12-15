@@ -739,10 +739,23 @@ public enum EditWords {
         [album.artist, album.edition].filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
-    /// The header's third line: formats and track count ("FLAC · 12 tracks · 2 discs").
-    public static func facts(_ album: ScanAlbum) -> String {
-        [album.formats.joined(separator: ", "), tracks(album.trackCount),
-         album.discCount > 1 ? "\(album.discCount) discs" : ""].filter { !$0.isEmpty }.joined(separator: " · ")
+    /// The header's third line: formats and track count ("FLAC · 12 tracks · 2 discs") - the scan's formats in capitals
+    /// (it sends "flac"). The phone's.
+    public static func facts(_ album: ScanAlbum) -> String { facts(album, files: nil, size: false).words }
+
+    /// (Quality in the album editor) The Mac's, its size on disk last: with the files read, their kinds first in Albums'
+    /// words ("FLAC 24/96", or "FLAC 16/44.1 +1" with every kind under the pointer) - none read, the scan's formats.
+    public static func facts(_ album: ScanAlbum, files: [AlbumFile]?, size: Bool) -> AlbumFilesWords.Cell {
+        let kinds = AlbumFilesWords.kinds(files.map { (read: [AlbumFile]) in AlbumFilesWords.entry(read) })
+        let formats = album.formats.map { $0.uppercased() }.joined(separator: ", ")
+        let first = kinds.isEmpty ? AlbumFilesWords.Cell(words: formats, spoken: formats, help: "")
+            : AlbumFilesWords.cell(kinds, words: { AlbumFilesWords.named($0) },
+                                   spoken: { AlbumFilesWords.named($0, spoken: true) })
+        let rest = [tracks(album.trackCount), album.discCount > 1 ? "\(album.discCount) discs" : "",
+                    size && album.totalSize > 0 ? Sources.size(album.totalSize) : ""]
+        return AlbumFilesWords.Cell(words: ([first.words] + rest).filter { !$0.isEmpty }.joined(separator: " · "),
+                                    spoken: ([first.spoken] + rest).filter { !$0.isEmpty }.joined(separator: ", "),
+                                    help: first.help)
     }
 
     /// The Release row's value: the pressing the folder is tagged with, as far as it is known.

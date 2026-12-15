@@ -846,3 +846,75 @@ def test_a_folders_right_click_is_the_editors_own_ways():
     # both lists draw the one menu, beside their covers' VoiceOver action
     assert "MacFolderRowMenu(album: album, host: rowMenu) .concat(FullSizeAction(" in flat(bare(source(FOLDERS)))
     assert "MacFolderRowMenu(album: row.album, host: rowMenu) .concat(FullSizeAction(" in flat(bare(source(NEEDS_LOOK)))
+
+
+# ----------------------------------------------------------------------------- (15 Dec) quality in the album editor
+
+HEADER = "Mac/Edit/MacEditHeader.swift"
+
+
+def test_each_tags_row_says_its_quality_in_albums_words():
+    """(Quality in the album editor - notes/ios.md "Quality in the album editor (15 Dec)"; App Design's ruling of 14 Dec
+    on deadwax-plans/edit-quality-start-note.md) A Quality cell on each Tags row before Length, 80 wide - 100 in a
+    folder of mixed formats - in Core's words (AlbumFilesWords.song, EditQualityTests): Albums' readout with its
+    pointer and VoiceOver's words; the cells by their column's key; Title's whole words under the pointer, Quality's
+    room taken from it; the row's voice with its quality."""
+    columns = flat(body(kept(source(MAC_TAGS)), "private static func columns(mixed: Bool) -> [MacListColumn] {"))
+    assert re.findall(r'key: "(\w+)"', columns) == ["check", "number", "title", "quality", "length"]
+    assert 'MacListColumn(title: MacAlbumFacts.Words.quality, width: .fixed(mixed ? 100 : 80), key: "quality")' in columns
+    box = flat(body(bare(source(MAC_TAGS)), "private func trackBox("))
+    assert "let mixed = AlbumFilesWords.mixed(files) let columns = Self.columns(mixed: mixed)" in box
+    assert "MacColumnList(columns: columns, rows: rows," in box
+    # the cells by key, never by index
+    assert "{ (line: TrackLine, column: Int) in cell(line.file, columns[column].key, mixed: mixed) }" in box
+    cell = flat(body(kept(source(MAC_TAGS)), "@ViewBuilder private func cell("))
+    assert "switch key {" in cell and not re.search(r"case \d", cell)
+    assert re.findall(r'case "(\w+)":', cell) == ["check", "number", "title", "quality"]
+    assert 'case "quality": qualityCell(AlbumFilesWords.song(file, mixed: mixed)) default:' in cell
+    assert "Text(file.title ?? file.filename) .help(file.title ?? file.filename)" in cell
+    quality = flat(body(bare(source(MAC_TAGS)), "private func qualityCell("))
+    assert quality == ("private func qualityCell(_ cell: AlbumFilesWords.Cell) -> some View { MacReadout(words: cell.words) "
+                       ".help(cell.help) .accessibilityLabel(cell.spoken) }")
+    # the row's voice: its quality through Core, the cell's own spoken words
+    assert ("voice: { (line: TrackLine) -> MacRowVoice in voice(line.file, mixed: mixed, names: names, busy: busy) }"
+            in box)
+    voice = flat(body(bare(source(MAC_TAGS)), "private func voice("))
+    assert ("EditAlbumPage.Words.tagRow(row, quality: AlbumFilesWords.song(file, mixed: mixed).spoken, "
+            "length: TrackInspector.trackTime(file.length), ticked: ticked)") in voice
+
+
+def test_the_headers_facts_say_the_files_kinds_from_tags_own_read():
+    """(Quality in the album editor) The header's line: the files' kinds in Albums' words once Tags' read is in
+    (EditWords.facts(_:files:size:), EditQualityTests), observed from the model - never an ask of its own - the read
+    started on every tab by the guarded TagsModel.start; the phone's line the scan's formats, in capitals, and nothing
+    more."""
+    header = flat(bare(source(HEADER)))
+    assert ("private var facts: AlbumFilesWords.Cell { EditWords.facts(album, files: model.tags?.files, size: true) }"
+            in header)
+    assert ("let facts = self.facts Text(facts.words) .font(Typeface.Mac.mono(.small)) .foregroundStyle(DWPalette.t3) "
+            ".padding(.top, 3) .help(facts.help) .accessibilityLabel(facts.spoken)") in header
+    assert (".task(id: model.tags.map { (tags: TagsModel) -> ObjectIdentifier in ObjectIdentifier(tags) }) { "
+            "model.tags?.start() }") in header
+    assert "client" not in header and "albumFiles(" not in header and "readFiles(" not in header
+    # the editor's files read in one place, TagsModel - started in exactly three on the Mac: Tags, Release (its
+    # lengths) and the header (every tab)
+    for folder in ("Edit", "Mac/Edit"):
+        calls = sorted(str(path.relative_to(APP)) for path in (APP / folder).rglob("*.swift")
+                       if "albumFiles(" in bare(path.read_text(encoding="utf-8")))
+        assert calls == (["Edit/TagsModel.swift"] if folder == "Edit" else []), calls
+    starts = {str(path.relative_to(APP)): len(re.findall(r"\btags\??\.start\(\)", bare(path.read_text(encoding="utf-8"))))
+              for path in sorted((APP / "Mac").rglob("*.swift"))}
+    assert {name: count for name, count in starts.items() if count} == {
+        "Mac/Edit/MacEditHeader.swift": 1, "Mac/Edit/MacReleaseTab.swift": 1, "Mac/Edit/MacTagsTab.swift": 1}
+    # the phone: no quality - AlbumFilesWords read nowhere under App/Edit; its line the scan's formats (Core's)
+    for path in sorted((APP / "Edit").rglob("*.swift")):
+        assert "AlbumFilesWords" not in bare(path.read_text(encoding="utf-8")), path.name
+    assert "EditWords.facts(album)]" in flat(bare(source(SHEET)))
+    retag = bare((CORE / "RetagFlow.swift").read_text(encoding="utf-8"))
+    assert ("public static func facts(_ album: ScanAlbum) -> String { facts(album, files: nil, size: false).words }"
+            in flat(retag))
+    facts = flat(body(retag, "public static func facts(_ album: ScanAlbum, files: [AlbumFile]?, size: Bool)"))
+    assert "let kinds = AlbumFilesWords.kinds(files.map { (read: [AlbumFile]) in AlbumFilesWords.entry(read) })" in facts
+    assert "let formats = album.formats.map { $0.uppercased() }" in facts
+    assert ("AlbumFilesWords.cell(kinds, words: { AlbumFilesWords.named($0) }, "
+            "spoken: { AlbumFilesWords.named($0, spoken: true) })") in facts

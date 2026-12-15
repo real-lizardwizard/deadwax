@@ -118,8 +118,7 @@ public enum AlbumFilesWords {
         let more = distinct(kinds.map(words)).count - 1
         let marked = distinct(kinds.map { format($0) }).count > 1 || distinct(kinds.map { quality($0) }).count > 1
         let lines = kinds.map { (kind: AlbumFileKind) -> String in
-            let said = [format(kind), quality(kind)].filter { !$0.isEmpty }.joined(separator: " ")
-            return "\(said)\(AlbumInfo.dot)\(DownloadWords.songs(kind.songs))"
+            "\(named(kind))\(AlbumInfo.dot)\(DownloadWords.songs(kind.songs))"
         }
         return Cell(words: more > 0 ? "\(words(first)) +\(more)" : words(first),
                     spoken: more > 0 ? "\(spoken(first)), and \(more) more" : spoken(first),
@@ -140,6 +139,64 @@ public enum AlbumFilesWords {
         guard let kind = kinds(entry).first(where: { !quality($0).isEmpty }) else { return nil }
         guard AlbumInfo.lossless.contains(format(kind).lowercased()) else { return Double(kind.bitRate ?? 0) }
         return 1e12 + Double(kind.bitDepth ?? 0) * 1e7 + Double(kind.samplingRate ?? 0)
+    }
+
+    // (Quality in the album editor - notes/ios.md "Quality in the album editor (15 Dec)") The Mac's Edit album: the
+    // files read from the disk (/library/tracks) in these words - each Tags row's Quality, and the header's kinds.
+
+    /// A kind's format and quality: "FLAC 16/44.1"; VoiceOver's "FLAC, 16-bit, 44.1 kHz".
+    static func named(_ kind: AlbumFileKind, spoken: Bool = false) -> String {
+        [format(kind), quality(kind, spoken: spoken)].filter { !$0.isEmpty }.joined(separator: spoken ? ", " : " ")
+    }
+
+    /// A file as a kind of one song: an MP4 ALAC or AAC by its codec (else `format`'s 400 kbps), its depth and rate,
+    /// its bit rate in kbps (bits a second ÷ 1000, rounded) - nil for none; lossless by format, never by a depth.
+    public static func kind(_ file: AlbumFile) -> AlbumFileKind {
+        let suffix = WebText.trim(file.format).lowercased(), codec = file.codec.lowercased()
+        let inside = !AlbumInfo.mp4.contains(suffix) ? suffix
+            : codec == "alac" ? "alac" : codec.hasPrefix("mp4a.40.") ? "aac" : suffix
+        return AlbumFileKind(suffix: inside, bitDepth: whole(file.bitsPerSample), samplingRate: whole(file.sampleRate),
+                             bitRate: whole(file.bitrate.map { $0 / 1000 }), songs: 1)
+    }
+
+    static func whole(_ value: Double?) -> Int? {
+        guard let value, let whole = Int(exactly: value.rounded()), whole > 0 else { return nil }
+        return whole
+    }
+
+    /// The folder holds more than one format: each Tags row then names its own.
+    public static func mixed(_ files: [AlbumFile]) -> Bool {
+        distinct(files.map { format(kind($0)) }).count > 1
+    }
+
+    /// A Tags row's Quality: "16/44.1" - "MP3 320 kbps" `mixed`; the pointer always its format and quality.
+    public static func song(_ file: AlbumFile, mixed: Bool) -> Cell {
+        let one = kind(file)
+        return mixed ? Cell(words: named(one), spoken: named(one, spoken: true), help: named(one))
+            : Cell(words: quality(one), spoken: quality(one, spoken: true), help: named(one))
+    }
+
+    /// The files summed up as /album_files sums an album's songs (src/album_files.py album_files): a kind per suffix,
+    /// depth and rate, its songs' mean bit rate (a half up); most songs first, then by suffix, the higher depth, the
+    /// higher rate; KINDS_MAX (8) kept; the bytes added up.
+    public static func entry(_ files: [AlbumFile]) -> AlbumFilesEntry {
+        struct Key: Hashable { let suffix: String, depth: Int?, rate: Int? }
+        var held: [Key: (songs: Int, sum: Int, said: Int)] = [:]
+        for one in files.map({ (file: AlbumFile) -> AlbumFileKind in kind(file) }) {
+            let key = Key(suffix: one.suffix, depth: one.bitDepth, rate: one.samplingRate)
+            let now = held[key] ?? (0, 0, 0)
+            held[key] = (now.songs + 1, now.sum + (one.bitRate ?? 0), now.said + (one.bitRate == nil ? 0 : 1))
+        }
+        let order = { (one: (key: Key, value: (songs: Int, sum: Int, said: Int))) in
+            (-one.value.songs, one.key.suffix, -(one.key.depth ?? 0), -(one.key.rate ?? 0))
+        }
+        let kinds = held.sorted { order($0) < order($1) }.prefix(8).map { (key, count) in
+            AlbumFileKind(suffix: key.suffix, bitDepth: key.depth, samplingRate: key.rate,
+                          bitRate: count.said > 0 ? (2 * count.sum + count.said) / (2 * count.said) : nil,
+                          songs: count.songs)
+        }
+        let size = files.isEmpty ? nil : files.reduce(Int64(0)) { $0 &+ Int64(whole($1.size) ?? 0) }
+        return AlbumFilesEntry(kinds: kinds, size: size, songs: files.count)
     }
 }
 
