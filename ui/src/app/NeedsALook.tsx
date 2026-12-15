@@ -322,13 +322,28 @@ export function NeedsALook({
     if (allowed && shown && real && !session && !ending && facet !== null && showing === null) onFacet(null)
   }, [allowed, shown, real, session, ending, facet, showing])
 
+  //? (3.0.9, asked for) Refresh: the library read again underneath, as coming back to the page reads it - the
+  //? rows stay as they are until the answer lands, and the count is the page's own. Refused while a read is
+  //? out, and while a session or its ending holds the rows (their read is the session's): aria-disabled,
+  //? never disabled, so focus stays on it
+  const refreshHeld = library.loading || !!session || !!ending
+  const refresh = () => {
+    if (refreshHeld) return
+    void library.reload(false)
+  }
+
   const header = (
     <>
-      <header class="pl-nav-bar">
+      <header class="pl-nav-bar app-album-bar">
         <button type="button" class="pl-back" onClick={onBack}>
           <ChevronLeftIcon class="pl-back-icon" />
           <span class="pl-back-label">{backLabel}</span>
         </button>
+        {allowed && (
+          <button type="button" class="app-text-button app-queue-refresh" aria-disabled={refreshHeld ? 'true' : undefined} onClick={refresh}>
+            Refresh
+          </button>
+        )}
       </header>
       <header class="pl-large-header">
         <h1 class="pl-large-title">Needs a look</h1>

@@ -2541,6 +2541,16 @@
         max-width: calc(100% - var(--app-desk-panel) + var(--pl-edge-right) - var(--app-desk-gap));
     }
 
+    /* (3.0.9) the page's bar ends where the list does, so Refresh - at its far end - stands over the list's
+       edge, and never under a drawer */
+    .app-desk .app-queue > .pl-nav-bar {
+        max-width: calc(var(--app-desk-content-max) + var(--pl-edge-left) + var(--pl-edge-right));
+    }
+
+    .app-desk.has-drawer .app-queue > .pl-nav-bar {
+        max-width: calc(100% - var(--app-desk-panel) + var(--pl-edge-right) - var(--app-desk-gap));
+    }
+
     .app-desk .app-queue-line,
     .app-desk .app-queue-state {
         margin: 0;

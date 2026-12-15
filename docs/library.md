@@ -491,6 +491,13 @@ under it saying fixing needs Edit albums.
 - **A row** shows the album's cover, name, artist and edition, **New** for an album just filed, and
   its outstanding issues (hover one for what it means). The list is read the first time you open the
   page - the saved scan at once, then the disk, with *Checking the library…* meanwhile.
+- **Refresh**, at the far end of the page's bar, reads the list again whenever you ask: for an album
+  you fixed somewhere else, or one that was just filed. The rows stay as they are until the answer is
+  in, with *Checking the library…* meanwhile. It's the read the page makes when you open it - the
+  folders that changed since the last one - not [Library care](#library-care)'s **Rescan**, which
+  reads every file again. It's faded, and does nothing, while a read is already under way and while
+  the Edit panel is stepping through the list (closing the panel reads the list again itself). Coming
+  back to the page from another one reads it again too, as before.
 
 **Marked fine** is there only while an album has an issue marked fine with **It's fine as it is** and
 nothing outstanding: those albums aren't in the queue any more, so this is where they're kept in

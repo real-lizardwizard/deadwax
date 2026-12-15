@@ -5076,6 +5076,10 @@ html.app-picker-open { overflow: hidden; }
 .app-playlists-group { margin-top: var(--app-shelf-gap); }
 .app-playlists-heading { padding: 0 var(--pl-edge-right) 0 var(--pl-edge-left); }
 .app-playlists-new { flex: none; margin-left: auto; padding: 0 var(--pl-gap-sm); font-size: var(--dw-text-body); }
+/* Needs a look's Refresh (3.0.9): at the far end of its page's bar as New playlist is of this one's, on a phone
+   and a desktop alike - here, not with the phone's managing rules, which never reach the desktop */
+.app-queue-refresh { flex: none; margin-left: auto; padding: 0 var(--pl-gap-sm); font-size: var(--dw-text-body); }
+.app-queue-refresh[aria-disabled='true'] { opacity: var(--app-job-busy); }
 .app-playlists-problem { padding: 0 var(--pl-edge-right) 0 var(--pl-edge-left); }
 .app-playlists-form { margin: var(--pl-gap-sm) var(--pl-edge-right) 0 var(--pl-edge-left); }
 .app-playlists-empty-lead { color: var(--dw-text); font-weight: var(--dw-weight-semibold); }

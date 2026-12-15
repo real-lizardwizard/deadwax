@@ -613,6 +613,34 @@ adds now - notes/decisions.md, under "Ignores are per issue". The route's answer
 it. Verified: tests/test_store.py's two new tests, each failing with the write put back to a
 replace. Not verified: on a real library, in the web or the apps.
 
+### Needs a look's Refresh (3.0.9)
+
+James, 15 Dec 2026: "I need a refresh button on library care and needs a look", then "scratch that, just needs a
+look" - and, asked whether the web page should have it beside the Mac's, "Yes, web too". Until now the page read
+the library the first time it showed and again each time it came back into view (`wasShown`), and Try again
+stood only over a failure: with the page open there was no way to ask.
+
+- **The button** is `app-queue-refresh`, an `app-text-button` at the far end of the page's bar, which becomes
+  `pl-nav-bar app-album-bar` (the Playlists page's bar, whose New playlist is set the same way). Drawn only when
+  the page is allowed - the note for someone without Look after the library has nothing to read.
+- **What it does** is `library.reload(false)`: the read coming back to the page makes, never Rescan's. The rows
+  stay until it lands, "Checking the library…" says so, and the count is the page's own while it shows, so
+  nothing else is asked.
+- **When it is held** (`refreshHeld`): a read already out, or a session or its ending holding the rows - their
+  read is the session's, and the ending's must not be superseded (the sim's mutation, the guard dropped, fails
+  six checks, four of them the ending's). `aria-disabled`, never `disabled`, as Try again is, so focus stays.
+- **In the bar, not the status line**: that line is one line tall and already carries Navidrome's note; and an
+  empty list and a failed read have no such line, which is where a refresh is wanted most.
+- **On a desktop the bar is capped as the list is** (`.app-desk .app-queue > .pl-nav-bar`, and under a drawer):
+  uncapped, the button stood at the window's far edge - 384 px past the list's at 1440, and under a drawer.
+  Measured in a harness of the page's own markup and the four stylesheets (not in the running app): its right
+  edge the list's (1024 of 1440 and of 1100; 950 and 610 beside a drawer whose edge is at 970 and 630), the
+  bar 52 px tall on a phone and 64 on a desktop with or without it, the title where it was.
+- The Mac app's page already had the same read on Cmd-R with nothing showing it; its visible button is the
+  build session's slice on `ios`. The phone app keeps its pull. Library care: nothing, as asked.
+
+NOT verified: in the running app, on either frame; with a real library.
+
 ### Server settings and the log in the app (2.0.0-player.33)
 
 The second Managing slice (the plan's section 10), built like "Needs a look". No board draws either

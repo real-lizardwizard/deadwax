@@ -28,6 +28,9 @@
  *    not reset on a SAVED scan; disc_label before the edition; a failed cover's plain tile; Try again
  *    aria-disabled and refused while a read is out; a write about a path two rows share (merged disc
  *    folders) the current row's.
+ *  - REFRESH (3.0.9): a button in the page's bar after the back link, reading the library again underneath
+ *    (never a rescan); aria-disabled and refused while a read is out and while a session lasts; there
+ *    over an empty list and a failed read; absent for someone the page refuses.
  *  - IGNORES THAT CAN'T BE SAVED (2.0.0-player.42): warned of, in the page, as the main page's queue
  *    warns, when the library's answer (review_tracking_enabled) or the count's (tracking_enabled) says
  *    deadwax has no job store - never on a phone, never before either has said so.
@@ -374,6 +377,7 @@ async function page() {
       [words(classed('app-placeholder-text')[0]), find((node) => node.type === 'a').length], [R.MANAGING_ADMINS_ONLY, 0])
     check('...the library never read, no row, no count, nothing reviewed', [W.enabled.every((on) => on === false), rowButtons().length, W.counts.every((c) => c === null), W.reviewed, W.asked],
       [true, 0, true, [], 0])
+    check('...and no Refresh (3.0.9): there is nothing of theirs to read', classed('app-queue-refresh').length, 0)
     //? the page knows no frame: what was a desktop's is drawn for the admin, whatever App might hand it
     refused.draw({ admin: true, desktop: false })
     check('...the admin, told nothing of the frame: the page, read, its rows drawn', [W.enabled.at(-1), rowButtons().length > 0, classed('app-placeholder-text').length], [true, true, 0])
@@ -544,6 +548,13 @@ async function page() {
     check('...the row Explorer\'s selection, aria-current', rowButtons().map((row) => [row.props.class.includes('is-current'), row.props['aria-current'] ?? null]),
       [[false, null], [false, null], [true, 'true'], [false, null]])
     check('...and the count the server\'s while the session lasts', W.counts.at(-1), null)
+    {
+      //? (3.0.9) Refresh while a session lasts: its read is the session's own, so the button is held
+      const held = classed('app-queue-refresh')[0]
+      const reads = W.reloads.length
+      click(held)
+      check('...Refresh held while it lasts: aria-disabled, and the tap refused', [held.props['aria-disabled'], W.reloads.length - reads], ['true', 0])
+    }
 
     //? the album fixed, and re-filed, by the panel: its row in its place, saying so
     first.request.onChange({ from: RIP.path, album: { ...RIP, path: 'Portishead/Third (2008)', album: 'Third', issues: [], needs_attention: false }, deleted: false, wrote: true })
@@ -745,6 +756,42 @@ async function page() {
     one.draw()
     click(find((node) => node.type === 'button' && words(node) === 'Try again')[0])
     check('...ready again: it reads the library', W.reloads.length - reads, 1)
+  }
+
+  console.log('\nthe page: Refresh (3.0.9)')
+  {
+    reset()
+    libraryOf(LIBRARY)
+    const one = mount()
+    one.draw()
+    const refresh = () => classed('app-queue-refresh')[0]
+    check('in the page\'s bar, after the back link: a button reading Refresh, ready',
+      [refresh().type, words(refresh()), refresh().props['aria-disabled'] ?? null, classed('pl-nav-bar')[0].props.class,
+        [].concat(classed('pl-nav-bar')[0].props.children).filter(Boolean).map((kid) => kid.props.class.split(' ')[0])],
+      ['button', 'Refresh', null, 'pl-nav-bar app-album-bar', ['pl-back', 'app-text-button']])
+    const reads = W.reloads.length
+    click(refresh())
+    check('pressed: the library read again, underneath (never a rescan)', [W.reloads.length - reads, W.reloads.at(-1).force], [1, false])
+    check('...the rows as they were meanwhile', rowAlbums().length, 4)
+
+    libraryOf(LIBRARY, { loading: true })
+    one.draw()
+    check('while a read is out: aria-disabled, never disabled (focus stays on it)', [refresh().props['aria-disabled'], refresh().props.disabled ?? null], ['true', null])
+    click(refresh())
+    check('...and the tap refused', W.reloads.length - reads, 1)
+    libraryOf(LIBRARY)
+    one.draw()
+    check('...ready again once it lands', refresh().props['aria-disabled'] ?? null, null)
+
+    //? where a refresh is wanted most: nothing to show, a problem, a failed read - the button is in the bar, not the list
+    libraryOf([CLEAN, SEEN])
+    one.draw()
+    check('with nothing needing a look: still there', [words(classed('app-queue-state')[0]), classed('app-queue-refresh').length], ['Nothing needs a look.', 1])
+    libraryOf([], { error: 'HTTP 502' })
+    one.draw()
+    check('over a failed read: there, beside Try again', [classed('app-queue-refresh').length, find((node) => node.type === 'button' && words(node) === 'Try again').length], [1, 1])
+    click(refresh())
+    check('...and it reads the library', W.reloads.length - reads, 2)
   }
 
   console.log('\nthe page: Not in Navidrome (2.0.0-player.46)')
