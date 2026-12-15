@@ -1011,6 +1011,7 @@ You/PlaybackSection.swift | choice.label | table: Normalization.label
 You/ThisPhoneSection.swift | YouWords.changeAddress | table: YouWords.changeAddress
 You/ThisPhoneSection.swift | YouWords.debug | table: YouWords.debug
 You/ThisPhoneSection.swift | YouWords.thisDevice(Platform.device) | table: YouWords.thisDevice
+You/VisualizerDebugSection.swift | "Visualizer" | words: Visualizer
 You/YouView.swift | RequestWords.gettingAlbums | table: RequestWords.gettingAlbums
 You/YouView.swift | YouWords.about | table: YouWords.about
 You/YouView.swift | YouWords.about | table: YouWords.about

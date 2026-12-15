@@ -1,156 +1,149 @@
 #if canImport(AVFAudio)
-import AVFAudio
+import AudioToolbox
 import CAudioRing
 import DeadwaxCore
 import Foundation
 import os
 
-/// The Mac visualizers' listening (notes/ios.md "Mac visualizers, V1 step 1"): James's READ-ONLY tap on the engine. It
-/// goes on the node feeding the output - the EQ's, or the main mixer without one - so it hears what plays, post-EQ.
-/// Apple's `installTap` copies the render's frames and calls `take` on a thread of its own (R4): no code of ours runs on
-/// the render thread. `take` keeps the newest `windowFrames` of two channels and publishes them through CAudioRing's
-/// triple buffer to the one reader (the main thread), at its own pace: a slow reader drops windows (counted as unread),
-/// never time, and `take` never waits for it. Made on open, dropped on close: closed, nothing of it exists.
+/// The Mac visualizers' listening (notes/ios.md "Mac visualizers, V1: the copy inside the EQ (15 Dec)"): the EQ's render
+/// copies each block it plays into this queue while Listen is on (EQUnit.swift). Made with the EQ's host when the engine's
+/// settings ask (the Mac's), kept for the engine's life; the phones have none. One reader drains it into its own history.
 public final class VisualTap: @unchecked Sendable {
-    /// 1.37 s at 48 kHz: the prototype's 8,192-sample FFT at any rate to 192 kHz, with a chunk's lag to spare.
+    /// 64 slots of the EQ's largest block (4,096 frames x 2 channels: 2 MiB); a window of 1.37 s at 48 kHz.
+    static let slotCount: UInt32 = 64
     public static let windowFrames = 65_536
-    /// The chunk asked: AVAudioNode.h's "Supported range is [100, 400] ms", at its smallest.
-    public static let askSeconds = 0.1
 
-    private struct Facts { var count = 0, since = 0, end: Int64 = 0, rate = 0.0, sample: Double?, host: UInt64?, received: UInt64 = 0 }
-
-    private let triple: OpaquePointer
-    /// three slots of two channels, then the history: a ring of two channels
-    private let slots: UnsafeMutablePointer<Float>
+    /// What the EQ's render reaches (`EQUnitHeader.visual`): made here, never moved.
+    let queue: UnsafeMutablePointer<VisualQueue>
+    /// Each channel's newest frames, each written twice, `windowFrames` apart, so the newest are always one run.
     private let history: UnsafeMutablePointer<Float>
-    private let facts: UnsafeMutablePointer<Facts>
-    /// The producers' lock: a chunk at a time, and `status()`. Never the render's, never across a call to the engine.
-    private let lock: UnsafeMutablePointer<os_unfair_lock>
-    private var state = VisualTapStatus()
-    private var at = 0, filled = 0, since = 0, expected: Double?, first = true
-    private let ticksPerSecond: Double
-    /// What the tap is on (install and remove: one caller at a time, the engine's queue).
-    private weak var node: AVAudioNode?
-    private weak var engine: AVAudioEngine?
-    /// The tests' hold on the tap's thread (R3, R4, R5): called first in each chunk. Nil but in a test.
-    var hold: ((AVAudioPCMBuffer, AVAudioTime) -> Void)?
+    /// The unit's allocations: from which block copied, at what rate and channels.
+    private let marks = OSAllocatedUnfairLock(initialState: [Mark]())
+    private struct Mark { let from: UInt64, rate: Double, channels: Int }
+    /// The reader's own (one reader: the main thread).
+    private var at = 0, filled = 0, since = 0, end: Int64 = 0, drained: UInt64 = 0, breaks = 0, dropsSeen: UInt64 = 0
+    private var rate = 0.0, expected: Double?, host: UInt64?, received: UInt64 = 0, fresh = false, dropBreak = false
 
-    public init() {
-        guard let triple = audio_triple_make() else { fatalError("No memory for the visualizer's ring") }
-        self.triple = triple
-        let w = Self.windowFrames
-        slots = .allocate(capacity: 8 * w)
-        slots.initialize(repeating: 0, count: 8 * w)
-        history = slots + 6 * w
-        facts = .allocate(capacity: 3)
-        facts.initialize(repeating: Facts(), count: 3)
-        lock = .allocate(capacity: 1)
-        lock.initialize(to: os_unfair_lock())
-        var base = mach_timebase_info_data_t()
-        mach_timebase_info(&base)
-        ticksPerSecond = 1e9 * Double(base.denom) / Double(base.numer)
+    init() {
+        let frames = Int(EQUnit.maximumFrames), slots = Int(Self.slotCount), w = Self.windowFrames
+        guard let fifo = audio_fifo_make(Self.slotCount), let counters = audio_counters_make(VisualCounter.count) else {
+            fatalError("No memory for the visualizer's queue")
+        }
+        let samples = UnsafeMutablePointer<Float>.allocate(capacity: slots * 2 * frames)
+        samples.initialize(repeating: 0, count: slots * 2 * frames)
+        let times = UnsafeMutablePointer<VisualQueue.Slot>.allocate(capacity: slots)
+        times.initialize(repeating: VisualQueue.Slot(), count: slots)
+        queue = .allocate(capacity: 1)
+        queue.initialize(to: VisualQueue(fifo: fifo, counters: counters, samples: samples, slots: times, frames: frames))
+        history = .allocate(capacity: 4 * w)
+        history.initialize(repeating: 0, count: 4 * w)
     }
 
     deinit {
-        audio_triple_free(triple)
-        slots.deallocate()
-        facts.deallocate()
-        lock.deallocate()
+        audio_fifo_free(queue.pointee.fifo)
+        audio_counters_free(queue.pointee.counters)
+        queue.pointee.samples.deallocate()
+        queue.pointee.slots.deallocate()
+        queue.deallocate()
+        history.deallocate()
     }
 
-    /// The one install. Any tap of ours comes off first. Then only when the node is attached to `engine` and its bus 0
-    /// has a rate and a channel: `removeTap`, then `installTap` with no format, so nothing in the graph is re-formatted.
-    /// Anything else risks an Objective-C exception, which Swift can't catch (AVAudioNode.h: one tap a bus, and a format
-    /// on a connected bus is an error), so it installs nothing and the status says why.
-    @discardableResult
-    public func install(on node: AVAudioNode, in engine: AVAudioEngine) -> VisualTapStatus.Installed {
-        remove()
-        let format = node.engine === engine ? node.outputFormat(forBus: 0) : nil
-        let rate = format?.sampleRate ?? 0
-        let outcome = VisualTapStatus.install(attached: format != nil, rate: rate, channels: Int(format?.channelCount ?? 0))
-        let asked = outcome == .on ? AVAudioFrameCount(rate * Self.askSeconds) : 0
-        locked { (s: inout VisualTapStatus) -> Void in
-            (s.installed, s.asked) = (outcome, Int(asked))
-            first = true
-        }
-        guard outcome == .on else { return outcome }
-        node.removeTap(onBus: 0)
-        node.installTap(onBus: 0, bufferSize: asked, format: nil) { [weak self] (buffer, when) in self?.take(buffer, when) }
-        (self.node, self.engine) = (node, engine)
-        return outcome
+    /// Listen: while on, the EQ's render copies every block it plays. Any thread; the render loads it once a block.
+    public var listening: Bool {
+        get { load(.listening) != 0 }
+        set { audio_counters_store(queue.pointee.counters, VisualCounter.listening.rawValue, newValue ? 1 : 0) }
     }
 
-    /// The tap off its node - only while that node is still attached to the engine it went on in (a rebuilt engine's
-    /// old node is never touched).
-    public func remove() {
-        if let node, let engine, node.engine === engine { node.removeTap(onBus: 0) }
-        (node, engine) = (nil, nil)
-        locked { $0.installed = .off }
+    /// The unit allocated (`EQHost.allocated`; the render isn't running): the blocks copied from now on are at `rate`.
+    func allocated(rate: Double, channels: Int) {
+        let from = load(.copied)
+        marks.withLock { $0.append(Mark(from: from, rate: rate, channels: channels)) }
     }
 
-    /// The tap's block, a chunk at a time: the newest frames into the history, the history into the back slot oldest
-    /// first, published. Waits for nothing but the lock (another chunk's, or `status()`); allocates nothing (R1).
-    func take(_ buffer: AVAudioPCMBuffer, _ when: AVAudioTime) {
-        hold?(buffer, when)
-        let received = mach_absolute_time()
-        let frames = Int(buffer.frameLength), channels = Int(buffer.format.channelCount)
-        let rate = buffer.format.sampleRate
-        guard frames > 0, channels > 0, rate > 0, let data = buffer.floatChannelData else { return }
-        let left = data[0], right = data[channels > 1 ? 1 : 0]
-        let sample: Double? = when.isSampleTimeValid ? Double(when.sampleTime) : nil
-        let w = Self.windowFrames
-        os_unfair_lock_lock(lock)
-        defer { os_unfair_lock_unlock(lock) }
-        if SoundWindow.breaks(first: first, rate: rate, lastRate: state.rate, sample: sample, expected: expected) {
-            (since, first) = (0, false)
-            state.breaks += 1
-        }
-        var from = max(0, frames - w)
-        while from < frames {
-            let n = min(frames - from, w - at)
-            (history + at).update(from: left + from, count: n)
-            (history + w + at).update(from: right + from, count: n)
-            (at, from) = ((at + n) % w, from + n)
-        }
-        (filled, since) = (min(w, filled + frames), since + frames)
-        state.frames += Int64(frames)
-        let back = Int(audio_triple_back(triple))
-        let start = (at - filled + w) % w, head = min(filled, w - start)
-        for c in 0..<2 {
-            let to = slots + (back * 2 + c) * w, ring = history + c * w
-            to.update(from: ring + start, count: head)
-            (to + head).update(from: ring, count: filled - head)
-        }
-        expected = sample.map { $0 + Double(frames) }
-        let host = when.isHostTimeValid ? when.hostTime + UInt64(Double(frames) / rate * ticksPerSecond) : nil
-        facts[back] = Facts(count: filled, since: min(since, filled), end: state.frames, rate: rate, sample: expected,
-                            host: host, received: received)
-        if audio_triple_publish(triple) { state.unread += 1 }
-        state.windows += 1
-        state.chunks += 1
-        (state.lastChunk, state.largestChunk) = (frames, max(state.largestChunk, frames))
-        (state.rate, state.channels) = (rate, channels)
-        (state.onMain, state.qos) = (pthread_main_np() != 0, qos_class_self().rawValue)
-    }
-
-    /// The newest window, to `read` - valid only inside it - and true when it is newer than the last read. One reader:
-    /// the main thread. False, and `read` not called, before the first chunk.
+    /// The newest window, to `read` - valid only inside it - and true when frames came since the last read. One reader:
+    /// the main thread. False, and `read` not called, before the first block.
     public func latest(_ read: (SoundWindow) -> Void) -> Bool {
-        let fresh = audio_triple_take(triple)
-        let front = Int(audio_triple_front(triple)), f = facts[front], w = Self.windowFrames
-        guard f.count > 0 else { return false }
-        read(SoundWindow(rate: f.rate, left: UnsafeBufferPointer(start: slots + front * 2 * w, count: f.count),
-                         right: UnsafeBufferPointer(start: slots + (front * 2 + 1) * w, count: f.count),
-                         end: f.end, since: f.since, renderSample: f.sample, renderHost: f.host, received: f.received))
+        drain()
+        guard filled > 0 else { return false }
+        let w = Self.windowFrames, from = at + w - filled
+        read(SoundWindow(rate: rate, left: UnsafeBufferPointer(start: history + from, count: filled),
+                         right: UnsafeBufferPointer(start: history + 2 * w + from, count: filled), end: end,
+                         since: min(since, filled), renderSample: expected, renderHost: host, received: received))
+        defer { fresh = false }
         return fresh
     }
 
-    public func status() -> VisualTapStatus { locked { $0 } }
+    /// Everything queued, oldest first, into the history. A break: the first block, a new rate, a sample time not
+    /// following on (a drop's exact place) - or, for a block with no sample time, a drop counted since the last read.
+    private func drain() {
+        let q = queue.pointee, w = Self.windowFrames, drops = load(.drops), marks = self.marks.withLock { $0 }
+        if drops != dropsSeen { (dropBreak, dropsSeen) = (true, drops) }
+        var slot: UInt32 = 0
+        while audio_fifo_peek(q.fifo, &slot) {
+            let s = q.slots[Int(slot)], n = s.frames, mark = marks.last { $0.from <= drained }
+            let blockRate = mark?.rate ?? 0
+            let time = s.flags & AudioTimeStampFlags.sampleTimeValid.rawValue != 0 ? s.sample : nil
+            if dropBreak || SoundWindow.breaks(first: drained == 0, rate: blockRate, lastRate: rate, sample: time,
+                                               expected: expected) {
+                (since, breaks, dropBreak) = (0, breaks + 1, false)
+            }
+            for c in 0..<2 {
+                let from = q.samples + (Int(slot) * 2 + c) * q.frames, into = history + c * 2 * w, part = min(n, w - at)
+                for to in [into + at, into + at + w] { to.update(from: from, count: part) }
+                for to in [into, into + w] { to.update(from: from + part, count: n - part) }
+            }
+            audio_fifo_release(q.fifo)
+            (at, filled, since, end, drained) = ((at + n) % w, min(w, filled + n), since + n, end + Int64(n), drained + 1)
+            (rate, expected, fresh, received) = (blockRate, time.map { $0 + Double(n) }, true, mach_absolute_time())
+            host = s.flags & AudioTimeStampFlags.hostTimeValid.rawValue != 0 && blockRate > 0
+                ? s.host &+ UInt64(Double(n) / blockRate / EQHost.secondsPerTick) : nil
+        }
+        self.marks.withLock { (m: inout [Mark]) -> Void in while m.count > 1, m[1].from <= drained { m.removeFirst() } }
+    }
 
-    private func locked<R>(_ body: (inout VisualTapStatus) -> R) -> R {
-        os_unfair_lock_lock(lock)
-        defer { os_unfair_lock_unlock(lock) }
-        return body(&state)
+    /// The counts, the render's and the reader's (on the reader's thread).
+    func status() -> VisualTapStatus {
+        var s = VisualTapStatus(source: .unit)
+        let tick = EQHost.secondsPerTick, mark = marks.withLock { $0.last }
+        (s.listening, s.copied, s.drops, s.drained, s.breaks) = (listening, Int(load(.copied)), Int(load(.drops)), Int(drained), breaks)
+        (s.copySeconds, s.worstSeconds, s.rate, s.channels) = (Double(load(.ticks)) * tick, Double(load(.worst)) * tick,
+                                                               mark?.rate ?? 0, mark?.channels ?? 0)
+        return s
+    }
+
+    private func load(_ counter: VisualCounter) -> UInt64 { audio_counters_load(queue.pointee.counters, counter.rawValue) }
+}
+
+/// What the EQ's render reaches of the listening (`EQUnitHeader.visual`): made off the audio thread, never moved.
+struct VisualQueue {
+    /// A block copied: its frames, and the render's time stamp - sample time, host time, and which are valid.
+    struct Slot { var frames = 0, sample = 0.0, host: UInt64 = 0, flags: UInt32 = 0 }
+
+    let fifo: OpaquePointer, counters: OpaquePointer
+    /// each slot's two channels, `frames` (the EQ's largest block) apart
+    let samples: UnsafeMutablePointer<Float>, slots: UnsafeMutablePointer<Slot>, frames: Int
+
+    /// The render's own counts: one writer, so a load and a store.
+    func add(_ counter: VisualCounter, _ value: UInt64) {
+        audio_counters_store(counters, counter.rawValue, audio_counters_load(counters, counter.rawValue) &+ value)
+    }
+
+    func most(_ c: VisualCounter, _ v: UInt64) { if v > audio_counters_load(counters, c.rawValue) { audio_counters_store(counters, c.rawValue, v) } }
+}
+
+/// The listening's words in CAudioRing's counters: `listening` written by the main thread, the rest by the render.
+enum VisualCounter: UInt32 {
+    case listening, drops, copied, ticks, worst
+    static let count: UInt32 = 5
+}
+
+extension PlaybackEngine {
+    /// Debug's Visualizer (the reader's thread): where the sound comes from - the EQ's unit, or none and why - and the counts.
+    public func visualStatus() -> VisualTapStatus {
+        guard let eq, let visual = eq.visual else { return VisualTapStatus(source: eq == nil ? .noEQ : .notAsked) }
+        var status = visual.status()
+        if case .notMade(let words) = eq.status().mode { status.source = .unitOut(words) }
+        return status
     }
 }
 #endif

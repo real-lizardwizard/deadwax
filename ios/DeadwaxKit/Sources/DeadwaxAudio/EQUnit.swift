@@ -113,6 +113,8 @@ public final class EQUnit: AUAudioUnit {
     private var outputs: AUAudioUnitBusArray!
     /// Where banks come from and counters go: attached before the unit is first allocated.
     private(set) var host: EQHost?
+    /// The visualizers' queue the render copies into (tests: nil on the phones' path).
+    var visualQueue: UnsafeMutablePointer<VisualQueue>? { header.pointee.visual }
 
     public override init(componentDescription: AudioComponentDescription,
                          options: AudioComponentInstantiationOptions = []) throws {
@@ -157,6 +159,7 @@ public final class EQUnit: AUAudioUnit {
         header.pointee.triple = host.triple
         header.pointee.slots = host.slots
         header.pointee.counters = host.counters
+        header.pointee.visual = host.visual?.queue
         audio_counters_store(host.counters, EQCounter.asked.rawValue, header.pointee.asked)
     }
 
@@ -258,6 +261,8 @@ struct EQUnitHeader {
     var triple: OpaquePointer?
     var slots: UnsafeMutablePointer<Double>?
     var counters: OpaquePointer?
+    /// the Mac visualizers' queue (VisualTap): nil wherever none can exist, and the render then checks only that
+    var visual: UnsafeMutablePointer<VisualQueue>?
     /// `EQBank.packedCount`, copied: the render reads no static
     var packedCount: Int
     /// where `mBuffers` starts in an AudioBufferList
@@ -319,6 +324,28 @@ enum EQUnitRender {
         let began = mach_absolute_time()
         EQRender.process(state, buffers: UnsafePointer(h.pointee.channels), frames: frames, offered: offered)
         let took = mach_absolute_time() &- began
+        // The Mac visualizers' copy (VisualTap.swift; James, 15 Dec: "Yeah let's tap the eq then"), timed apart. Nil on the
+        // phones; not listening, this one load. It never waits: a full queue, or a block larger than a slot, is a drop.
+        if let v = h.pointee.visual, audio_counters_load(v.pointee.counters, VisualCounter.listening.rawValue) != 0 {
+            let copyBegan = mach_absolute_time()
+            let q = v.pointee
+            var slot: UInt32 = 0
+            if frames <= q.frames, audio_fifo_reserve(q.fifo, &slot) {
+                let into = q.samples + Int(slot) * 2 * q.frames
+                into.update(from: h.pointee.channels[0], count: frames)
+                (into + q.frames).update(from: h.pointee.channels[channels > 1 ? 1 : 0], count: frames)
+                let t = timestamp.pointee
+                q.slots[Int(slot)] = VisualQueue.Slot(frames: frames, sample: t.mSampleTime, host: t.mHostTime,
+                                                      flags: t.mFlags.rawValue)
+                audio_fifo_commit(q.fifo)
+                q.add(.copied, 1)
+            } else {
+                q.add(.drops, 1)
+            }
+            let copyTook = mach_absolute_time() &- copyBegan
+            q.add(.ticks, copyTook)
+            q.most(.worst, copyTook)
+        }
 
         let passes = state.pointee.passesThrough
         if !passes {

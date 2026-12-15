@@ -663,6 +663,7 @@ struct TitleCaseTableTests {
         ("App: DebugView", ["Library", "deadwax", "Check", "Checking\u{2026}", "Test sounds", "All downloaded", "Download all 3",
                             "Remove the downloads", "Hi-res", "Looking\u{2026}", "Find a 24/192 FLAC", "Look again", "Playing",
                             "Turntable", "Engine log", "Copy", "Copied", "Downloads"]),
+        ("App: VisualizerDebugSection", ["Visualizer"]),
     ]
 
     /// Drawn with a name in it: the template's words titled around the name, which comes out byte for byte.

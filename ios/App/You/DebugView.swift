@@ -43,6 +43,7 @@ struct DebugView: View {
             playing
             TurntableDebugSection()
             EQDebugSection()
+            if Platform.mac { VisualizerDebugSection() }
             EngineLogSection()
             DownloadsDebugSection()
             LibraryFollowDebugSection()

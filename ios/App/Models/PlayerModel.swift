@@ -133,6 +133,10 @@ final class PlayerModel {
     /// The engine's lanes and clocks, for Debug; nil before anything played.
     func engineDebug() -> EngineDebug? { link?.engine.debug() }
 
+    /// The Mac visualizers' listening (VisualTap), for Debug's Visualizer: nil before anything played, and on the phones.
+    var visualTap: VisualTap? { link?.engine.eq?.visual }
+    func visualStatus() -> VisualTapStatus? { link?.engine.visualStatus() }
+
     /// An Up Next edit made in a song's last moments is held for the join (D4), for Debug.
     var holdsAnEdit: Bool { controller?.holdsAnEdit ?? false }
 
@@ -776,7 +780,10 @@ final class PlayerModel {
     private func ensureLink() -> PlayerEngineLink? {
         if let link { return link }
         do {
-            let engine = try PlaybackEngine()
+            // the Mac visualizers' queue (VisualTap), the Mac's alone: the phones' EQ render checks a nil and no more
+            var settings = PlaybackEngine.Settings()
+            settings.visual = Platform.mac
+            let engine = try PlaybackEngine(settings: settings)
             Self.lead(engine)
             // the kept speed, before any lane begins: at 1x nothing (the chain is never made)
             if let send = speedControl.atStart { engine.setSpeed(send.speed, exact: send.exact) }

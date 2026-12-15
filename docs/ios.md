@@ -4451,6 +4451,16 @@ Debug, under Settings > This Phone for an admin, is where Phase 0's test screen 
   shelf at 2 kHz) through the real unit, so whatever plays sounds muffled at once, and plain again
   when you turn it off, the output's own EQ again. It turns itself off when you leave Debug (locking
   the phone doesn't), and it's off each time the app opens.
+- **Visualizer** (on the Mac only): the start of the Mac's visualizers, which draw nothing yet. **Listen**
+  copies what plays, as the EQ's unit plays it, for them to read; nothing you hear changes, on or off.
+  **Sound** says where the copy comes from: "The EQ's unit, as it plays", or "None:" and why - the
+  engine has no EQ, or the EQ's unit isn't in the graph (an output of more than 8 channels, or the unit
+  couldn't be made). **Listening** says On or Off; **Copied** the blocks copied and read; **Dropped** the
+  blocks the copy let go because nothing read them in time (or one was larger than it takes); **Copy**
+  how long the copy takes a block, on average and at worst - apart from the EQ's own **Render**; **Rate**
+  the output's rate and channels; and **Level** the loudest sample of the last tenth of a second, in
+  dBFS, or "Nothing new" when nothing plays. Listen turns itself off when you leave Debug, and it's off
+  each time the app opens. These rows are for [the checks](#the-mac-visualizers-listening-1205-1211).
 - **Engine Log**: the app's audio engine says what it does, line by line - each song's lane starting,
   joins, a buffer played, a stream that ran dry, an edit held for the next song, a failure - and Debug
   keeps its last 500 lines, the newest last. While a song plays it writes about two lines a second, so
@@ -12096,6 +12106,35 @@ never drawn on a screen.
   phone (or "not done yet"), after TestFlight's next build, with VoiceOver on: the Look after the library switch's
   hint says the same. Then open Library care: no Check for fake FLACs anywhere, and the runs are still headed Covers,
   CD art and lyrics - that's expected until the apps get the check. Say if the line is cut short anywhere.
+
+#### The Mac visualizers' listening (1205-1211)
+
+The Mac's visualizers start here, with nothing to see yet: on the Mac, Debug has a **Visualizer** section, and its
+**Listen** switch copies what plays from inside the EQ, for visualizers to read later (the rows are described under
+[Debug](#debug)). Nothing you hear may change, Listen on or off - the copy is read, never written back. The phones
+have no Visualizer and make no copy. App 0.13 (a build after 15 Dec), any deadwax. **Not verified anywhere yet**:
+built on James's Mac without signing and run in its tests, never played through a speaker or drawn on a screen.
+
+- **1205 Listen, on and off mid-song.** (Mac only.) **Not done yet.** Play a song you know well, open Debug, and
+  switch Listen on and off a few times while it plays: the song carries on exactly as it was - no click, gap,
+  change of level or tone at either switch. Say if you hear anything at all.
+- **1206 Listen off, everything as before.** (Mac only.) **Not done yet.** With Listen off, play, pause, skip
+  forward and back, change the EQ's preset a couple of times, and play an album that joins gaplessly to the end of
+  one song and into the next: each as it was before this build. Say if anything is different.
+- **1207 Level.** (Mac only.) **Not done yet.** Listen on, a song playing: Level moves with the music - near 0 dBFS
+  in a loud passage, lower in a quiet one - and Copied keeps counting. Pause: Level says "Nothing new" within a
+  second, and Copied stops. Say if Dropped grows while the song plays with Debug showing.
+- **1208 A new output, Listen on.** (Mac only.) **Not done yet.** Listen on, a song playing: change the Mac's output
+  (headphones in or out, or another output in Sound settings). The song plays on as it does with Listen off; Rate
+  says the new output's rate, and Level carries on. Say what Rate read before and after.
+- **1209 The copy's time, and the EQ's.** (Mac only.) **Not done yet.** Play a song for a minute with Listen off and
+  note the EQ's **Render**; then a minute with Listen on, and note Render again and **Copy**. Render should read
+  about the same both times, and Copy a small part of it. Say all three.
+- **1210 CPU.** (Mac only.) **Not done yet.** In Activity Monitor, the app's % CPU while a song plays with Debug
+  open: a minute with Listen off, then a minute with Listen on. Say both.
+- **1211 The phones, as before.** (The phones.) **Not done yet.** On Green Anole, then on Ethan's phone (or "not done
+  yet"), after TestFlight's next build: Debug has no Visualizer section, and songs play, pause, skip and join as they
+  did.
 
 ## What it can't do yet
 

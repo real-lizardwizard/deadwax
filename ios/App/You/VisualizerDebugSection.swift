@@ -1,0 +1,47 @@
+import DeadwaxAudio
+import DeadwaxCore
+import SwiftUI
+
+/// Debug's Visualizer, the Mac's alone (notes/ios.md "Mac visualizers, V1: the copy inside the EQ (15 Dec)"): where its
+/// sound comes from, Listen, what the EQ's render copied and dropped, the copy's own time, and Level - the newest tenth of
+/// a second's peak, read ten times a second while it shows. Listen goes off as Debug closes, as Muffle does (1205-1211).
+struct VisualizerDebugSection: View {
+    @Environment(PlayerModel.self) private var player
+    @Environment(\.scenePhase) private var phase
+    @State private var listen = false
+    @State private var status: VisualTapStatus?
+    @State private var level = VisualTapWords.level(nil, fresh: false)
+
+    var body: some View {
+        HoldoutGroup(legend: "Visualizer", note: "Listen copies what plays from inside the EQ, for the visualizers to come.") {
+            ForEach(Array(VisualTapWords.said(status).enumerated()), id: \.offset) { (_: Int, row: InfoRow) in
+                HoldoutFact(row.label, row.value, words: true)
+            }
+            ForEach(Array(VisualTapWords.counts(status).enumerated()), id: \.offset) { (_: Int, row: InfoRow) in
+                HoldoutFact(row.label, row.value, note: row.note)
+            }
+            HoldoutFact("Level", level)
+            HoldoutSwitch(words: "Listen", on: $listen)
+        }
+        .task(id: phase) {
+            guard phase == .active else { return }
+            var tick = 0
+            while !Task.isCancelled {
+                if let tap = player.visualTap {
+                    // the switch reaches the render here, within a tenth of a second - an engine made since included
+                    tap.listening = listen
+                    var peak: Float?
+                    let fresh = tap.latest { (window: SoundWindow) -> Void in peak = window.peak(frames: Int(window.rate / 10)) }
+                    level = VisualTapWords.level(peak, fresh: fresh)
+                }
+                if tick % 10 == 0 { status = player.visualStatus() }
+                tick += 1
+                try? await Task.sleep(for: .seconds(0.1))
+            }
+        }
+        .onDisappear {
+            listen = false
+            player.visualTap?.listening = false
+        }
+    }
+}

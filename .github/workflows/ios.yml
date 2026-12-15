@@ -131,18 +131,16 @@ jobs:
         if: ${{ !cancelled() }}
         run: swift test -c release --package-path ios/DeadwaxKit --filter VarispeedCostTests
 
-      # The Mac visualizers' read-only tap in the build that ships, release (notes/ios.md "Mac visualizers, V1 step 1:
-      # the tap measured (15 Dec)", R1-R6): VisualTap on the EQ's node, rendered by AVAudioEngine's own real-time manual
-      # render beside a twin with no tap - not one allocation or free on the rendering thread with the tap on, nor in the
-      # tap block's own copy (the hook's canary seen first); installed and removed 200 times mid-render, every block the
-      # twin's bit for bit; the tap's thread held a second a chunk and no block slow; the block off the render thread;
-      # the chunk asked and given; taps firing offline and in real time. A debug build prints the counts, bounds none.
-      # R3 holds AVAudioEngine's own callback thread, which other engines' completions wait on too, so it runs only
-      # here, its suite alone (DEADWAX_TAP_HOLD), never in a whole `swift test` beside the other suites.
-      - name: The visualizer's tap, release build
+      # The Mac visualizers' copy inside the EQ's render, in the build that ships (notes/ios.md "Mac visualizers, V1:
+      # the copy inside the EQ (15 Dec)"): AVAudioEngine's own real-time manual render, listening, beside a twin made as
+      # the phones are (no queue) - not one allocation or free on the rendering thread (the hook's canary seen first)
+      # with a reader, with none (the queue full: drops), and with Listen switched 200 times from another thread; every
+      # block the twin's bit for bit; the copy's own time beside the EQ's, printed, its mean bounded loosely; the render's
+      # early returns copying nothing; a block of the unit's largest fitting a slot, a larger one a counted drop. The
+      # steps above run the same suite with the rest, and its offline proofs (VisualTapRenderTests); a debug build
+      # prints the counts and bounds none.
+      - name: The visualizer's copy, release build
         if: ${{ !cancelled() }}
-        env:
-          DEADWAX_TAP_HOLD: "1"
         run: swift test -c release --package-path ios/DeadwaxKit --filter VisualTapRealTimeTests
 
       # A test process that crashes can end the step with its last lines unprinted: macOS's crash

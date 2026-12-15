@@ -185,6 +185,10 @@ public final class PlaybackEngine {
         /// The EQ's unit between the main mixer and the output (eq.md 1.1). False only for the tests' engine
         /// with no unit at all, which the unit Off is held to bit for bit.
         public var eq = true
+        /// The Mac visualizers' queue (VisualTap), which the EQ's render copies what it plays into while listening:
+        /// made with the EQ's host, only when asked (the Mac's, PlayerModel). False - the phones, and the tests' - and
+        /// there is none, and the render checks only that.
+        public var visual = false
         /// Where the varispeed is at 1x (turntable.md 5.2, 5.3 item 1): out of the sound's path - the one measured
         /// bit for bit against the engine before it, and the only one the app uses. The others are kept for that
         /// measurement, which runs the render tests with each (`DEADWAX_VARISPEED_AT_ONE`, RenderHelpers).
@@ -624,6 +628,7 @@ public final class PlaybackEngine {
     public init(settings: Settings = Settings()) throws {
         self.settings = settings
         eq = settings.eq ? EQHost() : nil
+        if settings.visual { eq?.makeVisual() }
         engine = AVAudioEngine()
         try configure(engine)
     }

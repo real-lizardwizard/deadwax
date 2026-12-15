@@ -42950,3 +42950,101 @@ the same. Before: 12 / 3,048 / 170 in 21.
 Not verified: anything on the real IO thread or under Catalyst (the chunk, the thread, a lost block heard), and the
 cost on a real song. Step 2 (the engine's wiring, PlayerModel and Debug behind `Platform.mac`, the T tests, the pins,
 checks 1205-1212) waits on the coordinator's call on R2.
+
+## Mac visualizers, V1: the copy inside the EQ (15 Dec)
+
+Step 1 (above) found Apple's tap skips render blocks as it is installed on a running engine (R2). James asked "Can we
+get rid of that 90ms gap?", was told the one way is a copy inside the EQ's render - the start note's B - and said
+**"Yeah let's tap the eq then"**. His word covers that copy alone; the shape below is App Design's ruling, binding.
+Apple's `installTap` ships nowhere (pinned: tests/test_ios_visual_tap.py); step 1's measurements stay above, its
+install and remove code and its R tests are gone.
+
+### The shape
+
+- **The copy** sits in `EQUnitRender.render` (EQUnit.swift) right after `let took = mach_absolute_time() &- began`:
+  `EQRender.process`, Core's EQ and `EQCounter` are untouched, and the EQ's ticks and worst still time `process` alone.
+  The early returns (not allocated, too many frames, no pull, a wrong buffer list, a failed pull, a buffer missing)
+  come before it and copy nothing. While listening it reserves a slot of CAudioRing's existing `audio_fifo`, copies
+  channel 0 and channel 1 (channel 0 twice on a mono output) from `h.pointee.channels` as `process` left them, writes
+  the slot's frame count, sample time, host time and the time stamp's flags, and commits. A full queue, or a block
+  larger than a slot, is a drop counted - it never waits and never splits. CAudioRing is unchanged; no new C.
+- **The queue** (VisualTap.swift's `VisualQueue`): 64 slots of 4,096 frames x 2 channels (2 MiB) and its own
+  `audio_counters` - `listening` (written by the main thread, loaded once a block by the render), `drops`, `copied`,
+  `ticks` and `worst` (written by the render, its own one writer; the copy timed with `mach_absolute_time` only while
+  listening). Not listening, the render's whole cost is that one load.
+- **Where it exists**: made off the audio thread, with the EQ's host, only when `PlaybackEngine.Settings.visual` (new,
+  default false) asks - one inserted line after `eq = settings.eq ? EQHost() : nil`, before `configure`. `attach`
+  hands each unit the queue through `EQUnitHeader.visual`, beside the triple, slots and counters; on the phones it is
+  nil and the render's only new work is that nil check. The queue lives as long as the engine's EQ host, so a rebuilt
+  engine's new unit copies into the same one.
+- **No EQ unit, no sound**: an output of more than 8 channels, a unit iOS couldn't make, or `Settings.eq` false. Debug's
+  Sound says which ("None: the engine has no EQ to copy from", "None: the EQ's unit isn't in the graph (its words)").
+  Nothing falls back to anything else.
+- **The reader** (`VisualTap.latest(_:)`, the main thread) drains the queue into a history of its own (65,536 frames a
+  channel, each frame written twice so the newest are one run) and hands a `SoundWindow` (Core). A block's rate is the
+  rate the unit last allocated at before it was copied: `EQHost.allocated(rate:channels:)` marks it against the
+  `copied` count, the render not running. `since` breaks on the first block, a new rate, or a sample time that doesn't
+  follow on - which is exactly where a drop, a Listen off and on, or a new engine falls - and, for a block with no
+  sample time, on any drop counted since the last read.
+- **The App**: PlayerModel's `ensureLink`, the one place the engine is made, sets `settings.visual = Platform.mac`.
+  Debug's Visualizer (App/You/VisualizerDebugSection.swift, a file of its own because the holdout pins hold
+  DebugView.swift's own rows exactly) shows behind `if Platform.mac`, after the EQ: Sound, Listening, Copied (read,
+  breaks), Dropped, Copy (its mean and worst), Rate, Level (the newest tenth of a second's peak, ten reads a second) and
+  the Listen switch; Listen goes off as Debug closes. Nothing draws from it yet - V1's visualizers are later slices.
+
+### Lines
+
+Against ea69b2d0 (the ios tip before step 1): DeadwaxAudio 186 (VisualTap.swift 149, EQUnit.swift 27 inserted,
+EQHost.swift 5, PlaybackEngine.swift 5 - the Settings field and the one line, nothing deleted or changed in any of the
+three), Core 84 (SoundWindow.swift), App 56 (VisualizerDebugSection.swift 47, PlayerModel.swift 8 for its one changed
+line, DebugView.swift 1): 326 in all, against the ruling's 215 and 330.
+
+### Proved (this Mac: M2, macOS 27.2.1, Swift 6.4.2)
+
+Release numbers unless said; a debug build prints the same and bounds nothing.
+
+- **Bit for bit, through the real PlaybackEngine offline** (VisualTapRenderTests), against the same engine with
+  `Settings.visual` false, on two signals - 30 s of noise and a sweep as a 44.1 kHz FLAC to a 48 kHz output through
+  the EQ filtering a bass boost (352 blocks), and a 441 Hz tone at 44.1 kHz joined to one at 96 kHz (two lanes) at
+  1.37x through the speed's chain, filtered too (91 blocks) - **the same in every case**: the queue made and never
+  listened to; listening throughout, read every block (352 and 91 copied, 1 break); Listen switched every 2 s (188 and
+  48 copied, 8 and 2 breaks - one each time it came back on, as reckoned block by block); listening with nobody reading
+  (64 copied, 288 and 27 dropped); and a slow reader on its own thread holding each window half a second (129 copied,
+  223 dropped, 3 breaks; and 91, 0, 1). **Every window read is the render's own output** frame for frame and bit for
+  bit, placed by its sample time (sample time 0 is output frame 0 offline): 352 windows over all 1,440,000 frames read
+  every block, the 64 left in a full queue the render's frames 196,608-262,144, the slow reader's 2 and 14.
+- **The framework's real-time render** (VisualTapRealTimeTests, EQRealTimeTests' graph: a looping player, the mixer,
+  the EQ unit filtering, the output, AVAudioEngine's own manual rendering block) beside a twin made as the phones are,
+  each run 1,000 blocks or more after 50 (every 100th of 4,096): **0 allocations and 0 frees on the rendering thread**
+  (the hook's canary seen) and **every block the twin's bit for bit, 0 failed** - with a reader (908 copied, 92 dropped:
+  flat out, a block takes about 0.01 ms and a reader every millisecond can't keep up), with none (64 copied, 936
+  dropped), and with Listen switched 200 times from another thread, a switch every two blocks (3,012 blocks, 1,482
+  copied, 101 breaks). Debug prints 10,988,800 allocations for each (the EQ's unspecialised Core, as EQRealTimeTests'
+  debug).
+- **The copy's own time**, 4,000 blocks a rig, listening with a reader - the suite alone (ios.yml's step): **0.0001 ms
+  a block on average, 0.0012 ms at worst** (4,000 copied); in the whole package at once, 0.0004 and 0.045 ms (3,934
+  copied, 66 dropped). **The EQ's own timing unchanged**: suite alone, 0.0081 ms a block on the phones' path, with the
+  queue made and Listen off, and listening alike (worst 0.072, 0.073 and 0.068 ms); whole package, 0.0107, 0.0107 and
+  0.0103 (worst 1.24, 0.76 and 0.34 ms - the machine shared). Listen off, the copy's counts stayed 0: no copy, no clock
+  read.
+- **The unit called directly** (UnitRig): each early return - not allocated, 4,097 frames, no pull, one buffer for two
+  channels, a failed pull, a buffer missing after the pull - answers as before and copies and counts nothing; a block of
+  4,096 (the unit's largest) fills a slot whole, each channel as rendered, a mono output's channel handed twice; with
+  the largest raised to 8,192, a block of 8,192 renders and is a counted drop.
+- **The phones' path**: with the setting off the header's queue pointer is nil (the unit attached directly and through
+  the framework), Sound reads "None: this device doesn't listen", and the comparisons above are against it.
+- **A rebuilt engine** (a media services reset): the new unit copies into the same queue - 6 blocks before, 12 after,
+  a second break where its sample times start again.
+
+Tests: SoundWindowTests (4), VisualTapRealTimeTests (5), VisualTapRenderTests (2, one over both signals); pins in
+tests/test_ios_visual_tap.py (no installTap under ios/, the one App site, the copy's place and its one load, Debug's
+Visualizer the Mac's, and - while only the visualizers' commits have touched them since ea69b2d0 - the three engine
+files insertions only, PCMSource, StreamSource, GainedSource, FLACCut, CAudioRing and Core's EQ files untouched).
+"Visualizer" joined the Title Case table (TitleCaseTableTests' appsOwn, titlecase.md, ios_titled_sites.txt). ios.yml's
+release step is the copy's now, `--filter VisualTapRealTimeTests`, with no environment.
+
+### Not verified
+
+On a real output's IO thread, under Catalyst, or through a speaker: that nothing is heard at a switch, what Level reads,
+what a new output mid-song does, the copy's time and the CPU on the real Mac - checks 1205-1211 (docs/ios.md). Nothing
+draws from the copy yet.

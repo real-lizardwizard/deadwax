@@ -26,6 +26,10 @@ public final class EQHost: @unchecked Sendable {
     /// what the render writes after every block (`EQCounter`)
     let counters: OpaquePointer
     let packedCount = EQBank.packedCount
+    /// The Mac visualizers' queue (VisualTap), handed to each unit attached: made by `makeVisual` before the first, only
+    /// when the engine's settings ask (`Settings.visual`); else nil.
+    public private(set) var visual: VisualTap?
+    func makeVisual() { visual = VisualTap() }
 
     private struct State {
         var output: String?
@@ -151,6 +155,7 @@ public final class EQHost: @unchecked Sendable {
                 write(newest)
             }
         }
+        visual?.allocated(rate: rate, channels: channels)
     }
 
     /// The unit's memory let go (the output stopped).
