@@ -5,12 +5,15 @@ import SwiftUI
 /// Debug's Visualizer, the Mac's alone (notes/ios.md "Mac visualizers, V1: the copy inside the EQ (15 Dec)"): its sound's
 /// source, Listen, what the EQ's render copied and dropped, the copy's time, and Level - the newest tenth of a second's
 /// peak, read ten times a second. Listen goes off as Debug closes and while the app isn't in front (checks 1205-1211).
+/// And (V2a, checks 1212-1219) the reading's Tempo, Brightness, Noisiness and Bass, its reader started again each song.
 struct VisualizerDebugSection: View {
     @Environment(PlayerModel.self) private var player
     @Environment(\.scenePhase) private var phase
     @State private var listen = false
     @State private var status: VisualTapStatus?
     @State private var level = VisualTapWords.level(nil, fresh: false)
+    @State private var reader = VisualReader()
+    @State private var reading: VisualReading?
 
     var body: some View {
         HoldoutGroup(legend: "Visualizer", note: "Listen copies what plays from inside the EQ, for the visualizers to come.") {
@@ -21,6 +24,9 @@ struct VisualizerDebugSection: View {
                 HoldoutFact(row.label, row.value, note: row.note)
             }
             HoldoutFact("Level", level)
+            ForEach(Array(VisualReadingWords.rows(reading).enumerated()), id: \.offset) { (_: Int, row: InfoRow) in
+                HoldoutFact(row.label, row.value, note: row.note)
+            }
             HoldoutSwitch(words: "Listen", on: $listen)
         }
         .task(id: phase) {
@@ -31,7 +37,10 @@ struct VisualizerDebugSection: View {
                     // the switch reaches the render here, within a tenth of a second - an engine made since included
                     tap.listening = listen
                     var peak: Float?
-                    let fresh = tap.latest { (window: SoundWindow) -> Void in peak = window.peak(frames: Int(window.rate / 10)) }
+                    let fresh = tap.latest { (window: SoundWindow) -> Void in
+                        peak = window.peak(frames: Int(window.rate / 10))
+                        reading = reader.read(window)
+                    }
                     level = VisualTapWords.level(peak, fresh: fresh)
                 }
                 if tick % 10 == 0 { status = player.visualStatus() }
@@ -39,6 +48,7 @@ struct VisualizerDebugSection: View {
                 try? await Task.sleep(for: .seconds(0.1))
             }
         }
+        .onChange(of: player.current?.key) { reader.reset() }
         .onDisappear {
             listen = false
             player.visualTap?.listening = false

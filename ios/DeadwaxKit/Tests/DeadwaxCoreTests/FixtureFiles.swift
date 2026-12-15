@@ -55,7 +55,7 @@ enum Fixtures {
                      "care/care-vectors.json", "care/library-care-vectors.json", "server/server-vectors.json",
                      "password/password-vectors.json", "frame/frame-vectors.json", "words/iphone.json",
                      "words/mac.json", "lastfm/match-vectors.json", "lastfm/answers/artist.json",
-                     "lastfm/answers/radio.json"] {
+                     "lastfm/answers/radio.json", "visualizer/visualizer-vectors.json"] {
             #expect(try Fixtures.url(path) == Fixtures.checkout.appendingPathComponent(path), "\(path)")
         }
     }

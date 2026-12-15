@@ -4461,6 +4461,13 @@ Debug, under Settings > This Phone for an admin, is where Phase 0's test screen 
   the output's rate and channels; and **Level** the loudest sample of the last tenth of a second, in
   dBFS, or "Nothing new" when nothing plays. Listen turns itself off when you leave Debug, rests while
   deadwax isn't the app in front (and picks up again when it is), and it's off each time the app opens. These rows are for [the checks](#the-mac-visualizers-listening-1205-1211).
+  Under Level, what the visualizers will read from that copy, ten times a second while Listen is on: **Tempo**, the
+  beats a minute it has found ("112 BPM"), or "Finding the beat" until it has one - beside it how sure it is
+  ("confidence", 0 to 1) and how many 10 ms steps of sound it came too late to read ("hops lost", 0 as it should be);
+  **Brightness**, how high the sound's weight sits, 0 to 1; **Noisiness**, 0 for a pure tone and 1 for noise; and
+  **Bass**, the low end's share of the sound, 0 to 1 - each "Nothing yet" until Listen has copied something.
+  Tempo starts again for each song (back to "Finding the beat"), and all four hold while nothing plays. These are for
+  [the checks](#the-mac-visualizers-reading-1212-1219).
 - **Engine Log**: the app's audio engine says what it does, line by line - each song's lane starting,
   joins, a buffer played, a stream that ran dry, an edit held for the next song, a failure - and Debug
   keeps its last 500 lines, the newest last. While a song plays it writes about two lines a second, so
@@ -12135,6 +12142,42 @@ built on James's Mac without signing and run in its tests, never played through 
 - **1211 The phones, as before.** (The phones.) **Not done yet.** On Green Anole, then on Ethan's phone (or "not done
   yet"), after TestFlight's next build: Debug has no Visualizer section, and songs play, pause, skip and join as they
   did.
+
+#### The Mac visualizers' reading (1212-1219)
+
+What the visualizers will read from the copy, with still nothing drawn: on the Mac, Debug's Visualizer shows **Tempo**,
+**Brightness**, **Noisiness** and **Bass** under Level while Listen is on (the rows are described under
+[Debug](#debug)). They are worked out from the sound as it plays, the approved prototype's way, so they can be judged on
+real music before anything is drawn from them. The tempo is the prototype's rule as it stands, and it has two known
+habits, said in the checks they touch: a fast even beat can read as half, and a dotted line can pass for the beat for
+its first few seconds. App 0.13 (a build after 15 Dec), any deadwax. **Not verified anywhere yet**: built on James's Mac
+without signing and run in its tests on made sound, never on a real song or drawn on a screen.
+
+- **1212 A steady song's tempo.** (Mac only.) **Not done yet.** Debug open, Listen on: play a 4/4 song whose tempo you
+  know, between 90 and 150. Tempo says "Finding the beat", then a tempo within about 6 s, and keeps it; Brightness,
+  Noisiness and Bass move with the song. Say the song, its tempo, what Tempo read and how long it took.
+- **1213 A fast song.** (Mac only.) **Not done yet.** A song at 160-180 (drum and bass, punk). **Expected, and not a
+  fault:** above about 167 an even beat can read as HALF its tempo - on made clicks at 174, Tempo reads 174 at first,
+  then 87 from about 8 s, and stays there. Say what it read, whether it changed its mind, and when.
+- **1214 A syncopated line.** (Mac only.) **Not done yet.** Funk, reggae, or a song with a dotted bass line. **Expected,
+  and not a fault:** a dotted line can pass for the beat at first - on the prototype's own dotted bass at 112, Tempo
+  reads 150 for up to about 4 s, then 112. Say what it read once it settled, and whether it was the beat you'd tap.
+- **1215 The sound's character.** (Mac only.) **Not done yet.** Solo piano or acoustic guitar: Noisiness low. Distorted
+  guitars or a lot of cymbal: Noisiness and Brightness higher. A bass-heavy track: Bass up. Say whether each moves
+  within about a second of the music changing.
+- **1216 A new song.** (Mac only.) **Not done yet.** Skip to the next song: Tempo goes back to "Finding the beat", then
+  settles on the new song's tempo. Say how long it took.
+- **1217 A new output mid-song.** (Mac only.) **Not done yet.** Listen on, a song playing: change the output (AirPods in
+  or out, or a DAC at 96 kHz). Rate follows, Tempo keeps its tempo (it may say "Finding the beat" only if the song
+  changes), and no row freezes. Say Rate and Tempo before and after.
+- **1218 Pause, and silence.** (Mac only.) **Not done yet.** Pause for 20 s: the four rows stay as they were (nothing
+  new is read), then carry on when you play. Then a song with a silent stretch of 15 s or more: Brightness and Noisiness
+  hold through the silence, and Tempo goes back to "Finding the beat" about 12 s in, then finds the beat again after it.
+  **Expected:** in silence Bass settles at about 0.30 (every band alike) - it isn't invented from the silence. Say if
+  any tempo or brightness appears from silence.
+- **1219 Its cost.** (Mac only.) **Not done yet.** Activity Monitor: deadwax's % CPU while a song plays with Debug open,
+  a minute with Listen off and a minute with Listen on, against what 1210 read. At 96 or 192 kHz too if a DAC allows.
+  Say each, and the rate.
 
 ## What it can't do yet
 

@@ -43062,3 +43062,144 @@ release step is the copy's now, `--filter VisualTapRealTimeTests`, with no envir
 On a real output's IO thread, under Catalyst, or through a speaker: that nothing is heard at a switch, what Level reads,
 what a new output mid-song does, the copy's time and the CPU on the real Mac - checks 1205-1211 (docs/ios.md). Nothing
 draws from the copy yet.
+
+## Mac visualizers, V2a: the reading (15 Dec)
+
+The reading for the Mac's visualizers (deadwax-plans/visualizers.md; the start note,
+deadwax-plans/mac-visualizer-v2-start-note.md): bands, brightness, noisiness, onsets, the tempo and the beat, as pure
+code in DeadwaxCore, read from V1's `SoundWindow`. App Design's ruling (binding, James's to overrule) split the start
+note's V2: **V2a is the reading and Debug's four rows**; the drawings' feeds (bars, column, wave, rows) and
+`VisualWants` are V3's, built with their drawings. Nothing draws yet. Against ca6eef7d: no diff in DeadwaxAudio, the
+engine, the phones' code, ios.yml or the .xcodeproj.
+
+### What was built
+
+- **SoundSizes**: the output's rate scaled by a power of two from 48 kHz (`2^round(log2(rate / 48,000))`, held to
+  1/4-4), so the FFT's bins stay 23.4 Hz apart at 48, 96 and 192 kHz (21.5 at 44.1, 88.2 and 176.4): the short FFT is
+  2,048 x that (the long, 8,192 x, is V3's wave, not made). And the sound clock: hop k ends `(k x round(rate) + 50) /
+  100` frames after its origin - one hop per 10 ms of sound, whole at every rate (22.05 kHz's alternate 220 and 221),
+  none lost or doubled over ten minutes.
+- **SoundFFT**: one pure-Swift radix-2 real FFT (a complex FFT of N/2 and a split pass), no `#if` (test_ios_mac's
+  test_core_takes_the_device_as_a_value keeps Core free of them), behind the page's AnalyserNode as the Web Audio spec
+  writes it: the two channels' mean, a Blackman window (alpha 0.16), power |X|^2 / N^2 floored at 1e-14 (-140 dB), bins
+  0 to N/2 - 1 - so a full-scale sine on a bin reads 20 log10(0.21) dB, as Chrome's would. Buffers made once, at its
+  size.
+- **SoundBands**: the page's buildBands, 40 bands from 30 Hz to 16 kHz in equal ratios, each its bins' mean power; the
+  same bins at every rate of a family. Below about 300 Hz a band is a bin or two wide and overlaps the next (the page's
+  own), so a 37 Hz sine is loudest in band 3, not 1. A band the page would read as NaN (22.05 kHz's top) reads 0.
+- **SoundFeatures**: the page's `analyse` line by line, stepped by the sound clock (dt 0.01): each band's dB, the
+  low/mid/high shares, brightness (the centroid), noisiness (flatness over bands 6-35), level, the peak and its floor,
+  flux, punch and the eight rings. Float stores where the page has Float32Arrays, Double sums. Two departures: the rise
+  is over two hops (20 ms, against the page's one frame of 16.7 ms - the start note's guess, calibrated below), and
+  (ruled) brightness and noisiness HOLD under the -95 dB gate, where the page lets silence move them toward 0.7 and 1.
+  Bass (the low share) still moves in silence, to about 0.30, every band alike. A break restarts the rise, so a seam
+  makes no onset. `fold` isn't ported: V3's, if anything reads it.
+- **OnsetCurve**: 1,200 slots (12 s), each the flux above 1.1 x its mean (tau 0.325 s, the page's 0.05 a frame at 60
+  fps).
+- **TempoFinder**: the page's findTempo AS WRITTEN (ruled; neither the start note's double-on-even-pulses nor its
+  no-lock-before-4.4 s was built, not even behind a flag): the curve's autocorrelation, lags 30-110 slots scored with
+  their double and bar under a prior around 118 BPM, a parabolic peak, the 4% / 0.82 / three-or-six hold, the phase by
+  comb - every 50 hops. Its scratch made once. **The lag that replaces the page's +4 is 0**: with it the beat lands on a
+  click track's clicks (+1.6 ms, beat early, at 48 and 192 kHz); with 4 it lands 42 ms early. The page's +4 was its own
+  analyser's frame timing; anything V3 wants ahead of the sound (the page's 107-164 ms trigger offsets, ruled V3's) is
+  V3's to add.
+- **BeatClock**: the beat count - bpm / 6,000 a hop, the phase's correction eased in (tau 0.2 s), never slower than half
+  a step. **Ruled**: it says the beat count and nothing of bars; a morph every four bars is 16 beats, V3's to count.
+- **VisualReader**: reads a `SoundWindow` inside `latest`'s closure, on the main thread, and takes what is new from the
+  window's own `end` - never `latest`'s fresh answer, which another reader may have used up - every hop since its last
+  read caught up; answers a `VisualReading` of values (tempo, beat, confidence, the shares, brightness, noisiness,
+  level, punch, the rings, hops lost). A break inside the window (`since`) makes the hops across it 0 slots and restarts
+  the rise; hops whose frames have left the window (a reader more than about 0.3 s late at 192 kHz) are 0 slots, counted
+  in `lost`; a new rate makes new plans (the only allocations after the first read) and keeps the curve, tempo and beat.
+  `reset()` on a new song: the curve emptied, the lock let go, the tempo and the beat count kept.
+- **Debug's four rows** (App/You/VisualizerDebugSection.swift, Mac only, under V1's Level, from `VisualReadingWords`):
+  Tempo ("112 BPM" or "Finding the beat", its note the confidence and hops lost), Brightness, Noisiness and Bass. Its
+  reader reads in the closure V1's Level reads in, ten times a second, and is reset as the song changes
+  (`player.current?.key`). In that file because a new App file would need the .xcodeproj.
+
+### The tempo rule, pinned (ruled: as written)
+
+Read through the whole reading from made sound, every half second (VisualTempoTests): click tracks at 90, 120 and 150
+(48 kHz), 120 at 44.1 and 192 kHz lock by 2-2.5 s and read within 0.3% after; never their half or double.
+- **174 BPM**: 173.2-173.4 from 2 s, then **87.1 from 8.5 s**, and keeps it (pinned: 174 through 7.5 s, 87 from 9 s).
+- **90 BPM with eighths as strong as its beats** (an even pulse at 180, the ruling's case): 179.5-179.8 from 2 s, then
+  **90.0 from 8 s** (pinned: 180 through 7 s, 90 from 8.5 s).
+- **The demo's dotted bass at 112**: **149.0 from 2 s to 5 s** (148.1 over a softer kick), then 112.0-112.1 from 5.5 s:
+  3.5 s, inside the ruling's "at most about 4 s" (pinned: 150 through 4.5 s, 112 from 6 s, 150 at most 8 times).
+- **A new song** (120, then 128 with `reset` at 10 s): 128.1 from 11.5 s.
+- **Named, not fixed (ruled)**: random onsets can lock (the page's own `random 8%` case locks, at 110, 140 and 154); a
+  tempo changing inside one song takes about 10 s to follow (the page's 120-then-128 without a reset follows at about
+  19.5 s); loud pink noise over 120 BPM clicks locked at 163.8 in the silence test.
+
+### Golden vectors
+
+`ios/scripts/export-visualizer-vectors.cjs <page>` refuses any page but sha256
+d482bd5cce96617d50c35dda0d6545064e91e2f6cbf01f6200188e7a3a1ce1e2 (deadwax-plans/visualizers/index.html, not committed -
+ruled) and writes Fixtures/visualizer/visualizer-vectors.json (186 KB), naming that sha256 and each piece's own;
+`--check` compares instead. Its pieces are pulled from the page by pattern and run in a `vm` context over made inputs.
+No sim (ruled), like export-deck-recording.cjs; tests/test_ios_visual_reading.py holds the sha256 the exporter and the
+fixture name alike, and that no tracked file is the page. VisualVectorTests replays:
+- **buildBands** at six rate/size pairs: edges within 1e-9 relative.
+- **analyse**, 150 made spectra (noise, a tone, kicks, a pink staircase, silence) at 48 kHz/60 fps, 44.1 kHz/100 Hz and
+  192 kHz/60 fps, through SoundFeatures with the page's one-frame rise: band dB within 0.01, flux 1e-5, the shares,
+  level, punch 1e-6, peakDb 1e-4, rings 1e-5; brightness and noisiness until the silence, then held (the page's move).
+- **findTempo**, ten made onset curves (clicks at 90, 120, 150, 174 and 180, the dotted line with and without a kick,
+  random 8%, silence, 120-then-128), 40 calls each with the page's +4: bpm, confidence, candidate and the pending phase
+  within 1e-6, lock and count equal - every decision the page's.
+- **The punch calibration** (the start note's case): the page's `analyse` at an exact 60 fps over a stand-in analyser
+  (the spec's formulas written out) on six kicks 6 dB apart on low noise. The page's own peak moves with where a frame
+  falls against a kick (0.28 to 0.81 for the third), so the fixture has eight placings; this reading's peaks (2-hop
+  rise, its own clock) against their mean: 1.00/1.00, 1.00/0.92, 0.67/0.63, 0.25/0.25, 0.12/0.10, 0.024/0.023 - all
+  within 20% (the largest 14%). Against the one placing first exported (frames on the kicks' grid) the second and third
+  were 27% and 144% over: the 2-hop rise is the page's average, not its every frame.
+
+### Lines
+
+Against ca6eef7d: Core 446 (SoundSizes 23, SoundFFT 73, SoundBands 27, SoundFeatures 68, OnsetCurve 35, TempoFinder 95,
+BeatClock 22, VisualReader 103 - VisualReading and VisualReadingWords in it), App 11 added and 1 changed
+(VisualizerDebugSection.swift): 457, against the ruling's 570, 30 and 600.
+
+### Proved (this Mac: M2, macOS 27.2.1, Swift 6.4.2)
+
+Release numbers unless said; a debug build prints the same and bounds nothing of time or allocations.
+
+- **The same bits however often it reads** (VisualReaderTests): 12 s of the dotted bass and kick at 48 kHz (6 s at 192
+  kHz) read 10, 60 and 120 times a second, in random pieces of 1 frame to 40 ms, and at 10 a second again: every reading
+  at each tenth of a second equal (120 and 60 of them, every field, `==`), the onset curve's slots and the hop count
+  equal.
+- **Two readers** (a stand-in for VisualTap's `latest`, its fresh flag one for all): a drawing's reader at 60 a second
+  first, Debug's at 10 after it - the tap told Debug nothing was new every time, and Debug's readings were exactly its
+  readings alone; the two reached the same last reading; a read with nothing new says `fresh` false and changes nothing.
+- **Breaks, lost hops, a new rate**: quiet noise then loud, joined, makes an onset of 17.7; across a break 1.3 - the 4
+  hops across it and the first after it 0 slots, none lost. At 192 kHz read every half second from 10 s (the window
+  holds 0.34 s), 20 of each read's 50 hops lost - 380 of 2,000, as reckoned - and 120 BPM held, locked. 120 BPM clicks
+  at 48 kHz then at 96 kHz from 10 s: 2 plans, 2,000 hops, none lost, 120.2 BPM locked throughout, the beat always
+  rising, the 4 hops across the new rate and the first after it 0 slots.
+- **No allocation per read after the first at a rate**: CAllocHook (DeadwaxAudioTests' `allocations`, this thread's
+  mallocs and frees - Core's own tests can't reach the hook), 660 reads of a 60th of a second over 12 s of 120 BPM
+  clicks after a first read of 1 s, the tempo found in them: **0 allocations and 0 frees at 48 kHz and at 192 kHz**. A
+  debug build counts 19.8 and 54.8 million (unspecialised generics, as the EQ's debug). Plans are counted too (`plans`,
+  Core's tests, Linux included): 1 for a rate, 2 after a new one.
+- **The cost of a read**, 60 a second over 20 s of the dotted bass, after a first read, the test alone, three runs:
+  **0.031 ms a read on average at 48 kHz (0.39-0.41 ms at worst) and 0.092-0.093 ms at 192 kHz (0.47-0.49 at worst)**,
+  against the ruling's 2 ms; in the whole package at once, 0.059 and 0.150 (worst 4.5 and 2.1 ms, the machine shared).
+  Debug: 11.6 and 24.7 ms (bounded only in release).
+- **The tempo** as pinned above; **the phase** within 1.8 ms of every click from 8 s at 48 and 192 kHz.
+- **Features on made sound** (VisualFeatureTests): noisiness 1.00 for white noise, 0.83 pink, 0.001 a 440 Hz sine, 0.002
+  a C major chord; brightness 0.11, 0.45, 0.82, 1.00 and 1.00 for sines at 100 Hz, 300 Hz, 1, 3 and 5 kHz. Silence after
+  4 s of pink noise and clicks: brightness and noisiness the same at 4.5 s and 20 s, level and punch under 0.001, Bass
+  0.30, the tempo let go 12.5 s in, every value finite.
+- **The FFT**: against the spec's DFT at sizes 4 to 1,024 within 1e-5; a bin-centred sine reads 20 log10(0.21 A) within
+  0.01 dB at A = 1, 0.1 and 0.001; silence -140 dB.
+
+Tests: VisualFFTTests (5), VisualFeatureTests (3), VisualTempoTests (6), VisualReaderTests (8), VisualVectorTests (5),
+DeadwaxAudioTests' VisualReaderAllocationTests (1, Apple only, bounded in release); MadeSignals.swift is their sound.
+tests/test_ios_visual_reading.py: the approved sha256 in the exporter and the fixture, no tracked copy of the page, and
+Debug's reader read in `latest` and reset each song.
+
+### Not verified
+
+On real music, a real output changing rate mid-song, or by eye: checks 1212-1219 (docs/ios.md). Linux: this Mac has no
+Linux Swift toolchain; Core's new files use Foundation alone (no `#if`, no Accelerate), so ios.yml's ubuntu run is the
+first to build them there. ios.yml runs Core's tests in debug only, so the 2 ms bound and the allocation count
+(release-only bounds) are this Mac's, by hand.
