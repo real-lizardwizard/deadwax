@@ -263,7 +263,9 @@ import Testing
     @Test func aLongRunOfSpacesIsReadInOnePass() {
         let text = "Filter: ON PK" + String(repeating: " ", count: 20_000) + "Fc 100 Hz Gain 1 dB Q 1\n"
         var filters: [EQFilter] = []
-        let took = ContinuousClock().measure { filters = Self.filters(text) }
+        // timed on the clock that stops while the machine sleeps, so a sleep can't fail the bound (notes/ios.md
+        // "The audio tests' waits on the uptime clock (15 Dec)")
+        let took = SuspendingClock().measure { filters = Self.filters(text) }
         #expect(filters.map(\.fc) == [100] && filters.map(\.gain) == [1] && filters.map(\.width) == [.q(1)])
         #expect(took < .seconds(2), "\(took)")
     }

@@ -523,19 +523,19 @@ private let tagTails: [(name: String, bytes: Data)] = [("an ID3v1 tag", id3v1), 
             // what a window's cut costs: a head and a tail read, a clone, a cut and a remove - timed
             var times: [Double] = []
             for _ in 0..<50 {
-                let began = Date()
+                let began = Uptime()
                 let source = try FileSource(url: url, scratch: scratch)
                 source.close()
-                times.append(Date().timeIntervalSince(began))
+                times.append(began.seconds)
             }
             let plain = music.appendingPathComponent("plain.flac")
             try flac.write(to: plain)
             var plainTimes: [Double] = []
             for _ in 0..<50 {
-                let began = Date()
+                let began = Uptime()
                 let source = try FileSource(url: plain, scratch: scratch)
                 source.close()
-                plainTimes.append(Date().timeIntervalSince(began))
+                plainTimes.append(began.seconds)
             }
             let median = { (xs: [Double]) -> Double in xs.sorted()[xs.count / 2] * 1_000 }
             print(String(format: "tagged open: %.2f ms median (an untagged one %.2f ms), %d bytes", median(times), median(plainTimes),

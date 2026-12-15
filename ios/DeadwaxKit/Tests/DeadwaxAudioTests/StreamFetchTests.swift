@@ -189,8 +189,8 @@ final class ResumeOnce: @unchecked Sendable {
         // its part before the skip (notes/ios.md "The engine's tests under load")
         let (fetch, finished) = await fetch("declared=100000&send=4000&hold=1", into: dir, seconds: 0.5, idle: 600)
         #expect(!finished, "still arriving")
-        let until = Date().addingTimeInterval(60)
-        while fetch.bytesWritten < 4000, Date() < until { await pause(0.01) }
+        let waited = Uptime()
+        while fetch.bytesWritten < 4000, !waited.passed(60) { await pause(0.01) }
         #expect(fetch.bytesWritten == 4000, "the bytes sent, arrived within 60 s")
         #expect(fetch.failure == nil, "nothing ended the fetch before the skip: \(String(describing: fetch.failure))")
         #expect(FileManager.default.fileExists(atPath: fetch.partURL.path))

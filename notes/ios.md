@@ -1572,6 +1572,75 @@ Mac the same run passed 3 of 3, 7 CPU hogs included.
   "Starts at a sample time" (:2021-2033; notes :1675-1679) a start from silence lands exactly on this Mac, its count
   with it. Not corrected because it's an engine file, which changes only when a change asks for it.
 
+### The audio tests' waits on the uptime clock (15 Dec)
+
+- **The red (14 Dec):** a full gate's `swift test` failed `aConverterTailAfterTheNodeRanOutIsCountedWhereItPlays`
+  at HoldOnTheCallbacksTests.swift:272 - its first `render`, whose `completionsHandled` ran out of its 5 s, before
+  the race's known issue (the section above) is ever asked. Traced with pmset: the Mac's lid closed and it slept
+  mid-run. Every bounded wait in the audio tests read `Date()`, the wall's clock, which goes on while the Mac
+  sleeps, so the sleep spent the bound and faked a timeout. Re-run awake, green. Nothing in the engine.
+- **The clock: `SuspendingClock`.** On a Mac the Swift runtime reads it from `CLOCK_UPTIME_RAW`, which
+  clock_gettime(3) says "does not increment while the system is asleep" and equals `mach_absolute_time()` - the
+  engine's host time (`PlaybackEngine.hostSeconds()`) and `DispatchTime.now()`. On Linux it is `CLOCK_MONOTONIC`,
+  which stops in a suspend. `ContinuousClock` is the one that counts sleep (`CLOCK_MONOTONIC_RAW`,
+  `mach_continuous_time`; `CLOCK_BOOTTIME` on Linux). Read side by side on this Mac on 15 Dec (a probe compiled
+  outside the repo): `SuspendingClock.now`, `CLOCK_UPTIME_RAW`, `mach_absolute_time` and DispatchTime's uptime all
+  1310272.24 s; `ContinuousClock.now`, `CLOCK_MONOTONIC_RAW` and `mach_continuous_time` 1901914.26 s - 164.3 h
+  ahead, the Mac's sleep since its boot on 23 Nov. Chosen over DispatchTime's uptime (the same clock on a Mac)
+  because Core's one asserted measurement (below) can take it as it is, on Linux too.
+- **The helper: `Uptime`** (RenderHelpers.swift), the one every wait shares. `Uptime()` notes the clock;
+  `passed(bound)` is `elapsed >= .seconds(bound)`: the time gone by compared as a Duration (whole attoseconds),
+  never through a Double, and every bound in use is whole seconds, exact as one. So a wait
+  `while !done, !waited.passed(bound)` ends only when it is done or the whole bound has gone by on the clock -
+  never early, and the clock never jumps forward (Date() can, by an NTP step or a clock set by hand). `seconds`
+  is the time since, for a measurement. Every bound keeps its value (5 s, 60 s; waitFor's 1, 2 and 5) and every
+  assertion its words. A sleep now makes a wait longer on the wall, never shorter on the clock.
+- **Linux:** DeadwaxAudioTests compiles there to nothing - every file inside `#if canImport(AVFAudio)`
+  (ios.yml's linux job runs the whole package) - and `Uptime` sits inside that `#if` with its users. It is
+  standard library alone (SuspendingClock, Duration), so it would compile there too.
+- **Each `Date()` of the audio tests, as of d8febccc:**
+
+  | where | what | now |
+  | --- | --- | --- |
+  | RenderHelpers.swift:84-85 | `completionsHandled`'s wait, 5 s (the 14 Dec red's) | `Uptime` |
+  | RenderHelpers.swift:111-112 | `runOutCalledBack`'s wait, 5 s | `Uptime` |
+  | RenderHelpers.swift:288-289 | `waitFor`'s wait, 5 s unless given | `Uptime` |
+  | HoldOnTheCallbacksTests.swift:492-493 | the held stream's wait for AVAudioEngine's callbacks, 5 s | `Uptime` |
+  | StreamFetchTests.swift:192-193 | the skipped fetch's bytes, 60 s (async, `pause(0.01)` between) | `Uptime` |
+  | DamagedCopyTests.swift:526/529, 535/538 | a tagged and a plain FileSource's open, timed 50 times | `Uptime` |
+  | VarispeedMeasuredTests.swift:747/753 | `scheduling`, the start's decode and schedule, timed | `Uptime` |
+  | RenderHelpers.swift:129/133 | `TraceLines`' times, seconds since the test began | wall, kept |
+  | DamagedCopyTests.swift:553 | `FLACCut.processStart` within the last day | wall, kept |
+
+  The three timings moved are printed, never asserted, so no test could fail on them; moved (the coordinator's
+  ruling) so a sleep can't swell the number printed. VarispeedCostTests' asserted number, `fast.block` (release
+  builds only), was already on DispatchTime's uptime (:756-758).
+- **Left on the wall's clock, and why:**
+  - `TraceLines` (now RenderHelpers.swift:153/157): only a person reads these times, beside a failure; the converter
+    tail's `tailRaceOrNot` reads each line past its " s: " and never the time. On the wall's clock a sleep shows in
+    the trace as a gap - the one place in a test's own output where 14 Dec's would have shown.
+  - DamagedCopyTests.swift:553: `FLACCut.processStart` is the kernel's record of when the process began, a wall-clock
+    `Date` the code under test made; it can only be compared with `Date()`.
+  - Core's eight lines a grep for `Date()` finds: ArtistTotalsTests.swift:60/62 bracket `ArtistTotals.now()`, Last
+    played's now in wall-clock milliseconds - a date fact. LibraryShelvesTests.swift:384/386/392 time 3,000 albums'
+    keys and sorts, printed only ("Not a bound to hold the phone to"), so they stay (the coordinator's ruling for
+    Core: a time only printed stays). LibraryTimeTests.swift:33 and :73 and ArtistTotalsTests.swift:73 are test
+    names ending `...Date()`, no clock at all.
+- **Another target with the same pattern, moved:** APOReaderTests.swift:266 (DeadwaxCoreTests) timed
+  `aLongRunOfSpacesIsReadInOnePass` with `ContinuousClock().measure` and asserts `took < .seconds(2)`: a sleep in
+  that call could fail it the same way. Now `SuspendingClock().measure`, the bound kept.
+- **Already on the uptime clock, unchanged:** `DispatchTime.now().uptimeNanoseconds` (VarispeedMeasuredTests.swift
+  :756-758), `mach_absolute_time` (EQRealTimeTests.swift:493-495), `PlaybackEngine.hostSeconds()` (mach_absolute_time:
+  BufferTakeMeasuredTests' `giveUp` loop, :128-139, EQStartTests :106-108, the deck tests), and the semaphores' and
+  `asyncAfter`'s deadlines on `DispatchTime.now()` (DeckWindowTests :186, :199; DeckReviewTests :171, :190, :260,
+  :264; StreamFetchTests :85). Other loops are bounded by a count, not a clock (decodeAll's 100,000 waits,
+  RouteAndPositionTests :177 and :330, ScanReadsTests :61); DeckWindowTests :212-215's fixed sleeps check that
+  nothing came, which a sleep can't fake. The turntable's tests have no clock.
+- **Not verified:** a sleep mid-run was not reproduced - nobody closed the lid on a run; what stands for it is the
+  probe above, the clock 164 h behind ContinuousClock for the sleeps it didn't count. SuspendingClock's Linux clock
+  is the Swift runtime's as remembered, not read here, and neither file was compiled on Linux here (no Linux SDK
+  on this Mac): ios.yml's linux job is the first to build APOReaderTests' change there.
+
 ### The hold on the callbacks (fix/engine-hold)
 
 98a9d9e's hold ("A lane run dry, its last completion still to come", above) was reviewed through three lenses,

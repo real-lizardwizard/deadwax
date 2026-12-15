@@ -489,8 +489,8 @@ extension EngineRenderTests {
             guard let asked = lock.withLock({ held }), rendered() > asked.blocks else { return .waiting }
             lock.withLock { held = nil }
             let callbacks = asked.callbacks
-            let until = Date().addingTimeInterval(5)
-            while arrived() < callbacks, Date() < until { Thread.sleep(forTimeInterval: 0.001) }
+            let waited = Uptime()
+            while arrived() < callbacks, !waited.passed(5) { Thread.sleep(forTimeInterval: 0.001) }
             let came = arrived()
             if came >= callbacks { Thread.sleep(forTimeInterval: Self.countLands) }
             let handled = Self.handled(trace)

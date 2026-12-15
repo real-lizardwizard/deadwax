@@ -72,6 +72,29 @@ func render(_ engine: PlaybackEngine, frames: Int, piece: Int = 4_096, before: (
     return out
 }
 
+/// The clock every bounded wait in these tests runs on, and every time they measure: SuspendingClock, which stands
+/// still while the machine sleeps - CLOCK_UPTIME_RAW on a Mac (mach_absolute_time's clock, the host time the engine
+/// reads) and CLOCK_MONOTONIC on Linux. On Date() a Mac asleep mid-run spent a wait's bound asleep and failed a test
+/// that was waiting as it should (14 Dec; notes/ios.md "The audio tests' waits on the uptime clock (15 Dec)"). Asleep
+/// now, a wait is only longer by the clock on the wall.
+struct Uptime {
+    private let began = SuspendingClock.now
+
+    /// The time since this was made, on the clock.
+    var elapsed: Duration { began.duration(to: .now) }
+
+    /// The same in seconds.
+    var seconds: Double {
+        let parts = elapsed.components
+        return Double(parts.seconds) + Double(parts.attoseconds) / 1e18
+    }
+
+    /// Whether `bound` seconds have gone by on the clock since this was made: the time gone by compared as a Duration
+    /// (whole attoseconds), never through a Double, so never true before all of the bound has. A wait's
+    /// `while !done, !waited.passed(bound)` ends only when it is done or the whole bound has gone by.
+    func passed(_ bound: Double) -> Bool { elapsed >= .seconds(bound) }
+}
+
 /// Waits (bounded) until the engine has handled the completion of every buffer the render has passed,
 /// then requires it. They come on AVAudioEngine's own thread after the render, at no set time: a sleep
 /// of 10 ms was enough on this Mac, and on ios.yml's 3-core runner, with Core's 450 tests in the same
@@ -81,8 +104,8 @@ func render(_ engine: PlaybackEngine, frames: Int, piece: Int = 4_096, before: (
 /// made certain.
 func completionsHandled(_ engine: PlaybackEngine, seconds: Double = 5,
                         sourceLocation: SourceLocation = #_sourceLocation) throws {
-    let until = Date().addingTimeInterval(seconds)
-    while engine.completionsDue > 0, Date() < until { Thread.sleep(forTimeInterval: 0.001) }
+    let waited = Uptime()
+    while engine.completionsDue > 0, !waited.passed(seconds) { Thread.sleep(forTimeInterval: 0.001) }
     guard engine.completionsDue > 0 else { return }
     // which it was: AVAudioEngine's callbacks all handled - the node's clock has passed a buffer the render
     // hasn't taken, which is AVAudioPlayerNode taking it late (ios.yml's runner) - or callbacks arrived and
@@ -108,8 +131,8 @@ func completionsHandled(_ engine: PlaybackEngine, seconds: Double = 5,
 /// of `lanesSaid` the message ends with.
 func runOutCalledBack(_ engine: PlaybackEngine, seconds: Double = 5, likely: (_ lanes: String) -> String = { _ in takenLate },
                       sourceLocation: SourceLocation = #_sourceLocation) throws {
-    let until = Date().addingTimeInterval(seconds)
-    while !engine.runOutCalledBack, Date() < until { Thread.sleep(forTimeInterval: 0.001) }
+    let waited = Uptime()
+    while !engine.runOutCalledBack, !waited.passed(seconds) { Thread.sleep(forTimeInterval: 0.001) }
     // No render comes while this waits, so a buffer the node took late - its clock past it, its audio a render
     // behind - is never called back: that, unless the test holds AVAudioEngine's callbacks off itself (callbackLag)
     try #require(engine.runOutCalledBack,
@@ -123,7 +146,8 @@ let takenLate = "AVAudioPlayerNode took the buffer late, its clock counting it o
     + "run's log)"
 
 /// The engine's trace, each line with the seconds since the test began - printed when a test fails, to
-/// say what the engine did and when.
+/// say what the engine did and when. On the wall's clock (Date), not Uptime: only a person reads these times, and a
+/// sleep shows in them as a gap.
 final class TraceLines: CustomStringConvertible {
     private let lock = NSLock()
     private let began = Date()
@@ -285,8 +309,8 @@ func decodeAll(_ source: PCMSource, maxFrames: AVAudioFrameCount = 4_410) throws
 /// Waits (a little at a time, at most `seconds`) until `done` - for what the engine does on its own
 /// clock offline: a stream's retries.
 func waitFor(_ engine: PlaybackEngine, seconds: Double = 5, _ done: () -> Bool) {
-    let until = Date().addingTimeInterval(seconds)
-    while !done(), Date() < until {
+    let waited = Uptime()
+    while !done(), !waited.passed(seconds) {
         Thread.sleep(forTimeInterval: 0.02)
         engine.settle()
     }

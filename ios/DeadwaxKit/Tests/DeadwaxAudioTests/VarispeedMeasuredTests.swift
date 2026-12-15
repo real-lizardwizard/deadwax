@@ -744,13 +744,13 @@ func bestLag(_ got: [Float], _ expected: [Float], at: Int) -> Int {
         func measured(_ speed: Double) throws -> (block: Double, scheduling: Double) {
             let engine = try speedEngine(rate: rate)
             engine.setSpeed(speed)
-            let began = Date()
+            let began = Uptime()
             engine.play([EngineTrack(key: 0, audio: "noise", song: Song(id: "noise")) { start in
                 try FileSource(url: url, start: start)
             }], from: 0)
             engine.settle()
             _ = try engine.renderOffline(4_096) // the start, and its settle
-            let scheduling = Date().timeIntervalSince(began)
+            let scheduling = began.seconds
             var blocks: [Double] = []
             for _ in 0..<Int(5 * rate / 4_096) {
                 let start = DispatchTime.now().uptimeNanoseconds
