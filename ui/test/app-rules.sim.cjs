@@ -1913,9 +1913,10 @@ console.log('\nediting an album on a desktop: the Edit panel, a side panel by th
       /if \(back === null\) \{\s*close\.current\(\)\s*return\s*\}\s*setTab\(back\)\s*focusNext\.current = toTab\(back\)/.test(cancel), /firstTab/.test(cancel)],
     [true, true, true, false])
   //? (2.0.0-player.47: crossing leaves it open - a panel one side, a sheet the other, as the artist page's)
+  //? (3.0.10: a folder's page is Needs a look, or Library care for an album its fake FLAC check found - the request says which)
   check('crossing 1024px leaves it open, either way; its page stopping being the one showing closes it',
     [!/closes\.editPanel/.test(app),
-      /const editShown = edit !== null && \(isFolderRequest\(edit\) \? topNow\?\.kind === 'queue' : topNow\?\.kind === 'album' && topNow\.id === edit\.album\.id\)/.test(app),
+      /const editShown = edit !== null && \(isFolderRequest\(edit\) \? topNow\?\.kind === \(edit\.page \?\? 'queue'\) : topNow\?\.kind === 'album' && topNow\.id === edit\.album\.id\)/.test(app),
       /if \(!editOpen \|\| editShown\) return\s*editOpener\.current = null\s*setEditOpen\(false\)/.test(app)],
     [true, true, true])
   //? (2.0.0-player.47: modal as a phone's sheet - its scroll lock, every Escape its own, a box with no tabindex)
@@ -2101,8 +2102,15 @@ console.log('\nNeeds a look: the review queue in the app, on a desktop (2.0.0-pl
     [true, true])
   check('a row opens the Edit panel on its folder by the one-panel rule - Sources and Info put away',
     [/const openFolderEdit = useCallback\([\s\S]*?setEdit\(\{ \.\.\.request, key: editKeys\.current \}\)\s*setEditOpen\(true\)\s*sourcesOpener\.current = null\s*setSourcesOpen\(false\)\s*infoOpener\.current = null\s*setInfoPanel\(false\)/.test(app),
-      /onEdit=\{openFolderEdit\}/.test(app), /editing=\{editOpen && isFolderRequest\(edit\) \? edit\.folder : null\}/.test(app)],
+      /onEdit=\{openFolderEdit\}/.test(app), /editing=\{editOpen && isFolderRequest\(edit\) && \(edit\.page \?\? 'queue'\) === 'queue' \? edit\.folder : null\}/.test(app)],
     [true, true, true])
+  //? (3.0.10) Library care's fake FLAC check lists albums, and a row opens one the same way: the same opener, the request
+  //? marked with its page - which is all the panel's host reads of it, and nothing the panel does
+  check('...and so does an album the fake FLAC check found, from Library care: the same opener, its request marked with its page; each page told only of its own',
+    [/const openCareEdit = useCallback\(\(request: Omit<FolderRequest, 'key'>, opener: HTMLElement \| null\) => \{\s*openFolderEdit\(\{ \.\.\.request, page: 'care' \}, opener\)\s*\}, \[openFolderEdit\]\)/.test(app),
+      /editing=\{editOpen && isFolderRequest\(edit\) && edit\.page === 'care' \? edit\.folder : null\}\s*onEdit=\{openCareEdit\}\s*onCloseEdit=\{closeEdit\}/.test(app),
+      /page\?: 'queue' \| 'care' \| undefined/.test(panel), /\.page\b/.test(panel)],
+    [true, true, true, false])
   check('...the panel: no bridge for a folder (an earlier lookup still out superseded), the library read again only for a session\'s first album, the release editor given the queue',
     [/if \(isFolderRequest\(at\)\) \{\s*(?:\/\/[^\n]*\n\s*)?lookups\.supersede\(\)\s*setAnswer\(null\)\s*setAskedFor\(at\.key\)\s*return\s*\}/.test(panel), /if \(isFolderRequest\(request\) && !request\.reread\) return/.test(panel),
       /isFolderRequest\(request\) \? folderOnly\(request\.folder\)/.test(panel), /queue=\{queue\}/.test(panel)],
@@ -2346,7 +2354,9 @@ console.log('\nLooking after the library in the app, on a desktop (2.0.0-player.
       /if \(!ticket\.current\(\)\) return\s*if \(now\.running\) keep\(\{ runs: \{ \.\.\.kept\.runs, \[kind\]: now \} \}\)/.test(store), /\(\) => kept\.stopping\[kind\] \|\| !ticket\.current\(\)/.test(store)],
     [true, false, true, true, true])
   check('...started and stopped from a click, over the targets worked out as it is pressed; the library told once at its end',
-    [/onClick=\{\(\) => void startBulk\(kind, targets\)\}/.test(care), /onClick=\{\(\) => stopBulk\(kind\)\}/.test(care), /if \(run\.written > 0\) announceAlbumsFiled\(\)/.test(store)],
+    //? (3.0.10: the runs are drawn by one function, runSection, which the fake FLAC check shares - its buttons call these)
+    [/onStart: \(\) => \{ if \(targets\) void startBulk\(kind, targets\) \}/.test(care) && /onClick=\{onStart\}/.test(care), /onStop: \(\) => stopBulk\(kind\)/.test(care) && /onClick=\{onStop\}/.test(care),
+      /if \(run\.written > 0\) announceAlbumsFiled\(\)/.test(store)],
     [true, true, true])
   check('...offered only from a REAL scan', [/const targets = real && !care\.behind\[kind\] \? bulkTargets\(kind, inScope\) : null/.test(care), /const real = library\.loaded && !library\.stale/.test(care)], [true, true])
   //? (review: right after a run that wrote, its button came back over the albums it had just done)
@@ -2354,13 +2364,38 @@ console.log('\nLooking after the library in the app, on a desktop (2.0.0-player.
     [/behind: now\.written > 0 \? \{ \.\.\.kept\.behind, \[kind\]: true \} : kept\.behind/.test(store),
       /const kinds = BULK_KINDS\.filter\(\(kind\) => libraryCareNow\(\)\.behind\[kind\]\)[\s\S]{0,200}void library\.reload\(false\)\.then\(/.test(care),
       /if \(pending\.answered && !library\.loading\) \{\s*catchUp\.current = null\s*caughtUp\(pending\.kinds\)/.test(care),
-      /useEffect\(\(\) => \{\s*caughtUp\(BULK_KINDS\)\s*\}, \[\]\)/.test(care)],
+      /useEffect\(\(\) => \{\s*caughtUp\(BULK_KINDS\)\s*checkCaughtUp\(\)\s*\}, \[\]\)/.test(care)],
     [true, true, true, true])
   //? (review: Chromium blurs a focused button AS it removes it, still in the page - read at once, that
   //? blur cleared the run whose words focus was to go to, and focus fell to the page)
   check('...focus moving on from a run\'s button asked once the turn is over, never during the blur of its removal',
-    [/const leftRun = \(kind: BulkKind\) => \(event: FocusEvent\) => \{\s*const button = event\.currentTarget as HTMLElement\s*void Promise\.resolve\(\)\.then\(\(\) => \{\s*if \(focusedRun\.current === kind && button\.isConnected\) focusedRun\.current = null/.test(care)],
+    [/const leftRun = \(kind: RunId\) => \(event: FocusEvent\) => \{\s*const button = event\.currentTarget as HTMLElement\s*void Promise\.resolve\(\)\.then\(\(\) => \{\s*if \(focusedRun\.current === kind && button\.isConnected\) focusedRun\.current = null/.test(care)],
     [true])
+  //? (3.0.10) the fake FLAC check - what it does is pinned by care.sim; here, how it is built
+  {
+    const audio = code(read('lib/audioCheck.ts'))
+    check('the fake FLAC check (3.0.10): Library care\'s fourth run, by its own permission; one album a call through the check\'s route, the list it was handed walked ONCE - never a loop until none is left',
+      [/\{parts\.audio && runSection\(\{\s*id: 'audio'/.test(care), /\{parts\.bulk && BULK_KINDS\.map\(/.test(care), /\(parts\.bulk \|\| parts\.audio\) && /.test(care),
+        /const answer = await libraryApi\.checkAudio\(album\.path\)/.test(store), /for \(const album of targets\) \{\s*if \(stopped\(\)\) break\s*let outcome: CheckOutcome\s*try \{\s*outcome = await step\(album\)/.test(audio),
+        /\bwhile\s*\(|Promise\.all|allSettled|\bfetch\(|\bpost\(/.test(audio + store)],
+      [true, true, true, true, true, false])
+    check('...offered only from a REAL scan that says the server can check, and not while a check that measured is newer than the scan in hand; pressed with the targets worked out then',
+      [/const checkTargets = real && !care\.checkBehind && !cannotCheck \? audioTargets\(inScope\) : null/.test(care), /const cannotCheck = library\.audioCheck\?\.available === false/.test(care),
+        /onStart: \(\) => \{ if \(checkTargets\) void startAudioCheck\(checkTargets\) \}/.test(care), /onStop: stopAudioCheck/.test(care)],
+      [true, true, true, true])
+    check('...kept in the module through a latestOnly() of its own; the library told once at its end, only when a song was measured - the check behind, once any album answered, until the page has read again',
+      [/const ticket = checkTickets\.begin\(\)/.test(store), /\(\) => kept\.checkStopping \|\| !ticket\.current\(\)/.test(store), /if \(run\.measured > 0\) announceAlbumsFiled\(\)/.test(store),
+        /checkBehind: now\.answered > 0 \? true : kept\.checkBehind/.test(store), /const audio = libraryCareNow\(\)\.checkBehind\s*if \(!kinds\.length && !audio\) return/.test(care), /if \(pending\.audio\) checkCaughtUp\(\)/.test(care)],
+      [true, true, true, true, true, true])
+    check('...a call that failed said through lib/errorWords.ts; a 503 - the server can check nothing - ending the run, and so does deadwax not answering',
+      [/const said = sayError\(caught, '', \{ failed: CHECK_CALL_FAILED, retry: true \}\)/.test(store), /if \(caught instanceof ApiError && caught\.status === 503\) return \{ cannot: words \}/.test(store) && /return \{ failed: words, away: kind === 'offline' \|\| kind === 'timeout' \|\| kind === 'unreachable' \}/.test(store) && /if \(away >= AWAY_LIMIT && run\.done < run\.total\) \{\s*run = \{ \.\.\.run, cannot: CHECK_AWAY \}\s*break/.test(audio),
+        /if \('cannot' in outcome\) \{\s*run = \{ \.\.\.run, cannot: outcome\.cannot \}\s*break\s*\}/.test(audio)],
+      [true, true, true])
+    check('...a found album\'s row opens its FOLDER in the Edit panel - read again, the page hearing what became of it - and is the open one by aria-current',
+      [/onEdit\(\{ folder: row\.path, reread: true, onChange: heard \}, takeOpener\(event\)\)/.test(care), /\{\.\.\.\(current \? \{ 'aria-current': 'true' as const \} : \{\}\)\}/.test(care),
+        /if \(row\.deleted \|\| !onEdit\) return/.test(care)],
+      [true, true, true])
+  }
   check('Re-time saved lyrics: one component, drawn by Server settings beside the lead, refused while the lead is a draft',
     [/import \{ RetimeLyrics \} from '\.\.\/components\/RetimeLyrics'/.test(server),
       (server.match(/\{group\.id === 'lyrics' && <RetimeLyrics unsaved=\{draftEnv\['LYRICS_LEAD_MS'\] !== undefined\} \/>\}/g) ?? []).length],

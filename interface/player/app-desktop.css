@@ -2541,6 +2541,16 @@
         max-width: calc(100% - var(--app-desk-panel) + var(--pl-edge-right) - var(--app-desk-gap));
     }
 
+    /* (3.0.9) the page's bar ends where the list does, so Refresh - at its far end - stands over the list's
+       edge, and never under a drawer */
+    .app-desk .app-queue > .pl-nav-bar {
+        max-width: calc(var(--app-desk-content-max) + var(--pl-edge-left) + var(--pl-edge-right));
+    }
+
+    .app-desk.has-drawer .app-queue > .pl-nav-bar {
+        max-width: calc(100% - var(--app-desk-panel) + var(--pl-edge-right) - var(--app-desk-gap));
+    }
+
     .app-desk .app-queue-line,
     .app-desk .app-queue-state {
         margin: 0;
@@ -2638,6 +2648,31 @@
 
     .app-desk .app-queue-album { font-weight: var(--dw-weight-semibold); }
     .app-desk .app-queue-artist { color: var(--dw-text-2); font-size: var(--dw-text-footnote); }
+
+    /* (3.0.10) what the audio check measured on the album: a sentence, read whole, on a line of the row's own
+       under its names and chips - the row's width from where the name starts, so four chips never squeeze
+       it into the name's column. Such a row stacks: its cover, names and chips keep the row's own line
+       (.app-queue-main, laid out as the row lays them out), each sentence under it */
+    .app-desk .app-queue-row.has-evidence {
+        flex-direction: column;
+        align-items: stretch;
+        gap: var(--app-line-gap);
+    }
+
+    .app-desk .app-queue-main {
+        display: flex;
+        align-items: center;
+        gap: var(--app-desk-queue-gap);
+        min-width: 0;
+    }
+
+    .app-desk .app-queue-evidence {
+        padding-left: calc(var(--app-desk-queue-cover) + var(--app-desk-queue-gap));
+        color: var(--dw-text-2);
+        font-size: var(--dw-text-label);
+        line-height: var(--dw-leading-note);
+        overflow-wrap: anywhere;
+    }
 
     /* one line of whole chips: those that no longer fit wrap out of it and out of sight, so a chip is
        never cut to a stub - one alone wider than the room left ellipsizes */
@@ -3259,6 +3294,57 @@
     .app-desk .app-care-input:focus { border-color: var(--dw-best); }
     .app-desk .app-care-input::placeholder { color: var(--dw-text-3); }
 
+    /* (3.0.10) the fake FLAC check's albums, under what it said: a small heading each kind, and each album
+       a row that opens it in the Edit panel - its name, then one line of evidence, both wrapping, kept to a
+       note's measure; the one the panel has open in Explorer's selection; one deleted since saying so,
+       faded (the page's own aria-disabled look) and refusing a click without the busy cursor */
+    .app-desk .app-care-found {
+        display: flex;
+        flex-direction: column;
+        gap: var(--app-line-gap);
+        max-width: var(--app-desk-care-note);
+        min-width: 0;
+    }
+
+    .app-desk .app-care-found-title {
+        margin: var(--app-desk-care-row-gap) 0 0;
+        color: var(--dw-text-label-color);
+        font-size: var(--dw-text-label);
+        font-weight: var(--dw-weight-semibold);
+    }
+
+    .app-desk .app-care-found-row {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: var(--app-line-gap);
+        width: 100%;
+        min-width: 0;
+        min-height: var(--app-desk-row);
+        padding: var(--app-desk-queue-pad) var(--app-desk-cell-pad);
+        border: var(--dw-hairline) solid transparent;
+        border-radius: var(--dw-radius-control);
+        color: var(--dw-text);
+        text-align: left;
+    }
+
+    .app-desk .app-care-found-row:hover { background: var(--app-desk-hover); }
+
+    .app-desk .app-care-found-row.is-current {
+        border-color: var(--dw-selection-border);
+        background: var(--dw-selection-bg);
+        color: var(--dw-selected-text);
+    }
+
+    .app-desk .app-care-found-row:focus-visible {
+        outline: var(--app-ring) solid var(--dw-accent);
+        outline-offset: var(--app-ring-inset);
+    }
+
+    .app-desk .app-care-found-row[aria-disabled='true'] { cursor: default; }
+    .app-desk .app-care-found-row[aria-disabled='true']:hover { background: transparent; }
+    .app-desk .app-care-found-mark { font-size: var(--dw-text-label); font-weight: var(--dw-weight-semibold); }
+
     /* --- the Edit panel's "Choose the folder": a folder's path, and its tags under it --- */
 
     .app-desk .app-edit-pick { align-self: stretch; }
@@ -3365,6 +3451,7 @@
 @media (min-width: 1024px) and (pointer: coarse) {
     .app-desk .app-care-input { font-size: var(--dw-text-field); }
     .app-desk .app-care .app-text-button { min-height: var(--pl-hit); }
+    .app-desk .app-care-found-row { min-height: var(--pl-hit); }
 }
 
 /* ===== search extras on a desktop (2.0.0-player.50) =====

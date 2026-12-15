@@ -49,6 +49,10 @@ export interface EditRequest {
  * a step through the queue included, so each album starts afresh. `reread`: the library read again
  * underneath (the first album of a session; a step between two isn't, the scan in hand is the one the
  * session began on). `onChange`: what became of the album, told to the page that opened it.
+ *
+ * (3.0.10) Library care opens one too, from an album its fake FLAC check found: no queue, the library read
+ * again. `page` says which Managing page it is for - App's alone to read (the panel is its page's, and closes
+ * as that page stops being on top); the panel does nothing with it. Needs a look's when left out.
  */
 export interface FolderRequest {
   folder: string
@@ -56,6 +60,7 @@ export interface FolderRequest {
   queue?: QueueContext | undefined
   reread: boolean
   onChange?: ((change: FolderChange & { wrote: boolean }) => void) | undefined
+  page?: 'queue' | 'care' | undefined
   album?: undefined
 }
 

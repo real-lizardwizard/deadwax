@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'preact/hooks'
 import * as api from '../api/library'
 import { onAlbumsFiled } from '../lib/libraryEvents'
 import type {
-  LibraryAlbum, LibraryArtist, LibraryResponse, MetadataIssueType, MetadataQueueSummary, NavidromeCheck,
+  AudioCheckScan, LibraryAlbum, LibraryArtist, LibraryResponse, MetadataIssueType, MetadataQueueSummary, NavidromeCheck,
 } from '../api/types'
 
 /** Nothing needing attention, for before the first load finishes. */
@@ -23,6 +23,9 @@ export interface LibraryState {
   /** How the albums' check against Navidrome stands ("Not in Navidrome", 2.0.0-player.46) - null
    *  until an answer has said, and from a server that doesn't. */
   navidromeCheck: NavidromeCheck | null
+  /** (3.0.10) Whether this server can check FLAC files for fakes, and the library's counts (the scan's
+   *  `audio_check`, 3.0.8) - null until an answer has said, and from a server that doesn't. */
+  audioCheck: AudioCheckScan | null
   /** Set when the library can't be read at all — unset/missing LIBRARY_PATH. Not an error. */
   problem: string | null
   /** Set when the request itself failed: (2.0.8) the failure itself - the managing pages say it through lib/errorWords.ts (app/ErrorNote.tsx, sayError),
@@ -77,6 +80,7 @@ export function useLibrary(enabled: boolean): LibraryState {
   const [issueTypes, setIssueTypes] = useState<Record<string, MetadataIssueType>>({})
   const [reviewTracking, setReviewTracking] = useState(true)
   const [navidromeCheck, setNavidromeCheck] = useState<NavidromeCheck | null>(null)
+  const [audioCheck, setAudioCheck] = useState<AudioCheckScan | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
   const [error, setError] = useState<unknown>(null)
   const [loading, setLoading] = useState(false)
@@ -124,6 +128,7 @@ export function useLibrary(enabled: boolean): LibraryState {
         setIssueTypes(result.issue_types ?? {})
         setReviewTracking(result.review_tracking_enabled !== false)
         setNavidromeCheck(result.navidrome_check ?? null)
+        setAudioCheck(result.audio_check ?? null)
         setProblem(result.problem)
         setLibraryPath(result.library_path)
         setScanSeconds(result.scan_seconds)
@@ -192,7 +197,7 @@ export function useLibrary(enabled: boolean): LibraryState {
   )
 
   return {
-    albums, artists, queue, issueTypes, reviewTracking, navidromeCheck,
+    albums, artists, queue, issueTypes, reviewTracking, navidromeCheck, audioCheck,
     problem, error, loading, loaded, stale, scannedAt, scanSeconds, libraryPath, reload,
   }
 }

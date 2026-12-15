@@ -37,7 +37,7 @@ export const LABELS: Readonly<Record<Permission, string>> = {
 export const LINES: Readonly<Record<Category, string>> = {
   request: 'Search Soulseek and download - Get, Sources, Another source, Same source again.',
   edit: 'Tags, covers, CD art, lyrics, artist pictures, applying a release - one album or Library care\'s runs.',
-  library: 'Delete albums, move an artist\'s albums, Needs a look, Rescan, In nobody\'s library.',
+  library: 'Delete albums, move an artist\'s albums, Needs a look, Rescan, Check for fake FLACs, In nobody\'s library.',
   downloads: 'See who asked for what, cancel or retry anyone\'s, clear everyone\'s finished.',
   server: 'The server settings and the event log.',
 }
@@ -116,18 +116,21 @@ export function opensPage(perms: Permissions, kind: 'queue' | 'care' | 'people' 
   return kind === 'people' ? perms.has('people') : managing(perms)[kind]
 }
 
-/** Library care's parts: Rescan and Held by nobody are Look after the library's, the bulk runs Edit albums'. */
+/** Library care's parts: Rescan and Held by nobody are Look after the library's, the bulk runs Edit albums' - and
+ *  (3.0.10) the fake FLAC check Look after the library's again: its route is (it reads files and writes none, so it
+ *  is that permission's for what it costs the disk). */
 export interface CareParts {
   shown: boolean
   rescan: boolean
   held: boolean
   bulk: boolean
+  audio: boolean
 }
 
 export function careParts(perms: Permissions): CareParts {
   const library = perms.has('library')
   const edit = perms.has('edit')
-  return { shown: library || edit, rescan: library, held: library, bulk: edit }
+  return { shown: library || edit, rescan: library, held: library, bulk: edit, audio: library }
 }
 
 /** The album page's Edit: with Edit albums or Look after the library - the editors and Get cover / CD art / lyrics

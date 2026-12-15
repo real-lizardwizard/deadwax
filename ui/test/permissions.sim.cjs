@@ -66,12 +66,13 @@ check('an admin: every row', P.managing(P.ALL), ALLROWS)
 check('...People only with logins on (off, `local` has it, and there is nobody to manage)', [P.managing(P.ALL, false).people, P.managing(P.ALL, false).any], [false, true])
 check('...but its page opens on its permission alone, and says why itself', [P.opensPage(P.ALL, 'people'), P.opensPage(set('library'), 'people'), P.opensPage(set('library'), 'queue')], [true, false, true])
 
-const care = { none: [false, false, false, false], edit: [true, false, false, true], library: [true, true, true, false], server: [false, false, false, false] }
+//? (3.0.10) the fake FLAC check is Look after the library's, as its route is - never Edit albums' (it writes no file)
+const care = { none: [false, false, false, false, false], edit: [true, false, false, true, false], library: [true, true, true, false, true], server: [false, false, false, false, false] }
 for (const [name, expected] of Object.entries(care)) {
   const c = P.careParts(name === 'none' ? P.NONE : set(name))
-  check(`Library care's parts with ${name} (shown, rescan, held, bulk)`, [c.shown, c.rescan, c.held, c.bulk], expected)
+  check(`Library care's parts with ${name} (shown, rescan, held, bulk, audio)`, [c.shown, c.rescan, c.held, c.bulk, c.audio], expected)
 }
-check('...an admin\'s: all', Object.values(P.careParts(P.ALL)), [true, true, true, true])
+check('...an admin\'s: all', Object.values(P.careParts(P.ALL)), [true, true, true, true, true])
 
 const edits = { none: [false, false, false], request: [false, false, false], edit: [true, true, false], library: [true, false, true], downloads: [false, false, false] }
 for (const [name, expected] of Object.entries(edits)) {
@@ -101,7 +102,7 @@ for (const [name, expected] of Object.entries(artist)) {
 }
 check('Get, Sources, Another source and Same source again: Get albums\'', [P.gets(set('request')), P.gets(set('edit', 'library', 'downloads', 'server')), P.gets(P.ALL)], [true, false, true])
 check('...and People\'s line under it names the retry buttons as Requests shows them (2.0.6)', P.LINES.request, 'Search Soulseek and download - Get, Sources, Another source, Same source again.')
-check('...and Look after the library\'s names Library care\'s list as it is headed (2.0.8)', P.LINES.library, "Delete albums, move an artist's albums, Needs a look, Rescan, In nobody's library.")
+check('...and Look after the library\'s names Library care\'s list as it is headed (2.0.8)', P.LINES.library, "Delete albums, move an artist's albums, Needs a look, Rescan, Check for fake FLACs, In nobody's library.")
 check('...without it, said in Get\'s place', P.GET_OFF, 'Getting albums is off for you - ask an admin.')
 check('the queue count asked only with Look after the library', [P.asksQueueSummary(set('library')), P.asksQueueSummary(set('edit')), P.asksQueueSummary(P.NONE)], [true, false, false])
 check('a Managing page refused, in words (2.0.8: what to do too)', P.NO_PERMISSION, "This page needs a permission an admin hasn\'t given you - ask one if you need it.")

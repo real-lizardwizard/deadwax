@@ -5076,6 +5076,10 @@ html.app-picker-open { overflow: hidden; }
 .app-playlists-group { margin-top: var(--app-shelf-gap); }
 .app-playlists-heading { padding: 0 var(--pl-edge-right) 0 var(--pl-edge-left); }
 .app-playlists-new { flex: none; margin-left: auto; padding: 0 var(--pl-gap-sm); font-size: var(--dw-text-body); }
+/* Needs a look's Refresh (3.0.9): at the far end of its page's bar as New playlist is of this one's, on a phone
+   and a desktop alike - here, not with the phone's managing rules, which never reach the desktop */
+.app-queue-refresh { flex: none; margin-left: auto; padding: 0 var(--pl-gap-sm); font-size: var(--dw-text-body); }
+.app-queue-refresh[aria-disabled='true'] { opacity: var(--app-job-busy); }
 .app-playlists-problem { padding: 0 var(--pl-edge-right) 0 var(--pl-edge-left); }
 .app-playlists-form { margin: var(--pl-gap-sm) var(--pl-edge-right) 0 var(--pl-edge-left); }
 .app-playlists-empty-lead { color: var(--dw-text); font-weight: var(--dw-weight-semibold); }
@@ -6901,6 +6905,20 @@ html.app-edit-open { overflow: hidden; }
 .app-shell:not(.app-desk) .app-queue-album { font-size: var(--dw-text-heading); font-weight: var(--dw-weight-semibold); }
 .app-shell:not(.app-desk) .app-queue-artist { color: var(--dw-text-2); font-size: var(--dw-text-footnote); }
 
+/* (3.0.10) what the audio check measured on the album: a sentence, read whole, under its names and chips in
+   their column - it wraps where the name and the artist are cut. Such a row's cover, names and chips are
+   wrapped as one line for the desktop (.app-queue-main): here that wrapper is no box, so they sit in the
+   row's grid as every other row's do */
+.app-shell:not(.app-desk) .app-queue-main { display: contents; }
+
+.app-shell:not(.app-desk) .app-queue-evidence {
+    grid-column: 2;
+    color: var(--dw-text-2);
+    font-size: var(--dw-text-label);
+    line-height: var(--dw-leading-note);
+    overflow-wrap: anywhere;
+}
+
 /* its chips under its name: whole, wrapping - one alone wider than the row ellipsizes */
 .app-shell:not(.app-desk) .app-queue-chips { display: flex; flex-wrap: wrap; gap: var(--app-ph-lines); min-width: 0; }
 .app-shell:not(.app-desk) .app-queue-chips:empty { display: none; }
@@ -7380,3 +7398,47 @@ html:has(.app-shell.has-mini:not(.app-desk) .app-pane:not([hidden]) .app-setting
 .app-shell:not(.app-desk) .app-care-input:focus { border-color: var(--dw-best); }
 .app-shell:not(.app-desk) .app-care-input::placeholder { color: var(--dw-text-3); }
 .app-shell:not(.app-desk) .app-care .app-text-button { min-height: var(--pl-hit); padding: 0; }
+
+/* (3.0.10) the fake FLAC check's albums, under what it said: a small heading each kind, and each album a row
+   a finger tall that opens it in the Edit sheet - its name, then one line of evidence, both wrapping; the one
+   the sheet has open in Explorer's selection; one deleted since saying so, faded (the page's own
+   aria-disabled look) and refusing a tap */
+.app-shell:not(.app-desk) .app-care-found { display: flex; flex-direction: column; gap: var(--app-line-gap); min-width: 0; }
+
+.app-shell:not(.app-desk) .app-care-found-title {
+    margin: var(--app-ph-lines) 0 0;
+    color: var(--dw-text-label-color);
+    font-size: var(--dw-text-label);
+    font-weight: var(--dw-weight-semibold);
+}
+
+.app-shell:not(.app-desk) .app-care-found-row {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--app-line-gap);
+    width: 100%;
+    min-width: 0;
+    min-height: var(--pl-hit);
+    padding: var(--app-ph-pad-y) var(--pl-gap-sm);
+    border: var(--dw-hairline) solid transparent;
+    border-radius: var(--dw-radius-control);
+    color: var(--dw-text);
+    text-align: left;
+}
+
+.app-shell:not(.app-desk) .app-care-found-row:active { background: var(--dw-pressed); }
+.app-shell:not(.app-desk) .app-care-found-row[aria-disabled='true']:active { background: transparent; }
+
+.app-shell:not(.app-desk) .app-care-found-row.is-current {
+    border-color: var(--dw-selection-border);
+    background: var(--dw-selection-bg);
+    color: var(--dw-selected-text);
+}
+
+.app-shell:not(.app-desk) .app-care-found-row:focus-visible {
+    outline: var(--app-ring) solid var(--dw-accent);
+    outline-offset: var(--app-ring-inset);
+}
+
+.app-shell:not(.app-desk) .app-care-found-mark { font-size: var(--dw-text-label); font-weight: var(--dw-weight-semibold); }

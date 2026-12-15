@@ -892,6 +892,11 @@ export function App() {
     setArtistOpen(false)
   }, [])
 
+  //? ...and Library care's rows (3.0.10), the same panel on a folder, marked as that page's
+  const openCareEdit = useCallback((request: Omit<FolderRequest, 'key'>, opener: HTMLElement | null) => {
+    openFolderEdit({ ...request, page: 'care' }, opener)
+  }, [openFolderEdit])
+
   //? The artist page's panel (2.0.0-player.45): for one of its jobs - a new request each press, so it
   //? starts afresh - and pressed again for the job it shows on that page, closed. One panel at a time:
   //? it puts Sources (and its search, by Sources' backstop), Info and Edit away, focus going to it.
@@ -1104,9 +1109,10 @@ export function App() {
 
   //? The Edit panel is the album page's: as that page stops being the one showing - another page, a
   //? tab, the sidebar - it closes, focus given back to nothing (the Edit it came from is gone). Opened
-  //? from Needs a look, it is that page's, by the same rule
+  //? from Needs a look, it is that page's, by the same rule - and (3.0.10) from an album Library care's
+  //? fake FLAC check found, Library care's (the request's `page`)
   const topNow = nav.stacks[nav.tab][nav.stacks[nav.tab].length - 1] ?? null
-  const editShown = edit !== null && (isFolderRequest(edit) ? topNow?.kind === 'queue' : topNow?.kind === 'album' && topNow.id === edit.album.id)
+  const editShown = edit !== null && (isFolderRequest(edit) ? topNow?.kind === (edit.page ?? 'queue') : topNow?.kind === 'album' && topNow.id === edit.album.id)
   useEffect(() => {
     if (!editOpen || editShown) return
     editOpener.current = null
@@ -1497,7 +1503,7 @@ export function App() {
       onFacet={pickFacet}
       onBack={back}
       backLabel={backLabel(nav, tab) ?? TAB_LABELS[tab]}
-      editing={editOpen && isFolderRequest(edit) ? edit.folder : null}
+      editing={editOpen && isFolderRequest(edit) && (edit.page ?? 'queue') === 'queue' ? edit.folder : null}
       onEdit={openFolderEdit}
       onCloseEdit={closeEdit}
     />
@@ -1513,9 +1519,15 @@ export function App() {
   const logView = (tab: Tab) => (
     <EventLog allowed={perms.has('server')} live={managingLive(tab)} onBack={back} backLabel={backLabel(nav, tab) ?? TAB_LABELS[tab]} />
   )
-  //? Library care (2.0.0-player.42): Rescan and the bulk runs - (2.0.0-player.61) each part by its permission
+  //? Library care (2.0.0-player.42): Rescan and the bulk runs - (2.0.0-player.61) each part by its permission.
+  //? (3.0.10) An album its fake FLAC check found opens the Edit panel on its folder, as a Needs a look row does -
+  //? the request marked as this page's, so the panel is its own (editShown) and it is told which folder is open
   const careView = (tab: Tab) => (
-    <LibraryCare parts={careParts(perms)} live={managingLive(tab)} onBack={back} backLabel={backLabel(nav, tab) ?? TAB_LABELS[tab]} />
+    <LibraryCare parts={careParts(perms)} live={managingLive(tab)} onBack={back} backLabel={backLabel(nav, tab) ?? TAB_LABELS[tab]}
+      editing={editOpen && isFolderRequest(edit) && edit.page === 'care' ? edit.folder : null}
+      onEdit={openCareEdit}
+      onCloseEdit={closeEdit}
+    />
   )
   //? People (2.0.0-player.61): Navidrome's accounts, a Navidrome admin's - by the same rule
   const peopleView = (tab: Tab) => (

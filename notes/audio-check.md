@@ -203,7 +203,7 @@ misnamed folder: under BLOCKING (no release, no artist tag, mixed tags), over a 
 `DECORATIONS`, so it is part of what the kept `/albums` answer is kept by: a check kept is a new answer).
 Ignoring is the queue's own, per issue. `ISSUE_TYPES`' hints are generic (what the issue means); **the album's own
 evidence is `album.audio_check.evidence[code]`**, for F2 to draw - until then the web app shows the label and the
-generic hint.
+generic hint (it draws it since 3.0.10: "F2 - the web app", below).
 
 ### At filing
 
@@ -301,3 +301,166 @@ count for as long as nothing is kept under the key the scan has for it:
   nothing found, and a mono lossy file read as lossy.)
 - **A real disconnect**: the stop was run through the route with a fake request that says its client has gone, not
   with a browser closing a connection to uvicorn.
+
+## F2 - the web app (3.0.10)
+
+The web half, and nothing of the server's: `src/` has no diff but the version. Two parts - Library care's fourth run, and the
+evidence in Needs a look - on both frames. The rules are pure in **`ui/src/lib/audioCheck.ts`**, pinned by
+`care.sim` (the run) and `needslook.sim` (the evidence); how it is built by `app-rules.sim`.
+
+### The run: "Check for fake FLACs · N"
+
+- **Where, and whose.** In Library care's runs section, after the three Get runs, under the same **Narrow to**.
+  `careParts` (lib/permissions.ts) gains **`audio: library`** - the route is Look after the library's, while the
+  Get runs are Edit albums' - so the section draws with `parts.bulk || parts.audio`, each run by its own part, and
+  the section's heading (`runsTitle`) and the page's line (`careLine`) follow the parts drawn: "Covers, CD art,
+  lyrics and fake FLACs" / "Covers, CD art and lyrics" / "Fake FLACs". `LINES.library` (People's line for the
+  permission) names "Check for fake FLACs".
+- **The targets** (`audioTargets`): the album folders in scope whose scan entry has `audio_check.unchecked > 0`.
+  Only from a REAL scan (the saved one can be behind), as the Get runs.
+- **The list is walked ONCE** (`runCheck`): fixed as the button is pressed, one album a call to
+  `POST /deadwax/library/audio_check`, in order, never again over what is left. **Never a loop until the count is
+  zero**: a song that fails keeps nothing by design, so `unchecked` may never reach zero, and the plan's words say
+  so ("A file that can't be read stays unchecked, and is tried again by the next run"). `app-rules.sim` holds that
+  there is no `while` in the rule or the store.
+- **Stop** lands after the album being read, in the Get runs' words ("Stop after this album · 3 of 212",
+  "Stopping after 3 of 212").
+- **A server that can't check.** The scan's `audio_check.available === false`: no button, and a line in the plan's
+  place - "This server can't check FLAC files.", then the libraries it lacks ("deadwax is running without numpy
+  and soundfile - the image has both.") only for whoever runs deadwax (`access.ts seesDetail`), "Tell whoever runs
+  deadwax." for anyone else. **A 503 mid-run ends the run at once** (every album after would fail the same way):
+  the album it was on is not counted, and the result ends with the server's own sentence and "Stopped at N of M."
+  **deadwax not answering ends it too** (review): `AWAY_LIMIT` (3) albums in a row whose call never reached deadwax,
+  timed out, or met a proxy with nothing behind it (`errorKind` offline, timeout, unreachable - `away` on the step's
+  outcome) and the run ends with "deadwax stopped answering, so the check ended here." - those albums counted as
+  not checked. A refusal (the folder gone since the scan) or an answer between starts the count again; the last
+  albums of a run simply end it. Without it a restart at album 40 of 3000 was 2960 calls back to back and 2960 rows
+  saying "Can't connect to deadwax.". When the server holds its libraries only by name (one missing), the line says
+  "the image has it".
+- **What an album came to** (`groupsOf`), from the route's answer: *flagged* by the server's own flag, counted
+  under EACH issue it raises (so "1 is 24-bit in name only, 1 looks upsampled" can be one album); *borderline* -
+  `borderline > 0 && !flagged`, the server's own rule for the library's count; *an odd song* -
+  `suspect > 0 && !flagged`; *couldn't be read* - `unreadable > 0` (kept as unreadable, not tried again);
+  *couldn't be checked* - the call failed, or a song's state is `failed` (nothing kept, tried again). "Checked N
+  albums" counts the albums whose call answered - one with a failed song is in both counts.
+- **The sentence** (`checkSummary`), kept in the module until the next run: "Checked 212 albums: 3 look lossy, 1
+  is 24-bit in name only, 1 looks upsampled, 5 borderline, 2 have an odd song, 2 couldn't be read." - a part with
+  none left out, **"nothing found."** when there is no part (never that the files are genuine; "nothing found in
+  what could be read." when some album couldn't be checked), then "3 couldn't be checked - run it again to try them
+  again.", then why it ended by itself if it did, then "Stopped at 40 of 212.". Before a run, with nothing to
+  check: "Every album with FLACs has been checked…", or "No album folder holds a FLAC…" where the scan gives no
+  album an `audio_check` there.
+- **The lists**, under the sentence: a small heading each group with its count (Flagged, Borderline, An odd song,
+  Couldn't be read, Couldn't be checked - in that order), each album a row: "Artist - Album" (` · ` its edition or
+  disc label) and ONE line of evidence (`foundLine`). Flagged: the server's `album.evidence[code]` verbatim, each
+  issue's. Borderline: built here from the borderline songs, in the words the server uses for one song - "3 of 11
+  songs cut off at 20.2–20.6 kHz, as the best lossy files do - and plenty of real masters." (one figure when they
+  agree; "of the 10 songs checked" while the album has songs not judged, as the server's `_who`). An odd song: "1
+  of 12 songs: " and the first suspect song's own `words`. The other two: the first such song's `words`, or for a
+  failed call lib/errorWords.ts's sentence (its own words in brackets only for whoever runs deadwax).
+  **A cut-off is rounded as Python rounds it** (half to even): the cut-offs sit on 250 Hz bands, so half of them
+  end in 5, and `toFixed` would say 20.3 beside a song the server's sentence calls 20.2.
+- **A row opens its album in the Edit panel** (`openFolderEdit`, as a Needs a look row: the folder, `reread`, an
+  `onChange`), is the open one by `aria-current` and Explorer's selection, and pressed again closes the panel. The
+  panel names the folder it was ASKED for, so the page keeps both (`opened`) to go on marking a row the panel
+  renamed. A rename is followed (`foundMoved`); a delete leaves the row, saying **Deleted**, `aria-disabled` once
+  the panel has closed, opening nothing - Needs a look's own way, and the opener element stays for focus to go
+  back to.
+- **After a run that measured anything** (`measured > 0`): `announceAlbumsFiled()` once (Needs a look and its count
+  read the new flags). **After a run in which any album answered** (`answered > 0`): the button is held back
+  (`checkBehind`) until a read of the library begun after the run has landed - the page's one catch-up effect, one
+  `library.reload(false)` for the Get runs and the check together. Any answer, not only one that measured (review):
+  an album the scan in hand counts unchecked may have been kept since - a filing's own check a second after the
+  page read, another tab's run - and then answers `measured: 0` with nothing left; held to `measured`, the button
+  came back over that album with the same count at every press. A run that measured nothing tells nobody else.
+  Known and left: a catch-up read that FAILS still clears `checkBehind` (the Get runs' own way,
+  `library.reload` resolving on failure), so the button returns over the old scan - pressing it then walks those
+  albums once more, measures nothing, and reads again.
+- **The store** (app/useLibraryCare.ts): `check`, `checkStopping`, `checkBehind` beside the Get runs' state, its
+  own `latestOnly()` ticket, `startAudioCheck` / `stopAudioCheck` / `checkCaughtUp` / `checkedAlbumMoved`;
+  `forgetLibraryCare()` forgets it. It survives the page being replaced, as the Get runs do; a reload of the app
+  forgets the lists (the flags themselves are the server's, and Needs a look's).
+- **One function draws every run** (`runSection`, in LibraryCare.tsx, below the component): the Get runs' markup as
+  it was, shared with the check - a plain function, no hook. `tests/test_app_desktop_css.py` counts the page's
+  buttons and wants the result paragraph after `planWords(kind`; both still hold.
+
+### The Edit panel from Library care - one type-only field
+
+App's rule closed a folder's Edit request whenever the top page was not Needs a look (`editShown`), so a panel
+opened from Library care closed at once. `FolderRequest` gains **`page?: 'queue' | 'care'`** (Needs a look's when
+left out), which **only App reads**: `editShown` compares the top page to it, each page is told `editing` only for
+its own requests, and `openCareEdit` is `openFolderEdit` with the mark. The panel does nothing with it
+(`app-rules.sim` holds that EditPanel.tsx never reads `.page`). With no `queue` in the request the panel has no
+"3 of 17" and no Next: after a delete it stays open saying so, as it does for the last album of a session.
+
+### Needs a look's evidence
+
+A row with `looks_lossy`, `padded_24bit` or `looks_upsampled` OUTSTANDING draws that album's
+`audio_check.evidence[code]` as a line of the row's own (`.app-queue-evidence`, a child of the row after its
+names and chips): one each, none for an issue marked fine (it draws no chip either), none on a row a session has marked (Fixed,
+Marked fine, Deleted), none made up when the server sent none. It wraps - the name and the artist are cut, a
+sentence is read whole - and is never a title, which a phone can't show. Every other row has the children it had:
+only a row with evidence gets `has-evidence` and its cover, names and chips wrapped as one line (`.app-queue-main`).
+In the Edit panel, `MetadataEditor`'s `metadata-issue` line shows `audioEvidence(album, code) ?? hint`, the hint
+still its `title`. Both read `lib/audioCheck.ts` (`evidenceLines`, `audioEvidence`).
+
+**The sentence has the row's width, under the names and chips (App Design, after the first look in a browser).**
+The implementer first drew it inside the names' column; on a desktop a row with four chips left that column
+151-172 px, so the sentence wrapped to three or four lines and the row stood 97-114 px tall beside neighbours of
+47. Now a desktop's `has-evidence` row stacks (`flex-direction: column`): `.app-queue-main` is the row's own flex
+line again (cover, text, chips - laid out by the same three declarations the row has), and each sentence is a
+line under it, indented to where the name starts (the cover's width and the row's gap). On a phone
+`.app-queue-main` is `display: contents`, so cover, names and chips sit in the row's grid as every other row's
+do, and the sentence is in the second column under the chips. Seen at 1440 px on the made-up library: rows with
+a sentence 65 px, the sentence one line, its left edge the name's (315 px both); other rows 47 px as before; the
+same with the Edit panel open beside the list; at 375 px the sentence under the chips, wrapping.
+
+### The readings, and whose they are
+
+The coordinator's (with App Design's spec, `deadwax-plans/fake-flac.md`): the fourth run in the runs section and
+its permission; the targets and the one walk; the words of the button, plan, summary and groups; the group rules;
+the evidence line's place; rows opening the Edit panel. **This slice's own**, where the brief was silent:
+
+- the `page` mark on `FolderRequest` (above) - judged wiring; the alternative was a panel that closed as it opened;
+- "for whoever runs deadwax" read as `seesDetail`: the missing libraries only for them, "Tell whoever runs
+  deadwax." for anyone else with the permission;
+- a 503's album is not counted as done or failed (it wasn't tried in any useful sense), and the summary then says
+  "Stopped at N of M";
+- an album with a failed song is in "Checked N" AND in "couldn't be checked";
+- a deleted album's row stays, marked, rather than vanishing; a row pressed again closes the panel. A row keeps the
+  name and the group it had when checked - what the run found - through a release applied or an issue marked fine
+  in the panel; rows are keyed by their place, since a rename can give two rows of a group one path;
+- rounding half to even, to agree with the server's sentences;
+- the borderline line's "of the N songs checked" while some songs weren't judged;
+- `LINES.library` naming the check (ui/src/lib is read by the ios branch's exporters - see "NOT verified").
+
+### Seen, once
+
+Against a deadwax started from this tree on localhost (logins off, no Navidrome, no slskd) over a made library:
+nine album folders of 30-second synthetic FLACs (noise low-passed at 16 kHz for two of three songs, at 20.5 kHz,
+one song of four at 17 kHz, 16-bit samples written as 24-bit, and clean ones). In the app's browser pane, at 1280
+px (the desktop frame) and at 375 px (the phone's): the run offered ("Check for fake FLACs · 5"), pressed, "Stop
+after this album · 1 of 5", its sentence ("Checked 5 albums: 1 looks lossy, 1 is 24-bit in name only, 1
+borderline, 1 has an odd song."), the lists with the server's evidence, the button held and then gone with "Every
+album with FLACs has been checked"; a row opening the Edit panel (desktop) and the Edit sheet (phone) on its
+folder, `aria-current` on it, pressed again closing it with focus back on the row; the editor's issue line showing
+the evidence with the hint as its title; Needs a look's evidence line on both frames. The borderline line said
+20.8 kHz for songs the server's own sentence calls 20.8 (khz 20.75).
+
+**The desktop row's squeeze, as first built** (the sentence in the names' column, 151-172 px beside four chips):
+settled by App Design - see "Needs a look's evidence" above.
+
+### NOT verified
+
+- **Only that one pass in a browser**, on localhost (a secure context - not a plain-http name), with the pane's
+  emulated sizes: no real phone, no touch, no VoiceOver. Not seen at all: Stop pressed mid-run ("Stopping after"),
+  a run narrowed by typed words, the Couldn't be read and Couldn't be checked groups, a failed call's line, the
+  can't-check line (the server had its libraries), a 503 mid-run, a row followed through a rename and a row marked
+  Deleted, a run left for another page and come back to, the page for someone with one permission only, logins on.
+- **No real music, and no real server of James's.** The made files are noise; the run was never pressed against a
+  library on a NAS.
+- **A real run's length**, and what the page is like to leave for the hour a large library may take.
+- **VoiceOver's reading** of the lists and of the result as it lands.
+- **The ios branch**: its exporters read `ui/src/lib` by pattern. `lib/permissions.ts` (`CareParts.audio`,
+  `LINES.library`) and `lib/libraryCare.ts` (`careLine`'s signature, `runsTitle`, `foldersWord` exported) changed,
+  and a new `lib/audioCheck.ts` exists; `check-main.sh`'s ios preview was not run here.

@@ -1,6 +1,6 @@
 import { fetchOk, get, post } from './http'
 import type {
-  ArtistImagesPreview, ArtistImagesResult, ArtistSearchResult, ArtistSummary, CoverSavedAnswer, DeleteResult,
+  ArtistImagesPreview, ArtistImagesResult, ArtistSearchResult, ArtistSummary, AudioCheckAnswer, CoverSavedAnswer, DeleteResult,
   DeletionSummary, HeldByNobody,
   LibraryAlbum, LibraryResponse, LyricsSummary, OwnedResponse, QueueSummaryResponse, RetagPlan,
   RetagRelease, RetagResponse, TagEditPlan, TagEditResponse, TrackDetailsResponse, TrackLyrics,
@@ -266,6 +266,17 @@ export function trackLyrics(albumPath: string, filename: string, signal?: AbortS
  */
 export function fetchDiscArt(albumPath: string): Promise<{ written: string[]; source: string }> {
   return post('/library/disc_art/fetch', { album_path: albumPath })
+}
+
+/**
+ * (3.0.10) Check one album folder's FLAC songs for being something other than they say - a lossy copy saved as
+ * FLAC, 24-bit in name only, upsampled (src/audio_check.py). Only the songs with nothing kept are read; every
+ * song's verdict comes back, with the album's summary. It reads files and changes none. A 503 means this
+ * server can check nothing (the scan's `audio_check.available` says so beforehand). Library care's run calls
+ * it one album at a time.
+ */
+export function checkAudio(albumPath: string): Promise<AudioCheckAnswer> {
+  return post<AudioCheckAnswer>('/library/audio_check', { album_path: albumPath })
 }
 
 /** What deleting this album would remove. Touches nothing. */

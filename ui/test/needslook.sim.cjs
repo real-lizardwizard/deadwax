@@ -28,6 +28,9 @@
  *    not reset on a SAVED scan; disc_label before the edition; a failed cover's plain tile; Try again
  *    aria-disabled and refused while a read is out; a write about a path two rows share (merged disc
  *    folders) the current row's.
+ *  - REFRESH (3.0.9): a button in the page's bar after the back link, reading the library again underneath
+ *    (never a rescan); aria-disabled and refused while a read is out and while a session lasts; there
+ *    over an empty list and a failed read; absent for someone the page refuses.
  *  - IGNORES THAT CAN'T BE SAVED (2.0.0-player.42): warned of, in the page, as the main page's queue
  *    warns, when the library's answer (review_tracking_enabled) or the count's (tracking_enabled) says
  *    deadwax has no job store - never on a phone, never before either has said so.
@@ -39,6 +42,12 @@
  *    any other - its chip and facet in the server's words, the facet to the address, the Edit panel on
  *    its folder; and the gate's words (app/NeedsNavidrome.tsx, compiled with the page): deadwax needs
  *    Navidrome for the library, set up in deadwax's settings.
+ *  - THE AUDIO CHECK'S EVIDENCE (3.0.10): a row with Looks Like a Lossy Copy, 24-Bit in Name Only or Looks
+ *    Upsampled outstanding draws that album's own sentence (the server's, lib/audioCheck.ts) as a line of
+ *    the row's own after its names and chips (which such a row wraps as one line) - one each, none for an issue marked fine, none on a marked row, none made up
+ *    when the server sent none - and every other row has the children it had; the Edit panel's issue line
+ *    reads the same rule (evidence in the hint's place, the hint still the title); the scan's audio_check
+ *    reaches the library's hook.
  *  - IGNORED (2.0.0-player.66): the last chip, only when an album has an accepted issue and none
  *    outstanding, counting only those, never in All's count or the badge's; its rows drawn as the others
  *    with a quiet "Ignored" word; a row opens Edit, and an Un-ignore brings the album back to All.
@@ -374,6 +383,7 @@ async function page() {
       [words(classed('app-placeholder-text')[0]), find((node) => node.type === 'a').length], [R.MANAGING_ADMINS_ONLY, 0])
     check('...the library never read, no row, no count, nothing reviewed', [W.enabled.every((on) => on === false), rowButtons().length, W.counts.every((c) => c === null), W.reviewed, W.asked],
       [true, 0, true, [], 0])
+    check('...and no Refresh (3.0.9): there is nothing of theirs to read', classed('app-queue-refresh').length, 0)
     //? the page knows no frame: what was a desktop's is drawn for the admin, whatever App might hand it
     refused.draw({ admin: true, desktop: false })
     check('...the admin, told nothing of the frame: the page, read, its rows drawn', [W.enabled.at(-1), rowButtons().length > 0, classed('app-placeholder-text').length], [true, true, 0])
@@ -478,6 +488,90 @@ async function page() {
     check('...the page gone (back) with no session: the count the server\'s again', W.counts.at(-1), null)
   }
 
+  console.log('\nthe page: the audio check\'s evidence (3.0.10)')
+  {
+    reset()
+    const AUDIO_TYPES = {
+      ...TYPES,
+      looks_lossy: { label: 'Looks Like a Lossy Copy', hint: "At least half of this album's songs stop dead at a frequency where MP3 and AAC encoders cut the sound off.", severity: 2 },
+      padded_24bit: { label: '24-Bit in Name Only', hint: "At least half of this album's songs say they are 24-bit and use no more than 16 of the bits.", severity: 1 },
+      looks_upsampled: { label: 'Looks Upsampled', hint: "At least half of this album's songs have a hi-res sample rate and hold nothing above what a CD holds.", severity: 1 },
+    }
+    const LOSSY_WORDS = "9 of 11 songs have nothing above 16.0 kHz. An MP3 of about 128 kbps stops there; a CD rip doesn't."
+    const PADDED_WORDS = 'Every song uses only 16 of its 24 bits: a 16-bit file padded out.'
+    const UPSAMPLED_WORDS = 'Every song is 96 kHz with nothing above 22.0 kHz: a CD-rate file stretched.'
+    const audio = (evidence) => ({ audio_check: { flacs: 11, checked: 11, unchecked: 0, judged: 11, unreadable: 0, lossy: 9, padded: 0, upsampled: 0, suspect: 9, borderline: 0, flagged: true, issues: Object.keys(evidence), evidence } })
+    const of = (codes, more = {}) => ({ issues: codes, needs_attention: true, severity: 2, ...more })
+    const LOSSY = album('Air/Moon Safari (1998)', { ...of(['looks_lossy', 'no_art']), art: '', ...audio({ looks_lossy: LOSSY_WORDS }) })
+    const HIRES = album('Beck/Sea Change (2002)', { ...of(['padded_24bit', 'looks_upsampled']), ...audio({ padded_24bit: PADDED_WORDS, looks_upsampled: UPSAMPLED_WORDS }) })
+    //? flagged, and its one issue marked fine: out of the queue's All, listed under Marked fine
+    const ACCEPTED = album('Can/Tago Mago (1971)', { issues: ['looks_lossy'], ignored_issues: ['looks_lossy'], needs_attention: false, severity: 0, ...audio({ looks_lossy: LOSSY_WORDS }) })
+    //? one issue of the check's marked fine, the other still asked about
+    const HALF = album('Dead Can Dance/Aion (1990)', { ...of(['padded_24bit', 'looks_upsampled']), ignored_issues: ['padded_24bit'], ...audio({ padded_24bit: PADDED_WORDS, looks_upsampled: UPSAMPLED_WORDS }) })
+    //? flagged by a server that sent no sentence for it; and an album the check says nothing of
+    const BARE = album('Eno/Another Green World (1975)', { ...of(['looks_lossy']), audio_check: null })
+    const PLAIN = album('Faust/IV (1973)', { ...of(['no_art']), art: '', ...audio({}) })
+    libraryOf([LOSSY, HIRES, ACCEPTED, HALF, BARE, PLAIN], { issueTypes: AUDIO_TYPES })
+    const one = mount()
+    one.draw()
+    const evidence = (row) => find(byClass('app-queue-evidence'), row).map(words)
+    const rowOf = (name) => rowButtons()[rowAlbums().indexOf(name)]
+    check('a row with Looks Like a Lossy Copy outstanding: what was measured on THAT album, the server\'s sentence, as a line of the row - its chips as they were',
+      [evidence(rowOf('Moon Safari (1998)')), find(byClass('app-queue-chip'), rowOf('Moon Safari (1998)')).map((chip) => [words(chip), chip.props.title])],
+      [[LOSSY_WORDS], [['Looks Like a Lossy Copy', AUDIO_TYPES.looks_lossy.hint], ['no cover', TYPES.no_art.hint]]])
+    check('...text in the row, never a title: a line of the row\'s own after its names and chips - which are wrapped as one line, the names\' column left as it was - with no title of its own',
+      (() => {
+        const row = rowOf('Moon Safari (1998)')
+        const kids = [].concat(row.props.children).flat(Infinity).filter(Boolean)
+        const inLine = find(byClass('app-queue-main'), row)[0]
+        const text = find(byClass('app-queue-text'), inLine)[0]
+        const line = find(byClass('app-queue-evidence'), row)[0]
+        return [
+          row.props.class.split(' ').includes('has-evidence'),
+          kids.map((kid) => kid.props.class),
+          ['app-queue-cover', 'app-queue-text', 'app-queue-chips'].map((name) => find((node) => (node.props?.class ?? '').split(' ').includes(name), inLine).length),
+          [].concat(text.props.children).flat().filter(Boolean).map((kid) => kid.props.class),
+          find(byClass('app-queue-evidence'), inLine).length, line.type, line.props.title ?? null,
+        ]
+      })(), [true, ['app-queue-main', 'app-queue-evidence'], [1, 1, 1], ['app-queue-album', 'app-queue-artist'], 0, 'span', null])
+    check('24-Bit in Name Only and Looks Upsampled together: a line each, in the issues\' order', evidence(rowOf('Sea Change (2002)')), [PADDED_WORDS, UPSAMPLED_WORDS])
+    check('an issue marked fine draws no line, as it draws no chip - the one still asked about does', evidence(rowOf('Aion (1990)')), [UPSAMPLED_WORDS])
+    check('a flagged album with no sentence sent: its chip alone - nothing made up', [evidence(rowOf('Another Green World (1975)')), find(byClass('app-queue-chip'), rowOf('Another Green World (1975)')).map(words)], [[], ['Looks Like a Lossy Copy']])
+    check('any other row: nothing added - no wrapper, no class, the same children it had',
+      [evidence(rowOf('IV (1973)')), find(byClass('app-queue-main'), rowOf('IV (1973)')).length, rowOf('IV (1973)').props.class,
+        [].concat(find(byClass('app-queue-text'), rowOf('IV (1973)'))[0].props.children).flat().filter(Boolean).map((kid) => kid.props.class)],
+      [[], 0, 'app-queue-row', ['app-queue-album', 'app-queue-artist']])
+    check('...and none anywhere else in the list', classed('app-queue-evidence').length, 4)
+    check('the wrapper is never app-queue-line - that class is the page\'s intro paragraphs\', whose colour and size a row\'s names would take (three rows with evidence here, one of them with two sentences)', [classed('app-queue-line').map((node) => node.type), classed('app-queue-main').map((node) => node.type)], [['p'], ['span', 'span', 'span']])
+    click(find((node) => byClass('app-queue-facet')(node) && words(node).startsWith('Marked fine'))[0])
+    one.draw({ facet: one.facetsAsked.at(-1) })
+    check('under Marked fine: the album whose flag was accepted, and no evidence - it isn\'t being asked about', [rowAlbums(), classed('app-queue-evidence').length], [['Tago Mago (1971)'], 0])
+    one.draw({ facet: null })
+    //? a session: the row says what became of it, in the evidence's place
+    click(rowOf('Moon Safari (1998)'))
+    one.draw()
+    check('...the open row still says it', evidence(rowOf('Moon Safari (1998)')), [LOSSY_WORDS])
+    //? deleted in the panel: the row keeps the album as it was listed - its issues with it - and says Deleted
+    one.edits.at(-1).request.onChange({ from: LOSSY.path, album: null, deleted: true, wrote: true })
+    one.draw()
+    check('a row the session has marked (Deleted, here): its mark, and no evidence under it', [rowMarks()[rowAlbums().indexOf('Moon Safari (1998)')], evidence(rowOf('Moon Safari (1998)'))], ['Deleted', []])
+    one.unmount()
+
+    //? the Edit panel's own list of what's wrong (components/MetadataEditor.tsx - too wide to draw here): the same rule
+    const editor = fs.readFileSync(path.join(UI, 'src/components/MetadataEditor.tsx'), 'utf8')
+    const issueLine = editor.slice(editor.indexOf('class="metadata-issue"'), editor.indexOf('class="metadata-issue"') + 700)
+    check('the Edit panel\'s issue line: the album\'s evidence in the hint\'s place, the hint when there is none - and the hint still its title',
+      [/title=\{issueTypes\[code\]\?\.hint\}/.test(issueLine), /\{audioEvidence\(album, code\) \?\? issueTypes\[code\]\?\.hint\}/.test(issueLine), /import \{ audioEvidence \} from '\.\.\/lib\/audioCheck'/.test(editor)],
+      [true, true, true])
+    const page = fs.readFileSync(path.join(UI, 'src/app/NeedsALook.tsx'), 'utf8')
+    check('...and the row\'s lines from the same module', /import \{ evidenceLines \} from '\.\.\/lib\/audioCheck'/.test(page), true)
+    const E = require(path.join(PAGE, 'lib/audioCheck.js'))
+    check('the rule both read: an album\'s sentence for the check\'s three issues only; a row\'s lines for the OUTSTANDING ones',
+      [E.audioEvidence(HIRES, 'padded_24bit'), E.audioEvidence(HIRES, 'no_art'), E.audioEvidence(BARE, 'looks_lossy'), E.audioEvidence(album('x/y'), 'looks_lossy'),
+        E.evidenceLines(HIRES, ['looks_upsampled', 'no_art', 'padded_24bit']), E.evidenceLines(HIRES, []), E.evidenceLines(PLAIN, ['no_art'])],
+      [PADDED_WORDS, null, null, null, [UPSAMPLED_WORDS, PADDED_WORDS], [], []])
+  }
+
   console.log('\nthe page: Ignored (2.0.0-player.66) - a row opens Edit, where Un-ignore brings it back to All')
   {
     reset()
@@ -544,6 +638,13 @@ async function page() {
     check('...the row Explorer\'s selection, aria-current', rowButtons().map((row) => [row.props.class.includes('is-current'), row.props['aria-current'] ?? null]),
       [[false, null], [false, null], [true, 'true'], [false, null]])
     check('...and the count the server\'s while the session lasts', W.counts.at(-1), null)
+    {
+      //? (3.0.9) Refresh while a session lasts: its read is the session's own, so the button is held
+      const held = classed('app-queue-refresh')[0]
+      const reads = W.reloads.length
+      click(held)
+      check('...Refresh held while it lasts: aria-disabled, and the tap refused', [held.props['aria-disabled'], W.reloads.length - reads], ['true', 0])
+    }
 
     //? the album fixed, and re-filed, by the panel: its row in its place, saying so
     first.request.onChange({ from: RIP.path, album: { ...RIP, path: 'Portishead/Third (2008)', album: 'Third', issues: [], needs_attention: false }, deleted: false, wrote: true })
@@ -745,6 +846,42 @@ async function page() {
     one.draw()
     click(find((node) => node.type === 'button' && words(node) === 'Try again')[0])
     check('...ready again: it reads the library', W.reloads.length - reads, 1)
+  }
+
+  console.log('\nthe page: Refresh (3.0.9)')
+  {
+    reset()
+    libraryOf(LIBRARY)
+    const one = mount()
+    one.draw()
+    const refresh = () => classed('app-queue-refresh')[0]
+    check('in the page\'s bar, after the back link: a button reading Refresh, ready',
+      [refresh().type, words(refresh()), refresh().props['aria-disabled'] ?? null, classed('pl-nav-bar')[0].props.class,
+        [].concat(classed('pl-nav-bar')[0].props.children).filter(Boolean).map((kid) => kid.props.class.split(' ')[0])],
+      ['button', 'Refresh', null, 'pl-nav-bar app-album-bar', ['pl-back', 'app-text-button']])
+    const reads = W.reloads.length
+    click(refresh())
+    check('pressed: the library read again, underneath (never a rescan)', [W.reloads.length - reads, W.reloads.at(-1).force], [1, false])
+    check('...the rows as they were meanwhile', rowAlbums().length, 4)
+
+    libraryOf(LIBRARY, { loading: true })
+    one.draw()
+    check('while a read is out: aria-disabled, never disabled (focus stays on it)', [refresh().props['aria-disabled'], refresh().props.disabled ?? null], ['true', null])
+    click(refresh())
+    check('...and the tap refused', W.reloads.length - reads, 1)
+    libraryOf(LIBRARY)
+    one.draw()
+    check('...ready again once it lands', refresh().props['aria-disabled'] ?? null, null)
+
+    //? where a refresh is wanted most: nothing to show, a problem, a failed read - the button is in the bar, not the list
+    libraryOf([CLEAN, SEEN])
+    one.draw()
+    check('with nothing needing a look: still there', [words(classed('app-queue-state')[0]), classed('app-queue-refresh').length], ['Nothing needs a look.', 1])
+    libraryOf([], { error: 'HTTP 502' })
+    one.draw()
+    check('over a failed read: there, beside Try again', [classed('app-queue-refresh').length, find((node) => node.type === 'button' && words(node) === 'Try again').length], [1, 1])
+    click(refresh())
+    check('...and it reads the library', W.reloads.length - reads, 2)
   }
 
   console.log('\nthe page: Not in Navidrome (2.0.0-player.46)')
@@ -1036,6 +1173,12 @@ exports.loadScan = (mode, etag) => new Promise((resolve, reject) => globalThis._
   await reloaded
   const older = render()
   check('an answer that says nothing of either: null, and ignores taken as kept', [older.navidromeCheck, older.reviewTracking], [null, true])
+  //? (3.0.10) whether this server can check a FLAC's sound - Library care's fourth run reads it
+  check('...nor of the audio check (a server before 3.0.8): null', older.audioCheck, null)
+  const checking = older.reload()
+  await answer({ audio_check: { available: false, missing: 'numpy, soundfile', shape: 1, flac_albums: 3, unchecked_albums: 3, unchecked_songs: 30, flagged_albums: 0, borderline_albums: 0, unreadable_songs: 0 } })
+  await checking
+  check('the scan\'s audio_check reaches audioCheck', [render().audioCheck.available, render().audioCheck.missing], [false, 'numpy, soundfile'])
   //? (2.0.8, UX batch 5) a read that failed keeps the failure itself, for the pages to say through lib/errorWords.ts
   const failing = older.reload()
   const boom = new TypeError('Failed to fetch')
