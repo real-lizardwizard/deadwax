@@ -66,8 +66,7 @@ public enum VisualTapWords {
     /// Debug's measurements, with the unit alone: blocks copied, read and dropped, the copy's own time, the rate.
     public static func counts(_ s: VisualTapStatus?) -> [InfoRow] {
         guard let s, s.source == .unit else { return [] }
-        let timed = s.copied + s.drops
-        let mean = timed > 0 ? s.copySeconds / Double(timed) * 1_000 : 0
+        let timed = s.copied + s.drops, mean = timed > 0 ? s.copySeconds / Double(timed) * 1_000 : 0
         return [InfoRow(label: "Copied", value: "\(s.copied) blocks", note: "read \(s.drained), breaks \(s.breaks)"),
                 InfoRow(label: "Dropped", value: "\(s.drops)", note: "the queue full, or a block larger than a slot"),
                 InfoRow(label: "Copy", value: timed == 0 ? "Nothing yet"
@@ -77,8 +76,7 @@ public enum VisualTapWords {
 
     /// Level: the newest tenth of a second's peak, while frames come.
     public static func level(_ peak: Float?, fresh: Bool) -> String {
-        guard let peak else { return "Nothing yet" }
-        guard fresh else { return "Nothing new" }
+        guard let peak, fresh else { return peak == nil ? "Nothing yet" : "Nothing new" }
         return peak > 0 ? String(format: "%.1f dBFS", 20 * log10(Double(peak))) : "Silent"
     }
 }

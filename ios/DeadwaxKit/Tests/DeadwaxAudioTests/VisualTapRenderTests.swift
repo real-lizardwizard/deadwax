@@ -145,7 +145,7 @@ struct WindowCheck {
     @Test(arguments: [VisualSignal.flac, .join])
     func whatPlaysIsTheSameAndTheWindowsAreWhatPlayed(_ signal: VisualSignal) throws {
         let song = noiseAndSweep(seconds: 30, rate: 44_100)
-        guard let url = flacFile(song, rate: 44_100) else { return }
+        let url = try #require(flacFile(song, rate: 44_100), "this Mac couldn't write the FLAC: neither signal tested")
         defer { try? FileManager.default.removeItem(at: url) }
         let phones = try rendered(signal, url: url, visual: false)
         let throughout = try rendered(signal, url: url, visual: true, listen: .always, reader: .everyPiece)

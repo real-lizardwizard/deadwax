@@ -9,15 +9,16 @@ import os
 /// copies each block it plays into this queue while Listen is on (EQUnit.swift). Made with the EQ's host when the engine's
 /// settings ask (the Mac's), kept for the engine's life; the phones have none. One reader drains it into its own history.
 public final class VisualTap: @unchecked Sendable {
-    /// 64 slots of the EQ's largest block (4,096 frames x 2 channels: 2 MiB); a window of 1.37 s at 48 kHz.
+    /// 64 slots of the EQ's largest block (4,096 frames x 2 channels: 2 MiB): 64 blocks' slack between reads, however
+    /// long - 0.68 s at 512 frames, 0.17 s at 128.
     static let slotCount: UInt32 = 64
     public static let windowFrames = 65_536
 
     /// What the EQ's render reaches (`EQUnitHeader.visual`): made here, never moved.
     let queue: UnsafeMutablePointer<VisualQueue>
-    /// Each channel's newest frames, each written twice, `windowFrames` apart, so the newest are always one run.
+    /// Each channel's newest 65,536 frames (1.37 s at 48 kHz), each written twice, that far apart, so they are one run.
     private let history: UnsafeMutablePointer<Float>
-    /// The unit's allocations: from which block copied, at what rate and channels.
+    /// The unit's allocations - from which block copied, at what rate and channels - kept while a block may need one.
     private let marks = OSAllocatedUnfairLock(initialState: [Mark]())
     private struct Mark { let from: UInt64, rate: Double, channels: Int }
     /// The reader's own (one reader: the main thread).
@@ -57,7 +58,11 @@ public final class VisualTap: @unchecked Sendable {
     /// The unit allocated (`EQHost.allocated`; the render isn't running): the blocks copied from now on are at `rate`.
     func allocated(rate: Double, channels: Int) {
         let from = load(.copied)
-        marks.withLock { $0.append(Mark(from: from, rate: rate, channels: channels)) }
+        marks.withLock { (m: inout [Mark]) -> Void in
+            if m.last?.from == from { m.removeLast() }
+            m.append(Mark(from: from, rate: rate, channels: channels))
+            while m.count > 1, m[1].from + UInt64(Self.slotCount) <= from { m.removeFirst() }
+        }
     }
 
     /// The newest window, to `read` - valid only inside it - and true when frames came since the last read. One reader:
@@ -83,7 +88,7 @@ public final class VisualTap: @unchecked Sendable {
             let s = q.slots[Int(slot)], n = s.frames, mark = marks.last { $0.from <= drained }
             let blockRate = mark?.rate ?? 0
             let time = s.flags & AudioTimeStampFlags.sampleTimeValid.rawValue != 0 ? s.sample : nil
-            if dropBreak || SoundWindow.breaks(first: drained == 0, rate: blockRate, lastRate: rate, sample: time,
+            if (dropBreak && time == nil) || SoundWindow.breaks(first: drained == 0, rate: blockRate, lastRate: rate, sample: time,
                                                expected: expected) {
                 (since, breaks, dropBreak) = (0, breaks + 1, false)
             }

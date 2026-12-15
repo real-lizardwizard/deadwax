@@ -4459,8 +4459,8 @@ Debug, under Settings > This Phone for an admin, is where Phase 0's test screen 
   blocks the copy let go because nothing read them in time (or one was larger than it takes); **Copy**
   how long the copy takes a block, on average and at worst - apart from the EQ's own **Render**; **Rate**
   the output's rate and channels; and **Level** the loudest sample of the last tenth of a second, in
-  dBFS, or "Nothing new" when nothing plays. Listen turns itself off when you leave Debug, and it's off
-  each time the app opens. These rows are for [the checks](#the-mac-visualizers-listening-1205-1211).
+  dBFS, or "Nothing new" when nothing plays. Listen turns itself off when you leave Debug, rests while
+  deadwax isn't the app in front (and picks up again when it is), and it's off each time the app opens. These rows are for [the checks](#the-mac-visualizers-listening-1205-1211).
 - **Engine Log**: the app's audio engine says what it does, line by line - each song's lane starting,
   joins, a buffer played, a stream that ran dry, an edit held for the next song, a failure - and Debug
   keeps its last 500 lines, the newest last. While a song plays it writes about two lines a second, so

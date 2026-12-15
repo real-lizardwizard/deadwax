@@ -333,6 +333,33 @@ func inMs(_ seconds: Double) -> String { String(format: "%.4f ms", seconds * 1_0
         #expect(tap.status().copied == 1)
     }
 
+    /// (Review, 15 Dec) A drop breaks the window where it falls, not at the oldest block queued: one block read, then 65
+    /// rendered unread - 64 copied, the 65th dropped - and read. The 65 copied follow on, so one break (the first) and
+    /// all 33,280 frames since it; the next block, past the one dropped, is the second break.
+    @Test func aDropBreaksWhereItFallsNotAtTheOldestBlockQueued() throws {
+        let rig = try UnitRig(rate: 48_000)
+        rig.host.makeVisual()
+        rig.unit.attach(rig.host)
+        let tap = try #require(rig.host.visual)
+        tap.allocated(rate: 48_000, channels: 2)
+        tap.listening = true
+        var since = 0
+        func read() { _ = tap.latest { (window: SoundWindow) -> Void in since = window.since } }
+        rig.call(512)
+        read()
+        for _ in 0..<65 { rig.call(512) }
+        read()
+        let full = (tap.status(), since)
+        rig.call(512)
+        read()
+        let past = (tap.status(), since)
+        print("VisualTap, a drop: after the full queue read, \(full.0.copied) copied, \(full.0.drops) dropped, "
+              + "\(full.0.breaks) breaks, \(full.1) frames since; the next block read, \(past.0.breaks) breaks, \(past.1) since")
+        #expect(full.0.copied == 65 && full.0.drops == 1)
+        #expect(full.0.breaks == 1 && full.1 == 65 * 512, "the 65 copied follow on")
+        #expect(past.0.breaks == 2 && past.1 == 512, "the block past the drop breaks")
+    }
+
     /// A block of the unit's largest, 4,096 frames, fills a slot and is copied whole, each channel as the render left it;
     /// a mono output's one channel is handed twice. With the unit's largest raised past a slot (only if the framework
     /// raises `maximumFramesToRender`), a larger block renders and is a counted drop, never split.

@@ -2,9 +2,9 @@ import DeadwaxAudio
 import DeadwaxCore
 import SwiftUI
 
-/// Debug's Visualizer, the Mac's alone (notes/ios.md "Mac visualizers, V1: the copy inside the EQ (15 Dec)"): where its
-/// sound comes from, Listen, what the EQ's render copied and dropped, the copy's own time, and Level - the newest tenth of
-/// a second's peak, read ten times a second while it shows. Listen goes off as Debug closes, as Muffle does (1205-1211).
+/// Debug's Visualizer, the Mac's alone (notes/ios.md "Mac visualizers, V1: the copy inside the EQ (15 Dec)"): its sound's
+/// source, Listen, what the EQ's render copied and dropped, the copy's time, and Level - the newest tenth of a second's
+/// peak, read ten times a second. Listen goes off as Debug closes and while the app isn't in front (checks 1205-1211).
 struct VisualizerDebugSection: View {
     @Environment(PlayerModel.self) private var player
     @Environment(\.scenePhase) private var phase
@@ -24,7 +24,7 @@ struct VisualizerDebugSection: View {
             HoldoutSwitch(words: "Listen", on: $listen)
         }
         .task(id: phase) {
-            guard phase == .active else { return }
+            guard phase == .active else { player.visualTap?.listening = false; return }
             var tick = 0
             while !Task.isCancelled {
                 if let tap = player.visualTap {

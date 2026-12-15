@@ -9,7 +9,9 @@ reads them (tests/test_ios_no_web_app.py's reading: comments and string literals
   - The copy sits in the EQ's render after `process` is timed, behind one load of Listen, and nowhere else.
   - Debug's Visualizer is the Mac's alone, and Listen goes off as Debug closes.
   - Against the ios branch's tip before the visualizers (ea69b2d0), the engine files it touches gained lines and lost
-    none, and the files it must not touch are as they were (skipped where that commit isn't in the clone).
+    none, and the files it must not touch are as they were. A REVIEW-TIME CHECK, NOT A GUARD: it skips wherever that
+    commit isn't in the clone - always on CI, whose checkout is one commit deep - and for good once a later commit
+    touches those files.
 """
 
 import importlib.util
@@ -106,8 +108,9 @@ UNTOUCHED += ["ios/DeadwaxKit/Sources/CAudioRing", ":(glob)ios/DeadwaxKit/Source
 
 
 def test_the_engine_files_gained_lines_and_lost_none():
-    #? Held for the visualizers' own commits: once a later change (its own subject) edits one of these files, it says
-    #? so itself, and this skips rather than pin a commit that is history by then.
+    #? A review-time check, not a guard: it runs only on a full clone (CI's checkout is one commit deep, so it skips
+    #? there every time), and only while the visualizers' own commits are the ones that touched these files since
+    #? ea69b2d0 - a later change says what it changes itself, and this skips for good.
     if _git("cat-file", "-e", f"{BEFORE}^{{commit}}").returncode != 0:
         pytest.skip(f"{BEFORE} is not in this clone")
     since = _git("log", "--format=%s", f"{BEFORE}..HEAD", "--", *TOUCHED, *UNTOUCHED).stdout.splitlines()
