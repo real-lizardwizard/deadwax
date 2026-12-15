@@ -42861,3 +42861,92 @@ among them); swift test (12, 3048 in 301 suites, 170 in 21 with the 6 known issu
 apps built unsigned (one warning each, AppIntents' as before); check_project; pyflakes; the 100 Python test files that
 read docs/ios.md or notes/ios.md, with test_logins, test_ios_contract and test_source_bytes (1894 passed, 1 skipped).
 Not verified: check 1204 on a screen - the phone switch's VoiceOver hint and the Mac box's pointer help.
+
+## Mac visualizers, V1 step 1: the tap measured (15 Dec)
+
+The listening for the Mac's visualizers (deadwax-plans/visualizers.md; the start note,
+deadwax-plans/mac-visualizer-v1-start-note.md). James's word: a READ-ONLY tap on the engine, proven to change nothing
+the app plays. The coordinator's ruling (App Design, binding): **A, Apple's tap** - `installTap(onBus: 0, bufferSize:
+rate x 0.1, format: nil)` on `eqNode ?? engine.mainMixerNode`, post-EQ, two channels handed, installed on open and
+removed on close; **B (a copy inside the EQ's render) is not taken**, and nothing falls back to it. Step 1 is the parts
+and the measurements; **PlaybackEngine.swift has no diff** - the wiring is step 2's. **Step 1 hit a stop: R2** (below).
+
+### What step 1 is
+
+- **Core, SoundWindow.swift** (pure, tested on Linux): `SoundWindow` - the rate, `left` and `right` (the newest frames,
+  oldest first; mono hands its channel twice), `end`, `since`, `renderSample`, `renderHost`, `received` - and its break
+  rule (an install, a new rate, a sample time not following on); `VisualTapStatus`, with the install's guard as a pure
+  function (`install(attached:rate:channels:)`: on, notInThisEngine, noOutput); `VisualTapWords.rows`, Debug's five rows.
+- **Audio, VisualTap.swift** (not wired): three slots of 65,536 frames x 2 and a history ring, about 2 MB, made with the
+  object; `install(on:in:)`, the one install - any tap of ours off first, then only on a node attached to the engine
+  given whose bus 0 has a rate above 0 and a channel, `removeTap(onBus: 0)` then `installTap` with no format; anything
+  else installs nothing and the status says why. `remove()` touches the node only while it is still attached to the
+  engine it went on in. `take` (the tap's block): the newest frames into the history, the history into the back slot,
+  published through CAudioRing's triple (a coalesced window counted unread), under an `os_unfair_lock` the render never
+  touches. `latest(_:)` for the one reader; `status()`. The test hook `hold` is internal, nil by default.
+- **Tests**: DeadwaxCoreTests/SoundWindowTests (4) and DeadwaxAudioTests/VisualTapRealTimeTests (8: R1-R6, the window's
+  copy fed made chunks, the guard on real nodes). The R tests render EQRealTimeTests' graph (a looping player, the main
+  mixer, the EQ unit filtering a bass boost, the output) with AVAudioEngine's own real-time manual rendering block,
+  beside a twin rig with no tap, block for block. ios.yml: a release step, `--filter VisualTapRealTimeTests`, with
+  DEADWAX_TAP_HOLD=1 - **R3 runs only with it** (below).
+
+### Measured (this Mac: M2, macOS 27.2.1, Swift 6.4.2)
+
+- **R1, allocations: none.** Release, every run: 1,000 blocks of 512 (every 100th 4,096) after 50, tap on, **0
+  allocations and 0 frees** on the rendering thread, the canary seen, 113-114 chunks delivered meanwhile; the tap
+  block's own copy fed 40 made chunks on a watched thread, **0 and 0**. Debug prints 5,495,400 for the render (the EQ's
+  unspecialised Core, as EQRealTimeTests' debug) and 129-131 for the copy, and bounds neither.
+- **R2, install and remove mid-render: STOP - blocks fail.** Another thread installs and removes 200 times while both
+  rigs render flat out. A failed block is the render answering `.error` with **-10863**
+  (kAudioUnitErr_CannotDoInCurrentContext; never the status `.cannotDoInCurrentContext`): it renders and pulls nothing
+  (the EQ sees that many fewer blocks), so the rest come a block late. **Set against the twin shifted by the failures
+  before it, 0 blocks differ in every run, and none before the first failure: nothing is changed, blocks are lost.**
+  - Release, R's suite alone, seven runs: **61-76 failed of about 90,000 blocks** (1.6 s), all while an install was
+    under way but one in each of two runs (a remove). Installs 0.007-0.008 ms median, removes 0.012-0.024 ms.
+  - Release, the whole package at once (CPU shared), five runs: **283, 293, 335, 360 and 410 failed** - installs
+    254-387, removes 0-93: under load an install can cost more than one block, and a remove costs some too.
+  - Debug: 0 failed in four runs, then 1 and 2 (a block takes about 0.7 ms there, so an install rarely meets a
+    block's start).
+  - No configuration change was posted; the EQ allocated once, as the twin. What it means on the device - one IO block
+    lost (a few ms), and how often - only check 1205 can say: the device renders once in about 10 ms, not flat out. The
+    start note's section 6 names a remedy (install only on a stopped engine); it is the coordinator's to take.
+- **R3, the tap's thread held 1 s a chunk: the render held up by nothing.** Release: 2,000 blocks in 0.034-0.054 s, the
+  tapped render's own 0.017-0.027 s, its slowest block 0.014-0.048 ms; the hold entered at block 10 and 1,990 blocks
+  rendered while it held, every one the twin's bit for bit; 0 allocations on the rendering thread. Debug: slowest block
+  0.73-1.04 ms. **Apple drops chunks while its thread is held**: the block saw 16 of the 213 chunks the render made
+  (18 in debug). `remove()` straight after the render waited for the hold (0.30-0.97 s in nine runs) - it waits out a
+  block under way - and not at all when the probes came between.
+- **R3 and the other suites.** In a whole `swift test -c release` with R3 in it, PlaybackEngine render tests in other
+  suites lost their player completions (`completionsDue` 1 after 5 s, "called back 0" of 7): DeckWindowTests'
+  theSeamOffTheGrid three runs of three, EQEngineTests' offIsBitForBitNoUnitAtAll two of three, and with R2 left out
+  BuffersTakenLateTests, DamagedCopyTests and VarispeedCostTests' too. Without R3 the package passed (twice; once more
+  with R3 gated). **Not explained:** asked during the hold, a plain player's completions on an engine of its own came at
+  once, and so did an offline PlaybackEngine's. So R3 runs only with DEADWAX_TAP_HOLD=1 - in ios.yml's release step,
+  its suite alone - and is skipped in a whole `swift test`.
+- **R4, the thread: never the render's.** The block runs on threads of Apple's (several across a run), unnamed, QoS
+  default (0x15), not the main thread - in real time and offline. Debug would say "Its own, default".
+- **R5, the chunk: 4,800 frames (0.1 s) asked, 4,800 given, every chunk**, every frame handed (153,600 in 32 for 300
+  blocks of 512). Asked 2,400, 960, 480 and 256 in the test only: **4,800 given each time** - manual rendering doesn't
+  go under 0.1 s. What the real Mac gives is check 1207's.
+- **R6, whether taps fire: yes, both modes.** Offline and real-time manual rendering: 21 chunks for 200 blocks of 512,
+  delivered on Apple's thread after the render returns (offline too - step 2's T tests must wait for them). The tap
+  survives the engine's stop() and start(): 21 more chunks, a break counted (the sample time starts again) - so step 2's
+  `ensureRunning` needs no reinstall, in manual rendering at least.
+
+Test counts: debug, 12 / 3,052 in 302 suites / 178 in 22 (R3 skipped), the 6 known issues and R2's 3 more; release
+the same. Before: 12 / 3,048 / 170 in 21.
+
+### Against the start note
+
+- Section 2's "Taps may be safely installed and removed while the engine is running": in manual rendering an install
+  mid-render costs a block a third of the time when blocks come flat out, and under load a remove does too.
+- Section 3's "a slow or stalled reader drops windows, never time": ours, yes; and Apple's own thread, held, drops
+  whole chunks before they reach us (R3).
+- Section 6's guess that `engine.stop()` keeps taps: held (R6), in manual rendering. An install posts no configuration
+  change (R2).
+- Section 2's guess that a smaller ask isn't honoured: held, in manual rendering (R5).
+- Section 10's sizes: VisualTap.swift 156 lines, SoundWindow.swift 76 (the note guessed 160 and 50).
+
+Not verified: anything on the real IO thread or under Catalyst (the chunk, the thread, a lost block heard), and the
+cost on a real song. Step 2 (the engine's wiring, PlayerModel and Debug behind `Platform.mac`, the T tests, the pins,
+checks 1205-1212) waits on the coordinator's call on R2.
