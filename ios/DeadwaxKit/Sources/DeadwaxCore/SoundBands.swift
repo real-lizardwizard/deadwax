@@ -9,13 +9,14 @@ public struct SoundBands: Equatable, Sendable {
     /// The 41 edges, in bins; each band's first bin, and the bin past its last.
     public let edges: [Double], first: [Int], past: [Int]
 
-    /// The bands of a short FFT of `size` at `rate`.
+    /// The bands of a short FFT of `size` at `rate` - none (each reads 0) at a rate that isn't one.
     public init(rate: Double, size: Int) {
-        let bin = rate / Double(size), last = size / 2 - 1
+        let real = rate > 0 && rate.isFinite, bin = real ? rate / Double(size) : 0, last = real ? size / 2 - 1 : 0
         let edges = (0...Self.count).map { 30 * pow(16_000 / 30, Double($0) / Double(Self.count)) / bin }
-        let first = (0..<Self.count).map { Swift.max(1, Int(edges[$0].rounded(.down))) }
+        let at = { (b: Int) -> Double in Swift.min(edges[b], Double(size)) }
+        let first = (0..<Self.count).map { Swift.max(1, Int(at($0).rounded(.down))) }
         (self.edges, self.first) = (edges, first)
-        past = (0..<Self.count).map { Swift.min(last, Swift.max(first[$0] + 1, Int(edges[$0 + 1].rounded(.up)))) }
+        past = (0..<Self.count).map { Swift.min(last, Swift.max(first[$0] + 1, Int(at($0 + 1).rounded(.up)))) }
     }
 
     /// Band b's mean power per bin, from each bin's power (0 for a band capped to nothing, past the Nyquist).

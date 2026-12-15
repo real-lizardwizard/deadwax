@@ -43069,8 +43069,8 @@ The reading for the Mac's visualizers (deadwax-plans/visualizers.md; the start n
 deadwax-plans/mac-visualizer-v2-start-note.md): bands, brightness, noisiness, onsets, the tempo and the beat, as pure
 code in DeadwaxCore, read from V1's `SoundWindow`. App Design's ruling (binding, James's to overrule) split the start
 note's V2: **V2a is the reading and Debug's four rows**; the drawings' feeds (bars, column, wave, rows) and
-`VisualWants` are V3's, built with their drawings. Nothing draws yet. Against ca6eef7d: no diff in DeadwaxAudio, the
-engine, the phones' code, ios.yml or the .xcodeproj.
+`VisualWants` are V3's, built with their drawings. Nothing draws yet. Against ca6eef7d: no diff in DeadwaxAudio's
+sources (its tests gain VisualReaderAllocationTests, below), the engine, the phones' code, ios.yml or the .xcodeproj.
 
 ### What was built
 
@@ -43102,20 +43102,28 @@ engine, the phones' code, ios.yml or the .xcodeproj.
   comb - every 50 hops. Its scratch made once. **The lag that replaces the page's +4 is 0**: with it the beat lands on a
   click track's clicks (+1.6 ms, beat early, at 48 and 192 kHz); with 4 it lands 42 ms early. The page's +4 was its own
   analyser's frame timing; anything V3 wants ahead of the sound (the page's 107-164 ms trigger offsets, ruled V3's) is
-  V3's to add.
+  V3's to add. **App Design's limit on it** (ruled, review): lag 0 was measured on made clicks, whose attack is instant;
+  a soft or slow attack may land later, and V2a draws nothing that would show it. `lag` stays an init parameter
+  (TempoFinder's and VisualReader's) so V3 can compare values with James watching.
 - **BeatClock**: the beat count - bpm / 6,000 a hop, the phase's correction eased in (tau 0.2 s), never slower than half
   a step. **Ruled**: it says the beat count and nothing of bars; a morph every four bars is 16 beats, V3's to count.
 - **VisualReader**: reads a `SoundWindow` inside `latest`'s closure, on the main thread, and takes what is new from the
   window's own `end` - never `latest`'s fresh answer, which another reader may have used up - every hop since its last
   read caught up; answers a `VisualReading` of values (tempo, beat, confidence, the shares, brightness, noisiness,
-  level, punch, the rings, hops lost). A break inside the window (`since`) makes the hops across it 0 slots and restarts
-  the rise; hops whose frames have left the window (a reader more than about 0.3 s late at 192 kHz) are 0 slots, counted
-  in `lost`; a new rate makes new plans (the only allocations after the first read) and keeps the curve, tempo and beat.
-  `reset()` on a new song: the curve emptied, the lock let go, the tempo and the beat count kept.
+  level, punch, the rings, hops lost). A break inside the window (`since`) makes the hops across it - and across the
+  break before it - 0 slots and restarts the rise; a hop before the break is read as any other; hops whose frames have
+  left the window (a reader more than about 0.3 s late at 192 kHz) are 0 slots, counted in `lost`, a break in the window
+  or not; a new rate first finishes the old rate's hops to its last frame (or counts them lost), then makes new plans
+  (the only allocations after the first read) and a grid from the break, keeping the curve, tempo and beat. A rate that
+  isn't one (0, NaN, under 1 Hz) is refused: nothing read. `reset()` on a new song: the curve emptied, the lock let go,
+  the tempo and the beat count kept. `read(_:listening:)` is Debug's: nil while Listen is off, and until frames come
+  past the tap's end as it came on.
 - **Debug's four rows** (App/You/VisualizerDebugSection.swift, Mac only, under V1's Level, from `VisualReadingWords`):
   Tempo ("112 BPM" or "Finding the beat", its note the confidence and hops lost), Brightness, Noisiness and Bass. Its
-  reader reads in the closure V1's Level reads in, ten times a second, and is reset as the song changes
-  (`player.current?.key`). In that file because a new App file would need the .xcodeproj.
+  reader reads in the closure V1's Level reads in, ten times a second, through `read(_:listening:)` - so "Nothing yet"
+  until Listen brings new sound - and is reset as the song HEARD changes: `player.engineState.key`, the engine's key,
+  which carries the queue's generation (review: see below). In that file because a new App file would need the
+  .xcodeproj.
 
 ### The tempo rule, pinned (ruled: as written)
 
@@ -43192,10 +43200,10 @@ Release numbers unless said; a debug build prints the same and bounds nothing of
 - **The FFT**: against the spec's DFT at sizes 4 to 1,024 within 1e-5; a bin-centred sine reads 20 log10(0.21 A) within
   0.01 dB at A = 1, 0.1 and 0.001; silence -140 dB.
 
-Tests: VisualFFTTests (5), VisualFeatureTests (3), VisualTempoTests (6), VisualReaderTests (8), VisualVectorTests (5),
-DeadwaxAudioTests' VisualReaderAllocationTests (1, Apple only, bounded in release); MadeSignals.swift is their sound.
-tests/test_ios_visual_reading.py: the approved sha256 in the exporter and the fixture, no tracked copy of the page, and
-Debug's reader read in `latest` and reset each song.
+Tests: VisualFFTTests (5), VisualFeatureTests (3), VisualTempoTests (6), VisualReaderTests (11, since the review round),
+VisualVectorTests (5), DeadwaxAudioTests' VisualReaderAllocationTests (1, Apple only, bounded in release);
+MadeSignals.swift is their sound. tests/test_ios_visual_reading.py: the approved sha256 in the exporter and the fixture,
+no tracked copy of the page, and Debug's reader read in `latest` and reset each song.
 
 ### Not verified
 
@@ -43203,3 +43211,54 @@ On real music, a real output changing rate mid-song, or by eye: checks 1212-1219
 Linux Swift toolchain; Core's new files use Foundation alone (no `#if`, no Accelerate), so ios.yml's ubuntu run is the
 first to build them there. ios.yml runs Core's tests in debug only, so the 2 ms bound and the allocation count
 (release-only bounds) are this Mac's, by hand.
+
+### Review round (15 Dec)
+
+The review of d66f8a08 found FFT, bands, features, TempoFinder and BeatClock the prototype's apart from the named
+departures; **App Design ruled both as built** - lag 0 stays (with its limit, above), and the mean over eight placings
+is the punch calibration. Fixed, each with a test that failed before and passes after (run both ways):
+
+- **Debug's reset missed a new song.** It watched `player.current?.key`, but a queue entry's key isn't unique:
+  `startUpNext` numbers each new queue from 0 and `playTracks` replaces the queue in place, so album A's first song (key
+  0) then Play on album B (key 0) changed nothing and A's curve and lock carried into B. It watches
+  `player.engineState.key`: the engine's key for the entry heard (`current` follows the ear at a gapless join,
+  PlaybackEngine's `followHeard`), the queue's generation in its top bits (`engineKey`), and `engineChanged` lets no
+  older generation's state in. No Swift test reaches the App, so tests/test_ios_visual_reading.py pins the key watched
+  and those four facts in the sources (traced by reading them): failed before (the old key), passes after.
+- **A new rate skipped sound, and how much depended on how often it was read.** The grid restarted at the break, so the
+  old rate's frames between the last read and the break got no hop, no 0 slot and no count. Now the old rate's hops are
+  finished to its last frame (or counted lost) first. And a same-rate break had the same fault in another form: every
+  hop still to come before a newly seen break was made a 0 slot, frames in the window or not; now only hops across it
+  (or across the break before it) are. VisualReaderTests' theSameSoundReadsTheSameAcrossABreakAndANewRate (a break at
+  frame 145,211 and 48 to 96 kHz at 289,577, neither on a read; read every 4,800, 800, 400 and 7,000 frames and in
+  random pieces): before, 151 of 181 readings differed read every 800 and every 400 frames, and the hops were 1,200,
+  1,201 and 1,202; after, all 181 the same and 1,203 hops (603 of 480, then 600 of 960) every way.
+- **Lost hops weren't counted when the window held a break.** hopsLostAreCountedAsGapsAndTheTempoHolds now also reads
+  with a break among each late read's new frames: before, 0 lost (and every hop before the break a 0 slot); after, 380,
+  as without the breaks, and 120 BPM held.
+- **A rate that isn't one crashed or hung.** SoundBands(rate: 0) trapped (`Int(+inf)`), and a reader at 0 Hz would never
+  finish a hop of 0 frames. Bands at a rate that isn't one (0, NaN, negative, infinite) are none, each reading 0; the
+  reader refuses a window under 1 Hz or not finite. aRateThatIsntOneReadsNothing: before, "Double value cannot be
+  converted to Int because it is either infinite or NaN"; after, passes.
+- **A Debug opened with Listen off read the tap's history** (another listening's), so its rows showed numbers, not
+  "Nothing yet". VisualReader's `read(_:listening:)`: nil while Listen is off, and until frames come past the tap's end
+  as it came on. debugReadsOnlyWhatListenBrings (new, so it had nothing to fail against), and the pin that Debug reads
+  through it: failed before, passes after.
+- **The cost test bounded only the average.** It bounds the 99th percentile too (release): a tempo find is one read in
+  30 at 60 reads a second, so the 99th is a tempo find's read, while the worst of 1,199 is one preemption when the
+  machine is shared (4.5 ms seen with the whole package running at once). After the fixes, the test alone on a quiet
+  machine, three runs: **48 kHz mean 0.031 ms, 99th 0.384 ms, worst 0.39-0.44 ms; 192 kHz mean 0.093 ms, 99th
+  0.451-0.455 ms, worst 0.48-0.50 ms** - the worst under the ruling's 2 ms at both rates. In the filtered release suite,
+  the machine shared by its own tests: worst 1.06 and 0.80 ms.
+
+Lines after the round, against ca6eef7d: Core 467 (VisualReader 123, SoundBands 28), App 12 added and 1 changed: 480,
+against 570, 30 and 600.
+
+**Can't be made independent of the read interval: two breaks inside one read's new frames.** The window says where only
+the newest break falls (`since`), so the older one is read as joined sound - its hops, and an onset from its seam,
+differ from a reader that read between them. A read every 0.1 s or faster makes that two drops or Listen switches within
+it.
+
+**For V3**: on a skip or a new queue, the queue's `current` moves at the tap (QueueController's `next`, `playTracks`)
+and Debug resets on the engine's key soon after, so up to one read interval of the old song's frames already copied (0.1
+s for Debug) can land in the new song's curve.

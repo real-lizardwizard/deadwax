@@ -6,16 +6,18 @@ import Foundation
 /// of sound are the same bits however often it reads (Debug's 10 a second, a drawing's 60 or 120). What is new is told
 /// by the window's `end` against the frames it has reached, never by `latest`'s answer, so a second reader can't starve it.
 /// - A hop's short FFT reads the mono mix, 0.5 (L + R), of its frames; then the bands, the features, a slot, the beat.
-/// - A hop whose frames are gone (the reader too late) is a 0 slot, counted in `lost`; one across a break is a 0 slot, and
-///   the band state starts again after it, so the seam makes no onset.
-/// - A new rate (a new output) makes new plans - the only allocation after the first read - and its frames before the
-///   break count as silence; the curve, the tempo and the beat carry on.
+/// - A hop across a break (the window's `since`, and the one before it) is a 0 slot, and the band state starts again after
+///   it, so the seam makes no onset; a hop whose frames are gone (the reader too late) is a 0 slot counted in `lost`. Two
+///   breaks inside one read's new frames can't both be seen: the older is read as joined sound.
+/// - A new rate (a new output): the old rate's hops are finished to its last frame, then new plans - the only allocation
+///   after the first read - and a grid from the break; the curve, the tempo and the beat carry on.
 public final class VisualReader {
     private var sizes: SoundSizes?, fft: SoundFFT?, bands: SoundBands?
     private(set) var features = SoundFeatures(), curve = OnsetCurve(), clock = BeatClock()
     let tempo: TempoFinder
-    /// the grid's first frame, and its last hop; where the sound after the last break starts; the frames reached
-    private var origin: Int64 = 0, k: Int64 = 0, valid: Int64 = 0, reached: Int64 = 0
+    /// the grid's first frame, and its last hop; the last break and the one before it; the frames reached; the tap's end
+    /// as Debug's Listen came on
+    private var origin: Int64 = 0, k: Int64 = 0, valid: Int64 = 0, before: Int64 = 0, reached: Int64 = 0, heard: Int64?
     /// hops passed and lost; plans made (allocations after the first read)
     private(set) var hops = 0, lost = 0, plans = 0
     private var last = VisualReading()
@@ -32,24 +34,49 @@ public final class VisualReader {
 
     /// Every hop of the window since the last read; what the reading says at the last.
     public func read(_ w: SoundWindow) -> VisualReading {
-        let first = w.end - Int64(w.left.count), restart = w.rate != sizes?.rate || w.end < reached
-        // a break among the new frames - inside the window: one before it, the reader too late, can't be told from none
-        if restart || (w.since < w.left.count && Int64(w.since) <= w.end - reached) { valid = w.end - Int64(w.since) }
-        if restart {
+        guard w.rate >= 1, w.rate.isFinite else { last.fresh = false; return last }
+        // the newest break: inside the window - or none there (an older one, or the reader too late), its first frame
+        let first = w.end - Int64(w.left.count), broke = w.end - Int64(w.since)
+        if sizes == nil || w.end < reached || w.rate != sizes?.rate {
+            // the first read, a tap begun again, or a new rate - its old hops first, to the old rate's last frame
+            if w.end >= reached { hop(w, to: broke, first: first) }
             if w.rate != sizes?.rate { plan(w.rate) }
-            (origin, k, reached) = (valid, 0, valid)
+            (origin, k, valid, before, reached) = (broke, 0, broke, broke, broke)
+        } else if broke > valid && w.since < w.left.count {
+            (before, valid) = (valid, broke)
         }
-        guard let sizes, let fft, let bands, w.end > reached else { last.fresh = false; return last }
+        guard w.end > reached else { last.fresh = false; return last }
+        hop(w, to: w.end, first: first)
+        reached = w.end
+        (last.seconds, last.fresh, last.bpm, last.confidence) = (Double(hops) / 100, true, tempo.bpm, tempo.confidence)
+        (last.locked, last.beat, last.lost, last.rings) = (tempo.locked, clock.beat, lost, features.ring)
+        (last.level, last.bright, last.noisy) = (Float(features.level), Float(features.bright), Float(features.noisy))
+        (last.low, last.mid, last.high, last.punch) = (Float(features.low), Float(features.mid), Float(features.high),
+                                                       Float(features.punch))
+        return last
+    }
+
+    /// Debug's rows: what Listen brings - nil while it's off, and until frames come past the tap's end as it came on (the
+    /// window's history before them is another listening's).
+    public func read(_ w: SoundWindow, listening: Bool) -> VisualReading? {
+        guard listening else { heard = nil; return nil }
+        guard let from = heard else { heard = w.end; return nil }
+        return w.end > from ? read(w) : nil
+    }
+
+    /// The grid's hops ending by `end`: each read, or a 0 slot - across a break, or its frames gone (lost).
+    private func hop(_ w: SoundWindow, to end: Int64, first: Int64) {
+        guard let sizes, let fft, let bands else { return }
         let n = Int64(fft.size), input = fft.input, left = w.left, right = w.right
-        while origin + sizes.hop(k + 1) <= w.end {
+        while origin + sizes.hop(k + 1) <= end {
             k += 1
-            let p = origin + sizes.hop(k)
-            if p - n < valid || p - n < first {
-                if p - n >= valid { lost += 1 }
+            let p = origin + sizes.hop(k), s = p - n, across = (s < valid && p > valid) || (s < before && p > before)
+            if across || s < first {
+                if !across { lost += 1 }
                 features.restart()
                 curve.put(0)
             } else {
-                let from = Int(p - n - first)
+                let from = Int(s - first)
                 for i in 0..<fft.size { input[i] = (left[from + i] + right[from + i]) * 0.5 }
                 fft.transform()
                 features.step(bands, fft.power, dt: 0.01)
@@ -59,13 +86,6 @@ public final class VisualReader {
             if hops % 50 == 0, let error = tempo.find(curve, beat: clock.beat) { clock.pending = error }
             clock.hop(bpm: tempo.bpm)
         }
-        reached = w.end
-        (last.seconds, last.fresh, last.bpm, last.confidence) = (Double(hops) / 100, true, tempo.bpm, tempo.confidence)
-        (last.locked, last.beat, last.lost, last.rings) = (tempo.locked, clock.beat, lost, features.ring)
-        (last.level, last.bright, last.noisy) = (Float(features.level), Float(features.bright), Float(features.noisy))
-        (last.low, last.mid, last.high, last.punch) = (Float(features.low), Float(features.mid), Float(features.high),
-                                                       Float(features.punch))
-        return last
     }
 
     private func plan(_ rate: Double) {

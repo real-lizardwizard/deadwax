@@ -5,7 +5,8 @@ import SwiftUI
 /// Debug's Visualizer, the Mac's alone (notes/ios.md "Mac visualizers, V1: the copy inside the EQ (15 Dec)"): its sound's
 /// source, Listen, what the EQ's render copied and dropped, the copy's time, and Level - the newest tenth of a second's
 /// peak, read ten times a second. Listen goes off as Debug closes and while the app isn't in front (checks 1205-1211).
-/// And (V2a, checks 1212-1219) the reading's Tempo, Brightness, Noisiness and Bass, its reader started again each song.
+/// And (V2a, checks 1212-1219) the reading's Tempo, Brightness, Noisiness and Bass, of what Listen brings - "Nothing yet"
+/// until it brings some - its reader started again on each song heard (the engine's key: a queue's own start again at 0).
 struct VisualizerDebugSection: View {
     @Environment(PlayerModel.self) private var player
     @Environment(\.scenePhase) private var phase
@@ -39,7 +40,7 @@ struct VisualizerDebugSection: View {
                     var peak: Float?
                     let fresh = tap.latest { (window: SoundWindow) -> Void in
                         peak = window.peak(frames: Int(window.rate / 10))
-                        reading = reader.read(window)
+                        if let read = reader.read(window, listening: listen) { reading = read }
                     }
                     level = VisualTapWords.level(peak, fresh: fresh)
                 }
@@ -48,7 +49,7 @@ struct VisualizerDebugSection: View {
                 try? await Task.sleep(for: .seconds(0.1))
             }
         }
-        .onChange(of: player.current?.key) { reader.reset() }
+        .onChange(of: player.engineState.key) { reader.reset() }
         .onDisappear {
             listen = false
             player.visualTap?.listening = false

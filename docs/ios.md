@@ -4465,9 +4465,10 @@ Debug, under Settings > This Phone for an admin, is where Phase 0's test screen 
   beats a minute it has found ("112 BPM"), or "Finding the beat" until it has one - beside it how sure it is
   ("confidence", 0 to 1) and how many 10 ms steps of sound it came too late to read ("hops lost", 0 as it should be);
   **Brightness**, how high the sound's weight sits, 0 to 1; **Noisiness**, 0 for a pure tone and 1 for noise; and
-  **Bass**, the low end's share of the sound, 0 to 1 - each "Nothing yet" until Listen has copied something.
-  Tempo starts again for each song (back to "Finding the beat"), and all four hold while nothing plays. These are for
-  [the checks](#the-mac-visualizers-reading-1212-1219).
+  **Bass**, the low end's share of the sound, 0 to 1 - each "Nothing yet" until Listen, switched on, brings new sound
+  (what the copy held from before isn't read). Tempo starts again for each song you hear (back to "Finding the beat"),
+  whether the queue moved on or you played something else, and all four hold while nothing plays or Listen is off. These
+  are for [the checks](#the-mac-visualizers-reading-1212-1219).
 - **Engine Log**: the app's audio engine says what it does, line by line - each song's lane starting,
   joins, a buffer played, a stream that ran dry, an edit held for the next song, a failure - and Debug
   keeps its last 500 lines, the newest last. While a song plays it writes about two lines a second, so
@@ -12166,7 +12167,8 @@ without signing and run in its tests on made sound, never on a real song or draw
   guitars or a lot of cymbal: Noisiness and Brightness higher. A bass-heavy track: Bass up. Say whether each moves
   within about a second of the music changing.
 - **1216 A new song.** (Mac only.) **Not done yet.** Skip to the next song: Tempo goes back to "Finding the beat", then
-  settles on the new song's tempo. Say how long it took.
+  settles on the new song's tempo. Then play another album from its first song while one plays: the same again. Say how
+  long each took.
 - **1217 A new output mid-song.** (Mac only.) **Not done yet.** Listen on, a song playing: change the output (AirPods in
   or out, or a DAC at 96 kHz). Rate follows, Tempo keeps its tempo (it may say "Finding the beat" only if the song
   changes), and no row freezes. Say Rate and Tempo before and after.
