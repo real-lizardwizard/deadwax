@@ -11,7 +11,8 @@ All of it is in the app, on a phone and on a desktop:
   its cover and CD art, its lyrics, and deleting it.
 - **Needs a look** lists [the albums that want attention](#needs-a-look) - and those Navidrome doesn't
   list, so no folder on disk is out of reach.
-- **Library care** has [Rescan and the bulk runs](#library-care) that fetch covers, CD art and lyrics.
+- **Library care** has [Rescan and the bulk runs](#library-care) that fetch covers, CD art and lyrics,
+  and the one that checks the FLAC files you already have for fake ones.
 - An artist's page has [their pictures, and moving their albums under their current name](#artist-pages).
 
 On a desktop (a window 1024 pixels wide or more) Needs a look and Library care are the sidebar's,
@@ -59,7 +60,9 @@ Each album is checked for these, fresh on every scan:
 | Looks Upsampled | at least half of its FLAC songs are 88.2 kHz or more with nothing above a CD's range | get another copy, or mark it fine |
 
 Each chip's line - in **Edit → Release**, and when you point at a chip in **Needs a look** - says the same in a
-sentence or two: what's wrong, then what fixes it.
+sentence or two: what's wrong, then what fixes it. For the last three the line in **Edit → Release**, and
+a line in the album's row in **Needs a look**, say what was measured on that album instead
+([below](#flac-files-that-arent-what-they-say)).
 
 For an album that's right as it is (a bootleg that will never be on MusicBrainz, say), **It's fine
 as it is**, in **Edit → Release**, marks it fine: it stops being flagged for the issues it has now.
@@ -114,8 +117,10 @@ panel opens on it like any other.
 
 A FLAC can hold less than its name promises: an MP3 somebody saved as FLAC, a 16-bit file padded out
 to 24, a CD rip stretched to 96 kHz. deadwax looks for all three in **each download's FLAC files, just
-after it files them**, and raises an album that looks like one in **Needs a look**. It only reads the
-files: nothing is held back, changed, moved or removed, and the download is filed and playable as ever.
+after it files them**, and - for the albums you had before, or copied in yourself - when you run
+**Check for fake FLACs** in [Library care](#library-care). An album that looks like one is raised in
+**Needs a look**. It only reads the files: nothing is held back, changed, moved or removed, and a
+download is filed and playable as ever.
 
 **It is a likelihood, never proof**, and it never says a file is genuine - only that it found nothing.
 
@@ -133,13 +138,16 @@ files: nothing is held back, changed, moved or removed, and the download is file
 good ones raises nothing. The line the event log writes when a download is found to be one says what
 was measured - *Portishead - Dummy (1994): 9 of 11 songs have nothing above 16.0 kHz. An MP3 of about
 128 kbps stops there; a CD rip doesn't. Needs a look will list it.* - and the album is in **Needs a
-look** at its next read, under a chip of its own.
+look** at its next read, under a chip of its own. Its row there says the same on a line of its own
+(*9 of 11 songs have nothing above 16.0 kHz. An MP3 of about 128 kbps stops there; a CD rip doesn't.*),
+and so does the chip's line in **Edit → Release**, so you can see what it is going on before you decide.
 
 What to know before trusting it either way:
 
 - **It can't catch the best lossy files.** An MP3 at V0 or an AAC at 256 kbps keeps the whole range,
   and reads as nothing found. An MP3 at 256 or 320 kbps, or an Opus file, cuts off at 20 to 21 kHz -
-  where plenty of real masters stop too - so that is only noted, never raised.
+  where plenty of real masters stop too - so that is only noted, never raised: Library care's run lists
+  such an album as **Borderline**, and Needs a look never does.
 - **It can be wrong about a real album.** A recording of an FM broadcast (15 kHz), and some old
   digital recordings and tape transfers, stop early for real. **It's fine as it is** marks the album
   fine for that issue, as for any other.
@@ -151,8 +159,9 @@ What to know before trusting it either way:
 - **About a minute of each song is read**, in forty short stretches spread through it, once: what was
   measured is kept by the song's sound itself, so editing its tags, renaming it or re-filing it never
   reads it again.
-- **Albums that were already in your library aren't checked yet.** Only what this version files is.
-  A run over the rest, in Library care, comes with a later version.
+- **Albums that were already in your library are checked when you ask.** A download is checked as it
+  is filed; everything else - what you had before, what another program copied in - waits for
+  **Check for fake FLACs** in [Library care](#library-care).
 
 To replace a copy you don't trust, delete the album (**Edit → Delete**) and **Get** it again from
 another source ([choosing a source](downloading.md#choosing-a-source)).
@@ -489,7 +498,9 @@ under it saying fixing needs Edit albums.
   that has an album, with how many - and, last, **Marked fine**. The chip you press is in the page's
   address, so a reload keeps it; one whose last album gets fixed falls back to **All**.
 - **A row** shows the album's cover, name, artist and edition, **New** for an album just filed, and
-  its outstanding issues (hover one for what it means). The list is read the first time you open the
+  its outstanding issues (hover one for what it means). An album whose FLAC files look like something
+  else says what was measured on a line of its own under them ([above](#flac-files-that-arent-what-they-say)).
+  The list is read the first time you open the
   page - the saved scan at once, then the disk, with *Checking the library…* meanwhile.
 - **Refresh**, at the far end of the page's bar, reads the list again whenever you ask: for an album
   you fixed somewhere else, or one that was just filed. The rows stay as they are until the answer is
@@ -541,8 +552,9 @@ An album page showing the same album elsewhere in the app isn't asked again afte
 
 **Library care** - after **Needs a look** in the desktop sidebar's **Manage**, and in **Settings →
 Manage** on a phone, where the page is laid out for it - says at its top what it's for (*Rescan the
-library after changing tags in another program, and fill in missing covers, CD art and lyrics across
-many albums at once - one album at a time, and Stop ends a run after the album it's on.*) and holds:
+library after changing tags in another program, fill in missing covers, CD art and lyrics across many
+albums at once, and check FLAC files for lossy copies and fake hi-res - one album at a time, and Stop
+ends a run after the album it's on.*, naming only the parts you have) and holds:
 
 - **Rescan** - every file read again, ignoring the saved scan. Under it, what the library holds and
   how old the scan is (*7 albums · 87 tracks · 425 MB · Scanned 3 min ago in 2s*, or *Saved scan from
@@ -563,6 +575,35 @@ many albums at once - one album at a time, and Stop ends a run after the album i
   last ones said. The three can run at once. When a run that saved something ends, the page reads the
   library again before it offers that run again - its line says *Checking the library…* for that
   moment - so its button never comes back over the albums it has just done.
+- **Fake FLACs** - **Check for fake FLACs · N**, after the three: N is the album folders holding a FLAC
+  file that hasn't been checked yet ([what it looks for, and what it can't catch](#flac-files-that-arent-what-they-say)).
+  It reads about a minute of each song, one album at a time, and only reads: no file is changed, moved
+  or removed. It stops like the others (**Stop after this album · 3 of 212**), and goes on while you're on
+  another page of the app. A large library takes a while, and a run you stop loses nothing: what was
+  measured is kept, and the next run takes up the albums that are left.
+  When it ends it says what it found (*Checked 212 albums: 3 look lossy, 1 is 24-bit in name only, 1
+  looks upsampled, 5 borderline, 2 have an odd song, 2 couldn't be read.* - or *nothing found.*, which
+  is all it can ever say of a good album), and lists those albums under it, each with what was measured.
+  If deadwax stops answering part-way (it restarted, or the connection dropped), the run ends by itself
+  after three albums in a row and says so - *deadwax stopped answering, so the check ended here.* - and
+  the next run takes up what is left:
+  - **Flagged** - at least half of the album's songs look lossy, padded or upsampled. These are the ones
+    **Needs a look** lists, under their chips.
+  - **Borderline** - songs that cut off at 20 to 21 kHz, as the best lossy files do and plenty of real
+    masters too (*3 of 11 songs cut off at 20.2–20.6 kHz…*). Listed here and nowhere else.
+  - **An odd song** - one or two suspect songs among good ones, too few to flag the album (*1 of 12
+    songs: Nothing above 16.0 kHz.*).
+  - **Couldn't be read** - a FLAC deadwax can't read the sound of (a 20- or 32-bit one). It isn't tried
+    again.
+  - **Couldn't be checked** - the file couldn't be read just then, or deadwax didn't answer. Nothing is
+    kept about it, so it stays in the count and the next run tries it again - which is why the count
+    doesn't always come down to nothing.
+
+  Click an album there and the **Edit album** panel opens on it, as from **Needs a look** - to look at
+  its tracks, mark it fine or delete it. The list stays on the page until the check is run again (a
+  reload of the app forgets it; the flagged albums are still in **Needs a look**). The check is
+  Look after the library's, where the three Get runs are Edit albums'; it isn't offered when deadwax is
+  running without the libraries it reads sound with (the page says so - the image has them).
 - **Narrow to** - the runs act on the whole library, or on the album folders whose artist, album,
   edition or folder name hold every word you type there (*The runs act on 3 of 8 album folders: those
   matching "portishead"*). Before you start one, each says how many album folders it will take and

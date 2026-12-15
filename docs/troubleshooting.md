@@ -643,12 +643,12 @@ ask MusicBrainz through deadwax, so the same slow minutes reach them.
 
 ## An album says "Looks Like a Lossy Copy", "24-Bit in Name Only" or "Looks Upsampled"
 
-deadwax read the FLAC files of a download it had just filed, and at least half of them look like
-something other than what they say: sound that stops dead where an MP3 or AAC encoder cuts it off, 24-bit
+deadwax read the album's FLAC files - as it filed the download, or in **Library care → Check for fake
+FLACs** - and at least half of them look like something other than what they say: sound that stops dead where an MP3 or AAC encoder cuts it off, 24-bit
 files that use only 16 of their bits, or hi-res files with nothing above a CD's range
-([the library](library.md#flac-files-that-arent-what-they-say) has how each is told). The event log's
-line from when it was filed says what was measured. Nothing was held back or changed: the album is in
-your library and plays.
+([the library](library.md#flac-files-that-arent-what-they-say) has how each is told). The album's row in
+**Needs a look** says what was measured, under the artist's name, and so does the chip's line in
+**Edit → Release**. Nothing was held back or changed: the album is in your library and plays.
 
 - **To replace it**: delete the album (**Edit → Delete**), then **Get** it again and choose another
   source. deadwax won't fetch a second copy of a pressing while the first is there
@@ -658,10 +658,12 @@ your library and plays.
   limits are first guesses.
 - **A copy you know is an MP3 saved as FLAC isn't raised**: the best lossy files (MP3 V0, AAC 256) keep
   the whole range, and nothing can be found in them; MP3 at 256 or 320 kbps is only borderline, which is
-  never raised. And only downloads filed since this was added are checked - albums that were in your
-  library before aren't yet.
+  never raised (Library care's run lists it under **Borderline**).
+- **An album you had before isn't raised**: only a download is checked by itself, as it is filed. Run
+  **Check for fake FLACs** in **Library care** for everything else.
 - **Nothing is ever raised, for any download**: the check needs numpy and soundfile, which the image
-  has; a deadwax run from source without them files as ever and checks nothing.
+  has; a deadwax run from source without them files as ever and checks nothing - and Library care says
+  *This server can't check FLAC files.* where its button would be.
 
 ## Lots of albums say "Folder name doesn't match the tags"
 
@@ -1773,6 +1775,20 @@ can be written as `PUID`/`PGID`, then restart deadwax (or recreate the container
   being fetched - pressing it lets that album finish, then stops (*Stopped at 3 of 12.*).
 - **A run's words went**: they're kept while the app stays open, also on another page; a reload
   forgets them.
+- **Check for fake FLACs · N never gets to nothing**: N counts the album folders holding a FLAC with
+  nothing kept about it. A file that couldn't be read when it was tried (*Couldn't be checked*, in the
+  run's list) keeps nothing, so its album is counted again and the next run tries it again. A file that
+  fails every time is one to look at: a share that drops out, or permissions deadwax doesn't have.
+- **No Check for fake FLACs at all**: it needs Look after the library (the three Get runs need Edit
+  albums). With it, and *This server can't check FLAC files.* on the page: deadwax is running without
+  numpy or soundfile - the image has both. *Every album with FLACs has been checked* means just that,
+  and *No album folder holds a FLAC* that there is nothing for it to read.
+- **The check ended early with "deadwax stopped answering, so the check ended here."**: three albums
+  in a row got no answer - deadwax was restarting, or the connection to it dropped. Nothing is lost;
+  press **Check for fake FLACs** again once the app is reachable, and it takes up the albums left.
+- **The check found nothing in an album I know is an MP3 saved as FLAC**: see
+  [above](#an-album-says-looks-like-a-lossy-copy-24-bit-in-name-only-or-looks-upsampled) - the best
+  lossy files leave nothing to find, and *nothing found* never means genuine.
 
 ## The Event log is missing lines, says "Lost the live feed", or starts empty
 

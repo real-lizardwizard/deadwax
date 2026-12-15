@@ -11,6 +11,7 @@ import { latestOnly } from '../lib/latest'
 import { sayError } from '../app/sayError'
 //? (2.0.8, UX batch 5) the writers' problems are said as sentences - a capital, a full stop - however the server wrote them
 import { asSentence } from '../lib/errorWords'
+import { audioEvidence } from '../lib/audioCheck'
 import { ArtViewer } from './ArtViewer'
 import { Loading, LoadingPanel } from './Loading'
 import { issueLabel, markedFineIssues, outstandingIssues } from '../lib/metadataQueue'
@@ -718,7 +719,9 @@ export function MetadataEditor(
               {issues.map((code) => (
                 <span class="metadata-issue" key={code} title={issueTypes[code]?.hint}>
                   <span class="library-issue-chip">{issueLabel(code, issueTypes)}</span>
-                  <span class="text white-tertiary">{issueTypes[code]?.hint}</span>
+                  {/* (3.0.10) the audio check's issues say what was measured on THIS album (the server's sentence,
+                      lib/audioCheck.ts) in place of the generic hint, which stays in the title */}
+                  <span class="text white-tertiary">{audioEvidence(album, code) ?? issueTypes[code]?.hint}</span>
                 </span>
               ))}
 

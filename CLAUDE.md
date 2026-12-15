@@ -370,6 +370,9 @@ ui/                Preact + Vite + TypeScript: the app (src/player/main.tsx -> s
                    app/LibraryCare.tsx is Rescan and the bulk runs (both frames; its runs
                    app/useLibraryCare.ts; which albums each takes lib/bulkTargets.ts) - see
                    "Looking after the library".
+                   Since 3.0.10 its fourth run is the fake FLAC check (the route above, one album a call),
+                   its rules, tally and words the pure lib/audioCheck.ts - which also gives Needs a look's
+                   rows and the editor's issue lines each album's own evidence - notes/audio-check.md "F2".
                    app/useMyLibrary.ts is your library as the app keeps it (logins on), drawn by
                    app/YourLibrary.tsx (You), Home's New shelf and the Library's New marks;
                    app/HeldByNobody.tsx is Library care's; the words lib/myLibrary.ts - see
@@ -468,7 +471,7 @@ section of that title in notes/: `grep -rn "### X" notes/` finds it.
 | play history that lasts: every song started, per person, kept for ever - the table, the routes, Up Next's list | `notes/play-history.md` |
 | Last.fm: `LASTFM_API_KEY`, the client and its pace, refusals, the kept answers, the match keys and their vectors, the recorder and what it recorded; the artist route (listeners, top songs, similar artists, top albums) and its fold; the radio route and radio_order | `notes/lastfm.md` |
 | song credits: who played what from MusicBrainz - the lookup kept parsed, the four cases, the pairing rule, the band on the album's date, the route (one lookup per key) | `notes/credits.md` |
-| the audio check ("fake" FLACs): a lossy copy saved as FLAC, a padded 24-bit, an upsampled file - the measuring, the thresholds (first guesses), the album rule, what is kept, the route and the scan's `audio_check`, what it can't catch | `notes/audio-check.md` |
+| the audio check ("fake" FLACs): a lossy copy saved as FLAC, a padded 24-bit, an upsampled file - the measuring, the thresholds (first guesses), the album rule, what is kept, the route and the scan's `audio_check`, what it can't catch; the web's run in Library care and the evidence in Needs a look (3.0.10) | `notes/audio-check.md` |
 
 **A change's write-up goes into its area's notes file** (a new file for a new area, added to the
 table above), never here. Add to this file only a rule that holds everywhere.

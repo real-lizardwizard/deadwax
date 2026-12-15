@@ -1059,8 +1059,8 @@ everyone:
   folder or cover need fixing, the ones Navidrome doesn't list and the new downloads nobody has looked
   at, with a chip per kind of issue. Tap one and the Edit sheet opens on it, saying where it is in the
   list (*1 of 17*), with **◁**, **Skip ▷** and, after **Apply**, **Next album ▷** to work through them
-  ([the library guide](library.md#needs-a-look)). **Library care** has **Rescan** and the runs
-  that fetch covers, CD art and lyrics, each with **Stop after this album** while it goes ([the library guide](library.md#library-care)).
+  ([the library guide](library.md#needs-a-look)). **Library care** has **Rescan**, the runs
+  that fetch covers, CD art and lyrics, and **Check for fake FLACs**, each with **Stop after this album** while it goes ([the library guide](library.md#library-care)).
   **Server settings** is every server setting - three tabs, every change a
   draft until **Save changes** in the bar along the bottom, above the tab bar and the player
   ([configuration](configuration.md#in-the-app)). **Event log** is deadwax's event log, newest first, each line's
@@ -1110,8 +1110,8 @@ still shows them, since turned upright it's a phone.)
   - then **Manage**: **Needs a look**, with how many albums need one, the
   library's review queue in the app, an album folder Navidrome doesn't list among them (**Not in
   Navidrome**; [the library guide](library.md#needs-a-look) has it),
-  **Library care** - **Rescan** and the runs that fetch covers, CD art and lyrics for the albums
-  missing them ([the library guide](library.md#library-care)) - **Server settings**, the server's settings, its
+  **Library care** - **Rescan**, the runs that fetch covers, CD art and lyrics for the albums
+  missing them, and the check for fake FLACs ([the library guide](library.md#library-care)) - **Server settings**, the server's settings, its
   three pages and its one save ([Configuration](configuration.md#in-the-app) has it) - and **Event log**,
   deadwax's event log: the last 500 lines since it started, then new ones as they come, while the page
   shows ([troubleshooting](troubleshooting.md#the-event-log-is-missing-lines-says-lost-the-live-feed-or-starts-empty)).

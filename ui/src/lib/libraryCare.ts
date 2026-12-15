@@ -15,6 +15,10 @@
  * say so before they start (`planWords`): how many album FOLDERS, which, and what will be written. A
  * run takes folders, and an album held in two pressings is two of them - counted as albums beside the
  * scan's grouped count, a library of 7 albums would have "8 albums with no lyrics".
+ *
+ * (3.0.10) A FOURTH RUN, "Check for fake FLACs" - its rules and words are lib/audioCheck.ts's. It is Look after
+ * the library's where the three Get runs are Edit albums', so the page's line and the runs' heading name only
+ * the runs drawn (`careLine`, `runsTitle`).
  */
 
 import type { LibraryAlbum } from '../api/types'
@@ -44,7 +48,8 @@ export function scopeWords(typed: string): string {
   return text ? ` among the folders matching “${text}”` : ' in the whole library'
 }
 
-const foldersWord = (count: number) => `${count} album folder${count === 1 ? '' : 's'}`
+/** "1 album folder", "12 album folders" - what a run counts (lib/audioCheck.ts says its own in them too). */
+export const foldersWord = (count: number) => `${count} album folder${count === 1 ? '' : 's'}`
 
 /** What the runs act on, said under the narrowing: the whole library, or how many folders match. */
 export function scopeLine(inScope: number, all: number, typed: string): string {
@@ -124,15 +129,26 @@ export function scanAge(
 export const CARE_LINE = 'Rescan the library after changing tags in another program, and fill in missing covers, CD art '
   + 'and lyrics across many albums at once - one album at a time, and Stop ends a run after the album it\'s on.'
 
+/** What each part of the page is for, as a clause of its line. */
+const RESCAN_JOB = 'rescan the library after changing tags in another program'
+const BULK_JOB = 'fill in missing covers, CD art and lyrics across many albums at once'
+const AUDIO_JOB = 'check FLAC files for lossy copies and fake hi-res'
+const RUNS_TAIL = " - one album at a time, and Stop ends a run after the album it's on."
+
 /** (2.0.0-player.65, the 2.0.0 release review) What the page says it is for, naming only the parts it draws for this
- *  person (permissions.ts careParts): the runs alone for Edit albums, Rescan alone for Look after the library. */
-export function careLine(parts: { rescan: boolean; bulk: boolean }): string {
-  if (parts.rescan && parts.bulk) return CARE_LINE
-  if (parts.bulk) {
-    return 'Fill in missing covers, CD art and lyrics across many albums at once - one album at a time, and Stop ends a '
-      + "run after the album it's on."
-  }
-  return 'Rescan reads every file of the library again - use it after changing tags in another program.'
+ *  person (permissions.ts careParts): the Get runs alone for Edit albums; Rescan and (3.0.10) the fake FLAC check for
+ *  Look after the library. Rescan alone has a sentence of its own. */
+export function careLine(parts: { rescan: boolean; bulk: boolean; audio?: boolean }): string {
+  const jobs = [parts.rescan ? RESCAN_JOB : '', parts.bulk ? BULK_JOB : '', parts.audio ? AUDIO_JOB : ''].filter(Boolean)
+  if (!parts.bulk && !parts.audio) return 'Rescan reads every file of the library again - use it after changing tags in another program.'
+  const said = jobs.length === 1 ? jobs[0]! : `${jobs.slice(0, -1).join(', ')}, and ${jobs.at(-1)!}`
+  return said.charAt(0).toUpperCase() + said.slice(1) + RUNS_TAIL
+}
+
+/** (3.0.10) The runs' card's heading, by the runs it draws: the three Get runs, the fake FLAC check, or both. */
+export function runsTitle(parts: { bulk: boolean; audio?: boolean }): string {
+  if (parts.bulk && parts.audio) return 'Covers, CD art, lyrics and fake FLACs'
+  return parts.audio ? 'Fake FLACs' : 'Covers, CD art and lyrics'
 }
 
 /** Why Rescan is there - (2.0.8) when to use it first, then why. */

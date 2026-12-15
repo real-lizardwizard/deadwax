@@ -844,6 +844,89 @@ export interface LibraryAlbum {
   imported: boolean
   /** You've looked at it since. Doesn't clear its issues — see /queue/reviewed. */
   reviewed: boolean
+  /**
+   * (3.0.8, read by the app since 3.0.10) What the audio check ("fake" FLACs, src/audio_check.py) knows of
+   * this folder's FLAC songs - null for an album with none, absent from a server before it.
+   */
+  audio_check?: AudioCheckAlbum | null
+}
+
+/**
+ * An album's FLAC songs as the audio check counts them (src/audio_check.py AlbumVerdict.summary()): on each
+ * album of the scan, and the `album` of the run's answer. `unchecked` is what Library care's run looks for -
+ * songs with nothing kept yet, a song that failed last time among them. `flagged`: at least half of the
+ * `judged` songs are lossy, padded or upsampled (`suspect`); `issues` are the queue's codes that raises, and
+ * `evidence` each one's sentence about THIS album, in the server's words. `borderline` never flags.
+ */
+export interface AudioCheckAlbum {
+  flacs: number
+  checked: number
+  unchecked: number
+  judged: number
+  /** kept as unreadable: a bit depth deadwax can't read - not tried again */
+  unreadable: number
+  lossy: number
+  padded: number
+  upsampled: number
+  /** judged songs with any of the three */
+  suspect: number
+  /** judged songs that cut off where the best lossy files do, with none of the three */
+  borderline: number
+  flagged: boolean
+  issues: string[]
+  evidence: Record<string, string>
+}
+
+/**
+ * One song of the audio check's answer for an album (src/audio_check_kept.py song_answer). `state`: `checked`
+ * (judged - `verdict` says what), `unreadable` (kept: a depth deadwax can't read), `failed` (nothing kept,
+ * tried again by the next run - `why` says why) or, asked only for what is kept, `unchecked`. `words` is its
+ * verdict in a sentence, the server's.
+ */
+export interface AudioCheckSong {
+  file: string
+  state: 'checked' | 'unreadable' | 'failed' | 'unchecked'
+  /** this call measured it */
+  fresh: boolean
+  verdict: 'lossy' | 'borderline' | 'padded' | 'upsampled' | 'nothing' | 'unreadable' | null
+  findings: string[]
+  borderline: boolean
+  /** where its sound stops, when it stops at a cliff */
+  khz: number | null
+  fall_db: number | null
+  over_db: number | null
+  rate: number | null
+  bits: number | null
+  bits_used: number | null
+  words: string
+  why: string | null
+}
+
+/** POST /library/audio_check's answer: one album folder's FLAC songs checked, and the album's summary. */
+export interface AudioCheckAnswer {
+  album_path: string
+  shape: number
+  /** how many songs this call read */
+  measured: number
+  songs: AudioCheckSong[]
+  album: AudioCheckAlbum
+}
+
+/**
+ * The scan's own account of the audio check (3.0.8): whether this server can check at all (`missing` names
+ * the libraries it lacks, in words), and the library's counts. `unchecked_albums` MAY NEVER REACH 0 - a
+ * damaged file keeps nothing - so nothing loops on it (notes/audio-check.md).
+ */
+export interface AudioCheckScan {
+  available: boolean
+  missing: string | null
+  shape: number
+  flac_albums: number
+  unchecked_albums: number
+  unchecked_songs: number
+  flagged_albums: number
+  borderline_albums: number
+  unreadable_songs: number
 }
 
 /** One kind of metadata problem, as src/metadata_health.py::ISSUE_TYPES describes it. */
@@ -911,6 +994,8 @@ export interface LibraryResponse {
    * (2.0.0-player.46, src/navidrome_listing.py). Absent from a server before it.
    */
   navidrome_check?: NavidromeCheck
+  /** (3.0.8) Whether this server can check FLAC files, and the library's counts. Absent from a server before it. */
+  audio_check?: AudioCheckScan
 }
 
 /**

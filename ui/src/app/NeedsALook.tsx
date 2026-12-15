@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import * as libraryApi from '../api/library'
 import type { LibraryAlbum } from '../api/types'
 import { useLibrary } from '../hooks/useLibrary'
+import { evidenceLines } from '../lib/audioCheck'
 import { albumArtUrl } from '../lib/format'
 import { isNewImport, issueLabel, markedFineIssues, outstandingIssues } from '../lib/metadataQueue'
 import {
@@ -91,6 +92,12 @@ const focusLost = (): boolean => {
  * of the queue, so with no other way back to the Edit panel (and its Un-ignore) for a folder Navidrome
  * doesn't list. Each row opens Edit like any other, with a quiet "Ignored" word; its count is never All's.
  * (2.0.8, UX batch 5) The chip and the word are "Marked fine", the editor's undo "Ask about it again".
+ *
+ * THE AUDIO CHECK'S EVIDENCE (3.0.10): a row with an outstanding Looks Like a Lossy Copy, 24-Bit in Name Only or
+ * Looks Upsampled says what was measured on that album - the server's sentence (lib/audioCheck.ts evidenceLines),
+ * a line of the row's own under its names and chips, the row's whole width, that wraps - never a title a phone
+ * can't show, and never squeezed into the name's column beside four chips. No other row gains anything: such a
+ * row's cover, names and chips are wrapped as one line (`app-queue-main` - never `app-queue-line`, the page's intro paragraphs'), every other row is as it was.
  */
 export function NeedsALook({
   allowed,
@@ -439,15 +446,11 @@ export function NeedsALook({
                   const current = !!session && session.index === index
                   const art = album.art ? albumArtUrl(album) : null
                   const edition = album.disc_label || album.edition
-                  return (
-                    <li key={row.key}>
-                      <button
-                        type="button"
-                        class={`app-queue-row${current ? ' is-current' : ''}${mark ? ' is-done' : ''}`}
-                        {...(current ? { 'aria-current': 'true' as const } : {})}
-                        {...(ending ? { 'aria-disabled': 'true' as const } : {})}
-                        onClick={(event) => choose(event, index, album.path)}
-                      >
+                  //? (3.0.10) what the audio check measured on this album, for each of its issues still outstanding -
+                  //? not once the row says what became of it. A line each, the row's own, under its names and chips
+                  const evidence = mark ? [] : evidenceLines(album, outstandingIssues(album))
+                  const line = (
+                    <>
                         {art && !failedArt.has(art) ? (
                           <img
                             class="app-queue-cover"
@@ -491,6 +494,21 @@ export function NeedsALook({
                             </>
                           )}
                         </span>
+                    </>
+                  )
+                  return (
+                    <li key={row.key}>
+                      <button
+                        type="button"
+                        class={`app-queue-row${current ? ' is-current' : ''}${mark ? ' is-done' : ''}${evidence.length ? ' has-evidence' : ''}`}
+                        {...(current ? { 'aria-current': 'true' as const } : {})}
+                        {...(ending ? { 'aria-disabled': 'true' as const } : {})}
+                        onClick={(event) => choose(event, index, album.path)}
+                      >
+                        {evidence.length ? <span class="app-queue-main">{line}</span> : line}
+                        {evidence.map((words) => (
+                          <span key={words} class="app-queue-evidence">{words}</span>
+                        ))}
                       </button>
                     </li>
                   )

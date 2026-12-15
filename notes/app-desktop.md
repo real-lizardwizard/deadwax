@@ -875,6 +875,11 @@ an album it can't find a folder for being a link to the main page. Desktop only 
 phone is decided separately. The spec is `uplan/slice-library-care.md`. There is no board; it is the
 Managing pages' parts and STYLE.md. Built beside 2.0.0-player.41 (Get parity) and landing after it.
 
+**(3.0.10) A fourth run, "Check for fake FLACs · N"**, is Look after the library's (`careParts().audio`), drawn
+with the three Get runs by one function (`runSection`); its found albums open in the Edit panel, whose folder
+requests now say which Managing page they are for (`FolderRequest.page`, read by App alone). Its write-up is
+`notes/audio-check.md` "F2 - the web app (3.0.10)".
+
 - **Where it is**: the sidebar's Managing gains **Library care** straight after Needs a look
   (`SIDEBAR_CARE`, `SidebarId` 'care', current while its page is on top), and You's Managing a desktop
   row of the same name under "Albums that need a look" - both an admin's, as the others. The route is

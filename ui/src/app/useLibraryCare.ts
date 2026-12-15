@@ -3,9 +3,12 @@ import { useEffect, useState } from 'preact/hooks'
 import { ApiError } from '../api/http'
 import * as libraryApi from '../api/library'
 import type { LibraryAlbum } from '../api/types'
+import { CHECK_CALL_FAILED, foundMoved, runCheck, type CheckOutcome, type CheckRun } from '../lib/audioCheck'
 import { runBulk, type BulkKind, type BulkOutcome, type BulkRun } from '../lib/bulkTargets'
+import { asSentence, errorKind } from '../lib/errorWords'
 import { latestOnly } from '../lib/latest'
 import { announceAlbumsFiled } from '../lib/libraryEvents'
+import { sayError } from './sayError'
 
 /**
  * The bulk runs of the app's Library care page (2.0.0-player.42), kept in this module for the page's
@@ -26,6 +29,15 @@ import { announceAlbumsFiled } from '../lib/libraryEvents'
  * reloaded once at its end - and its kind is `behind`: the scan the page holds still lists what the run
  * just did as missing, so the page holds that kind's button back until a read of the library begun
  * after the run ended has landed (app/LibraryCare.tsx), rather than offer the same albums again.
+ *
+ * (3.0.10) THE FAKE FLAC CHECK is the fourth run, kept beside them with a state of its own (`check`,
+ * `checkStopping`, `checkBehind`): what it comes to is a tally and lists of albums (lib/audioCheck.ts's CheckRun),
+ * not a BulkRun's three counts. One album a call through POST /library/audio_check, the list it was handed walked
+ * once (runCheck - never again over what is left), a latestOnly() of its own. It writes no file, but what it
+ * measured is kept, so the scan the page holds still counts those albums unchecked: once it has measured anything
+ * the library's listeners are told, once, at its end (Needs a look and its count read the new flags), and it is
+ * `checkBehind` until the page has read the library again. An album's call that fails is said in a listener's
+ * words (sayError); a 503 - this server can check nothing - ends the run there.
  */
 
 export interface CareState {
@@ -37,12 +49,21 @@ export interface CareState {
   narrow: string
   /** a run of that kind wrote something as it ended, and the library hasn't been read since */
   behind: Readonly<Record<BulkKind, boolean>>
+  /** (3.0.10) the fake FLAC check under way, or the last one's result (null: none yet) */
+  check: CheckRun | null
+  /** Stop pressed on a check still reading its album */
+  checkStopping: boolean
+  /** a check measured something as it ended, and the library hasn't been read since */
+  checkBehind: boolean
 }
 
 const NONE: Readonly<Record<BulkKind, boolean>> = { covers: false, disc: false, lyrics: false }
-const fresh = (): CareState => ({ runs: { covers: null, disc: null, lyrics: null }, stopping: NONE, narrow: '', behind: NONE })
+const fresh = (): CareState => ({
+  runs: { covers: null, disc: null, lyrics: null }, stopping: NONE, narrow: '', behind: NONE, check: null, checkStopping: false, checkBehind: false,
+})
 let kept: CareState = fresh()
 const tickets: Record<BulkKind, ReturnType<typeof latestOnly>> = { covers: latestOnly(), disc: latestOnly(), lyrics: latestOnly() }
+const checkTickets = latestOnly()
 const listeners = new Set<() => void>()
 
 function keep(change: Partial<CareState>): void {
@@ -116,6 +137,74 @@ export function caughtUp(kinds: readonly BulkKind[]): void {
   keep({ behind })
 }
 
+/**
+ * (3.0.10) One album checked: its answer; or, the call failing, why in a listener's words (sayError - its own
+ * words too for whoever runs deadwax). A 503 is the server saying it can check nothing at all - every album after
+ * would fail the same way, so it ends the run (`cannot`).
+ */
+async function checkStep(album: LibraryAlbum): Promise<CheckOutcome> {
+  try {
+    const answer = await libraryApi.checkAudio(album.path)
+    //? an answer with no album in it (a proxy's empty 204, say) is no answer
+    return answer?.album && Array.isArray(answer.songs) ? { answer } : { failed: CHECK_CALL_FAILED }
+  } catch (caught) {
+    //? `retry`: what to do about it is the run's own to say ("run it again to try them again"). The server's own
+    //? refusal ("that album is not inside the library") is made a sentence; one ending in the error's own words in
+    //? brackets, for whoever runs deadwax, is left as it is
+    const said = sayError(caught, '', { failed: CHECK_CALL_FAILED, retry: true })
+    const words = said.endsWith(')') ? said : asSentence(said)
+    if (caught instanceof ApiError && caught.status === 503) return { cannot: words }
+    //? deadwax never answered (offline, timed out, a proxy with nothing behind it): the run counts these, and
+    //? ends by itself after a few in a row (lib/audioCheck.ts AWAY_LIMIT)
+    const kind = errorKind(caught)
+    return { failed: words, away: kind === 'offline' || kind === 'timeout' || kind === 'unreachable' }
+  }
+}
+
+/** Start the fake FLAC check over `targets` - the album folders with a FLAC not checked yet, worked out by the
+ *  page as it is pressed, and walked once. Nothing while one is running. */
+export async function startAudioCheck(targets: readonly LibraryAlbum[]): Promise<void> {
+  if (kept.check?.running || !targets.length) return
+  const ticket = checkTickets.begin()
+  keep({ checkStopping: false })
+  const run = await runCheck(
+    targets,
+    checkStep,
+    (now) => {
+      if (!ticket.current()) return
+      if (now.running) keep({ check: now })
+      //? as it ends, in the same telling: Stop let go, and - had any album answered - behind what is kept, so
+      //? the page never draws its button over the albums it just checked. Any answer, not only one that
+      //? measured: an album a filing's own check (or another tab's run) got to first answers with nothing
+      //? measured and nothing left unchecked, and the scan in hand would offer it again for ever
+      else keep({ check: now, checkStopping: false, checkBehind: now.answered > 0 ? true : kept.checkBehind })
+    },
+    () => kept.checkStopping || !ticket.current(),
+  )
+  //? one telling at the end: Needs a look and its count read what the run flagged, this page what is left
+  if (run.measured > 0) announceAlbumsFiled()
+}
+
+/** Stop the check after the album being read. */
+export function stopAudioCheck(): void {
+  if (kept.check?.running && !kept.checkStopping) keep({ checkStopping: true })
+}
+
+/** The library read again since the check ended (the page says so): its button back, over albums that know
+ *  what it kept. */
+export function checkCaughtUp(): void {
+  if (kept.checkBehind) keep({ checkBehind: false })
+}
+
+/** What the Edit panel did to an album the last check lists (opened from its row): its row followed through a
+ *  rename, or marked deleted. Nothing while a check runs - its lists are still being made. */
+export function checkedAlbumMoved(from: string, to: string | null): void {
+  const run = kept.check
+  if (!run || run.running) return
+  const next = foundMoved(run, from, to)
+  if (next !== run) keep({ check: next })
+}
+
 /** Stop the run of `kind` after the album being fetched. */
 export function stopBulk(kind: BulkKind): void {
   if (kept.runs[kind]?.running && !kept.stopping[kind]) keep({ stopping: { ...kept.stopping, [kind]: true } })
@@ -129,6 +218,7 @@ export function setCareNarrow(narrow: string): void {
 /** For the sims: forget it all, as a fresh page would. */
 export function forgetLibraryCare(): void {
   for (const kind of Object.keys(tickets) as BulkKind[]) tickets[kind].supersede()
+  checkTickets.supersede()
   kept = fresh()
 }
 
