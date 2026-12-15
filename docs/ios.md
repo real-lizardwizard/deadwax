@@ -12057,7 +12057,8 @@ anywhere yet**: built on James's Mac without signing, never drawn on a screen.
 - **1196 Each song's quality.** (Mac only.) **Not done yet.** Edit a FLAC album and open Tags: a Quality column sits
   between Title and Length, reading "16/44.1" (or "24/96"). On an MP3 album each song reads its own figure, like
   "320 kbps" or "245 kbps". Tick Quality on the album's own page and compare: the same words, a VBR song's perhaps
-  1 kbps apart - say if one is.
+  1 kbps apart - say if one is. An Ogg Vorbis album may be further apart, and that's expected, not a fault: the editor
+  reads the figure the file declares, the album page the one Navidrome measures - say by how much.
 - **1197 A folder of two formats.** (Mac only.) **Not done yet.** In a folder of FLAC and MP3 files every row names its
   format: "FLAC 16/44.1", "MP3 320 kbps", the column a little wider. Say whether any row is cut short.
 - **1198 M4A.** (Mac only.) **Not done yet.** An AAC album reads like "256 kbps", an ALAC album "16/44.1". Hold the
@@ -12066,7 +12067,9 @@ anywhere yet**: built on James's Mac without signing, never drawn on a screen.
 - **1199 The header.** (Mac only.) **Not done yet.** Once the files are read it reads like "FLAC 24/96 · 12 tracks ·
   2 discs · 1.2 GB". A folder of two kinds reads "FLAC 16/44.1 +1 · …", the pointer on it listing each kind ("FLAC
   16/44.1 · 9 songs"). With **Artwork** showing, pick another folder: its header fills too, a moment later. Say how
-  long that moment is on Artwork, Lyrics and Delete.
+  long that moment is on Artwork, Lyrics and Delete. In a Needs a look queue, after a change on Artwork, Lyrics or
+  Delete (**Get Cover**, say), ‹, **Skip** and **Next Album** stay dimmed until the folder's files are read again, as
+  they already did after Release had opened - say if that wait is noticeable.
 - **1200 VoiceOver.** (Mac only.) **Not done yet.** A Tags row reads like "Track 3, Shoot to Thrill, 16-bit, 44.1 kHz,
   5:17, checked". The header says its quality in words ("FLAC, 24-bit, 96 kHz, 12 tracks…").
 - **1201 Room for titles.** (Mac only.) **Not done yet.** In a window as it first opens, Tags beside the editor, titles

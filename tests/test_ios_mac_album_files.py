@@ -242,15 +242,18 @@ def test_the_songs_quality_is_said_through_the_one_rule():
 
 
 def test_nothing_is_asked_on_the_phone():
+    # (Quality in the album editor, 15 Dec) the Mac's Edit album says its files in these words, by name - read from
+    # Tags' own read, never the route (test_ios_edit_parts_look holds the phone's Edit to none)
+    edit_words = {"Mac/Edit/MacTagsTab.swift": {"mixed", "song", "Cell"}, "Mac/Edit/MacEditHeader.swift": {"Cell"}}
     for path in sorted(APP.rglob("*.swift")):
         rel = path.relative_to(APP).as_posix()
         text = code(path)
+        if rel in edit_words:
+            assert set(re.findall(r"\bAlbumFilesWords\.(\w+)", text)) <= edit_words[rel], rel
+            assert not re.search(r"\bAlbumFilesWords\b(?!\.)", text), rel
+            text = re.sub(r"\bAlbumFilesWords\.", "", text)
         if rel not in ("Mac/Library/MacAlbumsPage.swift", "Mac/Library/MacAlbumFiles.swift"):
             for name in ("MacAlbumFiles", "AlbumFilesWords", "AlbumFilesState", "AlbumFilesEntry", "Routes.albumFiles"):
-                # (Quality in the album editor, 15 Dec) the Mac's Edit album says its files in these words - read
-                # from Tags' own read, never the route (test_ios_edit_parts_look holds the phone's Edit to none)
-                if name == "AlbumFilesWords" and rel in ("Mac/Edit/MacTagsTab.swift", "Mac/Edit/MacEditHeader.swift"):
-                    continue
                 assert name not in text, (rel, name)
     # the route asked by the model alone, the model read by the Albums page alone; the shared models untouched
     assert "Routes.albumFiles" in code(MODEL) and "Routes.albumFiles" not in code(ALBUMS)

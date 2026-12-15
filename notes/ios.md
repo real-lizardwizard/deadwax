@@ -42757,8 +42757,9 @@ the same squeeze took Length alone. Not seen on a screen.
   MacReadout's face in the table's row, no font of its own); test_ios_mac_pointer.py's HELP (the title, the cell, the
   header); tests/fixtures/ios_titled_sites.txt written again (Quality's title).
 - C2's `test_nothing_is_asked_on_the_phone` (test_ios_mac_album_files.py) let AlbumFilesWords into the Albums page and
-  its model alone; it now lets MacTagsTab and MacEditHeader read the words too, as section 11 rules - MacAlbumFiles,
-  AlbumFilesState, AlbumFilesEntry and `Routes.albumFiles` stay the Albums page's and its model's alone.
+  its model alone; it now lets MacTagsTab and MacEditHeader read the words too, as section 11 rules, by name - Tags'
+  `mixed`, `song` and `Cell`, the header's `Cell` - and no other member (`entry`, C2's `fact` and the rest barred);
+  MacAlbumFiles, AlbumFilesState, AlbumFilesEntry and `Routes.albumFiles` stay the Albums page's and its model's alone.
 
 Each pin mutated (applied by script, its tests run, the file put back and its sha256 checked): 21 on the App's files
 and Core's upper-casing against the five pin files with C2's (each caught by the new look tests first - the width,
@@ -42770,7 +42771,9 @@ test_ios_readout_rows; Title's and the header's help - test_ios_mac_pointer; For
 the Albums' model read by the header - C2's); and 12 of Core's rules under the Swift tests (ALAC and AAC by codec,
 kbps rounded down, the bit rate undivided, the mean rounded down, the lower depth first, nine kinds, mixed by
 quality, the plain cell's help, the formats as sent, the size always, the voice's quality dropped). 40, all caught;
-all put back.
+all put back. After the review, C2's pin narrowed to the members by name, and mutated 5 times against its file
+alone: `entry(` in Tags, `fact(` in the header, Tags' `mixed(` in the header, `AlbumFilesWords.self` and a
+typealias of the bare name in Tags - all caught, all put back.
 
 Checked (this worktree, build-locked.sh, derived data of its own, unsigned): swift test, the whole package (Core's
 3048 in 301 suites - 3039 and these 9 - the 12, and Audio's 170 with its 6 known issues); the iPhone Debug build and
@@ -42786,3 +42789,26 @@ codec string, Opus and Vorbis, a VBR mean beside Navidrome's on the Albums page 
 Navidrome's own figure may differ by 1 kbps); how long the read takes on Artwork, Lyrics and Delete, and what a
 slow one does there; the squeeze with a width kept (above); whether an always-shown scroll bar takes Title's room;
 how VoiceOver says "+1" and "…" in the header.
+
+### From the review (of edf24771)
+
+No correctness bug; these were found and are left as they are, each said here:
+
+- **The step gate waits on the other tabs too.** A write on Artwork, Lyrics or Delete calls Tags' `folderChanged`
+  (EditAlbumModel), which now finds Tags started and sets its flow's `needsRead`; `stepGate` waits on it, so in a
+  queue ‹, Skip and Next album stay dimmed until the folder's files are read again - exactly as after Release had
+  opened (Release's `needsRead`, the same gate). Check 1199 asks James whether the wait is noticeable.
+- **`RetagFlow.read()` clears `needsRead` unconditionally**, so a read that lands from before a write can open the
+  steps before the post-write read does. Already so on Release; harmless (the next read lands and says what the files
+  say).
+- **Ogg Vorbis's bit rate is the declared one.** mutagen's OggVorbisInfo gives the header's nominal bit rate
+  (oggvorbis.py, the nominal unless the maximum or minimum rules it out); Navidrome (TagLib) may measure the stream.
+  So a Vorbis album's figure can differ from Albums' and the song lists' by more than a VBR mean's 1 kbps; check
+  1196 says so and asks by how much.
+- **WMA reads as lossy.** mutagen's ASFInfo has `codec_name`, not `codec`, so `read_track_details` sends "ASF" as the
+  codec, and "wma" isn't a lossless format: WMA Lossless says its bit rate ("WMA 1,411 kbps", the one word over its
+  width, above).
+- **AC-3 or MP3 inside .m4a falls to the 400 kbps rule**, as on Albums (C2's `format`): their codecs are neither
+  "alac" nor "mp4a.40.*", so AC-3 at 640 kbps reads as ALAC ("ALAC 16/48" in a mixed folder), MP3 at 320 as AAC.
+- **The header's pointer says "songs"** ("FLAC 16/44.1 · 9 songs", C2's words) where the editor says "tracks". Left
+  as is, as the start note flagged it.

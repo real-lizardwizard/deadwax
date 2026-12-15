@@ -345,7 +345,6 @@ def test_the_macs_tables_and_status_bar_are_set_on_one_baseline():
     assert row[:row.index("ForEach(columns")].count("HStack(alignment: .firstTextBaseline, spacing: 0) {") == 1
 
 
-
 def test_the_tags_tabs_quality_is_the_readout_face_in_the_tables_row():
     # (Quality in the album editor - notes/ios.md "Quality in the album editor (15 Dec)") Edit album's Tags: each row's
     # Quality in the readout face - MacReadout, Albums' (M PLUS 1 Code at 12, MacAlbumPage.swift) - a cell of
@@ -361,6 +360,7 @@ def test_the_tags_tabs_quality_is_the_readout_face_in_the_tables_row():
     assert "struct MacReadout: View { let words: String var body: some View { Text(words).font(Typeface.Mac.mono(.small))" \
         in readout
     assert ".font(" not in flat[flat.index("private func qualityCell("):flat.index("private func voice(")]
+
 
 #? the covers a Mac table's cell draws (Row Size grows them: 20, 28, 40; Requests' 22, 28, 40)
 COVERS = re.compile(r"\b(?:LibraryCover|ArtistPicture|PlaylistCover|ArchiveCover|CoverImage|FolderCover)\(")
