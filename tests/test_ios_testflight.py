@@ -29,7 +29,10 @@ network). Nothing here reaches Apple or GitHub:
     the iPhone's export options, its question word for word (the first send's sentence while sent.txt has no Mac row)
     and the iPhone's unchanged, names of its own that never remove the iPhone's (nor back), its own guard (sent.txt's
     fifth column, macos, under any version; four-column rows the iPhone's), its archive's checks each refusing, and
-    --archive-only's report and --export-only's .pkg.
+    --archive-only's report and --export-only's .pkg; and (14 Dec, notes/ios.md "The Mac's icon in the catalog") the
+    Mac's icon compiled from the catalog - Assets.car (the Mac's images in it, by `assetutil --info`), CFBundleIconName,
+    actool's AppIcon.icns - each refusing when it isn't there, the .pkg named deadwax.pkg as the first Mac export made it, and --export-only's words: the export
+    registers the version and build with App Store Connect though nothing is uploaded.
 """
 
 import json
@@ -48,36 +51,36 @@ SCRIPTS = Path(__file__).resolve().parent.parent / "ios" / "scripts"
 TESTFLIGHT = SCRIPTS / "testflight.sh"
 REPO_ROOT = SCRIPTS.parent.parent
 PRIVACY = SCRIPTS.parent / "App" / "PrivacyInfo.xcprivacy"
-ICNS = SCRIPTS.parent / "App" / "Icon" / "AppIcon.icns"
 BUNDLE_ID = "net.lizardlounge.deadwax"
 TEAM = "AB12CD34EF"
+# (14 Dec) what --export-only's question adds: an export registers the version and build with App Store Connect, on
+# either platform, though nothing is uploaded (a 14 Dec export left a record there)
+REGISTERS = "The export registers this version and build with App Store Connect, though nothing is uploaded."
 # (14 Dec) the entitlements the Mac's archive is signed with, as install-mac.sh wants them (development-signed)
 MAC_ENTITLEMENTS = {"com.apple.security.app-sandbox": True, "com.apple.security.network.client": True,
                     "com.apple.security.files.user-selected.read-write": True, "com.apple.security.get-task-allow": True}
-# (14 Dec) xcodebuild's Mac archive, as the Mac's Release build is laid out (ios.yml's macos job checks the same):
-# argv app, version, build, the repo's icns, the privacy manifest; FAKE_* break one part each
+# (14 Dec) xcodebuild's Mac archive, as the Mac's Release build is laid out (ios.yml's macos job checks the same) - since
+# the icon is the catalog's, Assets.car, CFBundleIconName and the AppIcon.icns actool writes: argv app, version, build,
+# the privacy manifest; FAKE_* break one part each
 MAKE_MAC = """import json, os, plistlib, shutil, sys
 from pathlib import Path
-app, version, build, icns, privacy = Path(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5]
+app, version, build, privacy = Path(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4]
 fake = os.environ.get
 contents = app / "Contents"
 (contents / "MacOS").mkdir(parents=True)
 (contents / "Resources").mkdir()
 (contents / "MacOS" / "Deadwax").write_text("the Mac's binary")
 info = {"CFBundleIdentifier": fake("FAKE_BUNDLE_ID", "%s"), "CFBundleShortVersionString": fake("FAKE_MADE_VERSION", version),
-        "CFBundleVersion": fake("FAKE_MADE_BUILD", build), "CFBundleIconFile": "AppIcon",
+        "CFBundleVersion": fake("FAKE_MADE_BUILD", build), "CFBundleIconFile": "AppIcon", "CFBundleIconName": "AppIcon",
         "LSApplicationCategoryType": "public.app-category.music", "ITSAppUsesNonExemptEncryption": False,
-        "LSMinimumSystemVersion": "14.0", "CFBundleSupportedPlatforms": ["MacOSX"], "UIDeviceFamily": [6],
-        "CFBundleIcons": {"CFBundlePrimaryIcon": {"CFBundleIconFiles": ["AppIcon60x60"]}}}
+        "LSMinimumSystemVersion": "14.0", "CFBundleSupportedPlatforms": ["MacOSX"], "UIDeviceFamily": [6]}
 info.update(json.loads(fake("FAKE_SET", "{}")))
 for key in fake("FAKE_DROP", "").split():
     info.pop(key)
 (contents / "Info.plist").write_bytes(plistlib.dumps(info))
 if not fake("FAKE_NO_ICNS"):
-    shutil.copy(icns, contents / "Resources" / "AppIcon.icns")
-if fake("FAKE_OTHER_ICNS"):
-    (contents / "Resources" / "AppIcon.icns").write_bytes(b"icns, but another icon")
-if fake("FAKE_MAC_CATALOG"):
+    (contents / "Resources" / "AppIcon.icns").write_bytes(b"" if fake("FAKE_EMPTY_ICNS") else b"icns, actool's")
+if not fake("FAKE_MAC_NO_CATALOG"):
     (contents / "Resources" / "Assets.car").write_text("car")
 if not fake("FAKE_NO_PRIVACY"):
     shutil.copy(privacy, contents / "Resources" / "PrivacyInfo.xcprivacy")
@@ -103,9 +106,8 @@ class FakeMac:
             (self.repo / "ios" / "Config" / "Local.xcconfig").write_text(f"DEVELOPMENT_TEAM = {team}\n", encoding="utf-8")
         (self.repo / "ios" / "Deadwax.xcodeproj").mkdir(parents=True)
         (self.repo / "ios" / "Deadwax.xcodeproj" / "project.pbxproj").write_text("// !$*UTF8*$!\n{}\n", encoding="utf-8")
-        (self.repo / "ios" / "App" / "Icon").mkdir(parents=True)
+        (self.repo / "ios" / "App").mkdir(parents=True)
         (self.repo / "ios" / "App" / "App.swift").write_text("@main struct App {}\n", encoding="utf-8")
-        shutil.copy(ICNS, self.repo / "ios" / "App" / "Icon" / "AppIcon.icns")      # (14 Dec) the Mac's archive's check
         (self.repo / ".github" / "workflows").mkdir(parents=True)
         (self.repo / ".github" / "workflows" / "ios.yml").write_text("name: ios\n", encoding="utf-8")
         self.git("init", "-q", "-b", "ios")
@@ -125,6 +127,8 @@ class FakeMac:
         (tmp_path / "make_mac.py").write_text(MAKE_MAC, encoding="utf-8")
         self.signed = tmp_path / "signed.plist"
         self.signed.write_bytes(plistlib.dumps(MAC_ENTITLEMENTS))
+        for kind, renditions in ASSETS.items():
+            (tmp_path / f"assets-{kind}.json").write_text(json.dumps(renditions), encoding="utf-8")
         log = f'echo "$(basename "$0") $*" >> {self.calls}'
         stubs = {
             "xcodebuild": f"""{log}
@@ -147,8 +151,7 @@ if [ "$action" = archive ]; then
     if [ -n "${{FAKE_ARCHIVE_FAILS:-}}" ]; then echo "error: No signing certificate \\"iOS Distribution\\" found"; exit 65; fi
     app="$archive/Products/Applications/Deadwax.app"
     case "$destination" in *"Mac Catalyst"*)
-        {sys.executable} {tmp_path}/make_mac.py "$app" "${{version:-0.13}}" "$build" {self.repo}/ios/App/Icon/AppIcon.icns \
-            {PRIVACY}
+        {sys.executable} {tmp_path}/make_mac.py "$app" "${{version:-0.13}}" "$build" {PRIVACY}
         echo "** ARCHIVE SUCCEEDED **"
         exit 0 ;;
     esac
@@ -174,16 +177,25 @@ if [ "$action" = export ]; then
         exit 70
     fi
     mkdir -p "$exported"
-    kind=ipa
-    [ ! -d "$archive/Products/Applications/Deadwax.app/Contents" ] || kind=pkg      # (14 Dec) the Mac's: a .pkg
-    if grep -q '<string>export</string>' "$options"; then echo $kind > "$exported/Deadwax.$kind"; else echo "Upload succeeded."; fi
+    made=Deadwax.ipa
+    # (14 Dec) the Mac's: a .pkg, named as the first Mac export named it
+    [ ! -d "$archive/Products/Applications/Deadwax.app/Contents" ] || made=deadwax.pkg
+    if grep -q '<string>export</string>' "$options"; then echo "$made" > "$exported/$made"; else echo "Upload succeeded."; fi
     echo "** EXPORT SUCCEEDED **"
     exit 0
 fi
 exit 64
 """,
             # Xcode's python3: the real one, behind a wrapper whose `install_helper.py now` can be made to fail
-            "xcrun": f'{log}\nif [ "$1" = --find ] && [ "$2" = python3 ]; then echo {self.bin}/python3; exit 0; fi\nexit 1',
+            # (14 Dec) and `xcrun assetutil --info <Assets.car>`: the Mac archive's catalog as assetutil reads it -
+            # FAKE_ASSETS "mac" (the catalog's mac images), "phone" (8 Dec's set, the phone's 1024 alone) or "unread"
+            "xcrun": f'''{log}
+if [ "$1" = --find ] && [ "$2" = python3 ]; then echo {self.bin}/python3; exit 0; fi
+if [ "$1" = assetutil ] && [ "$2" = --info ]; then
+    [ "${{FAKE_ASSETS:-mac}}" = unread ] && {{ echo "assetutil: the file couldn't be read" >&2; exit 1; }}
+    cat {tmp_path}/assets-${{FAKE_ASSETS:-mac}}.json; exit 0
+fi
+exit 1''',
             "python3": f"""[ -n "${{FAKE_NOW_FAILS:-}}" ] && [ "$2" = now ] && exit 1
 exec {sys.executable} "$@"
 """,
@@ -584,9 +596,12 @@ def test_a_dry_run_of_export_only_sends_nothing(mac):
     ran = mac.run("--dry-run", "--export-only")
     assert ran.returncode == 0
     assert "<string>export</string>" in ran.stdout and "<string>upload</string>" not in ran.stdout
-    assert "Deadwax.ipa for Transporter" in ran.stdout
+    # (14 Dec) nothing uploaded - but the export registers the version and build with App Store Connect, and says so
+    assert ("Deadwax.ipa for Transporter, uploading nothing (the export still registers the\n   version and build with "
+            "App Store Connect)") in ran.stdout
     assert ("would ask, answered only by a typed y: Make the team's distribution certificate (the first time) and "
-            f"export deadwax 0.13.{mac.count()} (13.{mac.count()})?") in ran.stdout and "[y/N]" not in said(ran)
+            f"export deadwax 0.13.{mac.count()} (13.{mac.count()})? {REGISTERS}\n") in ran.stdout
+    assert "[y/N]" not in said(ran)
 
 
 # ----------------------------------------------------------------------------- the last question
@@ -611,7 +626,7 @@ def test_the_upload_is_asked_for_last_and_only_a_typed_y_sends_it(mac, answers):
 def test_export_only_asks_before_the_certificate_is_made(mac, answers, goes):
     ran = mac.run("--export-only", answers=answers)
     question = (f"Make the team's distribution certificate (the first time) and export deadwax 0.13.{mac.count()} "
-                f"(13.{mac.count()})? [y/N]")
+                f"(13.{mac.count()})? {REGISTERS} [y/N]")
     assert ran.stderr.count(question) == 1 and (ran.returncode == 0) is goes, said(ran)
     assert len(mac.archives()) == 1 and len(mac.exports()) == (1 if goes else 0) and not mac.sent.exists()
     if not goes:
@@ -653,8 +668,10 @@ def test_export_only_leaves_the_ipa_and_sends_nothing(mac):
     ran = mac.run("--export-only", answers="y\n")
     assert ran.returncode == 0, said(ran)
     assert plistlib.loads(mac.options.read_bytes())["destination"] == "export"
-    assert "nothing was sent" in ran.stdout and "Deadwax.ipa" in ran.stdout and "Transporter" in ran.stdout
-    assert not mac.sent.exists()
+    assert "Exporting the .ipa (--export-only: nothing is uploaded)" in ran.stdout
+    assert "- nothing was uploaded\n" in ran.stdout and "Deadwax.ipa" in ran.stdout and "Transporter" in ran.stdout
+    assert "The export registered this version and build with App Store Connect all the same." in ran.stdout
+    assert "nothing was sent" not in ran.stdout.lower() and not mac.sent.exists()
 
 
 def test_the_record_is_written_before_anything_that_could_fail(mac):
@@ -697,7 +714,11 @@ def test_a_build_sent_before_is_said_and_gone_on_with_when_nothing_is_sent(mac, 
     mac.sent.write_text(line + "\n", encoding="utf-8")
     ran = mac.run(mode, answers="y\n")
     assert ran.returncode == 0, said(ran)
-    assert f"\n    {line}\n" in ran.stdout and f"Apple would refuse to take it; {mode} sends nothing, so going on." in ran.stdout
+    # (14 Dec) --export-only uploads nothing, though its export registers the build with App Store Connect
+    said_so = (f"Apple would refuse to take it; {mode} sends nothing, so going on." if mode == "--archive-only" else
+               "Apple would refuse to take it; --export-only uploads nothing (the export still registers the build with\n"
+               "App Store Connect), so going on.")
+    assert f"\n    {line}\n" in ran.stdout and said_so in ran.stdout
     assert len(mac.archives()) == 1
 
 
@@ -857,7 +878,7 @@ def test_a_mac_dry_run_says_its_archive_and_the_iphones_options(mac):
     export = next(line for line in ran.stdout.splitlines() if "would export: " in line)
     assert f"deadwax-build-testflight/export/mac-{version}-{build} " in export
     assert options_said(ran) == options_said(iphone) != []          # the iPhone's options, line for line
-    assert ("its icns, privacy manifest, category, encryption answer, macOS 14, arm64 alone and sandbox"
+    assert ("its icon catalog and icns, privacy manifest, category, encryption answer, macOS 14, arm64 alone and sandbox"
             in ran.stdout)
     assert f"would ask, answered only by a typed y: {mac_question(mac)}{FIRST_MAC}\n" in ran.stdout
     assert "[y/N]" not in said(ran) and mac.called("xcodebuild") == ["xcodebuild -version"] * 2
@@ -865,10 +886,12 @@ def test_a_mac_dry_run_says_its_archive_and_the_iphones_options(mac):
     assert " -destination generic/platform=iOS -derivedDataPath " in iphone.stdout
     assert "ARCHS" not in iphone.stdout and "for the Mac" not in iphone.stdout
     assert "archives/deadwax-mac-" not in iphone.stdout and "export/mac-" not in iphone.stdout
-    # --export-only: the .pkg left for Transporter
+    # --export-only: the .pkg left for Transporter - (14 Dec) deadwax.pkg, as the first Mac export named it
     ran = mac.run("--mac", "--export-only", "--dry-run")
     assert ran.returncode == 0 and "<string>export</string>" in ran.stdout
-    assert f"would leave {mac.sent.parent}/export/mac-{version}-{build}/Deadwax.pkg for Transporter" in ran.stdout
+    assert (f"would leave {mac.sent.parent}/export/mac-{version}-{build}/deadwax.pkg for Transporter, uploading nothing "
+            "(the export still registers the\n   version and build with App Store Connect)") in ran.stdout
+    assert "Deadwax.pkg" not in ran.stdout
 
 
 @pytest.mark.parametrize("answers", ["", "\n", "n\n", "yes\n", "y\n"])
@@ -911,8 +934,8 @@ def test_a_mac_run_archives_checks_and_sends(mac):
     # its own checks: the architectures and the entitlements it was signed with, read
     assert mac.called("lipo") == [f"lipo -archs {app}/Contents/MacOS/Deadwax"]
     assert mac.called("codesign") == [f"codesign -d --entitlements - --xml {app}"]
-    assert (f"deadwax 0.13.{count} (13.{count}) for the Mac, {BUNDLE_ID}: arm64, its icns, privacy manifest, category,\n"
-            "encryption answer, macOS 14 and sandbox in place.") in ran.stdout
+    assert (f"deadwax 0.13.{count} (13.{count}) for the Mac, {BUNDLE_ID}: arm64, its icon in Assets.car and its icns, "
+            "privacy\nmanifest, category, encryption answer, macOS 14 and sandbox in place.") in ran.stdout
     [export] = mac.exports()
     assert f" -exportPath {folder}/export/mac-0.13.{count}-13.{count} " in export
     assert plistlib.loads(mac.options.read_bytes()) == OPTIONS                     # the iPhone's options
@@ -933,11 +956,11 @@ def test_neither_platforms_run_removes_the_others_archive_or_export(mac):
     assert ran.returncode == 0, said(ran)
     assert (iphone / "kept").is_file() and (folder / "export" / version / "Deadwax.ipa").is_file()
     assert (macs / "Products" / "Applications" / "Deadwax.app" / "Contents" / "Info.plist").is_file()
-    assert (folder / "export" / f"mac-{version}" / "Deadwax.pkg").is_file()
+    assert (folder / "export" / f"mac-{version}" / "deadwax.pkg").is_file()
     # and back: the iPhone's run makes its own afresh and leaves the Mac's be
     (macs / "kept").write_text("the Mac's", encoding="utf-8")
     assert mac.run("--export-only", answers="y\n").returncode == 0
-    assert (macs / "kept").is_file() and (folder / "export" / f"mac-{version}" / "Deadwax.pkg").is_file()
+    assert (macs / "kept").is_file() and (folder / "export" / f"mac-{version}" / "deadwax.pkg").is_file()
     assert not (iphone / "kept").exists()
 
 
@@ -974,21 +997,48 @@ def test_a_mac_build_sent_before_is_said_and_gone_on_with_when_nothing_is_sent(m
     mac_sent(mac, row)
     ran = mac.run("--mac", mode, answers="y\n")
     assert ran.returncode == 0, said(ran)
+    # (14 Dec) --export-only uploads nothing, though its export registers the build with App Store Connect
+    said_so = (f"{mode} sends nothing, so going on." if mode == "--archive-only" else
+               "--export-only uploads nothing (the export still registers the build with\nApp Store Connect), so going on.")
     assert (f"Build 13.{mac.count()} isn't above a Mac build this Mac already sent, under any version - the line in "
-            f"sent.txt:\n    {row}\nApple would refuse to take it; {mode} sends nothing, so going on.") in ran.stdout
+            f"sent.txt:\n    {row}\nApple would refuse to take it; {said_so}") in ran.stdout
     assert len(mac.archives()) == 1
 
+
+# (14 Dec) `assetutil --info`'s answer, cut to the keys the check reads, as assetutil printed them for the builder's
+# Mac Release build (the catalog's mac images) and for actool run on 8 Dec's set (the phone's 1024 alone)
+def _icon(name: str, size: int, idiom: str) -> dict:
+    return {"AssetType": "Icon Image", "Idiom": idiom, "Name": "AppIcon", "PixelHeight": size, "PixelWidth": size,
+            "RenditionName": name}
+
+
+HEADER = {"AssetStorageVersion": "Xcode 27.2 (27B52) via AssetCatalogAgent-AssetRuntime", "Platform": "macosx-ios"}
+ASSETS = {
+    "mac": [HEADER] + [_icon(f"AppIcon-mac-{points}{'' if scale == 1 else '@2x'}.png", points * scale, "universal")
+                       for scale in (1, 2) for points in (16, 32, 128, 256, 512)]
+           + [{"AssetType": "MultiSized Image", "Name": "AppIcon"}],
+    "phone": [HEADER, _icon("AppIcon-1024.png", 1024, "pad"), {"AssetType": "MultiSized Image", "Name": "AppIcon"}],
+}
 
 MAC_REFUSALS = [
     ({"archive_fails": 1}, "The archive failed"),
     ({"bundle_id": "maccatalyst.net.lizardlounge.deadwax"}, "it would be another app"),
     ({"made_build": "13"}, "not 0.13"),
     ({"made_version": "0.13"}, "The archive is 0.13 (13."),
-    ({"no_icns": 1}, "The archive's icon isn't ios/App/Icon/AppIcon.icns"),
-    ({"other_icns": 1}, "The archive's icon isn't ios/App/Icon/AppIcon.icns"),
+    # (14 Dec) the icon compiled from the catalog, as Apple wants a Mac Catalyst app's: Assets.car, CFBundleIconName
+    # (the first Mac upload was refused without it), and the icns actool writes for the Dock and Finder
+    ({"no_icns": 1}, "The archive has no icon for the Dock and Finder: Contents/Resources/AppIcon.icns"),
+    ({"empty_icns": 1}, "The archive has no icon for the Dock and Finder: Contents/Resources/AppIcon.icns"),
     ({"drop": "CFBundleIconFile"}, "named by CFBundleIconFile AppIcon"),
-    ({"mac_catalog": 1}, "holds the phone's icon catalog (Assets.car or CFBundleIconName)"),
-    ({"set": '{"CFBundleIconName": "AppIcon"}'}, "holds the phone's icon catalog (Assets.car or CFBundleIconName)"),
+    ({"mac_no_catalog": 1}, "The archive has no Contents/Resources/Assets.car: Apple refuses a Mac Catalyst app"),
+    # (14 Dec) an Assets.car of the phone's square alone (8 Dec's set compiled to one, a CFBundleIconName and an icns)
+    ({"assets": "phone"}, "The archive's Assets.car doesn't hold the Mac's icon: no AppIcon from AppIcon-mac-512@2x.png "
+                          "at 1024x1024 in it (its AppIcon: AppIcon-1024.png 1024x1024). Built from an icon set without "
+                          "the Mac's images, its icon is the phone's square. Nothing was sent."),
+    ({"assets": "unread"}, "The archive's Assets.car doesn't hold the Mac's icon: assetutil --info said nothing JSON "
+                           "could be read from."),
+    ({"drop": "CFBundleIconName"}, "doesn't name its icon (CFBundleIconName AppIcon): Apple refuses a Mac Catalyst app"),
+    ({"set": '{"CFBundleIconName": "Icon"}'}, "doesn't name its icon (CFBundleIconName AppIcon)"),
     ({"no_privacy": 1}, "no Contents/Resources/PrivacyInfo.xcprivacy"),
     ({"drop": "LSApplicationCategoryType"}, "no LSApplicationCategoryType public.app-category.music"),
     ({"drop": "ITSAppUsesNonExemptEncryption"}, "doesn't say ITSAppUsesNonExemptEncryption NO"),
@@ -1017,7 +1067,27 @@ def test_a_mac_archive_that_isnt_right_is_never_sent(mac, fake, words):
     assert "[y/N]" not in ran.stderr                     # never even asked about
 
 
-@pytest.mark.parametrize("fake, words", [MAC_REFUSALS[4], MAC_REFUSALS[14], MAC_REFUSALS[15]])
+def test_the_helper_finds_the_macs_icon_in_assetutils_answer(tmp_path):
+    """(14 Dec) install_helper.py mac_icon: the AppIcon made from AppIcon-mac-512@2x.png at 1024x1024, or what's there."""
+    def reads(content) -> str:
+        path = tmp_path / "assets.json"
+        path.write_text(content if isinstance(content, str) else json.dumps(content), encoding="utf-8")
+        return subprocess.run([sys.executable, str(SCRIPTS / "install_helper.py"), "mac_icon", str(path)],
+                              capture_output=True, text=True, check=True).stdout.strip()
+    assert reads(ASSETS["mac"]) == "ok"
+    assert reads(ASSETS["phone"]) == ("no AppIcon from AppIcon-mac-512@2x.png at 1024x1024 in it (its AppIcon: "
+                                      "AppIcon-1024.png 1024x1024)")
+    # the size alone isn't enough, nor the name at another size, nor another set's rendition of that name
+    assert reads([HEADER, _icon("AppIcon-mac-512@2x.png", 512, "universal")]).startswith("no AppIcon from")
+    assert reads([HEADER, dict(_icon("AppIcon-mac-512@2x.png", 1024, "universal"), Name="Other")]) == (
+        "no AppIcon from AppIcon-mac-512@2x.png at 1024x1024 in it (its AppIcon: none)")
+    assert reads([HEADER]) == "no AppIcon from AppIcon-mac-512@2x.png at 1024x1024 in it (its AppIcon: none)"
+    assert reads("") == "assetutil --info said nothing JSON could be read from"
+    assert reads({"Name": "AppIcon"}) == "assetutil --info's answer isn't a list"
+
+
+@pytest.mark.parametrize("fake, words", [MAC_REFUSALS[4], MAC_REFUSALS[7], MAC_REFUSALS[8], MAC_REFUSALS[10],
+                                         MAC_REFUSALS[17], MAC_REFUSALS[18]])
 @pytest.mark.parametrize("mode", ["--archive-only", "--export-only"])
 def test_the_macs_checks_hold_in_each_mode(mac, mode, fake, words):
     ran = mac.run("--mac", mode, answers="y\n", **mac_fake(mac, fake))
@@ -1033,13 +1103,13 @@ def test_mac_archive_only_says_what_it_holds_and_stops(mac):
     assert MAC_DESTINATION in archive
     assert mac.exports() == [] and not mac.options.exists() and not mac.sent.exists()
     for key, value in (("CFBundleIdentifier", BUNDLE_ID), ("CFBundleShortVersionString", f"0.13.{count}"),
-                       ("CFBundleVersion", f"13.{count}"), ("CFBundleIconName", "(none)"),
+                       ("CFBundleVersion", f"13.{count}"), ("CFBundleIconName", "AppIcon"),
                        ("ITSAppUsesNonExemptEncryption", "NO"), ("LSMinimumSystemVersion", "14.0"),
                        ("LSApplicationCategoryType", "public.app-category.music"), ("CFBundleIconFile", "AppIcon"),
                        ("CFBundleSupportedPlatforms", "MacOSX")):
         assert re.search(rf"^  {key} +{re.escape(value)}$", out, re.M), key
-    assert "\nIn Contents and Contents/Resources:\n" in out and "MISSING" not in out and "Assets.car" not in out
-    for name in ("AppIcon.icns", "PrivacyInfo.xcprivacy"):
+    assert "\nIn Contents and Contents/Resources:\n" in out and "MISSING" not in out
+    for name in ("Assets.car", "AppIcon.icns", "PrivacyInfo.xcprivacy"):
         assert re.search(rf"^  {re.escape(name)} +\d+ bytes$", out, re.M), name
     assert "  Authority=Apple Development: A Tester (ZZ99ZZ99ZZ)" in out
     # no profile in it, as install-mac.sh's builds have none - nothing to decode
@@ -1066,14 +1136,15 @@ def test_mac_export_only_asks_leaves_the_pkg_and_sends_nothing(mac, answers, goe
     ran = mac.run("--mac", "--export-only", answers=answers)
     count = mac.count()
     question = ("Make the team's Mac Installer Distribution certificate and the Mac's App Store profile (the first time) "
-                f"and export deadwax 0.13.{count} (13.{count}) for the Mac? [y/N]")
+                f"and export deadwax 0.13.{count} (13.{count}) for the Mac? {REGISTERS} [y/N]")
     assert ran.stderr.count(question) == 1 and (ran.returncode == 0) is goes, said(ran)
     assert "The first Mac send" not in said(ran) and not mac.sent.exists()
     assert len(mac.exports()) == (1 if goes else 0)
     if goes:
-        pkg = mac.sent.parent / "export" / f"mac-0.13.{count}-13.{count}" / "Deadwax.pkg"
+        pkg = mac.sent.parent / "export" / f"mac-0.13.{count}-13.{count}" / "deadwax.pkg"
         assert plistlib.loads(mac.options.read_bytes()) == dict(OPTIONS, destination="export")
-        assert "Exporting the .pkg (--export-only: nothing is sent)" in ran.stdout and f"\n{pkg}\n" in ran.stdout
+        assert "Exporting the .pkg (--export-only: nothing is uploaded)" in ran.stdout and f"\n{pkg}\n" in ran.stdout
+        assert "The export registered this version and build with App Store Connect all the same." in ran.stdout
         assert f"Exported deadwax 0.13.{count} (13.{count}) for the Mac, ios at " in ran.stdout
         assert "drag the .pkg onto it." in ran.stdout
     else:

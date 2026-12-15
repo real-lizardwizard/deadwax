@@ -317,8 +317,11 @@ go, and until it has been seen to keep a phone's downloads and sign-in, both pho
 (install.sh, above).
 
 The Mac's app can go the same way (since 14 Dec): `testflight.sh --mac` sends it to **TestFlight for Mac**, for a Mac
-that doesn't build deadwax itself - Ethan's (see [On a Mac](#on-a-mac)). **Not sent yet**: no Mac build has gone to
-Apple, and the first waits for James's go, after `--mac --archive-only` and `--mac --export-only` (below).
+that doesn't build deadwax itself - Ethan's (see [On a Mac](#on-a-mac)). **Not taken by Apple yet**: the first Mac
+send (0.13.1103, 14 Dec) was refused at Apple's check, because the Mac's icon wasn't in an asset catalog named by
+`CFBundleIconName` - Apple wants a Mac Catalyst app's icon there. Since a build after 14 Dec the Mac's icon is the
+catalog's, as the phone's is ([checks 1192-1194](#the-macs-icon-from-the-catalog-1192-1194)); the next Mac send waits
+for James's go.
 
 ### Once, in App Store Connect (James)
 
@@ -382,7 +385,7 @@ nothing, it only says so).
 | option | what it does |
 | --- | --- |
 | `--archive-only` | archives and stops: says what the archive's Info.plist and bundle hold, how it was signed and how long its profile runs. Signed as install.sh signs; no export, so no distribution certificate is made and nothing is sent. It asks no last question |
-| `--export-only` | archives and exports an `.ipa` on the Mac, and sends nothing - for Apple's **Transporter** app (Mac App Store: sign in, drag the `.ipa` onto it) if the upload from the script fails. The export makes the team's distribution certificate the first time, so its last question is that: `Make the team's distribution certificate (the first time) and export deadwax 0.13.2345 (13.2345)? [y/N]` - Enter is no |
+| `--export-only` | archives and exports an `.ipa` on the Mac, and uploads nothing - for Apple's **Transporter** app (Mac App Store: sign in, drag the `.ipa` onto it) if the upload from the script fails. The export makes the team's distribution certificate the first time, and - on either platform - **registers the version and build with App Store Connect even though nothing is uploaded** (a 14 Dec export left a pending upload record there), so its last question says both: `Make the team's distribution certificate (the first time) and export deadwax 0.13.2345 (13.2345)? The export registers this version and build with App Store Connect, though nothing is uploaded. [y/N]` - Enter is no |
 | `--dry-run` | checks the code and GitHub's answer, then says what it would run - the archive, the question it would ask, the export and its options - and runs none of it |
 | `--mac` | the Mac's app in place of the iPhone's: archived for the Mac (Apple silicon), checked as the Mac's bundle, a `.pkg` in place of the `.ipa`, its own question, and its own names and lines in `sent.txt` - see [The Mac's app](#the-macs-app---mac). Goes with each of the others |
 
@@ -404,9 +407,11 @@ ios/scripts/testflight.sh --mac
 The same run for the Mac's app, one platform a run: every refusal and question above, then an archive of the Mac's
 app through Mac Catalyst, for **Apple silicon alone** (`ARCHS=arm64`, as install-mac.sh and the checks on GitHub build
 it), with the same version and build as the iPhone's from that commit. It checks what it made where the Mac's bundle
-keeps it: the bundle id, version and build in `Contents/Info.plist`; its icon - `Contents/Resources/AppIcon.icns`,
-named by `CFBundleIconFile` and byte for byte `ios/App/Icon/AppIcon.icns`, with no `Assets.car` and no
-`CFBundleIconName` (the phone's catalog is kept out of the Mac's build); the privacy manifest in `Contents/Resources`,
+keeps it: the bundle id, version and build in `Contents/Info.plist`; its icon, compiled from the app's asset catalog
+as Apple wants a Mac Catalyst app's (since 14 Dec: Apple refused the first Mac send without it) - `Assets.car` in
+`Contents/Resources` with the Mac's own icon images in it (`assetutil --info` names the file each came from: an icon
+set without them still compiles, to the phone's square), `CFBundleIconName` AppIcon, and the `AppIcon.icns` Xcode
+writes from the catalog for the Dock and Finder, named by `CFBundleIconFile`; the privacy manifest in `Contents/Resources`,
 where Apple wants a Mac app's; the music category; the encryption answer, NO; macOS 14 as the least it needs; arm64
 alone; and that it was signed as the Mac app must be - sandboxed, allowed out to the network and to open and save a
 file you choose, no keychain groups (install-mac.sh's rule). Then its own last question, again only a typed `y`:
@@ -437,13 +442,15 @@ platforms, once each.
 `--mac` goes with each of the other options: `--mac --archive-only` archives and reports - the Mac's Info.plist keys
 (`LSMinimumSystemVersion`, `LSApplicationCategoryType`, `CFBundleIconFile` and `CFBundleSupportedPlatforms` among
 them), what's in `Contents` and `Contents/Resources`, how it was signed, and a profile if one crept in (none is
-expected) - and makes nothing new on the account; `--mac --export-only` leaves `Deadwax.pkg` in the export folder for
-Transporter, sending nothing, after asking `Make the team's Mac Installer Distribution certificate and the Mac's App
-Store profile (the first time) and export deadwax 0.13.2345 (13.2345) for the Mac? [y/N]`; `--mac --dry-run` says the
-Mac's archive line, the question it would ask and the export's options (the iPhone's, unchanged), and runs none of it.
-A Mac send is expected to take 6-8 minutes (estimated, not yet timed) and to keep an archive of about 0.2 GB: old Mac
-archives can go as old iPhone ones can. **Not tried against Apple yet**: the first Mac export and upload are still to
-come, `--mac --export-only` first.
+expected) - and makes nothing new on the account; `--mac --export-only` leaves `deadwax.pkg` in the export folder for
+Transporter, uploading nothing (the export still registers the version and build with App Store Connect, as the
+iPhone's does), after asking `Make the team's Mac Installer Distribution certificate and the Mac's App Store profile
+(the first time) and export deadwax 0.13.2345 (13.2345) for the Mac? The export registers this version and build with
+App Store Connect, though nothing is uploaded. [y/N]`; `--mac --dry-run` says the Mac's archive line, the question it
+would ask and the export's options (the iPhone's, unchanged), and runs none of it. A Mac send is expected to take 6-8
+minutes (estimated, not yet timed) and to keep an archive of about 0.2 GB: old Mac archives can go as old iPhone ones
+can. **Not taken by Apple yet**: the first Mac export and send ran on 14 Dec, and the send was refused for the icon
+(above); the next is the first with the icon in the catalog.
 
 ### On each phone
 
@@ -11984,6 +11991,28 @@ anywhere yet.**
 - **1191 Narrow, and beside the panel.** (The Mac.) **Not done yet.** In a window as it first opens, and with the side
   panel open: the toolbar folds as 1092 says - Pin into the •••, then Studio Only, Everything and Singles & EPs too -
   with no Play or Shuffle, and the box always last.
+
+#### The Mac's icon from the catalog (1192-1194)
+
+Apple refused the first Mac send because a Mac Catalyst app's icon must come from an asset catalog, named by
+`CFBundleIconName`. The Mac's icon is now the catalog's, beside the phone's: the same picture (the record on macOS's
+rounded square), drawn at each size as before and made into the Mac's icon by Xcode at the build. The phone's icon is
+as it was. App 0.13 (a build after 14 Dec), any deadwax. **Not verified anywhere yet**: built on James's Mac without
+signing, and the Mac's icon compared there size by size with the one it replaces, but not seen in a Dock.
+
+- **1192 The Mac's icon looks as it did.** (Mac only.) **Not done yet.** After install-mac.sh: deadwax's icon in the
+  Dock, in the app switcher (⌘-Tab), in Finder's view of `~/Applications` (in icon view, and small in list view) and
+  in Get Info is the record on macOS's rounded square, as before - not the phone's square edge to edge, and no square
+  inside another. At the smallest sizes (Finder's list view) it may look better than before: drawn here, the old
+  icon's 16- and 32-pixel sizes came out as coloured blocks, the new one's as the record. Say if anything looks
+  different, however slight, at any size, and where (macOS keeps icons it has shown for a while, so one place may lag
+  another).
+- **1193 The phones' icon is unchanged.** (The phones.) **Not done yet.** On Green Anole, then on Ethan's phone (or
+  "not done yet"), after TestFlight's next build: the Home Screen icon, its card in the App Switcher and its icon in
+  Settings look as they did.
+- **1194 Apple takes the Mac's build.** (Mac only.) **Not done yet.** After the next `testflight.sh --mac`: it isn't
+  refused for its icon (or anything else - say what Apple said if it is), and once processed, App Store Connect's
+  TestFlight page and TestFlight for Mac show the Mac's build with the record on the rounded square.
 
 ## What it can't do yet
 

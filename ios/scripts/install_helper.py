@@ -28,6 +28,9 @@ tests/test_ios_install_mac.py.
     install_helper.py entitlements <entitlements.plist>
                                                        the Mac app's signed entitlements (`codesign -d --entitlements -
                                                        --xml`) -> "ok", or what's wrong with them
+    install_helper.py mac_icon <assetutil.json>        (14 Dec) the Mac's Assets.car as `assetutil --info` reads it ->
+                                                       "ok" when its AppIcon was made from the catalog's mac images
+                                                       (testflight.sh's), or what it holds instead
 """
 
 from __future__ import annotations
@@ -162,7 +165,8 @@ def bundle(path: str) -> list[str]:
     """(TestFlight, step 2) An app bundle in words, for testflight.sh --archive-only: its Info.plist's keys that an upload
     reads, the icon Info.plist names, the files at its root an upload looks for (with their sizes), and the privacy
     manifest's reasons. (14 Dec) A Mac's bundle (Contents/Info.plist) is read where it keeps them: its Info.plist and
-    profile in Contents, the rest in Contents/Resources - and its icon is the icns, so it wants no Assets.car."""
+    profile in Contents, the rest in Contents/Resources - its icon compiled from the catalog, as the phone's, so it wants
+    Assets.car, and the AppIcon.icns actool writes beside it (the Dock's and Finder's)."""
     app = Path(path)
     mac = (app / "Contents" / "Info.plist").is_file()
     top = app / "Contents" if mac else app
@@ -182,7 +186,7 @@ def bundle(path: str) -> list[str]:
     found = sorted(item for folder in {top, files} if folder.is_dir() for item in folder.iterdir()
                    if BUNDLE_FILES.fullmatch(item.name))
     lines += [f"  {item.name:<34}{item.stat().st_size} bytes" for item in found if item.is_file()]
-    for wanted in ("AppIcon.icns" if mac else "Assets.car", "PrivacyInfo.xcprivacy"):
+    for wanted in ("Assets.car",) + (("AppIcon.icns",) if mac else ()) + ("PrivacyInfo.xcprivacy",):
         if not (files / wanted).is_file():
             lines.append(f"  {wanted:<34}MISSING")
     try:
@@ -304,6 +308,28 @@ def entitlements(path: str) -> str:
     return "; ".join(problems) or "ok"
 
 
+# (14 Dec) the Mac's icon in its Assets.car. A set without the mac images (8 Dec's) compiles for the Mac too - to an
+# Assets.car, a CFBundleIconName and an icns, all of the phone's square, its AppIcon a 1024x1024 rendition of
+# AppIcon-1024.png - so the size alone can't tell the two apart: the file assetutil names (RenditionName) can.
+MAC_ICON_RENDITION = "AppIcon-mac-512@2x.png"
+
+
+def mac_icon(path: str) -> str:
+    try:
+        held = json.loads(Path(path).read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001 - nothing readable is the finding
+        return "assetutil --info said nothing JSON could be read from"
+    if not isinstance(held, list):
+        return "assetutil --info's answer isn't a list"
+    icons = [item for item in held if isinstance(item, dict) and item.get("Name") == "AppIcon"
+             and item.get("AssetType") == "Icon Image"]
+    if any(item.get("RenditionName") == MAC_ICON_RENDITION and item.get("PixelWidth") == 1024
+           and item.get("PixelHeight") == 1024 for item in icons):
+        return "ok"
+    found = ", ".join(f"{item.get('RenditionName')} {item.get('PixelWidth')}x{item.get('PixelHeight')}" for item in icons)
+    return f"no AppIcon from {MAC_ICON_RENDITION} at 1024x1024 in it (its AppIcon: {found or 'none'})"
+
+
 def main(argv: list[str]) -> int:
     if argv[1:] == ["now"]:
         at = datetime.now(timezone.utc)
@@ -333,6 +359,8 @@ def main(argv: list[str]) -> int:
         print(plist(path, rest[0]))
     elif command == "entitlements":
         print(entitlements(path))
+    elif command == "mac_icon":
+        print(mac_icon(path))
     else:
         print(__doc__, file=sys.stderr)
         return 2

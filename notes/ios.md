@@ -58,8 +58,9 @@ ios/
                             EQImport, EQExport); URLSessionTransport,
                             SessionKeychain, AudioSessionController, NowPlayingController, SongFiles (stream
                             cache, downloads); Icon/ (loose PNGs until 8 Dec; since TestFlight, step 2 the
-                            one asset catalog, Assets.xcassets, the phone's icon alone - and the Mac's
-                            AppIcon.icns); PrivacyInfo.xcprivacy (step 2); Fonts/ Noto Sans's four faces and OFL.txt
+                            one asset catalog, Assets.xcassets, the app icon alone - the phone's 1024 and,
+                            since 14 Dec, the Mac's ten sizes, actool making its AppIcon.icns; a loose
+                            AppIcon.icns until then); PrivacyInfo.xcprivacy (step 2); Fonts/ Noto Sans's four faces and OFL.txt
   DeadwaxKit/               Package.swift (tools 6.0; iOS 17, macOS 14)
     Sources/DeadwaxCore/    pure Swift + Foundation, Swift 6 mode, tested on Linux
     Sources/DeadwaxAudio/   the engine; every file inside #if canImport(AVFAudio); Swift 5 mode - and the EQ's
@@ -225,7 +226,8 @@ The plan's section 3, as Phase 0 needs it:
 - **Written by hand once**, with fixed ids `DA00…01`-`DA00…19`. Settings live in the xcconfigs; the
   .pbxproj changes only when a target, folder or package does. A new Swift file in App/ needs no
   project change (a synchronized folder compiles what's in it); other files there are copied to the
-  bundle's root (the fonts, the Mac's icns, the privacy manifest), and an asset catalog there is compiled
+  bundle's root (the fonts and the privacy manifest; a Mac's in Contents/Resources - the Mac's loose icns
+  was one until 14 Dec, when actool's from the catalog replaced it), and an asset catalog there is compiled
   by actool - measured 8 Dec: the catalog and PrivacyInfo.xcprivacy were picked up with no .pbxproj change.
 - **One asset catalog, the app icon's alone; no storyboard, xib or entitlements** anywhere under ios/
   (rewritten 8 Dec, TestFlight, step 2 - below). Until then the rule was no asset catalog at all, because
@@ -236,8 +238,11 @@ The plan's section 3, as Phase 0 needs it:
   that make-icon.py draws from theme.css's colours, named by Info.plist's `CFBundleIconName` and
   Base.xcconfig's `ASSETCATALOG_COMPILER_APPICON_NAME`; actool writes `Assets.car` and `AppIcon60x60@2x.png`
   from it (so Info.plist's `CFBundleIconFiles: [AppIcon60x60]` stays, and no loose PNG of that name may sit
-  in App/: actool's overwrote it, unwarned). The Mac's build leaves the catalog out
-  (`EXCLUDED_SOURCE_FILE_NAMES[sdk=macosx*]`), its icon AppIcon.icns as before. ibtool stays untried
+  in App/: actool's overwrote it, unwarned). The Mac's build left the catalog out
+  (`EXCLUDED_SOURCE_FILE_NAMES[sdk=macosx*]`) until 14 Dec, its icon a loose AppIcon.icns; Apple refused the first
+  Mac upload for it, so since then the same icon set holds the Mac's sizes too (idiom mac, 16 to 512 points at 1x
+  and 2x), both builds compile it, and actool writes the Mac's AppIcon.icns - "The Mac's icon in the catalog
+  (14 Dec)". ibtool stays untried
   without a runtime, so storyboards and xibs stay refused; `UILaunchScreen` is an empty dictionary and
   colours are in code (`Palette`).
 - **Info.plist**: `NSAllowsArbitraryLoads` ALONE (beside NSAllowsLocalNetworking, or ...ForMedia /
@@ -42264,3 +42269,167 @@ The review found no ruling broken (the phone unchanged, `mb:` never reaching Nav
 - The fix round's: Similar Artists' See All for them, reached from a kept stack, asking Last.fm and drawing its tiles
   (no such stack was made here); their rows waiting 1.5 s at most from the click, with no Get turning to Open when the
   library answers in time (check 1188).
+
+## The Mac's icon in the catalog (14 Dec)
+
+App Design's start note (deadwax-plans/mac-icon-catalog-start-note.md), built on ios at bf570776. The first Mac
+TestFlight send (0.13.1103, c1f59496) was refused at Apple's validation: "A value for the CFBundleIconName Info.plist
+key is missing ... Apps built with Mac Catalyst must supply a large app icon in an asset catalog and a value for this
+Info.plist key." The Mac's build had carried its icon as a loose file since 8 Dec, and `testflight.sh --mac`'s archive
+check required "no catalog" - it checked for the very thing Apple refuses. No Swift, nothing under DeadwaxKit, no
+project-file change; the app stays 0.13 (13).
+
+### What 8 Dec's exclusion was for, and why it is reversed
+
+TestFlight, step 2 put the phone's icon in the one catalog and left the catalog out of the Mac's build
+(`EXCLUDED_SOURCE_FILE_NAMES[sdk=macosx*] = Assets.xcassets`), because built in, actool wrote its own AppIcon.icns from
+the set's one image - the phone's full-bleed square, 62,589 bytes - over make-icon.py's rounded one: the Mac's icon
+would have changed. That was right for the icon and wrong for Apple, which wants a Catalyst app's icon from a catalog,
+named by CFBundleIconName. The fix keeps the picture and gives actool what it needs to draw it: the Mac's own images
+in the same icon set. One catalog still.
+
+### What changed
+
+- **The icon set** (make-icon.py writes it all): AppIcon.appiconset's Contents.json keeps the phone's entry as it was
+  (AppIcon-1024.png, universal, ios, 1024x1024) and gains ten, idiom mac, 16, 32, 128, 256 and 512 points at 1x and 2x
+  (`AppIcon-mac-<points>[@2x].png`), in Xcode's order and with its keys. Each is `draw_mac()` at its own pixel size -
+  the record on macOS's rounded square, RGBA, the same function and grid as before; a 1024 scaled down is not the same
+  icon. **They are the very PNGs the loose icns held, byte for byte** (each compared with its icns type: icp4,
+  ic11/icp5, ic12, ic07, ic13/ic08, ic14/ic09, ic10). 16@2x and 32@1x are one picture in two files, as are 128@2x and
+  256@1x, and 256@2x and 512@1x - each slot its own file, as Xcode makes them. 243,388 bytes of PNGs for the 243,476 of
+  the icns they replace.
+- **One producer of AppIcon.icns: actool.** `App/Icon/AppIcon.icns` is gone from the repo, and make-icon.py no longer
+  writes one (its `icns()` and MAC_TYPES went). They can't collide: actool writes `Contents/Resources/AppIcon.icns`
+  from the catalog and nothing else of that name is in App/ - check_project.py refuses a loose `*.icns` anywhere in
+  App/ (8 Dec measured that a loose file and actool's of one name meet in the bundle, actool's winning unwarned). The
+  iPhone's bundle loses the unused icns it carried.
+- **Base.xcconfig**: the exclusion and its comment gone; the catalog's comment says both builds compile it.
+- **Info-Mac.plist**: `CFBundleIconName = AppIcon` (as Info.plist has it), `CFBundleIconFile = AppIcon` kept (actool
+  merges the same), and the phone's `CFBundleIcons` / `AppIcon60x60` gone - an iPhone's file, never in the Mac's bundle.
+- **check_project.py**: MAC_SETTINGS loses the exclusion; any `EXCLUDED_SOURCE_FILE_NAMES`, plain or conditional, in
+  any xcconfig is refused ("the icon catalog is both builds'"), beside the old refusal of an unnamed conditional
+  setting; MAC_PLIST removes CFBundleIcons in place of CFBundleIconName, so Info-Mac.plist must carry Info.plist's
+  CFBundleIconName; MAC_IMAGES and ICON_SET_IMAGES name the eleven entries, and the catalog must hold exactly them;
+  `check_mac_icon()` now reads the ten mac PNGs (each an unfiltered 8-bit RGBA PNG of its size, opaque at its centre,
+  transparent at its corners) in place of the icns; `icns_images`, MAC_ICNS and ICNS_SIZES went.
+- **testflight.sh --mac's archive check**: `Contents/Resources/Assets.car` present, the Mac's icon in it,
+  CFBundleIconName AppIcon, and CFBundleIconFile AppIcon with a non-empty `Contents/Resources/AppIcon.icns` - each its
+  own stop, "Nothing was sent". The icns is no longer compared byte for byte: actool's is its own (below). The dry
+  run's list says "its icon catalog and icns".
+- **The Mac's icon in Assets.car (the review's nit, before merging)**: Assets.car, CFBundleIconName and an icns alone
+  would pass 8 Dec's set too. actool run by hand for the Mac (`--platform macosx --target-device mac
+  --minimum-deployment-target 14.0 --app-icon AppIcon --ui-framework-family uikit`, under build-locked.sh) on bf570776's
+  set, the phone's 1024 alone, wrote an Assets.car (155,480 bytes), an AppIcon.icns of 62,589 (8 Dec's size, the
+  phone's square) and a partial Info.plist of CFBundleIconFile and CFBundleIconName, both AppIcon - every check above
+  passed. `assetutil --info` on that Assets.car: one Icon Image, Name AppIcon, RenditionName AppIcon-1024.png,
+  1024x1024, idiom pad (and a MultiSized Image); on the build's (and actool's by hand on this set, its 294,424 bytes
+  and 39,906 icns the build's): ten Icon Images named AppIcon, each RenditionName the set's file - AppIcon-mac-512@2x.png
+  at 1024x1024, idiom universal - a MultiSized Image of 16 to 512 and two PackedImages. So a 1024 alone can't tell the
+  two apart; the file it was made from can. testflight.sh runs `xcrun assetutil --info` on the archive's Assets.car and
+  `install_helper.py mac_icon` reads its JSON: "ok" for an Icon Image named AppIcon whose RenditionName is
+  AppIcon-mac-512@2x.png at 1024x1024 (MAC_ICON_RENDITION), else what AppIcon renditions it holds; anything else stops
+  ("The archive's Assets.car doesn't hold the Mac's icon: ... Built from an icon set without the Mac's images, its icon
+  is the phone's square. Nothing was sent."). assetutil printed nothing on stderr and exited 0 for both.
+- **install_helper.py `bundle`**: a Mac bundle wants Assets.car as the phone's does, and AppIcon.icns beside it.
+- **ios.yml's macos job**: `test -f Contents/Resources/Assets.car` and CFBundleIconName AppIcon in place of the `cmp`,
+  `test ! -e Assets.car` and the empty CFBundleIconName; `test -f AppIcon.icns` and CFBundleIconFile stay. mac-job.py
+  runs this job, so it follows.
+- **test_source_bytes.py**: `.icns` leaves BINARY_IN (no tracked icns any more; a new one is a new decision).
+- **Riding along (the note's f)**: `--export-only`'s words - the header, its question (`... export deadwax 0.13.N
+  (13.N)? The export registers this version and build with App Store Connect, though nothing is uploaded.`, both
+  platforms), the guard's "uploads nothing (the export still registers the build ...)", "Exporting the .ipa
+  (--export-only: nothing is uploaded)", "- nothing was uploaded" and "The export registered this version and build
+  with App Store Connect all the same." - since a 14 Dec export made a pending buildUploads record. And the Mac's
+  package is `deadwax.pkg` in the dry run and docs (the real export's name; the run itself takes any `*.pkg`), the
+  stand-in making it so. The iPhone's send question is word for word as before (tf-send-once.py matches it); the
+  export question is not, on either platform, so tf-mac-export-once.py (outside the repo, given the question whole)
+  must be given the new words.
+
+### Measured (this worktree, unsigned, build-locked.sh, derived data of its own, Xcode 27.2)
+
+"Total Disk Images: 0 (0.0G)" before the first build and after the last. Before: iPhone Debug exit 0 in 88 s, Mac
+Catalyst Release arm64 exit 0 in 470 s; after (the same derived data): 5 s and 193 s, and a Mac Catalyst Debug build
+(install-mac.sh --debug's, unsigned) in 107 s, its Contents/Resources and icon keys as the Release's below, its icns
+byte for byte the Release's. Each "** BUILD SUCCEEDED **", the one warning AppIntents' "Metadata extraction skipped",
+as before. install-mac.sh --debug --dry-run --no-pull runs through (with a stand-in Local.xcconfig, removed after).
+
+- **The iPhone's icon, before and after: byte for byte.** AppIcon60x60@2x.png (10,281), AppIcon76x76@2x~ipad.png
+  (17,529), Assets.car (155,480) and Info.plist (2,120) the same bytes (`cmp`); `assetutil --info`: one Icon Image,
+  AppIcon-1024.png, idiom phone, 1024, SHA1Digest 6085C2D8…, the same (the dump's Timestamp aside). actool ran for the
+  iPhone with the mac images in the set and said nothing of them. The only change to the iPhone's bundle: the unused
+  AppIcon.icns is no longer in it. AppIcon-1024.png and the catalog's own Contents.json are unchanged (sha256
+  5b5e58bd…, 0fd49ba3…).
+- **The Mac's bundle, before**: `Contents/Resources/AppIcon.icns` 243,476 bytes (the loose one), no Assets.car, no
+  CompileAssetCatalog in the log; Info.plist CFBundleIconFile AppIcon, CFBundleIcons/AppIcon60x60, no CFBundleIconName.
+- **After**: actool ran (`--app-icon AppIcon --ui-framework-family uikit --target-device mac --platform macosx`) and
+  wrote `Contents/Resources/Assets.car` (294,424 bytes) and `Contents/Resources/AppIcon.icns` (39,906). **Its partial
+  Info.plist holds exactly two keys, CFBundleIconFile AppIcon and CFBundleIconName AppIcon**, nothing else; the built
+  Info.plist has both and no CFBundleIcons. Assets.car's renditions are the ten AppIcon-mac-*.png (Icon Image, ARGB,
+  sRGB, lzfse, not opaque, idiom universal, platform macosx-ios) with a MultiSized Image and two packed images - none
+  of the phone's 1024. `lipo -archs`: arm64.
+- **actool's icns, against the loose one at every size it holds.** It holds four, not ten: ic04 (16 px, ARGB), ic11
+  (32 px, 16@2x), ic07 (128) and ic13 (256, 128@2x), the last three PNG (sRGB and eXIf chunks); the 32@1x, 64, 256@1x,
+  512 and 1024 are in Assets.car alone. **All four differ, and only at antialiased edge pixels**: 16 px 8 of 256, 32 px
+  36 of 1,024, 128 px 96 of 16,384, 256 px 156 of 65,536 - every one of them partly transparent, alpha identical
+  everywhere, straight colour off by up to 2 (red) and 6 (blue), 0 (green), so at most 0.75 of a level once drawn
+  (premultiplied); every opaque pixel the same. A premultiply-and-back rounding, not another picture.
+- **As macOS draws it** (a Swift script in scratch, run under build-locked.sh: `NSWorkspace.shared.icon(forFile:)` drawn
+  at 16 to 1024 px, for the built app and for a clone of it put back to the old way - Assets.car out, the loose icns
+  in, CFBundleIconName out and CFBundleIcons in, its Info.plist then the before build's key for key): **64, 128, 256,
+  512 and 1024 px are pixel for pixel the same**, before and after - macOS's own drawing (its shadow and shape) over
+  the same picture. **At 16 and 32 px the old bundle drew noise** - red and green blocks in the square, the same in two
+  runs - where the new one draws the record. NSImage reads the loose icns's 16 and 32 (icp4, icp5, PNG) correctly; the
+  icon services behind NSWorkspace apparently didn't, and actool writes the 16 as ic04 (ARGB) instead. So Finder's
+  smallest icons (list view, a sidebar) may have drawn wrong for as long as the loose icns was the icon (it came in with
+  the Mac app, ff9fb2b7, 17 Nov), and draw right from this build. A rendering in scratch, never seen on the screen:
+  that is check 1192's.
+
+### Arm64 stays
+
+The Mac archive stays arm64 alone (`ARCHS=arm64`, testflight.sh's `lipo -archs` check, Info-Mac.plist's
+UIRequiredDeviceCapabilities arm64) - untouched here. The reason, so a reader of Apple's forum thread 768599 (Nov 2024,
+"Your build must include the x86_64 architecture") doesn't reopen it: Apple's notice of 1-2 Sep 2026 that universal
+Mac App Store apps requiring macOS 13 or later may drop Intel by building arm64 only
+(mactech.com/2026/09/02/apple-tells-developers-they-can-drop-support-for-intel-based-macs-for-apps-requiring-macos-13-or-later),
+and deadwax's Mac app requires macOS 14.0 (LSMinimumSystemVersion). If the next send is refused with 90981, a
+universal build becomes a slice of its own, with James asked first.
+
+### Known unknowns (for the pre-merge note)
+
+- BGTaskSchedulerPermittedIdentifiers and UIBackgroundModes (fetch, processing) on a Catalyst build: left as they are
+  (App Design's e) - whether Apple's validation says anything of them for a Mac upload is the next send's to tell.
+
+### Pinned
+
+- tests/test_ios_install.py: the set's eleven entries in order with their files (the phone's first, as it was); the
+  catalog as make-icon.py writes it - every PNG byte for byte on a Mac, and no icns made (`test_the_catalog_is_make_icons`,
+  was `..._and_the_icns_...`); a loose icns in App/Icon or App/ refused, and none in the real App/; a Mac bundle wanting
+  Assets.car and the icns (each said MISSING without it), the phone's not wanting the icns.
+- tests/test_ios_install_mac.py: Info-Mac.plist without CFBundleIconName, with another, or with CFBundleIcons back -
+  each "drifted"; EXCLUDED_SOURCE_FILE_NAMES back, for the Mac or for both - refused; the Mac's ten PNGs (sizes, RGBA,
+  centre and corners) - the 1024 missing, a 512 in its place, the phone's opaque square in its place, a square drawn
+  edge to edge, one with a hole, a 16 drawn edge to edge.
+- tests/test_ios_testflight.py: the Mac stand-in archive carries Assets.car, CFBundleIconName and an icns of its own;
+  eight icon refusals (no icns, an empty one, no CFBundleIconFile, no Assets.car, an Assets.car of the phone's 1024
+  alone, one assetutil can't read, no CFBundleIconName, another CFBundleIconName), four of them (no icns, no
+  Assets.car, the phone's Assets.car, no CFBundleIconName) with arm64's and the sandbox's again in --archive-only and
+  --export-only - the xcrun stand-in answering `assetutil --info` from FAKE_ASSETS (mac, phone, unread), its JSON cut
+  to the keys read, as assetutil printed them; install_helper.py mac_icon itself on those answers, a 512 of that name,
+  another asset's 1024 of it, none, nothing readable and not a list; --archive-only's report with
+  Assets.car and CFBundleIconName AppIcon; `deadwax.pkg` in the dry run and the export; --export-only's question, steps,
+  last lines and the guard's words, on both platforms.
+- tests/test_source_bytes.py: no icns is binary any more; the catalog's PNGs are.
+
+Each new or moved pin mutated once (applied to the file, its tests run, the file put back and its sha256 checked):
+check_project.py without the loose-icns rule, the EXCLUDED rule, CFBundleIcons in MAC_PLIST's remove, the corner
+check, or the set's mac entries; testflight.sh without the Assets.car check, the Mac's CFBundleIconName check, with
+`-e` for `-s` on the icns, `Deadwax.pkg`, the export question without its sentence, "nothing was sent" after an export;
+install_helper.py's Mac bundle not wanting Assets.car; make-icon.py without the 512@2x, or with the 1024 in every
+slot; Base.xcconfig with the exclusion back and Info-Mac.plist without CFBundleIconName (check_project.py on the real
+repo); BINARY_IN with .icns again. All seventeen failed; all put back. Then the Assets.car check, twice: mac_icon
+matching on a 1024x1024 AppIcon alone (any RenditionName) - the phone's-1024 refusal and the helper's test fail - and
+testflight.sh's stop made `true` - the phone's and the unreadable refusals fail. ios.yml's new step: passes on the new build,
+fails on a copy without Assets.car, without CFBundleIconName, and on the old way; its old step fails on the new build.
+
+Not verified: the icon in the Dock, the app switcher and Finder (check 1192), the phones' after TestFlight's next
+build (1193), Apple taking the Mac's build (1194), and whether a Mac upload says anything of the background modes.

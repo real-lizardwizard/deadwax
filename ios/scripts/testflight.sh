@@ -14,7 +14,9 @@
 #   --archive-only  the archive alone, signed as install.sh signs (your team's development signing), then what its
 #                   Info.plist and bundle hold - and stop: no export, no distribution certificate, nothing sent
 #   --export-only   the archive and the export, to an .ipa on this Mac, and no upload - for Apple's Transporter app,
-#                   if the upload from here fails. The export makes your team's distribution certificate, once
+#                   if the upload from here fails. The export makes your team's distribution certificate, once, and
+#                   registers the version and build with App Store Connect even so, on either platform: nothing is
+#                   uploaded, but App Store Connect holds a record of the build (a 14 Dec export left one)
 #   --dry-run       check the code and GitHub's answer as a real run does, then say what it would build and send - the
 #                   archive, the export's options, the question it would ask before the export - and do none of it:
 #                   nothing is built, signed or sent
@@ -62,13 +64,17 @@ for argument in "$@"; do
 done
 # (14 Dec) what --mac changes, in one place (notes/ios.md "The Mac by TestFlight"); everything else is the iPhone's run
 platform=""; for_mac=""; prefix=""; target=iPhone; package=ipa; a_package="an .ipa"; flag=""; offers="on the phones"
+# the file the export leaves, as the dry run names it: Deadwax.ipa, and deadwax.pkg for the Mac (as the 14 Dec Mac export
+# named it; the run itself takes any .ipa or .pkg there)
+packaged=Deadwax.ipa
 certificate="distribution certificate"; generic='generic/platform=iOS'; archs=""
 checked="its icon catalog and privacy manifest"
 if [ "$mac" = 1 ]; then
     platform=macos; for_mac=" for the Mac"; prefix=mac-; target="the Mac, Apple silicon alone"; package=pkg
     a_package="a .pkg"; flag=" --mac"; offers="for Mac"; generic='generic/platform=macOS,variant=Mac Catalyst'
     certificate="Mac Installer Distribution certificate and the Mac's App Store profile"; archs=ARCHS=arm64
-    checked="its icns, privacy manifest, category, encryption answer, macOS 14, arm64 alone and sandbox"
+    packaged=deadwax.pkg
+    checked="its icon catalog and icns, privacy manifest, category, encryption answer, macOS 14, arm64 alone and sandbox"
 fi
 
 say() { printf '%s\n' "$*"; }
@@ -268,7 +274,13 @@ than the one that sent it? Nothing was built or sent."
     fi
     say "Build $build isn't above $sent_for - the line in sent.txt:"
     say "    $already"
-    say "Apple would refuse to take it; --$mode sends nothing, so going on."
+    if [ "$mode" = export-only ]; then
+        # (14 Dec) the export registers the build with App Store Connect, though nothing is uploaded
+        say "Apple would refuse to take it; --export-only uploads nothing (the export still registers the build with"
+        say "App Store Connect), so going on."
+    else
+        say "Apple would refuse to take it; --$mode sends nothing, so going on."
+    fi
 fi
 
 # (14 Dec) the Mac's names its own (deadwax-mac-..., mac-...), so neither platform's run deletes the other's
@@ -286,7 +298,9 @@ if [ "$destination" = upload ]; then
         question="$question App Store profile, unless an export made them already."
     fi
 else
+    # (14 Dec) an export registers the version and build with App Store Connect, on either platform, even with no upload
     question="Make the team's $certificate (the first time) and export deadwax $version ($build)$for_mac?"
+    question="$question The export registers this version and build with App Store Connect, though nothing is uploaded."
 fi
 
 # The export's options: for App Store Connect, signed automatically with the team (from Local.xcconfig), uploaded
@@ -342,7 +356,8 @@ if [ "$dry" = 1 ]; then
         if [ "$destination" = upload ]; then
             would "upload it to App Store Connect through the Apple ID Xcode is signed in to"
         else
-            would "leave $exported/Deadwax.$package for Transporter, sending nothing"
+            would "leave $exported/$packaged for Transporter, uploading nothing (the export still registers the"
+            say "   version and build with App Store Connect)"
         fi
     fi
     step "Dry run: nothing was built, signed or sent."
@@ -382,15 +397,22 @@ if [ "$mac" = 0 ]; then
     [ -f "$app/PrivacyInfo.xcprivacy" ] || stop "The archive has no PrivacyInfo.xcprivacy. Nothing was sent."
     say "deadwax $made_version ($made_build), $made_id: its icon in Assets.car, its privacy manifest in place."
 else
-    # (14 Dec) the Mac's bundle, as ios.yml's macos job checks its unsigned build: make-icon.py's icns by
-    # CFBundleIconFile and no catalog, the privacy manifest in Contents/Resources (where Apple wants a Mac app's), the
-    # category, the encryption answer, macOS 14, arm64 alone - and install-mac.sh's entitlements, the archive having no
-    # profile either
+    # (14 Dec) the Mac's bundle, as ios.yml's macos job checks its unsigned build: the icon compiled from the catalog -
+    # Assets.car with the Mac's images in it, CFBundleIconName (Apple refused the first Mac upload without it) and the
+    # AppIcon.icns actool writes from them, by CFBundleIconFile - the privacy manifest in Contents/Resources (where Apple
+    # wants a Mac app's), the category, the encryption answer, macOS 14, arm64 alone - and install-mac.sh's
+    # entitlements, the archive having no profile either
     resources="$app/Contents/Resources"
-    [ "$(helper plist "$info" CFBundleIconFile)" = AppIcon ] && cmp -s "$resources/AppIcon.icns" "$ios/App/Icon/AppIcon.icns" \
-        || stop "The archive's icon isn't ios/App/Icon/AppIcon.icns, in Contents/Resources and named by CFBundleIconFile AppIcon. Nothing was sent."
-    [ ! -e "$resources/Assets.car" ] && [ -z "$(helper plist "$info" CFBundleIconName)" ] \
-        || stop "The archive holds the phone's icon catalog (Assets.car or CFBundleIconName): the Mac's icon is its icns. Nothing was sent."
+    [ -f "$resources/Assets.car" ] || stop "The archive has no Contents/Resources/Assets.car: Apple refuses a Mac Catalyst app whose icon isn't in an asset catalog. Nothing was sent."
+    # and the Mac's icon in it: a set without the mac images (8 Dec's) compiles too - to an Assets.car, a CFBundleIconName
+    # and an icns, all of the phone's square - so assetutil says which image its AppIcon was made from
+    xcrun assetutil --info "$resources/Assets.car" > "$scratch/assets.json" 2>/dev/null || true
+    icon="$(helper mac_icon "$scratch/assets.json")"
+    [ "$icon" = ok ] || stop "The archive's Assets.car doesn't hold the Mac's icon: $icon. Built from an icon set without the Mac's images, its icon is the phone's square. Nothing was sent."
+    [ "$(helper plist "$info" CFBundleIconName)" = AppIcon ] \
+        || stop "The archive's Info.plist doesn't name its icon (CFBundleIconName AppIcon): Apple refuses a Mac Catalyst app without it. Nothing was sent."
+    [ "$(helper plist "$info" CFBundleIconFile)" = AppIcon ] && [ -s "$resources/AppIcon.icns" ] \
+        || stop "The archive has no icon for the Dock and Finder: Contents/Resources/AppIcon.icns, named by CFBundleIconFile AppIcon. Nothing was sent."
     [ -f "$resources/PrivacyInfo.xcprivacy" ] || stop "The archive has no Contents/Resources/PrivacyInfo.xcprivacy. Nothing was sent."
     [ "$(helper plist "$info" LSApplicationCategoryType)" = public.app-category.music ] \
         || stop "The archive's Info.plist has no LSApplicationCategoryType public.app-category.music. Nothing was sent."
@@ -403,8 +425,8 @@ else
     codesign -d --entitlements - --xml "$app" > "$scratch/entitlements.plist" 2>/dev/null || true
     entitled="$(helper entitlements "$scratch/entitlements.plist")"
     [ "$entitled" = ok ] || stop "The archive wasn't signed as the Mac app must be: $entitled. Nothing was sent."
-    say "deadwax $made_version ($made_build) for the Mac, $made_id: arm64, its icns, privacy manifest, category,"
-    say "encryption answer, macOS 14 and sandbox in place."
+    say "deadwax $made_version ($made_build) for the Mac, $made_id: arm64, its icon in Assets.car and its icns, privacy"
+    say "manifest, category, encryption answer, macOS 14 and sandbox in place."
 fi
 
 if [ "$mode" = archive-only ]; then
@@ -444,7 +466,7 @@ log="$derived/last-${prefix}export.log"
 if [ "$destination" = upload ]; then
     step "Sending it to App Store Connect, through the Apple ID Xcode is signed in to"
 else
-    step "Exporting the .$package (--export-only: nothing is sent)"
+    step "Exporting the .$package (--export-only: nothing is uploaded)"
 fi
 if ! "${export_build[@]}" > "$log" 2>&1; then
     say "What Apple and Xcode said:" >&2
@@ -473,8 +495,9 @@ if [ "$destination" = upload ]; then
 else
     ipa="$(ls "$exported"/*."$package" 2>/dev/null | head -1 || true)"
     [ -n "$ipa" ] || stop "The export said it worked, but there's no .$package in $exported."
-    step "Exported deadwax $version ($build)$for_mac, $BRANCH at ${commit:0:7}, $when - nothing was sent"
+    step "Exported deadwax $version ($build)$for_mac, $BRANCH at ${commit:0:7}, $when - nothing was uploaded"
     say "$ipa"
+    say "The export registered this version and build with App Store Connect all the same."
     say "To send it: open Transporter (Mac App Store), sign in with your Apple ID, and drag the .$package onto it."
 fi
 say "Took $((elapsed / 60)) min $((elapsed % 60)) s. Space: $space_before before, $(free_space) now."

@@ -546,10 +546,9 @@ def test_the_project_with_the_mac_checks_out(capsys):
 
 @pytest.fixture
 def config(tmp_path, monkeypatch):
-    """ios/ copied - Config and the icon - with check_project.py pointed at it."""
+    """ios/ copied - Config and the icon's catalog - with check_project.py pointed at it."""
     shutil.copytree(SCRIPTS.parent / "Config", tmp_path / "Config", ignore=shutil.ignore_patterns("Local.xcconfig", "device"))
-    (tmp_path / "App" / "Icon").mkdir(parents=True)
-    shutil.copy(SCRIPTS.parent / "App" / "Icon" / "AppIcon.icns", tmp_path / "App" / "Icon")
+    shutil.copytree(SCRIPTS.parent / "App" / "Icon", tmp_path / "App" / "Icon")
     monkeypatch.setattr(project, "IOS", tmp_path)
     return tmp_path
 
@@ -586,9 +585,13 @@ def test_the_mac_plist_cant_drift_from_the_phones(config):
         (mac, lambda i: i.update(CFBundleName="$(PRODUCT_NAME)"), "CFBundleName is '$(PRODUCT_NAME)', not 'deadwax'"),
         (mac, lambda i: i.update(LSApplicationCategoryType="public.app-category.utilities"), "LSApplicationCategoryType"),
         (mac, lambda i: i.pop("CFBundleIconFile"), "no CFBundleIconFile"),
-        # (TestFlight, step 2) the Mac's icon is its icns, with no catalog for CFBundleIconName to name; the encryption
-        # key is the phone's, as every other
-        (mac, lambda i: i.update(CFBundleIconName="AppIcon"), "CFBundleIconName is one the Mac leaves out"),
+        # (14 Dec) the Mac's icon is the catalog's, named by CFBundleIconName as the phone's is - Apple refused the first
+        # Mac upload without it; and the phone's CFBundleIcons (AppIcon60x60, an iPhone's file) is left out. The
+        # encryption key is the phone's, as every other
+        (mac, lambda i: i.pop("CFBundleIconName"), "no CFBundleIconName"),
+        (mac, lambda i: i.update(CFBundleIconName="Icon"), "CFBundleIconName is 'Icon', not 'AppIcon'"),
+        (mac, lambda i: i.update(CFBundleIcons={"CFBundlePrimaryIcon": {"CFBundleIconFiles": ["AppIcon60x60"]}}),
+         "CFBundleIcons is one the Mac leaves out"),
         (mac, lambda i: i.pop("ITSAppUsesNonExemptEncryption"), "no ITSAppUsesNonExemptEncryption"),
         (phone, lambda i: i.update(ITSAppUsesNonExemptEncryption=True), "ITSAppUsesNonExemptEncryption is False, not True"),
         # (slice 2) the scene manifest: the Mac's many scenes, and otherwise the phone's dictionary, key for key
@@ -636,13 +639,13 @@ def test_the_mac_plist_cant_drift_from_the_phones(config):
      "ENABLE_USER_SELECTED_FILES[sdk=macosx*] is 'readonly', not 'readwrite'"),
     ("ENABLE_USER_SELECTED_FILES[sdk=macosx*] = readwrite\n", "",
      "ENABLE_USER_SELECTED_FILES[sdk=macosx*] is None"),
-    # (TestFlight, step 2) the phone's icon catalog out of the Mac's build - and out of the Mac's alone
-    ("EXCLUDED_SOURCE_FILE_NAMES[sdk=macosx*] = Assets.xcassets\n", "",
-     "EXCLUDED_SOURCE_FILE_NAMES[sdk=macosx*] is None"),
-    ("EXCLUDED_SOURCE_FILE_NAMES[sdk=macosx*] = Assets.xcassets", "EXCLUDED_SOURCE_FILE_NAMES[sdk=macosx*] = AppIcon.icns",
-     "EXCLUDED_SOURCE_FILE_NAMES[sdk=macosx*] is 'AppIcon.icns', not 'Assets.xcassets'"),
-    ("EXCLUDED_SOURCE_FILE_NAMES[sdk=macosx*] = Assets.xcassets", "EXCLUDED_SOURCE_FILE_NAMES = Assets.xcassets",
-     "sets EXCLUDED_SOURCE_FILE_NAMES for every build: the iPhone's would leave out"),
+    # (14 Dec) the icon catalog in both builds: the Mac's leaving it out again (as until 14 Dec, when Apple refused the
+    # upload), or both builds leaving anything out
+    ("ENABLE_USER_SELECTED_FILES[sdk=macosx*] = readwrite\n",
+     "ENABLE_USER_SELECTED_FILES[sdk=macosx*] = readwrite\nEXCLUDED_SOURCE_FILE_NAMES[sdk=macosx*] = Assets.xcassets\n",
+     "sets EXCLUDED_SOURCE_FILE_NAMES[sdk=macosx*]: the icon catalog is both builds'"),
+    ("SUPPORTS_MACCATALYST = YES\n", "SUPPORTS_MACCATALYST = YES\nEXCLUDED_SOURCE_FILE_NAMES = Assets.xcassets\n",
+     "sets EXCLUDED_SOURCE_FILE_NAMES: the icon catalog is both builds'"),
     ("SUPPORTS_MACCATALYST = YES\n", "SUPPORTS_MACCATALYST = YES\nCODE_SIGN_ENTITLEMENTS[sdk=iphoneos*] = x.plist\n",
      "a conditional setting the Mac app's rules don't name"),
     ("SUPPORTS_MACCATALYST = YES\n", "SUPPORTS_MACCATALYST = YES\nMACOSX_DEPLOYMENT_TARGET[sdk=macosx*] = 15.0\n",
@@ -670,11 +673,6 @@ def test_debug_or_release_cant_hide_a_mac_setting(config):
     assert any("Debug.xcconfig sets ENABLE_APP_SANDBOX, which hides" in p for p in mac_problems(config))
 
 
-def icns_of(images: dict) -> bytes:
-    body = b"".join(kind.encode() + (8 + len(image)).to_bytes(4, "big") + image for kind, image in images.items())
-    return b"icns" + (8 + len(body)).to_bytes(4, "big") + body
-
-
 def rgba_png(size: int, alpha) -> bytes:
     """An unfiltered 8-bit RGBA PNG, as make-icon.py writes, its alpha at (x, y) from `alpha`."""
     import zlib
@@ -688,41 +686,45 @@ def rgba_png(size: int, alpha) -> bytes:
 
 
 def test_the_macs_icon_is_checked(config):
-    icns = config / "App" / "Icon" / "AppIcon.icns"
-    data = icns.read_bytes()
-    images = project.icns_images(data)
-    assert sorted(images) == sorted(["icp4", "ic11", "icp5", "ic12", "ic07", "ic13", "ic08", "ic14", "ic09", "ic10"])
-    assert project.png_size(images["ic10"])[:2] == (1024, 1024)
-    assert project.png_pixel(images["ic10"], 512, 512)[3] == 255 and project.png_pixel(images["ic10"], 0, 0)[3] == 0
-    assert icns_of(images) == data, "read back as written"
+    """(14 Dec) The Mac's icon is the catalog's mac images, which actool makes the Mac's AppIcon.icns from: each the
+    record on macOS's rounded square, an unfiltered 8-bit RGBA PNG of its size, opaque at its centre and transparent at
+    its corners - the very PNGs the loose icns held until 14 Dec."""
+    icon_set = config / "App" / "Icon" / "Assets.xcassets" / "AppIcon.appiconset"
+    assert mac_problems(config) == []
+    assert [name for name, _, _ in project.MAC_IMAGES] == [
+        f"AppIcon-mac-{points}{suffix}.png" for points in (16, 32, 128, 256, 512) for suffix in ("", "@2x")]
+    for name, points, scale in project.MAC_IMAGES:
+        data = (icon_set / name).read_bytes()
+        size = points * scale
+        assert project.png_size(data) == (size, size, 6), name
+        assert project.png_pixel(data, size // 2, size // 2)[3] == 255 and project.png_pixel(data, 0, 0)[3] == 0, name
+    big = icon_set / "AppIcon-mac-512@2x.png"
+    original = big.read_bytes()
     # none
-    icns.unlink()
-    assert any("AppIcon.icns is missing" in p for p in mac_problems(config))
-    # not an icns, or cut short
-    icns.write_bytes(b"\x89PNG not an icns")
-    assert any("isn't an icns" in p for p in mac_problems(config))
-    icns.write_bytes(data[:-10])
-    assert any("isn't an icns" in p for p in mac_problems(config))
-    # without its 1024
-    icns.write_bytes(icns_of({kind: image for kind, image in images.items() if kind != "ic10"}))
-    assert any("no 1024-pixel image" in p for p in mac_problems(config))
-    # an image at the wrong size, and a type make-icon.py doesn't write
-    icns.write_bytes(icns_of(dict(images, ic07=images["ic08"])))
-    assert any("its ic07 isn't a 128x128 PNG" in p for p in mac_problems(config))
-    icns.write_bytes(icns_of(dict(images, it32=images["ic07"])))
-    assert any("'it32', which make-icon.py doesn't write" in p for p in mac_problems(config))
-    # (TestFlight, step 2) the phone's opaque RGB square, the catalog's 1024, where the Mac's rounded one should be
-    phone_png = (SCRIPTS.parent / "App" / "Icon" / "Assets.xcassets" / "AppIcon.appiconset" / "AppIcon-1024.png").read_bytes()
+    big.unlink()
+    found = mac_problems(config)
+    assert len(found) == 1 and "AppIcon-mac-512@2x.png is missing - the Mac's 512-point icon at 2x" in found[0], found
+    # another size where the 1024 should be
+    big.write_bytes((icon_set / "AppIcon-mac-512.png").read_bytes())
+    assert any("AppIcon-mac-512@2x.png isn't a 1024x1024 unfiltered 8-bit RGBA PNG" in p for p in mac_problems(config))
+    # the phone's opaque RGB square, the catalog's own 1024, where the Mac's rounded one should be
+    phone_png = (icon_set / "AppIcon-1024.png").read_bytes()
     assert project.png_size(phone_png) == (1024, 1024, 2)
-    icns.write_bytes(icns_of(dict(images, ic10=phone_png)))
-    assert any("its 1024-pixel image isn't an unfiltered 8-bit RGBA PNG" in p for p in mac_problems(config))
+    big.write_bytes(phone_png)
+    assert any("AppIcon-mac-512@2x.png isn't a 1024x1024 unfiltered 8-bit RGBA PNG" in p for p in mac_problems(config))
     # a square drawn edge to edge (macOS would show it as a square inside its own), and one with a hole in the middle
-    icns.write_bytes(icns_of(dict(images, ic10=rgba_png(1024, lambda x, y: 255))))
+    big.write_bytes(rgba_png(1024, lambda x, y: 255))
     assert any("isn't transparent at its corners" in p for p in mac_problems(config))
 
     def holed(x: int, y: int) -> int:
         inside = 100 <= x < 924 and 100 <= y < 924
         return 0 if (500 < x < 524 and 500 < y < 524) or not inside else 255
 
-    icns.write_bytes(icns_of(dict(images, ic10=rgba_png(1024, holed))))
+    big.write_bytes(rgba_png(1024, holed))
     assert any("isn't opaque at its centre" in p for p in mac_problems(config))
+    big.write_bytes(original)
+    # and the small ones are held as the 1024 is: the 16, the phone's square scaled in its place
+    small = icon_set / "AppIcon-mac-16.png"
+    small.write_bytes(rgba_png(16, lambda x, y: 255))
+    found = mac_problems(config)
+    assert len(found) == 1 and "AppIcon-mac-16.png isn't transparent at its corners" in found[0], found

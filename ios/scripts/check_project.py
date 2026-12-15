@@ -19,11 +19,12 @@ Checks the iPhone app's project files without Xcode - what can be checked on Lin
     identifiers Core's LibraryBackground registers - for an identifier missing there BGTaskScheduler.register
     returns false and its task never runs;
   - (TestFlight, step 2) exactly one asset catalog, App/Icon/Assets.xcassets, holding the app icon alone: one icon set,
-    AppIcon, of one 1024-pixel opaque RGB PNG for iOS - the name Info.plist's CFBundleIconName and Base.xcconfig's
-    ASSETCATALOG_COMPILER_APPICON_NAME give it - and no loose PNG in App/ of a name actool writes. An upload to Apple
-    needs the icon in a catalog; actool compiled this one with no Simulator runtime on James's Mac (8 Dec), which the
-    plan's risk R2 had feared it couldn't. Still no storyboard, xib or entitlements file anywhere under ios/ (ibtool
-    is untried without a runtime; the Mac's entitlements are build settings);
+    AppIcon, of one 1024-pixel opaque RGB PNG for iOS and (14 Dec) the Mac's ten, as make-icon.py writes them - the name
+    Info.plist's CFBundleIconName and Base.xcconfig's ASSETCATALOG_COMPILER_APPICON_NAME give it - and no loose PNG in
+    App/ of a name actool writes, nor any loose icns. An upload to Apple needs the icon in a catalog; actool compiled
+    this one with no Simulator runtime on James's Mac (8 Dec), which the plan's risk R2 had feared it couldn't. Still no
+    storyboard, xib or entitlements file anywhere under ios/ (ibtool is untried without a runtime; the Mac's
+    entitlements are build settings);
   - (TestFlight, step 2) App/PrivacyInfo.xcprivacy: no tracking, no tracking domains, no data collected, and a reason
     for each kind of required-reason API the app calls - the kinds a search of App/ and the package's linked targets
     finds (REQUIRED_REASON_APIS), each with PRIVACY_REASONS' reasons and no others, so a call added or dropped fails
@@ -34,9 +35,11 @@ Checks the iPhone app's project files without Xcode - what can be checked on Lin
     it) - and no MACOSX_DEPLOYMENT_TARGET; Info-Mac.plist is Info.plist with
     exactly the Mac's differences (MAC_PLIST), so the two can't drift - (slice 2) one of them a value inside a
     dictionary both have, the scene manifest's UIApplicationSupportsMultipleScenes, YES on the Mac (its window closed,
-    the music plays on) and NO on the iPhone, held so; and the Mac's icon, AppIcon.icns, holds its
-    images (a 1024-pixel one opaque at its centre, transparent at its corners); and (TestFlight, step 2) the phone's
-    catalog kept out of the Mac's build, which has no CFBundleIconName.
+    the music plays on) and NO on the iPhone, held so; and the Mac's icon: (14 Dec) the catalog's mac images, each an
+    8-bit RGBA PNG of its size, opaque at its centre and transparent at its corners (macOS's rounded square), which
+    actool makes the Mac's AppIcon.icns from - the catalog in the Mac's build too, named by Info-Mac.plist's
+    CFBundleIconName, as Apple wants a Mac Catalyst app's (until 14 Dec the Mac's build left it out and carried a
+    loose icns, and Apple refused the upload).
 
     python3 ios/scripts/check_project.py      # exit 0 and "ok", or every problem and exit 1
 """
@@ -67,17 +70,15 @@ MAC_SETTINGS = {
     "ENABLE_APP_SANDBOX[sdk=macosx*]": "YES",
     "ENABLE_OUTGOING_NETWORK_CONNECTIONS[sdk=macosx*]": "YES",
     "ENABLE_USER_SELECTED_FILES[sdk=macosx*]": "readwrite",         # the EQ's Open panel, and (slice 6) its Save panel
-    # (TestFlight, step 2) the phone's icon catalog left out of the Mac's build: built in, actool wrote its own
-    # AppIcon.icns over make-icon.py's (measured 8 Dec), and the Mac's icon would have changed
-    "EXCLUDED_SOURCE_FILE_NAMES[sdk=macosx*]": "Assets.xcassets",
 }
 MAC_PLIST = {
     # macOS refuses LSSupportsOpeningDocumentsInPlace NO (and opens a file in place: EQImport reads it under its scope);
-    # (TestFlight, step 2) the Mac's icon is AppIcon.icns through CFBundleIconFile, with no catalog for a name to name
-    "remove": ("LSSupportsOpeningDocumentsInPlace", "CFBundleIconName"),
+    # (14 Dec) CFBundleIcons is the phone's (AppIcon60x60, a file actool writes for an iPhone alone) - the Mac's icon is
+    # named by CFBundleIconName, as the phone's is, and CFBundleIconFile
+    "remove": ("LSSupportsOpeningDocumentsInPlace", "CFBundleIcons"),
     "set": {
         "CFBundleName": "deadwax",                                  # the menu bar: About, Hide and Quit deadwax
-        "CFBundleIconFile": "AppIcon",                              # App/Icon/AppIcon.icns
+        "CFBundleIconFile": "AppIcon",                              # the AppIcon.icns actool writes from the catalog
         "LSApplicationCategoryType": "public.app-category.music",
         "NSSupportsAutomaticTermination": False,                    # a music player is never quit by macOS while it
         "NSSupportsSuddenTermination": False,                       # plays with no window in front
@@ -91,18 +92,21 @@ MAC_PLIST = {
 }
 # what the iPhone's Info.plist holds where the Mac's differs within (its one scene)
 PHONE_WITHIN = {"UIApplicationSceneManifest": {"UIApplicationSupportsMultipleScenes": False}}
-MAC_ICNS = "AppIcon.icns"
-# the icns's image types and their sizes (make-icon.py's MAC_TYPES among them)
-ICNS_SIZES = {"icp4": 16, "icp5": 32, "icp6": 64, "ic07": 128, "ic08": 256, "ic09": 512, "ic10": 1024,
-              "ic11": 32, "ic12": 64, "ic13": 256, "ic14": 512}
-
 # (TestFlight, step 2) The phone's icon: the one asset catalog, its one icon set, and that set's one image - as
 # make-icon.py writes them
 CATALOG = "App/Icon/Assets.xcassets"
 APP_ICON = "AppIcon"
 ICON_IMAGE = "AppIcon-1024.png"
 CATALOG_INFO = {"author": "xcode", "version": 1}
-ICON_SET_IMAGES = [{"filename": ICON_IMAGE, "idiom": "universal", "platform": "ios", "size": "1024x1024"}]
+# (14 Dec) the Mac's images in the same set, idiom mac: 16 to 512 points at 1x and 2x, each an 8-bit RGBA PNG of its
+# pixel size, as make-icon.py writes them (macOS's rounded square, transparent outside it). actool writes the Mac's
+# AppIcon.icns from them - Apple refuses a Mac Catalyst app whose icon isn't in a catalog - and without them it made
+# the icns from the phone's square (measured 8 Dec)
+MAC_IMAGES = [(f"AppIcon-mac-{points}{'' if scale == 1 else '@2x'}.png", points, scale)
+              for points in (16, 32, 128, 256, 512) for scale in (1, 2)]
+ICON_SET_IMAGES = ([{"filename": ICON_IMAGE, "idiom": "universal", "platform": "ios", "size": "1024x1024"}]
+                   + [{"filename": name, "idiom": "mac", "scale": f"{scale}x", "size": f"{points}x{points}"}
+                      for name, points, scale in MAC_IMAGES])
 # the icon files actool writes beside Assets.car for an iPhone (AppIcon60x60@2x.png) and names in the CFBundleIcons it
 # merges into Info.plist. A loose PNG in App/ of such a name lands at the same place in the bundle, and one of the two
 # is lost without a word (measured 8 Dec: actool's overwrote make-icon.py's)
@@ -378,11 +382,13 @@ def check_mac_settings(base: dict, problems: list) -> None:
     if base.get("TARGETED_DEVICE_FAMILY") != "1":
         problems.append(f"Base.xcconfig: TARGETED_DEVICE_FAMILY is {base.get('TARGETED_DEVICE_FAMILY')!r}, not '1' "
                         "(the iPhone)")
-    # (TestFlight, step 2) the catalog is left out of the Mac's build alone: the iPhone's needs it for its icon
+    # (14 Dec) nothing left out of either build: the icon catalog is both builds' - the Mac's build left it out until 14
+    # Dec, and Apple refused the upload (a Mac Catalyst app's icon must be in a catalog, named by CFBundleIconName)
     for name in ("Base.xcconfig", "Debug.xcconfig", "Release.xcconfig"):
-        if "EXCLUDED_SOURCE_FILE_NAMES" in xcconfig(name):
-            problems.append(f"{name} sets EXCLUDED_SOURCE_FILE_NAMES for every build: the iPhone's would leave out what "
-                            "it names (its icon catalog) - the Mac's alone, [sdk=macosx*]")
+        for key in xcconfig(name):
+            if key.split("[", 1)[0] == "EXCLUDED_SOURCE_FILE_NAMES":
+                problems.append(f"{name} sets {key}: the icon catalog is both builds' - Apple refuses a Mac Catalyst app "
+                                "whose icon isn't in an asset catalog, and the iPhone's needs it too")
     for name in ("Base.xcconfig", "Debug.xcconfig", "Release.xcconfig"):
         if any(key.split("[", 1)[0] == "MACOSX_DEPLOYMENT_TARGET" for key in xcconfig(name)):
             problems.append(f"{name} sets MACOSX_DEPLOYMENT_TARGET: the Mac's follows IPHONEOS_DEPLOYMENT_TARGET")
@@ -520,26 +526,9 @@ def check_mac_plist(problems: list) -> None:
             problems.append(f"Info-Mac.plist: {key} is {mac[key]!r}, not {wanted[key]!r} as {said}: the two have drifted")
 
 
-def icns_images(data: bytes) -> dict:
-    """An icns's images, by type - or a ValueError saying why it isn't one."""
-    if data[:4] != b"icns" or len(data) < 8 or struct.unpack(">I", data[4:8])[0] != len(data):
-        raise ValueError("it isn't an icns, or its length isn't the file's")
-    images, at = {}, 8
-    while at < len(data):
-        if at + 8 > len(data):
-            raise ValueError(f"an image's header runs past the end at {at}")
-        kind = data[at:at + 4].decode("latin-1")
-        length = struct.unpack(">I", data[at + 4:at + 8])[0]
-        if length < 8 or at + length > len(data):
-            raise ValueError(f"the image {kind} runs past the end")
-        images[kind] = data[at + 8:at + length]
-        at += length
-    return images
-
-
 def png_pixel(data: bytes, x: int, y: int):
     """The RGBA of (x, y) in an 8-bit RGBA PNG whose rows are all unfiltered - as make-icon.py writes them. None for
-    any other PNG (the icns isn't the script's then)."""
+    any other PNG (the image isn't the script's then)."""
     size = png_size(data)
     if size is None or size[2] != 6 or data[24] != 8:
         return None
@@ -562,37 +551,28 @@ def png_pixel(data: bytes, x: int, y: int):
 
 
 def check_mac_icon(problems: list) -> None:
-    """(The Mac app, slice 1) App/Icon/AppIcon.icns, named by Info-Mac.plist: an icns of PNGs, each its type's size, one
-    of 1024 pixels - the record on macOS's rounded square: opaque at its centre, transparent at its corners."""
-    path = IOS / "App" / "Icon" / MAC_ICNS
-    if not path.is_file():
-        problems.append(f"App/Icon/{MAC_ICNS} is missing - the Mac's icon (make-icon.py writes it)")
-        return
-    try:
-        images = icns_images(path.read_bytes())
-    except ValueError as error:
-        problems.append(f"App/Icon/{MAC_ICNS}: {error}")
-        return
-    for kind, data in images.items():
-        size = png_size(data)
-        wanted = ICNS_SIZES.get(kind)
-        if wanted is None:
-            problems.append(f"App/Icon/{MAC_ICNS}: an image of type {kind!r}, which make-icon.py doesn't write")
-        elif size is None or size[:2] != (wanted, wanted):
-            problems.append(f"App/Icon/{MAC_ICNS}: its {kind} isn't a {wanted}x{wanted} PNG")
-    big = images.get("ic10")
-    if big is None:
-        problems.append(f"App/Icon/{MAC_ICNS} has no 1024-pixel image (ic10)")
-        return
-    centre, corner = png_pixel(big, 512, 512), png_pixel(big, 0, 0)
-    if centre is None or corner is None:
-        problems.append(f"App/Icon/{MAC_ICNS}: its 1024-pixel image isn't an unfiltered 8-bit RGBA PNG as make-icon.py "
-                        "writes them")
-    elif centre[3] != 255:
-        problems.append(f"App/Icon/{MAC_ICNS}: its 1024-pixel image isn't opaque at its centre")
-    elif corner[3] != 0:
-        problems.append(f"App/Icon/{MAC_ICNS}: its 1024-pixel image isn't transparent at its corners (macOS's rounded "
-                        "square)")
+    """(14 Dec) The Mac's icon, the catalog's mac images: each an unfiltered 8-bit RGBA PNG of its pixel size, as
+    make-icon.py writes them - the record on macOS's rounded square: opaque at its centre, transparent at its corners.
+    actool makes the Mac's AppIcon.icns from them; the phone's square in their place would be the Mac's icon edge to
+    edge."""
+    icon_set = IOS / CATALOG / f"{APP_ICON}.appiconset"
+    for name, points, scale in MAC_IMAGES:
+        path = icon_set / name
+        if not path.is_file():
+            problems.append(f"{CATALOG}/{APP_ICON}.appiconset/{name} is missing - the Mac's {points}-point icon at "
+                            f"{scale}x (make-icon.py writes it)")
+            continue
+        data, size = path.read_bytes(), points * scale
+        middle = size // 2
+        centre, corner = png_pixel(data, middle, middle), png_pixel(data, 0, 0)
+        if png_size(data) != (size, size, 6) or centre is None or corner is None:
+            problems.append(f"{CATALOG}/{APP_ICON}.appiconset/{name} isn't a {size}x{size} unfiltered 8-bit RGBA PNG as "
+                            "make-icon.py writes them")
+        elif centre[3] != 255:
+            problems.append(f"{CATALOG}/{APP_ICON}.appiconset/{name} isn't opaque at its centre")
+        elif corner[3] != 0:
+            problems.append(f"{CATALOG}/{APP_ICON}.appiconset/{name} isn't transparent at its corners (macOS's rounded "
+                            "square)")
 
 
 def check_fonts(info: dict, problems: list) -> None:
@@ -667,9 +647,11 @@ def check_no_storyboards(problems: list) -> None:
 
 def check_catalog(problems: list) -> None:
     """(TestFlight, step 2) The one asset catalog, App/Icon/Assets.xcassets, as make-icon.py writes it: its Contents.json,
-    one icon set (AppIcon) whose Contents.json names one image, and that image a 1024-pixel opaque RGB PNG, 8 bits a
-    channel, with no transparency chunk - App Store Connect refuses an icon with an alpha channel. Nothing else in it,
-    no other catalog under ios/, and no loose PNG in App/ of a name actool writes beside Assets.car."""
+    one icon set (AppIcon) whose Contents.json names the phone's image and (14 Dec) the Mac's ten, and the phone's a
+    1024-pixel opaque RGB PNG, 8 bits a channel, with no transparency chunk - App Store Connect refuses an iPhone icon
+    with an alpha channel (the Mac's are check_mac_icon's). Nothing else in it, no other catalog under ios/, no loose
+    PNG in App/ of a name actool writes beside Assets.car, and (14 Dec) no loose icns in App/: actool writes the Mac's
+    AppIcon.icns from the catalog, and a loose one would land on it (8 Dec: actool's won, unwarned)."""
     catalogs = sorted(found.relative_to(IOS).as_posix() for found in IOS.rglob("*.xcassets") if ".build" not in found.parts)
     if catalogs != [CATALOG]:
         problems.append(f"the asset catalogs under ios/ are {catalogs}, not [{CATALOG!r}] alone - the app icon's, "
@@ -680,7 +662,8 @@ def check_catalog(problems: list) -> None:
     icon_set = catalog / f"{APP_ICON}.appiconset"
     held = sorted(path.relative_to(catalog).as_posix() for path in catalog.rglob("*")
                   if path.is_file() and path.name != ".DS_Store")
-    wanted = sorted(["Contents.json", f"{APP_ICON}.appiconset/Contents.json", f"{APP_ICON}.appiconset/{ICON_IMAGE}"])
+    wanted = sorted(["Contents.json", f"{APP_ICON}.appiconset/Contents.json", f"{APP_ICON}.appiconset/{ICON_IMAGE}"]
+                    + [f"{APP_ICON}.appiconset/{name}" for name, _, _ in MAC_IMAGES])
     if held != wanted:
         problems.append(f"{CATALOG} holds {held}, not {wanted} - the app icon alone, as make-icon.py writes it")
     for path, value in ((catalog / "Contents.json", {"info": CATALOG_INFO}),
@@ -705,6 +688,9 @@ def check_catalog(problems: list) -> None:
         if LOOSE_ICON.fullmatch(path.name) and not any(part.endswith(".xcassets") for part in path.parts):
             problems.append(f"{path.relative_to(IOS)}: a loose icon PNG - actool writes its own of that name beside "
                             "Assets.car, and one of the two would be lost without a word")
+    for path in (IOS / "App").rglob("*.icns"):
+        problems.append(f"{path.relative_to(IOS)}: a loose icns - actool writes the Mac's AppIcon.icns from the catalog "
+                        "(its one producer), and a loose one would land on it, one of the two lost without a word")
 
 
 def png_chunk(data: bytes, kind: bytes) -> bool:

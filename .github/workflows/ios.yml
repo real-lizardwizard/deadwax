@@ -219,11 +219,12 @@ jobs:
           test "$(plutil -extract CFBundleShortVersionString raw "$plist")" = 0.13
           test "$(plutil -extract CFBundleName raw "$plist")" = deadwax
           test "$(plutil -extract CFBundleIconFile raw "$plist")" = AppIcon
-          # (TestFlight, step 2) the phone's catalog kept out: make-icon.py's icns as it is, no Assets.car, no
-          # CFBundleIconName; the encryption key and the privacy manifest as the phone's
-          cmp "$app/Contents/Resources/AppIcon.icns" ios/App/Icon/AppIcon.icns
-          test ! -e "$app/Contents/Resources/Assets.car"
-          test -z "$(plutil -extract CFBundleIconName raw "$plist" 2>/dev/null || true)"
+          # (14 Dec) the icon compiled from the catalog, as Apple wants a Mac Catalyst app's (it refused the first
+          # Mac upload without CFBundleIconName): Assets.car, the set's name, and the AppIcon.icns above, actool's
+          # from the catalog's mac images (check_project.py holds those); the encryption key and the privacy
+          # manifest as the phone's
+          test -f "$app/Contents/Resources/Assets.car"
+          test "$(plutil -extract CFBundleIconName raw "$plist")" = AppIcon
           test "$(plutil -extract ITSAppUsesNonExemptEncryption raw "$plist")" = false
           test -f "$app/Contents/Resources/PrivacyInfo.xcprivacy"
           test "$(plutil -extract UIDeviceFamily.0 raw "$plist")" = 6

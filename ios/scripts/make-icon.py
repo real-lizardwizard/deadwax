@@ -11,12 +11,14 @@ edges. The catalog's two Contents.json are written here too, so the whole catalo
 icon was two loose PNGs (AppIcon60x60 at @2x and @3x) - actool was expected to need a Simulator runtime (the plan's
 risk R2), which it turned out not to.
 
-And the Mac's (the Mac app, slice 1 - notes/ios.md): the same record on macOS's rounded square, at 16 to 1024 pixels,
-written as AppIcon.icns, which Info-Mac.plist names (CFBundleIconFile); the Mac's build leaves the catalog out. macOS's
-grid: on a 1024-pixel canvas the square is 824 across, 100 in from each edge, its corners' radius 185, and outside it
-the icon is transparent - so these are RGBA, drawn at 4x (2x for 1024) with the square's edge averaged too. The icns
-is PNGs in Apple's container, written here with the standard library: no iconutil or actool. It comes out byte for
-byte as before.
+And the Mac's (the Mac app, slice 1 - notes/ios.md): the same record on macOS's rounded square. macOS's grid: on a
+1024-pixel canvas the square is 824 across, 100 in from each edge, its corners' radius 185, and outside it the icon is
+transparent - so these are RGBA, drawn at 4x (2x for 1024) with the square's edge averaged too. Until 14 Dec they went
+into a loose AppIcon.icns written here, and the Mac's build left the catalog out; Apple refused the first Mac upload for
+it (a Mac Catalyst app's icon must be in an asset catalog, named by CFBundleIconName - notes/ios.md "The Mac's icon in
+the catalog"). Since then they are the same icon set's mac images, 16 to 512 points at 1x and 2x, each drawn at its
+own size (a 1024 scaled down is not the same icon), and actool writes the Mac's AppIcon.icns from them: the one
+producer of it, so no icns is written here. Each PNG is the very bytes the loose icns held for its size.
 
 Needs numpy (the repo's .venv has it):
 
@@ -52,17 +54,20 @@ PHONE_IMAGE = "AppIcon-1024.png"
 PHONE_SIZE = 1024
 PHONE_SCALE = 2           # drawn at 2x, as the Mac's 1024 is: at 4x the arrays would take some 2 GB
 CATALOG_INFO = {"info": {"author": "xcode", "version": 1}}
-ICON_SET = {"images": [{"filename": PHONE_IMAGE, "idiom": "universal", "platform": "ios", "size": "1024x1024"}],
-            "info": {"author": "xcode", "version": 1}}
 
 # The Mac's: macOS's icon grid, in 1024ths of the canvas
-MAC_ICNS = "AppIcon.icns"
 MAC_SQUARE = 824
 MAC_RADIUS = 185
-# each image in the icns, by its type - what Apple's iconutil writes for an iconset of 16 to 512@2x, the 16 and 32 as
-# PNGs too (icp4, icp5) rather than the old packed bitmaps
-MAC_TYPES = (("icp4", 16), ("ic11", 32), ("icp5", 32), ("ic12", 64), ("ic07", 128), ("ic13", 256), ("ic08", 256),
-             ("ic14", 512), ("ic09", 512), ("ic10", 1024))
+# (14 Dec) its images in the same icon set, idiom mac: each point size at 1x and 2x, as Xcode's All Sizes for macOS has
+# them - 16 to 1024 pixels, the 32, 256 and 512 twice (16@2x and 32@1x, 128@2x and 256@1x, 256@2x and 512@1x)
+MAC_POINTS = (16, 32, 128, 256, 512)
+MAC_IMAGES = [(f"AppIcon-mac-{points}{'' if scale == 1 else '@2x'}.png", points, scale)
+              for points in MAC_POINTS for scale in (1, 2)]
+# the set as Xcode writes one: the phone's image as it was, then the Mac's, each entry's keys in Xcode's order
+ICON_SET = {"images": [{"filename": PHONE_IMAGE, "idiom": "universal", "platform": "ios", "size": "1024x1024"}]
+            + [{"filename": name, "idiom": "mac", "scale": f"{scale}x", "size": f"{points}x{points}"}
+               for name, points, scale in MAC_IMAGES],
+            "info": {"author": "xcode", "version": 1}}
 
 
 def record(x: np.ndarray, y: np.ndarray, c: float, half: float) -> np.ndarray:
@@ -130,30 +135,25 @@ def png(pixels: np.ndarray) -> bytes:
     return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b"")
 
 
-def icns(images: dict) -> bytes:
-    """Apple's icon container: "icns" and its whole length, then each image as its type, its length (with these 8
-    bytes) and its PNG."""
-    body = b"".join(kind.encode("ascii") + struct.pack(">I", 8 + len(images[size])) + images[size]
-                    for kind, size in MAC_TYPES)
-    return b"icns" + struct.pack(">I", 8 + len(body)) + body
-
-
 def contents(value: dict) -> str:
     """A catalog's Contents.json as Xcode writes one."""
     return json.dumps(value, indent=2, separators=(",", " : ")) + "\n"
 
 
 def main() -> int:
-    OUT.mkdir(parents=True, exist_ok=True)
     icon_set = CATALOG / f"{APP_ICON}.appiconset"
     icon_set.mkdir(parents=True, exist_ok=True)
     (CATALOG / "Contents.json").write_text(contents(CATALOG_INFO), encoding="utf-8")
     (icon_set / "Contents.json").write_text(contents(ICON_SET), encoding="utf-8")
     (icon_set / PHONE_IMAGE).write_bytes(png(draw(PHONE_SIZE, PHONE_SCALE)))
     print(f"wrote {icon_set / PHONE_IMAGE} ({PHONE_SIZE}x{PHONE_SIZE}, opaque RGB) and the catalog's Contents.json")
-    images = {size: png(draw_mac(size)) for size in sorted({size for _, size in MAC_TYPES})}
-    (OUT / MAC_ICNS).write_bytes(icns(images))
-    print(f"wrote {OUT / MAC_ICNS} ({', '.join(str(size) for size in images)} pixels)")
+    drawn = {}
+    for name, points, scale in MAC_IMAGES:
+        size = points * scale
+        if size not in drawn:
+            drawn[size] = png(draw_mac(size))
+        (icon_set / name).write_bytes(drawn[size])
+    print(f"wrote the Mac's {len(MAC_IMAGES)} images in {icon_set} ({', '.join(str(size) for size in drawn)} pixels, RGBA)")
     return 0
 
 

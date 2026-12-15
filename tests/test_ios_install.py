@@ -338,38 +338,40 @@ def test_each_platform_its_own_record(tmp_path, capsys):
 
 def test_a_mac_bundle_in_words(tmp_path):
     """(14 Dec, testflight.sh --mac --archive-only) a Mac's bundle where it keeps things: Contents/Info.plist, with the
-    Mac's keys too; the icns and the privacy manifest in Contents/Resources, a profile in Contents - and no Assets.car
-    wanted, the Mac's icon being its icns."""
+    Mac's keys too; Assets.car, the icns and the privacy manifest in Contents/Resources, a profile in Contents - the
+    Mac's icon compiled from the catalog, as the phone's (Assets.car), with the icns actool writes beside it."""
     app = tmp_path / "Deadwax.app"
     resources = app / "Contents" / "Resources"
     resources.mkdir(parents=True)
     (app / "Contents" / "Info.plist").write_bytes(plistlib.dumps({
         "CFBundleIdentifier": "net.lizardlounge.deadwax", "CFBundleVersion": "13.2345", "CFBundleIconFile": "AppIcon",
-        "LSMinimumSystemVersion": "14.0", "LSApplicationCategoryType": "public.app-category.music",
-        "CFBundleSupportedPlatforms": ["MacOSX"], "ITSAppUsesNonExemptEncryption": False}))
+        "CFBundleIconName": "AppIcon", "LSMinimumSystemVersion": "14.0",
+        "LSApplicationCategoryType": "public.app-category.music", "CFBundleSupportedPlatforms": ["MacOSX"],
+        "ITSAppUsesNonExemptEncryption": False}))
     (resources / "AppIcon.icns").write_bytes(b"x" * 7)
     lines = helper.bundle(str(app))
     for key, value in (("LSMinimumSystemVersion", "14.0"), ("LSApplicationCategoryType", "public.app-category.music"),
                        ("CFBundleIconFile", "AppIcon"), ("CFBundleSupportedPlatforms", "MacOSX"),
-                       ("CFBundleIconName", "(none)"), ("CFBundleVersion", "13.2345"),
-                       ("AppIcon.icns", "7 bytes"), ("PrivacyInfo.xcprivacy", "MISSING")):
+                       ("CFBundleIconName", "AppIcon"), ("CFBundleVersion", "13.2345"),
+                       ("AppIcon.icns", "7 bytes"), ("Assets.car", "MISSING"), ("PrivacyInfo.xcprivacy", "MISSING")):
         assert f"  {key:<34}{value}" in lines, key
-    assert "In Contents and Contents/Resources:" in lines and not any("Assets.car" in line for line in lines)
+    assert "In Contents and Contents/Resources:" in lines
     shutil.copy(project.IOS / "App" / "PrivacyInfo.xcprivacy", resources)
+    (resources / "Assets.car").write_bytes(b"c")
     (app / "Contents" / "embedded.provisionprofile").write_bytes(b"p" * 4)
     lines = helper.bundle(str(app))
     assert f"  {'embedded.provisionprofile':<34}4 bytes" in lines and f"  {'SystemBootTime':<34}35F9.1, 3D61.1" in lines
-    assert not any("MISSING" in line for line in lines)
-    # an Assets.car there is said: the Mac's archive check refuses one
-    (resources / "Assets.car").write_bytes(b"c")
-    assert f"  {'Assets.car':<34}1 bytes" in helper.bundle(str(app))
+    assert f"  {'Assets.car':<34}1 bytes" in lines and not any("MISSING" in line for line in lines)
+    # (14 Dec) the icns actool writes for the Dock and Finder: said missing when it isn't there
+    (resources / "AppIcon.icns").unlink()
+    assert f"  {'AppIcon.icns':<34}MISSING" in helper.bundle(str(app))
     # the iPhone's bundle keeps its own keys and heading
     phone = tmp_path / "Phone.app"
     phone.mkdir()
     (phone / "Info.plist").write_bytes(plistlib.dumps({"CFBundleIdentifier": "net.lizardlounge.deadwax"}))
     lines = helper.bundle(str(phone))
     assert "At the bundle's root:" in lines and not any("LSMinimumSystemVersion" in line for line in lines)
-    assert f"  {'Assets.car':<34}MISSING" in lines
+    assert f"  {'Assets.car':<34}MISSING" in lines and not any("AppIcon.icns" in line for line in lines)
 
 
 def test_a_setting_in_an_xcconfig(tmp_path):
@@ -421,10 +423,14 @@ def test_the_icon_is_one_catalog_of_one_opaque_1024(catalog):
     assert catalog_problems() == []
     image = catalog / "AppIcon.appiconset" / "AppIcon-1024.png"
     assert project.png_size(image.read_bytes()) == (1024, 1024, 2) and not project.png_chunk(image.read_bytes(), b"tRNS")
-    # make-icon.py's catalog, as Xcode writes one: its Contents.json and the icon set's
+    # make-icon.py's catalog, as Xcode writes one: its Contents.json and the icon set's - the phone's entry as it was
+    # (TestFlight, step 2), then (14 Dec) the Mac's ten, 16 to 512 points at 1x and 2x
     assert json.loads((catalog / "Contents.json").read_text()) == {"info": {"author": "xcode", "version": 1}}
-    assert json.loads((catalog / "AppIcon.appiconset" / "Contents.json").read_text())["images"] == [
-        {"filename": "AppIcon-1024.png", "idiom": "universal", "platform": "ios", "size": "1024x1024"}]
+    images = json.loads((catalog / "AppIcon.appiconset" / "Contents.json").read_text())["images"]
+    assert images[0] == {"filename": "AppIcon-1024.png", "idiom": "universal", "platform": "ios", "size": "1024x1024"}
+    assert [(i["idiom"], i["size"], i["scale"]) for i in images[1:]] == [
+        ("mac", f"{points}x{points}", scale) for points in (16, 32, 128, 256, 512) for scale in ("1x", "2x")]
+    assert [i["filename"] for i in images[1:]] == [name for name, _, _ in project.MAC_IMAGES]
     original = image.read_bytes()
     for data, words in ((png(1024, 1024, colour=6), "colour type 6"),             # an alpha channel: Apple refuses it
                         (png(1024, 1024, extra=b"\x00\x00\x00\x06tRNS" + b"\x00" * 10), "with a tRNS chunk"),
@@ -467,11 +473,11 @@ def test_the_catalog_holds_the_icon_alone(catalog):
     assert any("are [], not" in p for p in catalog_problems())
 
 
-def test_the_catalog_and_the_icns_are_make_icons(tmp_path, monkeypatch):
+def test_the_catalog_is_make_icons(tmp_path, monkeypatch):
     """make-icon.py run into a folder of its own writes what is committed: the catalog's two Contents.json exactly, and
-    on a Mac (where it is run) its 1024 and the Mac's AppIcon.icns byte for byte, the icns as before the catalog.
-    Elsewhere another libm's sin and cos, or another zlib, may move a pixel's last bit or the compressed bytes, so each
-    PNG's pixels are held within 1."""
+    on a Mac (where it is run) the phone's 1024 and (14 Dec) the Mac's ten byte for byte - and no icns, which actool
+    writes from the catalog (its one producer). Elsewhere another libm's sin and cos, or another zlib, may move a
+    pixel's last bit or the compressed bytes, so each PNG's pixels are held within 1."""
     pytest.importorskip("numpy")
     import sys
 
@@ -480,8 +486,10 @@ def test_the_catalog_and_the_icns_are_make_icons(tmp_path, monkeypatch):
     monkeypatch.setattr(icon, "CATALOG", tmp_path / "Assets.xcassets")
     assert icon.main() == 0
     made = sorted(path.relative_to(tmp_path).as_posix() for path in tmp_path.rglob("*") if path.is_file())
-    assert made == ["AppIcon.icns", "Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png",
-                    "Assets.xcassets/AppIcon.appiconset/Contents.json", "Assets.xcassets/Contents.json"]
+    assert made == sorted(["Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png",
+                           "Assets.xcassets/AppIcon.appiconset/Contents.json", "Assets.xcassets/Contents.json"]
+                          + [f"Assets.xcassets/AppIcon.appiconset/{name}" for name, _, _ in project.MAC_IMAGES])
+    assert [(name, points, scale) for name, points, scale in icon.MAC_IMAGES] == project.MAC_IMAGES
 
     def pixels(data: bytes) -> bytes:
         at, chunks = 8, []
@@ -501,15 +509,13 @@ def test_the_catalog_and_the_icns_are_make_icons(tmp_path, monkeypatch):
         mine, held = (tmp_path / name).read_bytes(), (project.IOS / "App" / "Icon" / name).read_bytes()
         if name.endswith(".json") or sys.platform == "darwin":
             assert mine == held, name
-        elif name.endswith(".png"):
-            assert close(mine, held), name
         else:
-            ours, theirs = project.icns_images(mine), project.icns_images(held)
-            assert sorted(ours) == sorted(theirs) and all(close(ours[kind], theirs[kind]) for kind in ours), name
+            assert close(mine, held), name
 
 
 def test_no_loose_icon_beside_actools(catalog):
-    """A loose PNG of a name actool writes lands where actool's does - measured 8 Dec: actool's overwrote it, unwarned."""
+    """A loose PNG of a name actool writes lands where actool's does - measured 8 Dec: actool's overwrote it, unwarned.
+    (14 Dec) So does a loose icns, anywhere in App/: actool writes the Mac's AppIcon.icns from the catalog."""
     for name in ("AppIcon60x60@2x.png", "AppIcon60x60@3x.png", "AppIcon76x76@2x~ipad.png", "AppIcon83.5x83.5@2x~ipad.png"):
         loose = catalog.parent / name
         loose.write_bytes(png(120, 120))
@@ -518,6 +524,12 @@ def test_no_loose_icon_beside_actools(catalog):
         loose.unlink()
     (catalog.parent / "AppIconography.png").write_bytes(png(8, 8))            # not a name actool writes
     assert catalog_problems() == []
+    for place in (catalog.parent / "AppIcon.icns", catalog.parent.parent / "Other.icns"):
+        place.write_bytes(b"icns")
+        found = catalog_problems()
+        assert len(found) == 1 and f"{place.relative_to(project.IOS)}: a loose icns" in found[0], (place, found)
+        place.unlink()
+    assert not list((SCRIPTS.parent / "App").rglob("*.icns")), "the loose icns is gone: actool's is the Mac's"
 
 
 @pytest.mark.parametrize("change, words", [

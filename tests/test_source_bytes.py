@@ -45,11 +45,10 @@ BINARY_SUFFIXES = {".png", ".woff2", ".flac"}
 # .ttf: the iPhone and Mac app's fonts, M PLUS 1 and M PLUS 1 Code (notes/ios.md "The app's fonts: M PLUS 1 and M PLUS 1
 # Code (1 Dec)"): the files as downloaded, in ios/scripts/fonts/, and the faces ios/scripts/make-fonts.py makes from
 # them, in ios/App/Fonts/ - both held by tests/test_ios_palette.py, each to its hash.
-# .icns: the Mac app's icon, AppIcon.icns, made by ios/scripts/make-icon.py beside the phone's icon catalog and checked by
-# ios/scripts/check_project.py - its images, their sizes, the 1024 one's centre and corners (notes/ios.md "The Mac app,
-# slice 1: it runs and plays").
+# .icns: none since 14 Dec - the Mac app's icon is the asset catalog's PNGs, and actool writes its AppIcon.icns at the
+# build (notes/ios.md "The Mac's icon in the catalog"); a tracked icns anywhere is a new decision again.
 BINARY_IN = {".f32": ("ios/DeadwaxKit/Tests/DeadwaxCoreTests/Fixtures/deck/voice/",),
-             ".ttf": ("ios/App/Fonts/", "ios/scripts/fonts/"), ".icns": ("ios/App/Icon/",)}
+             ".ttf": ("ios/App/Fonts/", "ios/scripts/fonts/")}
 
 
 def _binary(rel):
@@ -115,8 +114,9 @@ def test_a_binary_allowed_in_one_folder_is_checked_everywhere_else():
     assert not _binary("ios/DeadwaxKit/Tests/DeadwaxCoreTests/Fixtures/deck/swap.f32")
     assert not _binary("ui/src/swap.f32")
     assert _binary("interface/player/icon.png")
-    assert _binary("ios/App/Icon/AppIcon.icns")
-    assert not _binary("ios/App/AppIcon.icns")
+    # (14 Dec) the loose icns gone: an icns is checked as text anywhere, the catalog's PNGs binary
+    assert not _binary("ios/App/Icon/AppIcon.icns") and not _binary("ios/App/AppIcon.icns")
+    assert _binary("ios/App/Icon/Assets.xcassets/AppIcon.appiconset/AppIcon-mac-512@2x.png")
     # (the app's fonts, 25 Nov) a font in either of its two folders, and nowhere else
     assert _binary("ios/App/Fonts/MPLUS1-Bold.ttf") and _binary("ios/scripts/fonts/mplus1code/MPLUS1Code[wght].ttf")
     assert not _binary("ios/App/MPLUS1-Bold.ttf") and not _binary("ios/scripts/MPLUS1Code-Bold.ttf")
