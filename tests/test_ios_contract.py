@@ -2057,9 +2057,10 @@ def test_search_again_sits_in_the_bar_as_well_as_under_the_cards():
     app = CORE.parent.parent.parent / "App"
     sheet = _code((app / "Get" / "SourcesSheet.swift").read_text(encoding="utf-8"))
     # (Mac Sources on the page, S1) the bar's items handed to SourcesBar, drawn wherever the page has a bar of its own
-    toolbar = _block(sheet, sheet.index("{", sheet.index(".modifier(SourcesBar(drawn: !onPage, hidden: docked) {")))
-    # (the panel review's R19) wherever there is a bar: in the Mac's dock, the dock's header's (tests/test_ios_get_look.py)
-    assert "if foundFolders && !docked {" in toolbar and "ToolbarItem(placement: .topBarTrailing) {" in toolbar
+    #? (V3c's removal) SourcesBar's `hidden` and the items' `!docked` (the dock's, gone in S3) removed: the items are
+    #? built only where the bar is drawn, the phone's sheet
+    toolbar = _block(sheet, sheet.index("{", sheet.index(".modifier(SourcesBar(drawn: !onPage) {")))
+    assert "if foundFolders {" in toolbar and "ToolbarItem(placement: .topBarTrailing) {" in toolbar
     assert toolbar.index("placement: .cancellationAction") < toolbar.index("againInBar")
     # offered only while folders found are shown: not searching, no error, no store box, something found
     found_folders = _block(sheet, sheet.index("{", sheet.index("private var foundFolders: Bool")))

@@ -396,13 +396,13 @@ def test_the_sources_sheet_is_drawn_in_the_webs_colours():
     assert "static let dangerFill = Color(red: 248 / 255, green: 113 / 255, blue: 113 / 255).opacity(0.14)\n" in palette
     assert "static let dangerEdge = Color(red: 252 / 255, green: 165 / 255, blue: 165 / 255).opacity(0.3)\n" in palette
     # and drawn where the web draws them - (the redesign, slice R7 - notes/ios.md "The redesign, slice R7: Search, Get
-    # and Sources (2026-11-25)") a card as iSources.dc.html and Get.dc.html draw it now, in the look's colours: on the
-    # Mac a box of the card's face on the line's edge, the best match's the accent's; on the phone a PhoneCard, flat;
+    # and Sources (2026-11-25)") a card as iSources.dc.html draws it now, in the look's colours: a PhoneCard, flat;
     # the speed green when measured, what's missing in amber - and no speed bar, which neither drawing has
+    #? (V3c's removal) the Mac's box (the card's face on the line's edge, the best match's the accent's) gone: no Mac
+    #? path has drawn a card since S2, the Mac table's rows in their place
     card = (APP / "Get" / "SourceCardView.swift").read_text(encoding="utf-8")
-    for drawn in (".background(DWPalette.card, in: DWCorners.boxShape)",
-                  ".overlay(DWCorners.boxShape.strokeBorder(best ? DWPalette.acc : DWPalette.line, lineWidth: 1))",
-                  "PhoneCard {", "DWPalette.greenText", "DWPalette.amberText",
+    assert "DWCorners.boxShape" not in card and "Platform.mac" not in card
+    for drawn in ("PhoneCard {", "DWPalette.greenText", "DWPalette.amberText",
                   "DWButtonStyle(kind: best ? .pri : .normal, size: .small)"):
         assert drawn in card, drawn
     assert "SpeedBar" not in card and not re.search(r"(?<![\w.])Palette\.", card)

@@ -44104,11 +44104,21 @@ and all of the dock's Sources, S4 only the panel's head) over the plan's, which 
 - **Kept**, because something else reads them: DockLayer, `dockTabShown`, DockHoldsEscape and DockEscapeHolds (the EQ's
   Rename, EQNameAlert's `.dockHoldsEscape`), `MacDock.Words.spoken` (the panel's folder tabs until S4), MacDock's
   GetFrom, `getLasts`, `getStands` and `afterPressing` (the Get's rules, whichever page draws it).
-- **Left, and dead on the Mac since S2** (no card is drawn there): SourceCardView's `Platform.mac` branches, and in
-  SourcesPage the Mac's side of a few `onPage ? … : Platform.mac ? … : …` ternaries (the dock's panel ground, its
-  subtitle's padding). They change nothing the phone draws. (App Design, slice B's review) Taking them out is a
-  removal-only commit of its own, first in the next ios slice (V3c's branch), gated with it, its one claim that the
-  phone's drawing is unchanged - not slice B's.
+- **Removed after B, dead on the Mac since S2 and S3**: (App Design, slice B's review) a removal-only commit of its
+  own, first on V3c's branch, its one claim that the phone draws as before. Each was checked for a reader: the Mac
+  builds SourcesPage only in MacGetSources (`onPage: true`, `kept:` and `list:`), the phone only in SourcesSheet
+  (`onPage` false, `kept` and `list` nil - RequestsScreen's sheet is MainTabs', GroupView's `getting` is set only off
+  the Mac), and SourceCardView is built only in SourcesPage's `list == nil` branch.
+  - SourceCardView: the Mac's box (`macPadding`, the card's face, the accent's edge), the caret's `macSmallWords`, and
+    the Mac's side of each face (`name`, `small`, `extraSmall`, a fact's readout, a missing track's number) and of the
+    number column's width - each ternary now its phone value.
+  - SourcesPage: the speeds' foot under the cards (`speedsFoot`, SourcesPageLook's `foot` and `footSide` - the Mac's
+    page says the speeds in its own foot, `SourcesOnPage.speeds`); the dock's panel ground (`DWPalette.panel`);
+    SourcesBar's `hidden` (the stack's bar hidden under the dock's tabs) and the bar items' `!docked`; the Mac's side of
+    the subtitle's, the sort line's, "Sort"'s and the searched line's faces (each drawn only off the page);
+    FilterStrip's `side` (0 on the album page, the only place the Mac draws it) and its foot's Mac `subtitleBelow`.
+  - Kept: `docked` (the page's onAppear and onDisappear read it on the Mac: its Get searched once, never let go by the
+    page), and every Mac face in `content`, which the Mac's page draws as `rest`.
 
 ### The rulings, each with what holds it
 

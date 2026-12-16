@@ -118,7 +118,8 @@ def test_the_page_draws_sources_with_no_stack_title_bar_or_second_search_again()
     sheet = code(SHEET)
     page = flat(member(sheet, "struct SourcesPage: View {"))
     # the title and bar only off the page path; no dock header, no Search again of its own, top or bottom
-    assert ".modifier(SourcesBar(drawn: !onPage, hidden: docked) {" in page
+    #? (V3c's removal) SourcesBar's `hidden` (the dock's) gone
+    assert ".modifier(SourcesBar(drawn: !onPage) {" in page
     # ((S3) the dock header gone with the dock's Sources: the subtitle off the Mac's pages alone, the phone's as it was)
     assert "if !onPage, !request.subtitle.isEmpty {" in page and "dockHeader" not in sheet
     assert page.count("if !onPage { searchAgain }") == 2
@@ -165,7 +166,8 @@ def test_no_body_on_the_page_reads_the_words_being_typed():
     assert sheet.count("SourcesQueryField(") == 1 and sheet.count("$againFocused") == 1
     # `edited`: the Close's alone, in the bar's items - drawn by SourcesBar off the page path
     assert re.findall(r"\b\w+\.edited\b", sheet) == ["model.edited"]
-    items = member(sheet, ".modifier(SourcesBar(drawn: !onPage, hidden: docked) {")
+    #? (V3c's removal) SourcesBar's `hidden` (the dock's) gone
+    items = member(sheet, ".modifier(SourcesBar(drawn: !onPage) {")
     assert ".escapeCloses(!model.edited)" in flat(items)
 
 

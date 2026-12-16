@@ -3,8 +3,8 @@ import SwiftUI
 
 /// One place an album can come from, in Choose a source (Phase 6, slice 2 - phase6-get-requests.md 2.10, 3.5; the
 /// web's app/SourceCard.tsx as a phone draws it, its words and rules Core's Sources) - since the redesign's slice R7
-/// (notes/ios.md "The redesign, slice R7: Search, Get and Sources (2026-11-25)") as iSources.dc.html draws it on the
-/// phone and Get.dc.html in the Mac's dock:
+/// (notes/ios.md "The redesign, slice R7: Search, Get and Sources (2026-11-25)") as iSources.dc.html draws it - the
+/// phone's alone since the Mac's album page drew a table in its place (Mac Sources on the page, S2):
 ///
 /// - The top line: the match score, "92%" - a green chip from 75 (the band a pick needs), amber under it - the folder,
 ///   "from <peer>" (and, for a set shared one folder per disc, "in 2 parts, one per disc"), and Get. The best match's Get
@@ -20,8 +20,7 @@ import SwiftUI
 /// - WHY IT SCORED WHAT IT DID, behind a tap on the score: the edition words in the folder's name in their colours, and
 ///   each signal's chip with what it measures beside it. Last on the card, so opening it moves nothing above; the
 ///   chevron turns.
-/// - On the phone the card is flat (PhoneCard: no face, a hairline under it); on the Mac a box on the panel, the best
-///   match's edged in the accent.
+/// - The card is flat (PhoneCard: no face, a hairline under it).
 /// - (2 Dec - notes/ios.md "Every missing track (2 Dec)", iSourcesMissing.dc.html; James: "I would like to be able to
 ///   click or tap on that to see exactly what's missing") EVERY MISSING TRACK: where the amber line ends in "and N more"
 ///   (Sources.missingList), it is a button - the whole line, at least 44 points tall on the phone, a small caret at its
@@ -49,8 +48,7 @@ struct SourceCardView: View {
     /// (2 Dec) Every missing track, open: the amber line toggles it - apart from `open`.
     @State private var missingOpen = false
     @Environment(\.dynamicTypeSize) private var typeSize
-    /// (2 Dec) The missing tracks' number column, scaled as their readout is (Phone's extra-small scales with caption) -
-    /// on the Mac, whose type is fixed, the drawing's own.
+    /// (2 Dec) The missing tracks' number column, scaled as their readout is (Phone's extra-small scales with caption).
     @ScaledMetric(relativeTo: Typeface.Phone.Size.extraSmall.scaled.style)
     private var scaledNumberColumn: CGFloat = SourceCardLook.numberColumn
     /// (2 Dec) The amber line's words' size (Phone's small, scaled as it is): its caret is centred on their first line.
@@ -58,19 +56,10 @@ struct SourceCardView: View {
     private var scaledLineWords: CGFloat = Typeface.Phone.Size.small.scaled.points
 
     var body: some View {
-        if Platform.mac {
+        PhoneCard {
             card
-                .padding(SourceCardLook.macPadding)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(DWPalette.card, in: DWCorners.boxShape)
-                .overlay(DWCorners.boxShape.strokeBorder(best ? DWPalette.acc : DWPalette.line, lineWidth: 1))
-                .opacity(gets ? 1 : DWPalette.off)
-        } else {
-            PhoneCard {
-                card
-            }
-            .opacity(gets ? 1 : DWPalette.off)
         }
+        .opacity(gets ? 1 : DWPalette.off)
     }
 
     private var card: some View {
@@ -192,7 +181,7 @@ struct SourceCardView: View {
 
     /// The amber line as a button (iSourcesMissing's): its words - closed as the card always said them, open "Missing 10
     /// tracks" - and the caret at its right on their first line, turned while open. The whole line is the target, 44 tall
-    /// at least on the phone (the Mac's pointer is exact). A tap opens or closes the list - and does nothing else: the
+    /// at least. A tap opens or closes the list - and does nothing else: the
     /// card's Get is the only thing on it that gets. For VoiceOver one button: the line as it reads, collapsed or
     /// expanded, and what it does.
     private func missingButton(_ line: String, _ list: Sources.MissingList) -> some View {
@@ -208,7 +197,7 @@ struct SourceCardView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 DWCaret(colour: DWPalette.amberText)
                     .rotationEffect(.degrees(missingOpen ? 180 : 0))
-                    .centredOnWords(Platform.mac ? SourceCardLook.macSmallWords : scaledLineWords)
+                    .centredOnWords(scaledLineWords)
             }
             .frame(minHeight: CGFloat(DWLook.here.target))
             .contentShape(Rectangle())
@@ -259,7 +248,7 @@ struct SourceCardView: View {
     private func missingRow(_ row: Sources.MissingRow) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: SourceCardLook.numberGap) {
             Text(row.shownNumber)
-                .font(Platform.mac ? Typeface.Look.mono(.chip) : Typeface.Phone.mono(.extraSmall))
+                .font(Typeface.Phone.mono(.extraSmall))
                 .foregroundStyle(DWPalette.t3)
                 .fixedSize()
                 .frame(minWidth: numberColumn, alignment: .trailing)
@@ -275,8 +264,8 @@ struct SourceCardView: View {
         .accessibilityLabel(SourcesWords.missingRow(row))
     }
 
-    /// The number column's width on this device.
-    private var numberColumn: CGFloat { Platform.mac ? SourceCardLook.numberColumn : scaledNumberColumn }
+    /// The number column's width, scaled.
+    private var numberColumn: CGFloat { scaledNumberColumn }
 
     // MARK: why
 
@@ -343,25 +332,19 @@ enum SourceCardLook {
     static let factRows: CGFloat = 8        // drawn: iSources facts grid row gap
     static let factColumns: CGFloat = 6     // drawn: iSources facts grid column gap
     static let factLeast: CGFloat = 72      // a fact's least width, so three columns never squeeze one to nothing
-    static let macPadding: CGFloat = 10     // drawn: Get .item padding
-    // (2 Dec) every missing track - iSourcesMissing.dc.html; the Mac's card the same view at its own type
+    // (2 Dec) every missing track - iSourcesMissing.dc.html; (S2) the Mac table's open rows' too
     static let lineGap: CGFloat = 8         // drawn: iSourcesMissing the line's button gap
     static let missingRow: Double = 26      // drawn: iSourcesMissing .mt min-height - on the Mac its .nav and .row.grp's 26
     static let numberColumn: CGFloat = 18   // drawn: iSourcesMissing .mt > .n width
     static let numberGap: CGFloat = 10      // drawn: iSourcesMissing .mt gap
     static let discAbove: CGFloat = 8       // drawn: iSourcesMissing .mh margin-top (none above the first)
     static let discBelow: CGFloat = 2       // drawn: iSourcesMissing .mh margin-bottom
-    /// The line's words on the Mac (`small`: the look's .smallButton, Get.dc.html's .s at 12) - its caret is centred on
-    /// their first line, as the phone's is on its scaled 13.
-    static let macSmallWords: CGFloat = 12  // drawn: Get .s font-size
 
     /// The folder's name (iSources: .b at 15), the small words (.s), the extra-small labels (.xs) - a fact's readout is
-    /// set where it is drawn (Fact). On the Mac Get.dc.html's 13, 12 and 11.5 - Typeface.Mac's .base, .small and .label,
-    /// reached through the look's roles of those very sizes (.field, .smallButton, .chip): a page both devices draw
-    /// names no Mac piece (test_ios_mac_reach).
-    static var name: Font { Platform.mac ? Typeface.Look.text(.field).weight(.semibold) : Typeface.subheadline.weight(.bold) }
-    static var small: Font { Platform.mac ? Typeface.Look.text(.smallButton) : Typeface.Phone.text(.small) }
-    static var extraSmall: Font { Platform.mac ? Typeface.Look.text(.chip) : Typeface.Phone.text(.extraSmall) }
+    /// set where it is drawn (Fact).
+    static var name: Font { Typeface.subheadline.weight(.bold) }
+    static var small: Font { Typeface.Phone.text(.small) }
+    static var extraSmall: Font { Typeface.Phone.text(.extraSmall) }
 }
 
 /// One of a card's facts: its label over its readout, read as one - the value on one line, as the folder's name is, and
@@ -382,9 +365,9 @@ private struct Fact: View {
             Text(label)
                 .font(SourceCardLook.extraSmall)
                 .foregroundStyle(DWPalette.t3)
-            // the readout (iSources .s mono; the Mac's small mono), a line of its own under its label
+            // the readout (iSources .s mono), a line of its own under its label
             Text(value)
-                .font(Platform.mac ? Typeface.Look.mono(.smallButton) : Typeface.Phone.mono(.small))
+                .font(Typeface.Phone.mono(.small))
                 .fontWeight(bold ? .bold : nil)
                 .foregroundStyle(colour)
                 .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)

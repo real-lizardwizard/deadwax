@@ -264,9 +264,11 @@ def test_each_sources_chip_reaches_its_filter_and_the_cards():
     # the page's strip: each chip toggles its own filter (the dock's Get's own, kept, or the page's), pressing one marks
     # the chips touched (so a floor landing later doesn't put them back)
     chips = body(sheet, "private var chips: some View {")
-    # ((Mac Sources on the page, S1) in from the page's edges by `side`: none on the Mac's album page - (S2) and laid by
-    # the album page's one filters row there, `onPage` while the page hands a `list`: no stretch, nothing under it)
-    assert ("FilterStrip(chips: GetSettings.chips(floor, filters, manual: request.release.manual), side: side, "
+    # ((S2) laid by the album page's one filters row there, `onPage` while the page hands a `list`: no stretch, nothing
+    # under it)
+    #? (V3c's removal) no `side`: the Mac's row is drawn only on its album page (`onPage`), where it was 0 - the dock's
+    #? 16 went with the dock's Sources in S3
+    assert ("FilterStrip(chips: GetSettings.chips(floor, filters, manual: request.release.manual), "
             "onPage: list != nil) { (key: SourceFilters.Key) in touched = true filters[key].toggle() }") in chips
     assert "nonmutating set { choices.filters = newValue }" in sheet and "private var choices: SourcesChoices { kept ?? own }" in sheet
     # each device's chip calls it with its own key, and says whether it is on
@@ -326,11 +328,10 @@ def test_the_sort_and_the_sample_rate_set_what_they_say():
 
 def test_the_macs_foot_says_what_the_speeds_are():
     sheet = sheet_code()
-    assert "if Platform.mac { if let shown = shownCards { speedsFoot(shown) } }" in sheet
-    foot = body(sheet, "private func speedsFoot(_ shown: [Candidate]) -> some View {")
-    assert "Text(SourcesLook.speeds(shown))" in foot and ".help(SourcesLook.speeds(shown))" in foot
-    assert ".lookHeight(SourcesPageLook.foot) .overlay(alignment: .top) { DWRule(colour: DWPalette.line) }" in foot
-    assert "static let foot: Double = 34" in sheet and "static let footSide: CGFloat = 12" in sheet
+    #? (V3c's removal) the cards' own foot gone (it was drawn only under the cards, which no Mac path has drawn since
+    #? S2): the speeds are handed to the Mac's album page, whose foot says them (test_ios_mac_get_sources.py)
+    assert "speedsFoot" not in sheet and "SourcesPageLook.foot" not in sheet and "footSide" not in sheet
+    assert "speeds: shownCards.map(SourcesLook.speeds)," in sheet
     # only while cards are shown: the cards through the filters, never the store's box or none passing
     cards = body(sheet, "private var shownCards: [Candidate]? {")
     assert "storeBox(answer) == nil" in cards and "return shown.isEmpty ? nil : shown" in cards
@@ -388,11 +389,10 @@ CHAIN = r"[\w.]+(?:\([^()]*\))?(?:\.\w+(?:\([^()]*\))?)*"
 MAC_HALF = r"\bif (?:let \w+|\w+ != nil), Platform\.mac \{"
 
 #? the Mac's own parts of the phone's files, run only from inside a Mac half (each named here held below): a search row
-#? as the Mac's table is handed it (SearchTableRow - the drawing is MacSearchPage's); (R7's review) Sources' foot under
-#? the cards, Get.dc.html's panel's alone
+#? as the Mac's table is handed it (SearchTableRow - the drawing is MacSearchPage's). (V3c's removal) Sources' foot
+#? under the cards gone: the Mac's album page says the speeds in its own foot (MacSourcesOnPage, `speeds`)
 MAC_PARTS = {
     SCREEN: [r"private func tableRow\("],
-    SHEET: [r"private func speedsFoot\("],
 }
 
 #? what the phone draws of each, in the file's order - iSearch, iGet and iSources flat on the page's black:
@@ -442,11 +442,11 @@ def test_the_phone_is_flat_in_search_get_and_sources():
     assert ("case .get?: Text(SearchTable.Action.get.words) .font(Typeface.Look.text(.smallButton).weight(.semibold)) "
             ".foregroundStyle(DWPalette.acc) .accessibilityHidden(true) case .open?: PhoneChevron() case nil:") in trailing
     assert screen.count("PhoneChevron()") == 1
-    # the cards are PhoneCards; the Mac's keep their box
+    # the cards are PhoneCards
     card = bare(source(CARD))
     assert phone_code(CARD).count("PhoneCard") >= 1
-    mac, _ = phone_look.halves(flat(card), "if Platform.mac {")
-    assert "DWPalette.card" in mac and "DWCorners.boxShape" in mac
+    #? (V3c's removal) no Mac half and no box: no Mac path has drawn a card since S2 (the table in its place)
+    assert "Platform.mac" not in card and "DWPalette.card" not in card and "DWCorners.boxShape" not in card
     # and the planted face is caught on the phone's path, never on the Mac's
     for opening in ("if let desk, Platform.mac {", "if table != nil, Platform.mac {"):
         planted = bare(opening + " x.background(DWPalette.buttonFace) } else { x.background(DWPalette.page) }")
@@ -800,8 +800,8 @@ def test_search_get_and_sources_draw_no_value_of_their_own():
     # the cards' own table of faces: each the phone's or the Mac's
     faces = re.findall(r"static var \w+: Font \{ (.+?) \}", phone_code(CARD))
     assert len(faces) >= 3 and all(PHONE_FONT.match(f) or PHONE_STYLES.match(f) for f in faces), faces
-    faces = re.findall(r"static var \w+: Font \{ Platform\.mac \? (.+?) : ", flat(bare(source(CARD))))
-    assert faces and all(mac_look.MAC_FONT.match(f) for f in faces), faces
+    #? (V3c's removal) no Mac face left in the card's table: no Mac path has drawn a card since S2
+    assert not re.findall(r"static var \w+: Font \{ Platform\.mac", flat(bare(source(CARD))))
     # the Mac's own pages: the Mac's faces
     for name in MAC_FILES:
         fonts = mac_look.font_arguments(bare(source(name)))

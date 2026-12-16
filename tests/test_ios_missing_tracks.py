@@ -4,7 +4,8 @@ drawing iSourcesMissing.dc.html). James, 1 Dec: "when a source is missing a bunc
 but I would like to be able to click or tap on that to see exactly what's missing" - and of the web: "apps only".
 
 What a source card's amber line opens to is Core's (Sources.missingList - MissingTracksTests); this holds how
-SourceCardView, one view for the iPhone and the Mac, draws it, its Swift read as text as the other look tests read it:
+SourceCardView - the phone's alone since the Mac's album page drew a table in its place (Mac Sources on the page, S2) -
+draws it, its Swift read as text as the other look tests read it:
 
 - The line is a button only where it opens to something (Sources.missingList): one to three missing, or a count with no
   names, is the plain words it was.
@@ -120,8 +121,10 @@ def test_the_whole_line_is_the_target_and_one_button_for_voiceover():
     assert "let said = missingOpen ? list.line : line" in button
     assert ("HStack(alignment: .firstTextBaseline, spacing: SourceCardLook.lineGap) { Text(said) "
             ".font(SourceCardLook.small) .foregroundStyle(DWPalette.amberText)") in button
+    #? (V3c's removal) the caret on the phone's scaled words alone: the Mac's 12 went with the Mac's card, which no Mac
+    #? path has drawn since S2
     assert ("DWCaret(colour: DWPalette.amberText) .rotationEffect(.degrees(missingOpen ? 180 : 0)) "
-            ".centredOnWords(Platform.mac ? SourceCardLook.macSmallWords : scaledLineWords)") in button
+            ".centredOnWords(scaledLineWords)") in button
     # 44 at least on the phone (the look's target, 0 on the Mac), the whole of it a target
     assert ".frame(minHeight: CGFloat(DWLook.here.target)) .contentShape(Rectangle())" in button
     # one button: the line as it reads, collapsed or expanded, and what a tap does - only while it shows the list (open,
@@ -151,8 +154,9 @@ def test_the_open_list_draws_what_core_gives_it():
     # a row: its number in the readout face, grey, right-aligned in its column, on the title's first baseline; the
     # title in the card's words and colour, one line cut at its end; read as one
     row = body(code, "private func missingRow(")
+    #? (V3c's removal) the number in the phone's readout face alone, the Mac's card gone
     assert ("HStack(alignment: .firstTextBaseline, spacing: SourceCardLook.numberGap) { Text(row.shownNumber) "
-            ".font(Platform.mac ? Typeface.Look.mono(.chip) : Typeface.Phone.mono(.extraSmall)) "
+            ".font(Typeface.Phone.mono(.extraSmall)) "
             ".foregroundStyle(DWPalette.t3) .fixedSize() .frame(minWidth: numberColumn, alignment: .trailing) "
             "Text(row.title) .font(SourceCardLook.small) .foregroundStyle(DWPalette.text) "
             ".lineLimit(typeSize.isAccessibilitySize ? 3 : 1) .truncationMode(.tail)") in row

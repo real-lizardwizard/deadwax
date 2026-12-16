@@ -198,7 +198,7 @@ struct SourcesPage: View {
             if !onPage, !request.subtitle.isEmpty {
                 // iSources: .s.q, at the left, 2 above and 10 under
                 Text(request.subtitle)
-                    .font(Platform.mac ? Typeface.Look.text(.smallButton) : Typeface.Phone.text(.small))
+                    .font(Typeface.Phone.text(.small))
                     .foregroundStyle(DWPalette.t2)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -229,21 +229,14 @@ struct SourcesPage: View {
                     .padding(.bottom, 24)
                 }
                 .scrollDismissesKeyboard(.interactively)
-                if Platform.mac {
-                    // (R7's review) Get.dc.html's panel foot, while there are cards: what their speeds are
-                    if let shown = shownCards {
-                        speedsFoot(shown)
-                    }
-                }
             }
         }
-        .background(onPage ? Color.clear : Platform.mac ? DWPalette.panel : DWPalette.page)
+        .background(onPage ? Color.clear : DWPalette.page)
         // the sheet going for good - a swipe let go, not one pulled back: the search goes with it, there and then
         .background(SheetGoing { model.close() })
-        .modifier(SourcesBar(drawn: !onPage, hidden: docked) {
-            // (manual search) pushed from Search Soulseek's form, Back is there in its place - (R19) and in the Mac's
-            // dock no bar at all: its Close is the dock's own, Search again in its header
-            if !pushed && !docked {
+        .modifier(SourcesBar(drawn: !onPage) {
+            // (manual search) pushed from Search Soulseek's form, Back is there in its place
+            if !pushed {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(SourcesLook.close.titled) {
                         // the search let go in the tap, then the sheet closes
@@ -255,7 +248,7 @@ struct SourcesPage: View {
                     .escapeCloses(!model.edited)
                 }
             }
-            if foundFolders && !docked {
+            if foundFolders {
                 // (James) at the right of the title, so a long list needn't be scrolled to its end to search again
                 ToolbarItem(placement: .topBarTrailing) {
                     againInBar
@@ -367,7 +360,7 @@ struct SourcesPage: View {
     /// the look's small buttons on the Mac, the pressed ones `.on`.
     private var chips: some View {
         FilterStrip(chips: GetSettings.chips(floor, filters, manual: request.release.manual),
-                    side: side, onPage: list != nil) { (key: SourceFilters.Key) in
+                    onPage: list != nil) { (key: SourceFilters.Key) in
             touched = true
             filters[key].toggle()
         }
@@ -384,7 +377,7 @@ struct SourcesPage: View {
                 Spacer(minLength: SourcesPageLook.sortGap)
                 if let found = foundCount {
                     Text(SourcesLook.found(found.all, shown: found.shown))
-                        .font(Platform.mac ? Typeface.Look.mono(.smallButton) : Typeface.Phone.mono(.extraSmall))
+                        .font(Typeface.Phone.mono(.extraSmall))
                         .foregroundStyle(DWPalette.t3)
                         .lineLimit(1)
                 }
@@ -395,7 +388,7 @@ struct SourcesPage: View {
                 }
                 if let found = foundCount {
                     Text(SourcesLook.found(found.all, shown: found.shown))
-                        .font(Platform.mac ? Typeface.Look.mono(.smallButton) : Typeface.Phone.mono(.extraSmall))
+                        .font(Typeface.Phone.mono(.extraSmall))
                         .foregroundStyle(DWPalette.t3)
                 }
             }
@@ -409,7 +402,7 @@ struct SourcesPage: View {
     /// "Sort", its pop-up, and Sample rate ▾ - each pop-up a menu of the very choices, said with what is chosen.
     @ViewBuilder private var sortChoices: some View {
         Text(SourcesLook.sort)
-            .font(Platform.mac ? Typeface.Look.text(.smallButton) : Typeface.Phone.text(.small))
+            .font(Typeface.Phone.text(.small))
             .foregroundStyle(DWPalette.t2)
             .accessibilityHidden(true)
         sortPopUps
@@ -460,21 +453,6 @@ struct SourcesPage: View {
               storeBox(answer) == nil else { return nil }
         let shown = passing(answer)
         return shown.isEmpty ? nil : shown
-    }
-
-    /// (R7's review) The Mac's foot under the cards (Get.dc.html's panel foot, 34 tall over the line): what their speeds
-    /// are (SourcesLook.speeds).
-    private func speedsFoot(_ shown: [Candidate]) -> some View {
-        Text(SourcesLook.speeds(shown))
-            .font(Typeface.Look.text(.smallButton))
-            .foregroundStyle(DWPalette.t3)
-            .lineLimit(1)
-            .truncationMode(.tail)
-            .help(SourcesLook.speeds(shown))
-            .padding(.horizontal, SourcesPageLook.footSide)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .lookHeight(SourcesPageLook.foot)
-            .overlay(alignment: .top) { DWRule(colour: DWPalette.line) }
     }
 
     /// Every filter let go, the sample-rate floor too: Clear filters, and (S2) the Mac's Show All N.
@@ -630,7 +608,7 @@ struct SourcesPage: View {
                     }
                 }
                 Text(Sources.searchedLine(answer, shown: shown.count))
-                    .font(Platform.mac ? Typeface.Look.text(.smallButton) : Typeface.Phone.text(.small))
+                    .font(Typeface.Phone.text(.small))
                     .foregroundStyle(DWPalette.t2)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
@@ -850,11 +828,9 @@ private struct SourcesQueryField: View {
 
 /// (Mac Sources on the page, S1) The page's title and its bar - Close, Search again - as they always were; none at all
 /// on the Mac's album page (`drawn` false), a page in the album's stack with its own toolbar, where the stack's title
-/// would become "Choose a Source". (R19) The Mac's dock's page starts under its folder tabs: the stack's bar hidden
-/// there (`hidden`).
+/// would become "Choose a Source".
 private struct SourcesBar<Items: ToolbarContent>: ViewModifier {
     let drawn: Bool
-    let hidden: Bool
     @ToolbarContentBuilder let items: () -> Items
 
     @ViewBuilder func body(content: Content) -> some View {
@@ -863,7 +839,6 @@ private struct SourcesBar<Items: ToolbarContent>: ViewModifier {
                 .navigationTitle(SourcesWords.title.titled)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar(content: items)
-                .toolbar(hidden ? .hidden : .automatic, for: .navigationBar)
         } else {
             content
         }
@@ -912,20 +887,15 @@ enum SourcesPageLook {
     /// (R19) The query's field's words in from its well's edge.
     static let fieldInside: CGFloat = 8     // drawn: .in padding-left
     static let cardGap: CGFloat = 10        // drawn: iSources cards gap
-    /// (R7's review) The Mac's foot under the cards: 34 tall, its words 12 in.
-    static let foot: Double = 34            // drawn: Get panel foot height
-    static let footSide: CGFloat = 12       // drawn: Get panel foot padding-left
 }
 
 /// (R7) The filters, each its own toggle (iSources' .chips, Get.dc.html's small buttons). On the phone a strip of words
 /// with no face, as PhoneStrip draws a choice of parts - at 15 in the second colour, 22 apart over the strip's hairline,
 /// a pressed one white and semibold over the accent's 2 pt line, as wide as its words - but any of them pressed at once,
 /// each said as selected; scrolling sideways where they don't fit, a finger's target 44 round each. On the Mac the
-/// look's small buttons, a pressed one `.on`, in a row that scrolls sideways where the dock is too narrow for them.
+/// look's small buttons, a pressed one `.on`, in a row that scrolls sideways where the page is too narrow for them.
 private struct FilterStrip: View {
     let chips: [GetSettings.Chip]
-    /// The Mac's row in from the edges: the page's, or (S1) none on the album's page.
-    let side: CGFloat
     /// (S2) In the Mac's album page's one filters row: as wide as its buttons, nothing under it - the row lays it.
     var onPage = false
     let toggle: (SourceFilters.Key) -> Void
@@ -946,7 +916,7 @@ private struct FilterStrip: View {
         .background(alignment: .bottom) {
             if !Platform.mac { DWRule(colour: DWPalette.stripRule) }
         }
-        .padding(.bottom, onPage ? 0 : Platform.mac ? SourcesPageLook.subtitleBelow : CGFloat(PhoneLook.stripFoot))
+        .padding(.bottom, onPage ? 0 : CGFloat(PhoneLook.stripFoot))
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .accessibilityElement(children: .contain)
     }
@@ -961,7 +931,6 @@ private struct FilterStrip: View {
                         .accessibilityAddTraits(chip.on ? .isSelected : [])
                 }
             }
-            .padding(.horizontal, side)
         } else {
             HStack(spacing: 0) {
                 ForEach(chips) { (chip: GetSettings.Chip) in

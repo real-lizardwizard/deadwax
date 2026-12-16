@@ -99,14 +99,16 @@ def test_the_macs_sources_has_no_bar_and_one_search_again_in_the_dock_header():
     # Requests' - say what is searched themselves, Search Again in their tab row (test_ios_mac_get_sources.py)
     assert "if !onPage, !request.subtitle.isEmpty {" in body
     assert "dockHeader" not in page
-    # (S1) the bar through SourcesBar: drawn off the album's page alone, hidden in the dock
-    assert ".modifier(SourcesBar(drawn: !onPage, hidden: docked) {" in body
+    # (S1) the bar through SourcesBar: drawn off the album's page alone
+    #? (V3c's removal) no `hidden`: it was the dock's (the stack's bar hidden under its folder tabs), and the dock's
+    #? Sources went in S3 - the bar is drawn only off the page (`drawn`), the phone's sheet, where it was never hidden
+    assert ".modifier(SourcesBar(drawn: !onPage) {" in body
     bar = flat(member(page, "private struct SourcesBar<Items: ToolbarContent>: ViewModifier"))
-    assert (".toolbar(content: items) .toolbar(hidden ? .hidden : .automatic, for: .navigationBar) } else { content }"
-            in bar)
-    # no Close and no bar's Search again in the dock: both only where there is a bar
-    assert "if !pushed && !docked { ToolbarItem(placement: .cancellationAction) { Button(SourcesLook.close.titled) {" in body
-    assert "if foundFolders && !docked { ToolbarItem(placement: .topBarTrailing) { againInBar } }" in body
+    assert ".toolbar(content: items) } else { content }" in bar and "hidden" not in bar
+    # Close and the bar's Search again only where there is a bar
+    #? (V3c's removal) no `!docked`: the items are built only where the bar is drawn, never with `kept`
+    assert "if !pushed { ToolbarItem(placement: .cancellationAction) { Button(SourcesLook.close.titled) {" in body
+    assert "if foundFolders { ToolbarItem(placement: .topBarTrailing) { againInBar } }" in body
     assert "private var docked: Bool { kept != nil }" in flat(page)
     assert "closeDock" not in page
     # one toggle at the top: the bar's (the phone's, a sheet's) - ((S3) the dock header's went with it)
@@ -158,9 +160,12 @@ def test_the_sources_states_and_query_field_are_in_the_looks_type():
     for line in ("Text(Sources.searchingLine(search.release))", "private func stateText(_ words: String) -> some View { "
                  "Text(words)"):
         assert f"{line} .font({words}) .foregroundStyle(DWPalette.text)" in whole, line
-    for line in ("Text(Sources.searchTakes)", "Text(notPicked)", "Text(Sources.nothingLosslessNote)",
-                 "Text(Sources.searchedLine(answer, shown: shown.count))"):
+    for line in ("Text(Sources.searchTakes)", "Text(notPicked)", "Text(Sources.nothingLosslessNote)"):
         assert f"{line} .font({small}) .foregroundStyle(DWPalette.t2)" in whole, line
+    #? (V3c's removal) the line under the cards in the phone's size alone: it is drawn only with the cards, which no Mac
+    #? path has drawn since S2 (the Mac table's own line says it)
+    assert "Text(Sources.searchedLine(answer, shown: shown.count)) .font(Typeface.Phone.text(.small)) " \
+        ".foregroundStyle(DWPalette.t2)" in whole
     for state in ("nothingLosslessLine(answer)", "nothingFoundLine(answer)", "noneMatchLine(answer.candidates.count)"):
         assert f"stateText(Sources.{state})" in whole, state
     # the query field: the look's well - square on the phone, `.in`'s radius on the Mac (DWWell's own shape) - its
@@ -393,7 +398,8 @@ def drawn_words(name: str) -> set[str]:
 #? (A4a) And Cancel, titled, at the bar's end while its search is up on a phone - 13 -> 14 (the search's own words are
 #? ArtistFindParts.swift's, tests/test_ios_artist_find.py).
 WORDS = {
-    STORE: 7, ERROR: 3, PRESSINGS: 11, HERO: 7, MB_ARTIST: 14, SOURCES: 32, PLAYLIST: 41, SETTINGS: 31,
+    #? (V3c's removal) SOURCES 32 to 31: the cards' foot's Text(SourcesLook.speeds(shown)) went with the foot
+    STORE: 7, ERROR: 3, PRESSINGS: 11, HERO: 7, MB_ARTIST: 14, SOURCES: 31, PLAYLIST: 41, SETTINGS: 31,
     DOWNLOADS: 62, ROOT: 1, PICKER: 19,
 }
 SAID = {
