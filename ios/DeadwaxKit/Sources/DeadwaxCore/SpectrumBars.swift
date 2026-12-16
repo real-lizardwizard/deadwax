@@ -13,7 +13,7 @@ public struct SpectrumBars: Sendable {
     public let top: Double
     /// Each slice's level and cap, 0 to 1.
     public private(set) var now: [Float], cap: [Float]
-    private var held: [Float], db: [Float]
+    private var held: [Float], db: [Float], loudest = -200.0
     public private(set) var ref = -30.0
 
     public init(count n: Int, rate: Double, long: Int, short: Int) {
@@ -48,7 +48,13 @@ public struct SpectrumBars: Sendable {
             db[b] = Float(10 * log10(p + 1e-14) + (s.b - s.a >= 1 ? 0 : 10 * log10(Swift.max(0.05, s.b - s.a))))
             top = Swift.max(top, Double(db[b]))
         }
-        ref = Swift.max(top, ref - 3 * dt, -60)
+        loudest = top
+        step(dt: dt, fall: fall)
+    }
+
+    /// A frame with nothing new, `dt` s after the last: everything moves on as the same sound fed again would move it.
+    public mutating func step(dt: Double, fall: Double) {
+        ref = Swift.max(loudest, ref - 3 * dt, -60)
         let up = 1 - exp(-dt / 0.018), down = 1 - exp(-dt / fall)
         for b in now.indices {
             let v = Swift.min(1, Swift.max(0, (Double(db[b]) - (ref - 58)) / 58)), was = Double(now[b])

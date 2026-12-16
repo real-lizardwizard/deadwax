@@ -81,9 +81,9 @@ public final class VisualReader {
         return (fft.power, long.power)
     }
 
-    /// An FFT of the window's newest `size` frames, mono, zeros before its first.
+    /// An FFT of the window's newest `size` frames, mono, zeros before its first and its newest break.
     private func newest(_ w: SoundWindow, _ f: SoundFFT) {
-        let have = Swift.min(f.size, w.left.count), skip = w.left.count - have, gap = f.size - have, input = f.input
+        let have = Swift.min(f.size, w.left.count, Swift.max(0, w.since)), skip = w.left.count - have, gap = f.size - have, input = f.input
         for i in 0..<gap { input[i] = 0 }
         for i in 0..<have { input[gap + i] = (w.left[skip + i] + w.right[skip + i]) * 0.5 }
         f.transform()

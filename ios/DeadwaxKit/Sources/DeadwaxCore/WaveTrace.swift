@@ -7,14 +7,16 @@ import Foundation
 /// `span` frames before the line's own and a 300-frame margin (1,200 at 48 kHz, 25 ms: the line drawn is 6-58 ms old),
 /// not the prototype's whole 8,192 (`prototypeSpan`, up to 164 ms old). Every length scales with the rate as the FFTs
 /// do. The trail is kept on time - a shape at most each 1/60 s (one a frame at most after a stall), faded by its age
-/// over `decay` s - so 120 Hz draws as 60 Hz. Its buffers are made with it.
+/// over `decay` s - so 120 Hz draws as 60 Hz. A frame with nothing new counts its time (the ease, the peak's fall, the
+/// trail's due) as the same sound again would, keeping no shape. Nothing before the window's newest break is drawn (it
+/// is another listening's): zeros. Its buffers are made with it.
 public final class WaveTrace {
     public static let points = 640
     public let width: Int, span: Int, margin: Int, box: Int, decay: Double, lines: Int
     private let room: Int, sm: UnsafeMutableBufferPointer<Float>, tmp: UnsafeMutableBufferPointer<Float>
     private let sum: UnsafeMutableBufferPointer<Double>, shown: UnsafeMutableBufferPointer<Float>
-    private let kept: UnsafeMutableBufferPointer<Float>, ages: UnsafeMutableBufferPointer<Double>
-    private var peakHeld = 0.2, clock = 0.0, due = 0.0, next = 0, count = 0
+    private let kept: UnsafeMutableBufferPointer<Float>, ages: UnsafeMutableBufferPointer<Double>, raw: UnsafeMutableBufferPointer<Float>
+    private var peakHeld = 0.2, peak = 0.02, quiet = 0.0, clock = 0.0, due = 0.0, next = 0, count = 0
     /// the trigger's frame (the line's first), and the shapes kept: the tests'
     private(set) var start: Int64 = 0, pushes = 0
 
@@ -26,20 +28,34 @@ public final class WaveTrace {
         (self.decay, self.lines, room) = (decay, lines, Int((decay * 60).rounded(.up)) + 2)
         let n = self.span + width + 2 * margin, made = { (k: Int) in UnsafeMutableBufferPointer<Float>.allocate(capacity: k) }
         (sm, tmp, shown, kept) = (made(n), made(n), made(2 * (Self.points + 1)), made(room * 2 * (Self.points + 1)))
-        (sum, ages) = (.allocate(capacity: n + 1), .allocate(capacity: room))
-        for b in [sm, tmp, shown, kept] { b.initialize(repeating: 0) }
+        (sum, ages, raw) = (.allocate(capacity: n + 1), .allocate(capacity: room), made(2 * (Self.points + 1)))
+        for b in [sm, tmp, shown, kept, raw] { b.initialize(repeating: 0) }
     }
 
-    deinit { for b in [sm, tmp, shown, kept] { b.deallocate() }; sum.deallocate(); ages.deallocate() }
+    deinit { for b in [sm, tmp, shown, kept, raw] { b.deallocate() }; sum.deallocate(); ages.deallocate() }
 
-    /// One frame, `dt` s after the last: the window's newest sound - or nil, nothing new: the line held, the trail ageing
-    /// (the prototype's clock is the page's).
+    /// One frame, `dt` s after the last: the window's newest sound - or nil, nothing new: its time counted as the same
+    /// sound again would count it, no shape kept (the prototype's clock is the page's).
     public func feed(_ w: SoundWindow?, dt: Double) {
         clock += dt
-        guard let w, dt > 0 else { return }
+        guard dt > 0 else { return }
+        let took = w.map(take) ?? false, p = Self.points, ease = 1 - exp(-dt / 0.016)
+        peakHeld = Swift.max(peak, peakHeld * exp(-dt / 1.2))
+        for at in 0..<lines * (p + 1) { shown[at] = Float(Double(shown[at]) + (Double(raw[at]) / peakHeld * quiet - Double(shown[at])) * ease) }
+        due += dt
+        if took && due >= 1.0 / 60 {
+            due = Swift.min(due - 1.0 / 60, 1.0 / 60)
+            kept.baseAddress!.advanced(by: next * 2 * (p + 1)).update(from: shown.baseAddress!, count: 2 * (p + 1))
+            (ages[next], next, count, pushes) = (clock, (next + 1) % room, Swift.min(room, count + 1), pushes + 1)
+        }
+    }
+
+    /// A window's newest sound: the trigger, the line's samples as they are, their peak - zeros before its newest break.
+    private func take(_ w: SoundWindow) -> Bool {
         let n = Swift.min(sm.count, w.left.count), from = w.left.count - n, (l, r) = (w.left, w.right)
-        guard n > width + 2 * margin else { return }
-        for i in 0..<n { tmp[i] = (l[from + i] + r[from + i]) * 0.5 }
+        let gone = w.left.count - Swift.min(w.since, w.left.count)
+        guard n > width + 2 * margin else { return false }
+        for i in 0..<n { tmp[i] = from + i < gone ? 0 : (l[from + i] + r[from + i]) * 0.5 }
         smooth(tmp, into: sm, n)
         smooth(sm, into: tmp, n)
         // the trigger: the steepest rising crossing among the newest `span` starts, room for the line after it
@@ -48,24 +64,19 @@ public final class WaveTrace {
             (slope, t0) = (tmp[i] - tmp[i - 1], i)
         }
         start = w.end - Int64(n - t0)
-        var peak: Float = 0.02
-        for i in from + t0..<from + t0 + width { peak = Swift.max(peak, lines == 2 ? Swift.max(abs(l[i]), abs(r[i])) : abs(l[i] + r[i]) * 0.5) }
-        peakHeld = Swift.max(Double(peak), peakHeld * exp(-dt / 1.2))
-        let quiet = Self.smoothstep(Double(peak) / 0.03), ease = dt > 0 ? 1 - exp(-dt / 0.016) : 0, p = Self.points
+        var loud: Float = 0.02
+        for i in from + t0..<from + t0 + width where i >= gone {
+            loud = Swift.max(loud, lines == 2 ? Swift.max(abs(l[i]), abs(r[i])) : abs(l[i] + r[i]) * 0.5)
+        }
+        (peak, quiet) = (Double(loud), Self.smoothstep(Double(loud) / 0.03))
         for line in 0..<lines {
-            for k in 0...p {
-                let q = Double(t0) + Double(k) / Double(p) * Double(width - 1), i = Swift.min(n - 2, Int(q)), f = q - Double(i)
-                let a = Double(sample(line, w, from + i)), b = Double(sample(line, w, from + i + 1))
-                let v = (a * (1 - f) + b * f) / peakHeld * quiet, at = line * (p + 1) + k
-                shown[at] = Float(Double(shown[at]) + (v - Double(shown[at])) * ease)
+            for k in 0...Self.points {
+                let q = Double(t0) + Double(k) / Double(Self.points) * Double(width - 1), i = Swift.min(n - 2, Int(q)), f = q - Double(i)
+                let a = Double(sample(line, w, from + i, gone)), b = Double(sample(line, w, from + i + 1, gone))
+                raw[line * (Self.points + 1) + k] = Float(a * (1 - f) + b * f)
             }
         }
-        due += dt
-        if due >= 1.0 / 60 {
-            due = Swift.min(due - 1.0 / 60, 1.0 / 60)
-            kept.baseAddress!.advanced(by: next * 2 * (p + 1)).update(from: shown.baseAddress!, count: 2 * (p + 1))
-            (ages[next], next, count, pushes) = (clock, (next + 1) % room, Swift.min(room, count + 1), pushes + 1)
-        }
+        return true
     }
 
     /// Line `line`'s 641 points now, -1 to 1 of the peak.
@@ -85,8 +96,8 @@ public final class WaveTrace {
         }
     }
 
-    private func sample(_ line: Int, _ w: SoundWindow, _ i: Int) -> Float {
-        lines == 2 ? (line == 0 ? w.left[i] : w.right[i]) : (w.left[i] + w.right[i]) * 0.5
+    private func sample(_ line: Int, _ w: SoundWindow, _ i: Int, _ gone: Int) -> Float {
+        i < gone ? 0 : lines == 2 ? (line == 0 ? w.left[i] : w.right[i]) : (w.left[i] + w.right[i]) * 0.5
     }
 
     /// The prototype's `boxed`: each the mean of `box` around it, fewer at the ends.

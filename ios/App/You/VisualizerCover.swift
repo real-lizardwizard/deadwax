@@ -55,7 +55,7 @@ struct VisualizerCover: View {
                 try? await Task.sleep(for: .seconds(0.25))
             }
         }
-        .task(id: player.current?.track.coverArt) { drawn.colours = await coverColours() }
+        .task(id: player.current?.track.coverArt) { let colours = await coverColours(); if !Task.isCancelled { drawn.colours = colours } }
     }
 
     /// The song's cover drawn at 64 x 64 (its middle square), read by Core's CoverColours - Purple with none.
@@ -78,11 +78,11 @@ struct VisualizerCover: View {
 /// colours and the frame clock - a class, so nothing is copied a frame.
 @MainActor final class VisualDrawn {
     static let ground = Color(red: 9 / 255, green: 8 / 255, blue: 13 / 255)
-    let feeds = VisualFrame()
+    /// Made at the first frame: each redraw of Debug makes a VisualDrawn that SwiftUI throws away (it keeps the first).
+    lazy var feeds: VisualFrame = { let made = VisualFrame(); made.secondsPerTick = Self.tick; return made }()
+    static let tick: Double = { var base = mach_timebase_info_data_t(); mach_timebase_info(&base); return Double(base.numer) / Double(base.denom) / 1e9 }()
     var colours = CoverColours.purple
     private var last: Date?
-
-    init() { var base = mach_timebase_info_data_t(); mach_timebase_info(&base); feeds.secondsPerTick = Double(base.numer) / Double(base.denom) / 1e9 }
 
     func frame(at date: Date, tap: VisualTap?, wave: Bool, asks: VisualAsks) {
         let dt = last.map { min(0.1, max(0.001, date.timeIntervalSince($0))) } ?? 1.0 / 60
@@ -136,8 +136,7 @@ struct VisualizerCover: View {
         g.stroke(curve(bars.cap, closed: false), with: .color(.white.opacity(0.38)), style: round(1))
         g.fill(Path(CGRect(x: padX, y: base, width: w - 2 * padX, height: 1)), with: .color(.white.opacity(0.14)))
         for f in [50.0, 100, 200, 500, 1_000, 2_000, 5_000, 10_000] where f < (bars.slices.last?.f ?? 0) * 1.02 {
-            g.draw(Text(f >= 1_000 ? "\(Int(f / 1_000)) kHz" : "\(Int(f)) Hz").font(Typeface.readout(.caption2))
-                    .foregroundStyle(Color(red: 168 / 255, green: 168 / 255, blue: 188 / 255)),
+            g.draw(Self.mark(f >= 1_000 ? "\(Int(f / 1_000)) kHz" : "\(Int(f)) Hz"),
                    at: CGPoint(x: padX + (w - 2 * padX) * log(f / 32) / log(bars.top / 32), y: h - foot / 2))
         }
     }
@@ -165,6 +164,10 @@ struct VisualizerCover: View {
             for (width, shading) in [(14.0, across(0, w, 0.16)), (6, across(0, w, 0.36)), (2.2, across(0, w, 1)), (0.9, .color(.white.opacity(0.35)))] {
                 lit.stroke(path, with: shading, style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
             }
+            if trace.lines == 2 { g.draw(Self.mark(line == 0 ? "L" : "R"), at: CGPoint(x: 10, y: Double(line) * h / 2 + 16), anchor: .leading) }
         }
     }
+
+    /// The prototype's marks: 11 px mono, #a8a8bc.
+    static func mark(_ words: String) -> Text { Text(words).font(Typeface.readout(.caption2)).foregroundStyle(Color(red: 168 / 255, green: 168 / 255, blue: 188 / 255)) }
 }

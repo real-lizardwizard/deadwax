@@ -59,6 +59,7 @@ struct VisualizerDebugSection: View {
         }
         .onChange(of: player.engineState.key) { reader.reset() }
         .onDisappear {
+            guard !showing else { return }   // its cover may take Debug off screen (a cover over a sheet): Listen stays
             (listen, asks.debug) = (false, false)
             asks.apply(player.visualTap, active: phase == .active)
         }

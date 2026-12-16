@@ -136,18 +136,47 @@ import Testing
         print("A late read at \(Int(rate)) Hz: \(took) (\(gone) hops gone, \(2_500 - 1_000 - gone) read)")
     }
 
+    /// (Review) Steady clicks after the gap too, read where no tempo find falls - 192 kHz, the 30 hops after it - so a
+    /// kept lock, or a curve not emptied, would show.
+    @Test func aStartAgainEmptiesTheCurveAndLetsTheLockGo() {
+        let rate = 192_000.0, tap = MadeTap(MadeSignals.clicks(bpm: 120, seconds: 26, rate: rate, from: 0.25), rate: rate)
+        let reader = VisualReader()
+        tap.read(reader, at: tap.ends(every: 3_200, to: 1_920_000))
+        let (bpm, beat) = (reader.tempo.bpm, reader.clock.beat)
+        #expect(reader.tempo.locked && abs(bpm / 120 - 1) < 0.01, "locked at 10 s: \(bpm)")
+        _ = tap.window(to: 2_540 * 1_920) { reader.read($0) }
+        // gone: hop(j) - 8,192 < the window's first frame, to j = 2,510; read 2,511-2,540 - no 50th, so no tempo find -
+        // with the click at 25.25 s (hop 2,525) among them
+        #expect(reader.lost == 1_510 && reader.starts == 1 && reader.hops == 2_540, "lost \(reader.lost)")
+        #expect(!reader.tempo.locked && reader.tempo.bpm == bpm, "the lock gone, the tempo kept")
+        #expect((0..<1_170).allSatisfy { reader.curve.oldest($0) == 0 } && (1_170..<1_200).contains { reader.curve.oldest($0) > 0 },
+                "the curve emptied, then the click after the gap")
+        #expect(abs(reader.clock.beat - (beat + 1_540 * 0.01 * bpm / 60)) < 1e-9, "the beat on at the kept tempo")
+    }
+
     /// The edge: 1,199 gone hops are walked one by one, 1,200 are skipped in one step.
     @Test func rightAtTheEdge() {
         let tap = MadeTap(MadeSignals.clicks(bpm: 120, seconds: 24, rate: 48_000), rate: 48_000)
+        let clock = ContinuousClock()
+        #if DEBUG
+        let samples = 1
+        #else
+        let samples = 5
+        #endif
         for (end, gone) in [(1_119_488, 1_199), (1_119_489, 1_200)] {
-            let reader = VisualReader(), clock = ContinuousClock()
-            tap.read(reader, at: tap.ends(every: 800, to: 480_000))
-            let (lost, beat) = (reader.lost, reader.clock.beat), took = clock.measure { _ = tap.window(to: end) { reader.read($0) } }
-            #expect(reader.lost - lost == gone && reader.starts == (gone >= 1_200 ? 1 : 0), "\(gone): \(reader.lost - lost)")
-            #expect(reader.clock.beat > beat, "the beat never goes back")
-            // beside it, what any reader's first read of the same window costs: its every hop
-            let fresh = VisualReader(), first = clock.measure { _ = tap.window(to: end) { fresh.read($0) } }
-            print("A late read, \(gone) hops gone: \(took); a new reader's first read of the window: \(first)")
+            // the best of several: each late read by a reader of its own read to 10 s, each first read by a new one
+            var took = Duration.seconds(1), first = Duration.seconds(1)
+            for _ in 0..<samples {
+                let reader = VisualReader(), fresh = VisualReader()
+                tap.read(reader, at: tap.ends(every: 4_800, to: 480_000))
+                let (lost, beat) = (reader.lost, reader.clock.beat)
+                took = Swift.min(took, clock.measure { _ = tap.window(to: end) { reader.read($0) } })
+                #expect(reader.lost - lost == gone && reader.starts == (gone >= 1_200 ? 1 : 0), "\(gone): \(reader.lost - lost)")
+                #expect(reader.clock.beat > beat, "the beat never goes back")
+                // beside it, what any reader's first read of the same window costs: its every hop
+                first = Swift.min(first, clock.measure { _ = tap.window(to: end) { fresh.read($0) } })
+            }
+            print("A late read, \(gone) hops gone: \(took); a new reader's first read of the window: \(first) (the best of \(samples))")
             #if !DEBUG
             // the gap costs nothing: starting again costs what reading the window's own hops does
             #expect(gone < 1_200 || took < first * 1.5, "\(took) against \(first)")
@@ -210,7 +239,7 @@ import Testing
     }
 
     @Test func theTrailIsKeptOnTime() {
-        let sound = MadeSignals.sine(220, seconds: 3, rate: 48_000)
+        let tap = MadeTap(MadeSignals.sine(220, seconds: 4, rate: 48_000), rate: 48_000), sound = Array(tap.left.prefix(144_000))
         // 120 frames a second: 60 shapes a second kept, as at 60 - one a frame there
         let fast = Self.trace(sound, rate: 48_000, piece: 400, dt: 1.0 / 120), slow = Self.trace(sound, rate: 48_000, piece: 800, dt: 1.0 / 60)
         let frames = (144_000 - 8_192) / 800 + 1
@@ -218,16 +247,77 @@ import Testing
         var alphas: [Double] = []
         fast.trail(0) { alphas.append($1) }
         #expect(alphas.count <= 16 && alphas.count >= 14 && zip(alphas, alphas.dropFirst()).allSatisfy { $0 < $1 }, "\(alphas)")
-        // a stall: a tenth of a second at once keeps one shape
+        // a stall: a tenth of a second at once keeps one shape - and the half second after it at 120 Hz no more than its 30
         let pushed = fast.pushes
-        MadeTap(sound, rate: 48_000).window(to: 120_000) { fast.feed($0, dt: 0.1) }
+        tap.window(to: 148_800) { fast.feed($0, dt: 0.1) }
         #expect(fast.pushes == pushed + 1)
-        // nothing new: the trail ages away, the line held
-        let line = Array(fast.line(0))
+        for end in stride(from: 149_200, through: 172_800, by: 400) { tap.window(to: end) { fast.feed($0, dt: 1.0 / 120) } }
+        #expect(fast.pushes - pushed - 1 >= 29 && fast.pushes - pushed - 1 <= 31, "\(fast.pushes - pushed - 1) after the stall")
+        // nothing new: the trail ages away, the line settles where the newest sound put it and holds (its time counted:
+        // framesWithNothingNewCountTheirTime)
         fast.feed(nil, dt: 0.3)
         var left = 0
         fast.trail(0) { _, _ in left += 1 }
-        #expect(left == 0 && Array(fast.line(0)) == line)
+        let line = Array(fast.line(0))
+        fast.feed(nil, dt: 0.3)
+        #expect(left == 0 && zip(fast.line(0), line).allSatisfy { abs($0 - $1) < 1e-4 } && line.map(abs).max()! > 0.5)
+    }
+
+    /// (Review) A frame with nothing new counts its time: at 120 Hz with every other frame bringing nothing, 60 shapes a
+    /// second; and it moves the line (the ease, the peak's fall) as the same sound brought again would.
+    @Test func framesWithNothingNewCountTheirTime() {
+        var sound = MadeSignals.sine(220, amplitude: 0.1, seconds: 3, rate: 48_000)
+        for i in 48_000..<96_000 { sound[i] *= 6 }
+        let tap = MadeTap(sound, rate: 48_000), halves = WaveTrace(rate: 48_000), twice = WaveTrace(rate: 48_000)
+        var frames = 0, worst: Float = 0
+        for end in stride(from: 8_192, through: 128_192, by: 800) {
+            tap.window(to: end) { (w: SoundWindow) -> Void in
+                halves.feed(w, dt: 1.0 / 120)
+                twice.feed(w, dt: 1.0 / 120)
+                twice.feed(w, dt: 1.0 / 120)
+            }
+            halves.feed(nil, dt: 1.0 / 120)
+            frames += 1
+            worst = Swift.max(worst, zip(halves.line(0), twice.line(0)).map { abs($0 - $1) }.max() ?? 0)
+        }
+        #expect(abs(halves.pushes - frames) <= 1, "\(halves.pushes) shapes in \(frames) sixtieths")
+        #expect(worst < 1e-5, "the line apart from the same sound fed twice by \(worst)")
+    }
+
+    /// (Review) The Spectrum's levels count the time of frames with nothing new: blocks of 1,024 frames drawn at 120 Hz
+    /// (about 39% of frames fresh) fall after the sound stops as an all-fresh run's do.
+    @Test func theLevelsFallOnFramesWithNothingNew() {
+        let noise = MadeSignals.noise(48_000, seed: 3, amplitude: 0.5)
+        let tap = MadeTap(noise + [Float](repeating: 0, count: 48_000), rate: 48_000)
+        var tops: [[Float]] = [[], []]
+        for (run, block) in [1, 1_024].enumerated() {
+            let frame = VisualFrame()
+            for f in 1...240 {
+                let end = f * 400 / block * block
+                tap.window(to: Swift.max(block, end)) { frame.read($0, shows: 0, dt: 1.0 / 120, shown: .spectrum) }
+                tops[run].append(frame.bars?.now.max() ?? 0)
+            }
+        }
+        // 0.2 s after the sound stops (frame 144), and on to 0.5 s
+        let gaps = (144..<180).map { abs(tops[0][$0] - tops[1][$0]) }
+        print("Levels 0.2 s after the sound stops: all fresh \(tops[0][143]), blocks of 1,024 \(tops[1][143])")
+        #expect(gaps.max()! < 0.08, "apart by \(gaps.max()!)")
+    }
+
+    /// (Review) Nothing before the newest break is drawn: after Listen goes off and on, the window's older sound is
+    /// another listening's. 1 s of loud noise, a break, then 500 frames of silence: the Spectrum's FFTs and the Wave's
+    /// line see only silence.
+    @Test func nothingBeforeTheNewestBreakIsDrawn() {
+        var tap = MadeTap(MadeSignals.noise(48_000, seed: 5, amplitude: 0.8) + [Float](repeating: 0, count: 48_000), rate: 48_000)
+        tap.breaks = [48_000]
+        let reader = VisualReader(), trace = WaveTrace(rate: 48_000)
+        reader.wants = .spectrum
+        tap.window(to: 48_500) { (w: SoundWindow) -> Void in
+            _ = reader.read(w)
+            trace.feed(w, dt: 1.0 / 60)
+        }
+        let s = reader.spectrum!, loudest = (s.short.max() ?? 0, s.long.max() ?? 0), drawn = trace.line(0).map(abs).max() ?? 0
+        #expect(loudest.0 < 1e-13 && loudest.1 < 1e-13 && drawn == 0, "the spectrum's loudest \(loudest), the line's \(drawn)")
     }
 
     // MARK: the prototype's own: the Spectrum's levels, the colours

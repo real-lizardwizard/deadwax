@@ -43325,7 +43325,8 @@ trace ran. Check 1225 (speakers and AirPods) is the ear's word.
   while `wants` asks (the Spectrum's: the short again and the long, 8,192 x the rate's scale, made at the first frame
   that wants it, counted in `plans`); the Wave asks for none.
 - **SpectrumBars**: the prototype's `buildBars` and `feedBars` as written (index.html:373-401), the levels and caps the
-  Spectrum draws, fed only by a fresh read (the prototype feeds them only while playing).
+  Spectrum draws, fed by a fresh read (the prototype feeds them only while playing); since the review round a frame
+  with nothing new moves them on as the same sound fed again would (`step`).
 - **WaveTrace**: the prototype's `drawWave` up to its drawing (index.html:534-565): two box passes, the steepest rising
   crossing, the eased, peak-scaled line of 641 points. **The ruled change**: the crossing is searched in the newest
   `span` (25 ms at 48 kHz, scaled with the rate) before the line's own 27 ms and a 6 ms margin - so the line drawn is 6
@@ -43333,7 +43334,7 @@ trace ran. Check 1225 (speakers and AirPods) is the ear's word.
   prototype does", check 1222). The trail is kept on time, not per frame: a shape at most each 1/60 s, faded by its
   age over 0.26 s (the prototype's Decay 42: 0.42² x 1.5), so 120 Hz keeps 60 a second; after a stall the catch-up is
   capped at one shape (the next due within 1/60 s), and with nothing new the line holds and the trail ages away (the
-  prototype's page clock).
+  prototype's page clock) - its time counted toward the next shape since the review round.
 - **CoverColours and the palettes**: `readCover` (the stable sort by weight, then order), `coverMix`, and `pal` for
   Purple, Rainbow and Ember. No cover: Purple's three. The App draws the song's cover (`player.current?.track.coverArt`,
   CoverCache at the row size: PlayerModel's own `artwork` is the lock screen's and private) into 64 x 64 sRGB,
@@ -43344,8 +43345,8 @@ trace ran. Check 1225 (speakers and AirPods) is the ear's word.
   `#if` (test_ios_mac's test_core_takes_the_device_as_a_value).
 - **The cover** (App/You/VisualizerCover.swift): Spectrum (Smooth, Detail 112, Decay 0.16 s, Peaks on, Cover colours)
   and Wave (One line, Cover colours, Decay 0.26 s) - the prototype's defaults - drawn as index.html:403-443 and
-  :566-590 draw them, the L/R labels left out. Keys 1 and 2 (Platform's `pressedBy`, a key alone, live only while the
-  cover is up) and Esc (`escapeCloses`, Done); `.macSheet()` on its root, so ⌘R, Find and Settings… leave Debug under
+  :566-590 draw them (the two-line Wave's L and R since the review round). Keys 1 and 2 (Platform's `pressedBy`, a key
+  alone, live only while the cover is up) and Esc (`escapeCloses`, Done); `.macSheet()` on its root, so ⌘R, Find and Settings… leave Debug under
   it alone while Controls' Play/Pause and the media keys work. Presented by `appCover` from Debug's Visualizer section,
   which Debug shows on the Mac alone (`Platform.mac`).
 - **Listen has one owner** (ruled): VisualAsks, asked by Debug's switch or by the cover - either keeps it on - and the
@@ -43401,16 +43402,22 @@ Release numbers unless said, the tests alone, three runs (Spotlight and the Neur
   within 1e-9, never back. At the edge: 1,199 gone walked hop by hop (1,199 lost, no start), 1,200 skipped (1,200 lost,
   one start).
 
-**Not held: the late reader under 2 ms.** The start-again read costs 1.58 ms at 48 kHz and 1.47 at 192 with silence in
-the window, but **2.24 ms at 48 kHz with clicks in it** - the same as a new reader's first read of that window (2.26
-ms): the gap itself costs nothing (bounded in release: no more than 1.5 x a first read); the window's own 132 hops
-(about 0.011 ms each) and their two tempo finds (about 0.38 ms each) cost 2.2 ms, as any reader's first read of a full
-window does (V2a's cost test leaves its first read out). At 44.1 kHz (144 hops, three finds) it would be about 2.7 ms.
-And **under the bound, 1,199 gone hops walked one by one cost 10.7 ms** (24 tempo finds over the zero slots) - V2a's
-own walk, which the start note guessed at 3-4 ms for a reader 546 hops behind. Both are the coordinator's to rule: a
-first read of a full window (opening the cover while music plays, Debug's rows after the cover closes) costs this
-once; the ways to bring it under 2 ms change the reading (no tempo find over a start-again's first hops, or a lower
-start-again bound) or the count (in-window hops skipped as well as gone ones).
+**The late reader's cost, ruled (App Design, after the review).** The start-again read costs 1.58 ms at 48 kHz and 1.47
+at 192 with silence in the window, and 2.24 ms at 48 kHz with clicks in it - the same as a new reader's first read of
+that window (2.26 ms): the gap itself costs nothing (bounded in release: at most 1.5 x a first read, the best of five of
+each); the window's own 132 hops (about 0.011 ms each) and their two tempo finds (about 0.38 ms each) are the 2.2 ms. The
+ruling:
+- The 2 ms bound (feeds plus read) holds for every frame after a reader's first. A first read of a full window, a
+  start-again included, may cost what a first read costs: 2.26 ms at 48 kHz, about 2.7 at 44.1 (144 hops, three
+  finds). It happens once, and even with step 1's worst Wave (2.46 ms) it stays well inside one 60 Hz frame.
+- The reading isn't changed to bring it under (no skipped tempo finds after a start-again, no lower bound, no in-window
+  hops skipped): 1,200 is the curve's own length.
+- Under the bound, 1,199 gone hops walked one by one cost 10.7 ms (24 tempo finds over the zero slots - V2a's walk,
+  which the start note guessed at 3-4 ms for 546 hops). **Accepted for V3a only**: only Debug's reader, resting under
+  the cover, can fall that far behind, and it pays once, on Debug's rows after the cover closes. A later slice that
+  rests a drawing's reader while another drains brings it back to be ruled.
+- Latency: outputLatency alone is right on the trace; Catalyst's figure stays assumed, and check 1225 decides it on
+  speakers and AirPods. Checks 1220-1225 are V3a's; V3b's start at 1226.
 
 ### Lines
 
@@ -43426,3 +43433,89 @@ never AirPods, a DAC or AirPlay. The frame's show time is the read's moment plus
 Linux toolchain here; Core's new files use Foundation alone and no `#if`, so ios.yml's ubuntu run is the first to
 build them there. ios.yml runs Core's tests in debug only, so the 2 ms bounds and the allocation counts are this Mac's,
 by hand.
+
+### The review round (15 Dec)
+
+One commit on e15475e4, each fix with the test that fails on e15475e4's code and passes on the fix's (the Swift ones
+run in debug both ways; the Python pins against e15475e4's two App files and then the fix's):
+
+1. **A frame with nothing new counts its time.** WaveTrace returned on a nil frame before counting the trail's `due`,
+   and VisualFrame skipped the bars' feed whenever the read wasn't fresh - so at 120 Hz with every other frame bringing
+   nothing the trail kept 30 shapes a second, not 60, and the Spectrum's levels, caps and reference stood still between
+   fresh reads (blocks of 1,024 frames at 120 Hz: the top level 0.2 s after the sound stops 0.656, against 0.502 all
+   fresh, on noise). Now every frame counts its time as the same sound fed again would: WaveTrace keeps the newest
+   sound's line (`raw`), its peak and quiet, and eases toward it, the peak falling, the `due` counted, on every frame -
+   a shape kept only from a fresh one; SpectrumBars' `step` moves the reference, the levels and the caps on from the
+   last sound's levels, `feed` being the new levels and then the same step. So under a pause the curve holds where it
+   was and the caps settle back onto it (check 1221 says so); the Wave's line settles where the newest sound put it and
+   holds. **framesWithNothingNewCountTheirTime** (a sine, its middle second six times louder, half the frames nil at
+   120 Hz against each window fed twice: a shape each 1/60 s, the line within 1e-5) and
+   **theLevelsFallOnFramesWithNothingNew** (blocks of 1,024 against all fresh, the top level within 0.08 from 0.2 to
+   0.5 s after the noise stops: now 0.544 against 0.502 at 0.2 s - the blocks' sound up to 21 ms older) fail before and
+   pass after. theTrailIsKeptOnTime's last step now says the line settles and then holds (a further 0.3 s moves it under
+   1e-4), not that it stays where the last fresh frame left it - the fix moves it, as asked.
+2. **The cover's colours are the song's.** The colours' task set them after its await with no check, and CoverCache's
+   load doesn't stop when cancelled: a song changed while its cover loaded could end on the song before's colours. Now
+   `if !Task.isCancelled { drawn.colours = colours }`. **test_the_colours_come_from_the_songs_cover** fails before.
+3. **Nothing before the newest break is drawn.** The reader's FFTs for the drawings (`newest`) and WaveTrace's line, its
+   trigger and its peak take zeros before the window's newest break (`since`), as the reader's own hops do: a bound on
+   what is copied, no buffer of its own. **nothingBeforeTheNewestBreakIsDrawn** (1 s of loud noise, a break, 500 frames
+   of silence: the short and long FFTs' loudest bin under 1e-13, the line 0) fails before.
+4. **Tests that pin what they name**, each shown failing under its mutation and passing without it:
+   - **theTrailIsKeptOnTime** counts the shapes after the stall too: the half second at 120 Hz after it keeps 29-31. With
+     the catch-up's cap gone (`due -= 1.0 / 60`) it fails on that count.
+   - **aStartAgainEmptiesTheCurveAndLetsTheLockGo** (new; aReaderFarBehindStartsAgainPastTheGap left as it was, its
+     silence after the gap the late read's cost case): 192 kHz clicks at 120 BPM locked at 10 s, then a read at 25.4 s
+     with the clicks going on - 1,510 hops gone and skipped, one start, the 30 hops after it read with no tempo find
+     among them: the lock let go and the tempo kept (==), the curve empty but for those 30 hops (a click among them),
+     the beat on at the kept tempo within 1e-9. With `tempo.reset()` gone from the skip it fails (the lock kept).
+5. **rightAtTheEdge** compares the best of five late reads, each by a reader of its own read to 10 s, against the best
+   of five first reads, each by a new reader (one of each in debug); 1.5 x kept, in release.
+6. **L and R on the two-line Wave**, as index.html:589 draws them: "L" at (10, 16) and "R" at (10, h/2 + 16), 11 px
+   mono, #a8a8bc, in two-line mode only - one `mark` for them and the Spectrum's Hz marks (tests/test_ios_readout_rows.py's
+   ALONE entry moved to it). **test_the_two_line_wave_says_l_and_r** fails before.
+7. **Debug's Listen under its cover.** The cover is a `.fullScreenCover` over Debug's sheet, which can take Debug off
+   screen and fire its `.onDisappear`, which turned Listen and Debug's ask off. Now that `.onDisappear` leaves both
+   alone while its cover is up (`guard !showing`), so it holds whether or not Catalyst fires it. Check 1221 asks for
+   Listen after Done, on and off. **test_debugs_listen_is_kept_under_its_cover** fails before. Whether Catalyst fires it
+   at all is unverified until run.
+8. **The feeds made at the first frame**: VisualDrawn's VisualFrame is `lazy`, so the VisualDrawn each Debug redraw makes
+   (SwiftUI keeps the first) makes no reader; the host clock's tick is one `static let`. Pinned in
+   test_one_read_a_frame_placed_at_the_ear.
+
+**Left as they are, written down:**
+- **V3c's to do**: the cover's VisualFrame reader isn't reset on `engineState.key` - add
+  `.onChange(of: player.engineState.key) { … reader.reset() }`, as Debug's, before the Mandala or the Burst reads a
+  beat.
+- The skip counts as lost the gone hops that straddle a known break, which a walk would call across (3 of 1,576 in a
+  probe); lost is otherwise exact.
+- Switching drawings leaves the other one as it was (its trail, levels and caps) until it eases out after you switch
+  back: only the drawing shown is fed.
+- A window with no renderHost among ones that have it steps the picture forward by the whole hold, then holds it still
+  until the ear catches up; it never goes back.
+
+**Proved** (release, this Mac, the tests alone):
+- **A frame's read and feed**, theCostOfAFrame alone, three runs: **48 kHz Spectrum mean 0.097-0.102 ms, 99th
+  0.463-0.465, worst 0.471-0.838; Wave mean 0.051-0.052, 99th 0.417-0.418, worst 0.422-0.429. 192 kHz Spectrum mean
+  0.387-0.389, 99th 0.774-0.776, worst 0.786-0.870; Wave mean 0.158-0.160, 99th 0.515-0.533, worst 0.548-0.581.** The
+  first frame 0.31-0.33 ms at 48 kHz, 1.23-1.25 at 192. The Wave a few hundredths of a millisecond dearer than
+  e15475e4's (its ease now a pass of its own), all well under the 2 ms.
+- **No allocation per frame after the first** (aFrameAllocatesNothingAfterTheFirst): 0 allocations and 0 frees, the
+  Spectrum and the two-line Wave, at 48 and 192 kHz.
+- **The late reader**: the start-again read 1.58-1.62 ms at 48 kHz and 1.52-1.53 at 192 (silence in the window); at
+  the edge, 1,200 gone skipped 2.23 ms against a new reader's first read of the window 2.26 (the best of five each);
+  1,199 walked 10.95-11.01 ms - as ruled above.
+- **The whole package** (swift test), debug and release: 12, 3,102 and 180 tests (the 180 with their 6 known issues),
+  all passing; 3,102 is e15475e4's 3,098 and this round's four. Both app builds (Catalyst in release, the iPhone in
+  debug, unsigned), check_project, the iOS pytest set (1,970 passed, 1 skipped), pyflakes, vocabulary.sim and the
+  exporter's `--check` pass.
+
+**Lines**, against 0b85cabf: **Core 398** (VisualReader 48 added and 5 changed, BeatClock 3, HeardPlace 40,
+SpectrumBars 71, WaveTrace 115, CoverColours 75, VisualFrame 46) and **App 193** (VisualizerCover 173,
+VisualizerDebugSection 14 added and 5 changed, Platform 6): **591**, within the 600; the App 3 over V3a's 190 (L and R,
+their `mark`, Debug's guard), left so for the coordinator rather than trimmed.
+
+**Not verified** (beside V3a's): still nothing drawn on a screen with music (checks 1220-1225); whether Catalyst fires
+Debug's `.onDisappear` under its cover at all (the guard holds either way; check 1221 asks for Listen after Done); that
+each Debug redraw makes a VisualDrawn is read from `@State private var drawn = VisualDrawn()`, its initial value made
+with each VisualizerCover, not counted.

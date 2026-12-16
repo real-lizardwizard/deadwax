@@ -17,10 +17,14 @@ public final class VisualFrame {
 
     public init() {}
 
-    /// One frame, `dt` s after the last: the tap's window shown at host time `shows` - nil, none yet (the trail ages).
+    /// One frame, `dt` s after the last: the tap's window shown at host time `shows` - nil, none yet. A frame with nothing
+    /// new counts its time in the drawing shown (its levels, ease and trail), keeping nothing new.
     public func read(_ w: SoundWindow?, shows: UInt64, dt: Double, shown: Shown) {
         reader.wants = shown == .spectrum ? .spectrum : []
-        guard let w, w.rate >= 1, w.rate.isFinite else { trace?.feed(nil, dt: dt); return }
+        guard let w, w.rate >= 1, w.rate.isFinite else {
+            if shown == .spectrum { bars?.step(dt: dt, fall: Self.fall) } else { trace?.feed(nil, dt: dt) }
+            return
+        }
         let sizes = SoundSizes(rate: w.rate)
         let heard = place.cut(w, shows: shows, latency: latency, secondsPerTick: secondsPerTick, keep: sizes.long)
         let fresh = reader.read(heard).fresh
@@ -35,6 +39,8 @@ public final class VisualFrame {
                 (bars, barsRate) = (SpectrumBars(count: Self.detail, rate: w.rate, long: sizes.long, short: sizes.short), w.rate)
             }
             bars?.feed(short: s.short, long: s.long, dt: dt, fall: Self.fall)
+        } else {
+            bars?.step(dt: dt, fall: Self.fall)
         }
     }
 }

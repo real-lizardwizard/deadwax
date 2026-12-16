@@ -42,7 +42,8 @@ def test_debug_asks_through_the_owner_and_rests_while_the_cover_is_up():
     assert "guard phase == .active else { asks.apply(player.visualTap, active: false); return }" in section
     assert re.search(r"if let tap = player\.visualTap, !asks\.cover \{ .*? asks\.debug = listen asks\.apply\(tap, active: true\) "
                      r"var peak: Float\? let fresh = tap\.latest \{", section)
-    assert ".onDisappear { (listen, asks.debug) = (false, false) asks.apply(player.visualTap, active: phase == .active) }" in section
+    assert ("guard !showing else { return } // its cover may take Debug off screen (a cover over a sheet): Listen stays "
+            "(listen, asks.debug) = (false, false) asks.apply(player.visualTap, active: phase == .active) }") in section
 
 
 def test_the_cover_asks_while_it_shows_and_is_debugs_alone():
@@ -56,6 +57,25 @@ def test_the_cover_asks_while_it_shows_and_is_debugs_alone():
     # a sheet's root, so ⌘R, Find and Settings… leave the page under it alone - Play/Pause (Controls) works over it
     assert '.appCover(isPresented: $showing) { VisualizerCover().macSheet() }' in _words(SECTION)
     assert "if Platform.mac { VisualizerDebugSection() }" in _words(APP / "You" / "DebugView.swift")
+
+
+def test_debugs_listen_is_kept_under_its_cover():
+    """(Review) The cover is a full-screen cover over Debug's sheet, which may take Debug off screen and fire its
+    onDisappear (notes/ios.md: Edit album's, under Compare covers): Listen and Debug's ask are let go only when Debug
+    itself goes, never while its own cover is up."""
+    section = _words(SECTION)
+    assert (".onDisappear { guard !showing else { return } // its cover may take Debug off screen (a cover over a sheet): "
+            "Listen stays (listen, asks.debug) = (false, false)") in section
+
+
+def test_the_two_line_wave_says_l_and_r():
+    """(Review) The prototype's drawWave (index.html:589): L at (10, 16) and R at (10, h/2 + 16), 11 px mono, #a8a8bc,
+    in two-line mode only."""
+    cover = _words(COVER)
+    assert ('if trace.lines == 2 { g.draw(Self.mark(line == 0 ? "L" : "R"), at: CGPoint(x: 10, y: Double(line) * h / 2 + 16), '
+            "anchor: .leading) }") in cover
+    assert ("static func mark(_ words: String) -> Text { Text(words).font(Typeface.readout(.caption2))"
+            ".foregroundStyle(Color(red: 168 / 255, green: 168 / 255, blue: 188 / 255)) }") in cover
 
 
 def test_the_covers_keys_live_on_its_own_buttons():
@@ -76,6 +96,8 @@ def test_one_read_a_frame_placed_at_the_ear():
                      r"shown: shown\) \} "
                      r"if !read \{ feeds\.read\(nil, shows: 0, dt: dt, shown: shown\) \}", cover)
     assert cover.count(".latest {") == 1
+    # (Review) the feeds made at the first frame: Debug's redraws make VisualDrawns SwiftUI throws away
+    assert "lazy var feeds: VisualFrame = { let made = VisualFrame(); made.secondsPerTick = Self.tick; return made }()" in cover
 
 
 def test_the_ear_is_the_outputs_latency_behind_render_host():
@@ -90,8 +112,11 @@ def test_the_ear_is_the_outputs_latency_behind_render_host():
 
 
 def test_the_colours_come_from_the_songs_cover():
+    """(Review) Never the song before's: CoverCache's load waits on a task that doesn't cancel, so a song changed while
+    a cover loaded would otherwise set the old song's colours after the new one's."""
     cover = _words(COVER)
-    assert ".task(id: player.current?.track.coverArt) { drawn.colours = await coverColours() }" in cover
+    assert (".task(id: player.current?.track.coverArt) { let colours = await coverColours(); "
+            "if !Task.isCancelled { drawn.colours = colours } }") in cover
     assert "CoverCache.shared.load(client: client, id: id, size: CoverSize.row)?.cgImage else { return CoverColours.purple }" in cover
     assert "return CoverColours.of(px)" in cover
 

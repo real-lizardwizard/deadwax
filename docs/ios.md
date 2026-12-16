@@ -12204,12 +12204,15 @@ prototype's own numbers, never drawn on a screen with music playing.
   back to it, the fade toward the foot. Say what differs, if anything.
 - **1221 The Spectrum follows the music.** (Mac only.) **Not done yet.** A song with loud and quiet passages: the curve
   rises and falls with them, the low end jumps with the kick and the top with cymbals. Pause: the curve holds where it
-  was, and carries on when you play. Say if it ever moves while nothing plays.
+  was (the thin peak line settles back onto it), and carries on when you play. Say if it ever moves while nothing
+  plays. Then press Done with Debug's Listen on: Listen is still on and the rows under Level read again; and once more
+  with Listen off: still off.
 - **1222 The Wave, and its span against the prototype's.** (Mac only.) **Not done yet.** Press 2: on a held note the
   line stands still, and a kick or a snare is drawn as it sounds; older shapes fade behind it within about a quarter of
   a second. Then switch **The Wave searches as the prototype does** on and back off while the same song plays: with it
   on, the line is drawn from older sound (about 0.15 s old, against about 0.05 s) and may look steadier but later.
-  **The Wave in Left and Right** draws the two channels apart. Say which span looks better with the music.
+  **The Wave in Left and Right** draws the two channels apart, marked L and R at their top left. Say which span looks
+  better with the music.
 - **1223 Colours.** (Mac only.) **Not done yet.** Play songs from three albums with colourful covers and one whose
   cover is grey or black and white: the drawings take each cover's colours as its song starts, and the grey cover
   gives greys and white, not a colour of its own. A song with no cover: purple. Say each album and what you saw.
