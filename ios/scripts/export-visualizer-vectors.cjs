@@ -39,6 +39,12 @@
  *     column (base64) at some. `feedSpec`'s WebGL is a stand-in that keeps what `texSubImage2D` is handed.
  *   - ramps: `ramp` for Magma, Purple, Ice and Grey, and Cover from the page's first colours and each sample cover's.
  *
+ * And the Mandala's (V3c, notes/ios.md "Mac visualizers, V3c: the Mandala (16 Dec)"):
+ *
+ *   - mandala: `drawMand` frame by frame until the beat passes 64, at 2,560 x 1,600, over made inputs (`mandalaInput`,
+ *     which MandalaTests makes too), its WebGL a stand-in that keeps each draw's uniforms: each frame's remakes, then its
+ *     show pass - in MAND_FEED's and MAND_SHOW's orders, as Float32s.
+ *
  * The page's other pieces aren't read. Never edit the fixture by hand.
  *
  *   node ios/scripts/export-visualizer-vectors.cjs <index.html>           write the fixture
@@ -412,6 +418,60 @@ const ramps = (() => {
   return out
 })()
 
+/* ===== the Mandala's motion (V3c) ===== */
+
+const MAND = [
+  piece('clamp, lerp, frac and smooth', /^const clamp = .*\n^const lerp = .*\n^const frac = .*\n^const smooth = .*$/m),
+  piece('COVER', /^let COVER = .*$/m),
+  piece('coverMix', /^function coverMix\(.*$/m),
+  piece('FORMS', /^const FORMS = \[[\s\S]*?\];$/m),
+  piece("the Mandala's state", /^const M_STEP = .*\n^let mHue = .*\n^const mWant = .*\n^const mNow = .*\n^let glM = .*\n^const mBytes = .*$/m),
+  piece('palRGB', /^function palRGB\(t, which\) \{\n[\s\S]*?\n\}$/m),
+  piece('mandBuffers', /^function mandBuffers\(w, h\) \{\n[\s\S]*?\n\}$/m),
+  piece('mandAudio', /^function mandAudio\(\) \{\n[\s\S]*?\n\}$/m),
+  piece('drawMand', /^function drawMand\(dt\) \{\n[\s\S]*?\n\}$/m),
+].join('\n') + `
+globalThis.mand = { drawMand, get COVER() { return COVER }, set gl(v) { glM = v; mFeed = 'feed'; mShow = 'show'; mAudio = {} } }`
+
+/** Frame f's input, a recipe MandalaTests makes too (each a Float32 as the reading's are): its dt - 1/60; 1/120 for a
+ *  stretch; 0.1 s once and 0.25 s once (the cap of three remakes); 0 s for half a second (a pause) - its tempo, a jump of
+ *  1.3 beats once (several quarter beats crossed in one frame) and F. */
+function mandalaInput(f) {
+  const dt = f >= 500 && f < 530 ? 0 : f === 450 ? 0.25 : f === 400 ? 0.1 : f >= 300 && f < 320 ? 1 / 120 : 1 / 60
+  const fr = Math.fround, F = { level: fr(((f * 37) % 101) / 100), punch: fr(f % 23 === 0 ? 0.9 : f % 23 === 1 ? 0.4 : 0),
+    noisy: fr(((f * 13) % 89) / 88), bright: fr(((f * 7) % 97) / 96), low: fr(((f * 11) % 83) / 82), high: fr(((f * 5) % 79) / 78) }
+  return { dt, bpm: f < 1000 ? 150 : 96, jump: f === 600 ? 1.3 : 0, F }
+}
+/** Each draw's uniforms as the GPU is handed them (Float32), in these orders (uRes is the App's). */
+const MAND_FEED = ['uZoom', 'uRot', 'uSwirl', 'uPetal', 'uRipple', 'uTime', 'uN', 'uDecay', 'uCut', 'uThin', 'uWaveR', 'uWaveAmp',
+  'uWaveGain', 'uSpecAmp', 'uPolyR', 'uPolyA', 'uPolyGain', 'uDotR', 'uDotA', 'uDotGain', 'uC0', 'uC1', 'uC2']
+const MAND_SHOW = ['uGain', 'uZoom', 'uRot', 'uSwirl', 'uPetal', 'uRipple', 'uTime', 'uN', 'uNA', 'uNB', 'uMix', 'uFade']
+/** `drawMand` frame by frame until the beat passes 64 at 2,560 x 1,600, WebGL a stand-in that keeps each draw's uniforms:
+ *  each frame's draws, a remake's (0) and the show's (1). */
+const mandala = (() => {
+  let program = null, set = {}, draws = []
+  const keep = (at, ...v) => { set[at] = v.map((x) => Number(Math.fround(x).toPrecision(9))) }
+  const gl = new Proxy({ getUniformLocation: (p, name) => name, useProgram: (p) => { program = p }, uniform1f: keep, uniform2f: keep,
+    uniform3f: keep, drawArrays: () => { draws.push([program === 'feed' ? 0 : 1, set]); set = {} } },
+  { get: (t, k) => (k in t ? t[k] : /^[A-Z0-9_]+$/.test(String(k)) ? 0 : () => ({})) })
+  const T = { bpm: 150, beat: 0 }, F = {}
+  const context = vm.createContext({ Math, Float32Array, Uint8Array, Map, T, F, S: { mandColour: 3 }, timeM: new Float32Array(8192),
+    ring: new Float32Array(8), cMand: { width: 2560, height: 1600 }, fit() {} })
+  vm.runInContext(MAND, context)
+  context.mand.gl = gl
+  const frames = []
+  for (let f = 0; T.beat < 64; f++) {
+    const input = mandalaInput(f)
+    Object.assign(F, input.F)
+    T.bpm = input.bpm
+    T.beat += input.dt * input.bpm / 60 + input.jump
+    draws = []
+    context.mand.drawMand(input.dt)
+    frames.push(draws.map(([kind, u]) => [kind, ...(kind ? MAND_SHOW : MAND_FEED).flatMap((name) => u[name])]))
+  }
+  return { cover: context.mand.COVER, frames }
+})()
+
 /* ===== the file ===== */
 
 const flat = (value) => JSON.stringify(value)
@@ -427,7 +487,8 @@ const body = [
   `  "covers": [\n${covers.map((row) => `    ${flat(row)}`).join(',\n')}\n  ],`,
   `  "palettes": [\n${palettes.map((row) => `    ${flat(row)}`).join(',\n')}\n  ],`,
   `  "spectrograph": [\n${spectrographs.map(({ frames, ...run }) => `    ${flat(run).slice(0, -1)}, "frames": [\n${frames.map((row) => `      ${flat(row)}`).join(',\n')}\n    ]}`).join(',\n')}\n  ],`,
-  `  "ramps": [\n${ramps.map((row) => `    ${flat(row)}`).join(',\n')}\n  ]`,
+  `  "ramps": [\n${ramps.map((row) => `    ${flat(row)}`).join(',\n')}\n  ],`,
+  `  "mandala": {"cover": ${flat(mandala.cover)}, "frames": [\n${mandala.frames.map((row) => `    ${flat(row)}`).join(',\n')}\n  ]}`,
   '}',
   '',
 ].join('\n')

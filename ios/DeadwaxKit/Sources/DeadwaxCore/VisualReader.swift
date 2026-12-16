@@ -26,7 +26,7 @@ public final class VisualReader {
     private var origin: Int64 = 0, k: Int64 = 0, valid: Int64 = 0, before: Int64 = 0, reached: Int64 = 0, heard: Int64?
     /// hops passed and lost; plans made (allocations after the first read); starts again past a gap
     private(set) var hops = 0, lost = 0, plans = 0, starts = 0
-    private var last = VisualReading()
+    private(set) var last = VisualReading()
 
     public init(lag: Double = TempoFinder.lag) { tempo = TempoFinder(lag: lag) }
 

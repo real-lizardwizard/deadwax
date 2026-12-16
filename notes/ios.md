@@ -44303,3 +44303,64 @@ The round's runs, on 5691760d with the round in the tree:
 - check_project, pyflakes and vocabulary.sim.
 
 Lines against 1a0d605a for slice B whole: Core +38 of 40, App +184 of 210.
+
+## Mac visualizers, V3c: the Mandala (16 Dec)
+
+The fourth drawing (deadwax-plans/mac-visualizer-v3-start-note.md, sections 1b, 1c, 2, 3, 6 and "V3c ruled"), the
+approved prototype's Mandala (index.html:608-753) at its defaults - Cover colours, the morph every four bars - drawn by
+Metal and shown by Show Visualizer…'s key 4 (checks from 1239), with Beat Offset on its bar and the cover's reader
+started again with each song. App Design's split (16 Dec): V3c the Mandala, the feedback host, Beat Offset and the
+reset (stops Core 190, App 225); V3d the Burst on the same host (Core 80, App 70). The removal commit first on the
+branch (S3's section, "Removed after B") counts in neither. Against db1732a9: no diff in DeadwaxAudio's sources (its
+tests gain the Mandala's shader tests and the Mandala in the allocation test), the engine, .github, the .xcodeproj
+(MandalaHost.swift joins the synchronized folder), Config or Package.swift; no .metal file.
+
+### What was built
+
+- **Core, `MandalaMotion`**: index's `drawMand` less its WebGL. Each frame with time in it: the clock and the spin
+  (bpm / 60 a second); the morph - `floor(beat / 16)` changed, the next of the six FORMS, its bend eased into over
+  1.6 s, its mirrors faded in over 2.5 s; the bend from the form and the reading (level, punch, noisy, bpm / 112); the
+  stamps by the NEWEST quarter beat (`floor(beat * 4)` changed: the ring, a polygon on the beat, sparks on the
+  off-beat - several crossed in one frame stamp once, as index's); then the remakes on a 1/20 s clock, three a frame at
+  most (index's `n === 3`: the rest dropped), each's uniforms in `feeds` (the first `remakes`), and the show pass's in
+  `show`. Bend, Feed and Show are laid out as the shaders' structs (Feed 144 bytes, Show 56, pinned). A frame of 0 s
+  moves nothing and remakes nothing: index's dt of 0 when nothing plays.
+- **Core, `WaveRows`**: index's `mandAudio` - 256 bytes of the mono sound from a rising crossing, each the mean of 3
+  frames over the row's peak + 0.06, 128 the middle, then the eight rings eased across 256 more, bass first. Ruled
+  (the start note's section 2): the crossing is searched back from the window's NEWEST frames (the row's own, then
+  1,976 before it), not from 1,024 into an 8,192-frame buffer - at most 58 ms old at 48 kHz against index's 93-150. No
+  crossing: the newest. Lengths scale with the rate as WaveTrace's; frames before the window's newest break read as 0.
+  Its bytes are allocated once, as it is made (at a new rate).
+- **Core, `VisualShaders.mandala`**: index's FEED_FS, SHOW_FS and WARP_FS in MSL as one string: GLSL's floored `mod`
+  written out (`floorMod`), its `smoothstep` with the edges reversed written as the formula (`ease`; MSL leaves
+  edge0 > edge1 undefined), `atan2`; a picture read at `1 - y` (Metal's rows run down: without it each remake would
+  flip the picture); the sound's rows read from bytes as index's LINEAR, CLAMP_TO_EDGE 256 x 2 texture reads them - u
+  x 256 - 0.5, clamped, the two texels mixed - each row on its own: index reads only at v = 0.25 and 0.75, the rows'
+  centres, so never between them (App Design's question, answered).
+- **Core, `VisualFrame`**: `.mandala`; the rows made at a new rate and taken with each new sound, the rings with them;
+  the motion stepped every frame with `moving` (so V3a's pause bound holds it: from `still`, 0.1 s, nothing new, it
+  steps by 0), from the reader's last reading (`VisualReader.last`, now readable in Core). `held`: the hold of the
+  last cut in seconds, for the cover's readout.
+
+### Measured (Core; Xcode 27.3, 27C47, this Mac's M2)
+
+- `theMotionIsDrawMands`: 1,822 frames to beat 64, 598 remakes, form 4 - all 39,206 uniforms the prototype's Float32
+  (none unequal; worst 4.8e-9 relative).
+- theCostOfAFrame, release, `.mandala` (a read plus the motion and the rows): 48 kHz mean 0.036 ms, 99th 0.40, worst
+  0.58, the first 0.047; 192 kHz mean 0.10 ms, 99th 0.47, worst 0.51, the first 0.18 - under the 2 ms stop. The
+  allocation test: 0 allocations and 0 frees after the first frame at 48 and 192 kHz.
+- The shaders on the M2 (MandalaShaderTests): a remake that moves nothing gives its picture back within 0; theta
+  against -theta within 0 (show, show mid-fade) and 1 (the feed's stamps) at 8 mirrors and at 7; the rows against GL's
+  linear read within 0.0017 of 255 over 2 x 1,024 places, both ends included.
+- The made worst frame (three remakes at 2,048 x 1,280 and the show mid-fade at 2,560 x 1,600), release, alone: GPU
+  mean 2.04 ms, 99th 2.84-2.85, worst 2.85-3.75 over three runs; encoding 0.05 ms. Run beside the other release tests
+  (sharing the GPU and the cores) once: mean 2.04, 99th 2.96, worst 7.89.
+
+### Owed
+
+- From the removal before V3c (App Design, 16 Dec): SourcesPage's `pushed` is dead, not a fault - both build sites
+  pass false, and ManualSearchSheet, the form it was for, is now only a name in SourcesPage's comment (U8c put the
+  form on Requests itself). `pushed`, its `if !pushed`, and the comments naming ManualSearchSheet and "Pushed from
+  Search Soulseek's form" go with the next slice that edits SourcesSheet.swift for its own reasons (most likely F4,
+  Find Another Copy) - no commit of their own. Check 1248 (iPhone) sees the phone's Sources bar, whose
+  `.toolbar(.automatic)` the removal dropped as the default it was.
