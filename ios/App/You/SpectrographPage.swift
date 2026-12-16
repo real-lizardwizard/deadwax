@@ -165,8 +165,8 @@ final class GPUFrameTimes: @unchecked Sendable {
     func said(_ words: String) { lock.withLock { why = words } }
 
     var words: String {
-        let (kept, why) = lock.withLock { (last.sorted(), why) }
-        guard !kept.isEmpty else { return why ?? "Nothing yet" }
+        let (kept, reason): ([Double], String?) = lock.withLock { (last.sorted(), self.why) }
+        guard !kept.isEmpty else { return reason ?? "Nothing yet" }
         return String(format: "%.2f ms, 99th %.2f ms (the last %d frames)", kept.reduce(0, +) / Double(kept.count) * 1_000, kept[kept.count * 99 / 100] * 1_000, kept.count)
     }
 }

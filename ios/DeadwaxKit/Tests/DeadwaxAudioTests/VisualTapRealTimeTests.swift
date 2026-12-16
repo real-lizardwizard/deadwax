@@ -78,6 +78,10 @@ final class TapRig {
         render = engine.manualRenderingBlock
         storage.initialize(repeating: 0, count: 2 * Self.most)
         error.initialize(to: noErr)
+        // AVAudioPlayerNode takes a scheduled buffer on a queue of its own (notes/ios.md "A node's buffers, taken
+        // late"): a block rendered before it is taken plays the loop that much late for the whole run, and the twins
+        // differ in every block - GitHub's runner, 16 Dec. Waited as the engine's offline renders wait.
+        PlaybackEngine.waitStrictly(until: PlaybackEngine.hostSeconds() + PlaybackEngine.offlineScheduleSettle)
     }
 
     deinit {
@@ -96,6 +100,11 @@ final class TapRig {
                                   mData: UnsafeMutableRawPointer(storage + c * Self.most))
         }
         return render(AVAudioFrameCount(frames), list.unsafeMutablePointer, error)
+    }
+
+    /// The first of the block's `frames` with any sound in either channel, if any.
+    func firstSound(_ frames: Int) -> Int? {
+        (0..<frames).first { (k: Int) -> Bool in storage[k] != 0 || storage[Self.most + k] != 0 }
     }
 
     /// The block just rendered is the other rig's, bit for bit: both channels' `frames`.
@@ -160,11 +169,16 @@ func inMs(_ seconds: Double) -> String { String(format: "%.4f ms", seconds * 1_0
             let tap = try #require(tapped.tap)
             #expect(plain.unit.visualQueue == nil && tapped.unit.visualQueue == tap.queue)
             var agree = true
+            // the frame each rig's sound starts at: apart, a red says the twins began apart, not that the copy changed one
+            var starts: [Int?] = [nil, nil]
             // warmed, not listening: the framework's and the player's first touches outside the count
-            for _ in 0..<50 {
+            for b in 0..<50 {
                 plain.block(512)
                 tapped.block(512)
                 agree = agree && tapped.same(as: plain, 512)
+                for (k, rig) in [plain, tapped].enumerated() where starts[k] == nil {
+                    starts[k] = rig.firstSound(512).map { (at: Int) -> Int in b * 512 + at }
+                }
             }
             let reading = run != "with no reader"
             let switching = run.hasPrefix("Listen switched")
@@ -208,13 +222,15 @@ func inMs(_ seconds: Double) -> String { String(format: "%.4f ms", seconds * 1_0
             if reading { _ = tap.latest { (_: SoundWindow) -> Void in } }
             let s = tap.status()
             let eq = tapped.host.status()
+            let began: [String] = starts.map { (at: Int?) -> String in at.map { (f: Int) -> String in "frame \(f)" } ?? "no frame" }
             print("VisualTap, the real-time render listening \(run): \(blocks) blocks (every 100th of 4,096) after 50, "
                   + "\(counted.map { "\($0.made) allocations and \($0.freed) frees" } ?? "not counted") on the rendering "
                   + "thread; \(failed) failed, \(changed) not the twin's bit for bit; copied \(s.copied), dropped \(s.drops), "
                   + "read \(s.drained) in \(reader?.reads ?? 0) reads, \(s.breaks) breaks"
                   + (switching ? "; Listen switched \(switched) times" : "")
                   + "; the copy \(inMs(s.copySeconds / Double(max(s.copied + s.drops, 1)))) a block, \(inMs(s.worstSeconds)) "
-                  + "at worst; the EQ \(inMs(eq.meanSeconds)) a block, \(inMs(eq.worstSeconds)) at worst, \(eq.blocks) blocks")
+                  + "at worst; the EQ \(inMs(eq.meanSeconds)) a block, \(inMs(eq.worstSeconds)) at worst, \(eq.blocks) blocks"
+                  + "; in the warm-up the twin's sound began at \(began[0]), this rig's at \(began[1])")
             #expect(agree, "two rigs not listening rendered differently: the comparison means nothing")
             #expect(failed == 0 && changed == 0 && tapped.error.pointee == noErr && plain.error.pointee == noErr)
             #expect(eq.blocks == 50 + blocks && eq.mode == .filtering)

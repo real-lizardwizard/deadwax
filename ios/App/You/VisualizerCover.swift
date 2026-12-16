@@ -159,7 +159,9 @@ struct VisualizerCover: View {
         guard let trace = feeds.trace else { return }
         var lit = g
         lit.blendMode = .plusLighter
-        for (line, (at, scale)) in (trace.lines == 2 ? [(0.29, 0.5), (0.71, 0.5)] : [(0.5, 1.0)]).enumerated() {
+        let placings: [(Double, Double)] = trace.lines == 2 ? [(0.29, 0.5), (0.71, 0.5)] : [(0.5, 1.0)]
+        for (line, place) in placings.enumerated() {
+            let (at, scale) = place
             let amp = h * 0.4 * scale, y0 = h * at, x = { (k: Int) in Double(k) / Double(p) * w }
             trace.trail(line) { (shape: UnsafeMutableBufferPointer<Float>, alpha: Double) -> Void in
                 var path = Path()
@@ -172,7 +174,8 @@ struct VisualizerCover: View {
             path.move(to: CGPoint(x: 0, y: y(0)))
             for k in 1..<p { path.addQuadCurve(to: CGPoint(x: (x(k) + x(k + 1)) / 2, y: (y(k) + y(k + 1)) / 2), control: CGPoint(x: x(k), y: y(k))) }
             path.addLine(to: CGPoint(x: w, y: y(p)))
-            for (width, shading) in [(14.0, across(0, w, 0.16)), (6, across(0, w, 0.36)), (2.2, across(0, w, 1)), (0.9, .color(.white.opacity(0.35)))] {
+            let glows: [(Double, GraphicsContext.Shading)] = [(14.0, across(0, w, 0.16)), (6, across(0, w, 0.36)), (2.2, across(0, w, 1)), (0.9, .color(.white.opacity(0.35)))]
+            for (width, shading) in glows {
                 lit.stroke(path, with: shading, style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
             }
             if trace.lines == 2 { g.draw(Self.mark(line == 0 ? "L" : "R"), at: CGPoint(x: 10, y: Double(line) * h / 2 + 16), anchor: .leading) }

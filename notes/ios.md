@@ -43618,14 +43618,14 @@ DeadwaxAudio's sources (its tests gain the shader test and the Spectrograph in t
   instead of `moving`, it fails (moved on 293 of 293 frames at 60 Hz, 587 of 587 at 120).
 - **The span capped at 2,016 of 2,048 columns** (the shared-texture ruling: no second texture, no fence): a frame on the
   GPU never samples a column being written. The cap rests on two limits, each held in code:
-  - **8 columns a frame**: SpectrographColumn.swift:9 (`most = 8`) and :38 (`added = min(most, due)`); the App writes
-    only those, SpectrographPage.swift:120 (`for k in 0..<c.added`).
-  - **3 frames in flight**: SpectrographPage.swift:78 (`inFlight = DispatchSemaphore(value: 3)`), waited on at :113
-    before any column is written (no return after it; every frame is committed), signalled at :140 by the frame's
-    completion. MTKView's drawables (three) bound only the frames that take one - a frame before the shader is ready
+  - **8 columns a frame**: SpectrographColumn's `most = 8`, taken by `feed`'s `added = min(most, whole)`; the App
+    writes only those, SpectrographHost's `draw(in:)` (`for k in 0..<c.added`).
+  - **3 frames in flight**: SpectrographHost's `inFlight = DispatchSemaphore(value: 3)`, waited on in `draw(in:)`
+    before any column is written (no return after it; every frame is committed), signalled by the command buffer's
+    completed handler. MTKView's drawables (three) bound only the frames that take one - a frame before the shader is ready
     writes its columns with none - so the semaphore, bounding every frame, is the limit relied on.
   - The arithmetic: 3 frames x 8 columns = 24, and the linear filter's 1: 25, so 32 spare is room. The comment at
-    SpectrographColumn.swift:10-13 says so. **theSpanNeverReachesTheColumnsBeingWritten**: at widths from 1 to 6,000
+    SpectrographColumn's comment on `widest` says so. **theSpanNeverReachesTheColumnsBeingWritten**: at widths from 1 to 6,000
     pt and heads all round the picture, the oldest texel the filter reads at the left edge (reckoned in Float as the
     shader does) is at most 2,048 - 24 behind the head - so the next 24 written are never read. With the cap at 2,048
     it fails from 2,023.75 pt (23 behind, then 16, 8, 1).
@@ -43726,3 +43726,48 @@ Mac's M2, a frame 0.37 ms mean); the Mac (Catalyst, release) and iPhone (debug) 
 (1,977 passed, 1 skipped: test_ios_spectrograph.py's two new, and test_ios_visual_drawing.py's cover pin moved to the
 onAppear that makes the host); check_project; pyflakes; vocabulary.sim; the exporter's `--check`. **Lines**, against
 dd873297: Core 130 (unchanged), App 197, 327 of the 400.
+
+## GitHub's runner on V1-V3b (16 Dec): Xcode 26.6's red, and the fix
+
+ios.yml's macos job on 0d1d7136 (run 49747589612) was the first with a runner since ea69b2d0 (15 Dec): ca6eef7d,
+0b85cabf and dd873297 were cancelled with no runner and proven by mac-job.py on this Mac. So it was the runner's first
+word on V1 to V3b, and it was red. The runner builds with Xcode 26.6 (the iPhoneOS 26.5 SDK); this Mac has 27.2.
+**A mac-job.py PASS is Xcode 27.2's word alone**: it says nothing of what 26.6 compiles.
+
+**Two lines 26.6 doesn't compile**, both builds stopping at type-checking:
+- VisualizerCover's `wave`: `for (line, (at, scale)) in (… ? [(0.29, 0.5), (0.71, 0.5)] : [(0.5, 1.0)]).enumerated()`
+  - "pattern cannot match values of type '(offset: Int, element: (Double, Double))'". Now the list is typed first
+  (`let placings: [(Double, Double)]`), the loop takes `(line, place)` and its first line is `let (at, scale) = place`.
+  The glows' list is typed too (`[(Double, GraphicsContext.Shading)]`): 26.6 may not have checked the loop's body.
+- GPUFrameTimes' `words`: `let (kept, why) = lock.withLock { (last.sorted(), why) }` - the closure reads a property
+  with the same name as the local it fills; 26.6 "failed to produce diagnostic" (the type-checker gave up). Now
+  `let (kept, reason): ([Double], String?) = lock.withLock { (last.sorted(), self.why) }`.
+- **Spellings to avoid** while the runner is on 26: a nested tuple pattern over an untyped list (type the list first),
+  and a closure reading a property named as the local it fills (`self.`, and another name).
+- 26.6 stopped at type-checking, so its later passes had seen none of V1 to V3b's App code: the fix's run may name
+  more.
+
+**The twins (VisualTapRealTimeTests' theRenderListeningAllocatesNothingAndChangesNothing)**, red in the debug and the
+release step: `agree` false - the two rigs rendered differently in the 50 warm-up blocks, before Listen was on and
+before the reader started - so the copy changed nothing; the comparison itself failed. When a run failed every block
+differed (debug: 1,000 of 1,000 with a reader, 0 with none, 1,000 Listen switched; release: 0, 0 and 20,467 of
+20,467): an offset for the whole run, not scattered silence.
+- **The likely cause** (the coordinator's reading; not proven on the runner): "A node's buffers, taken late" -
+  AVAudioPlayerNode takes `scheduleBuffer` on a queue of its own, `play()` takes effect at once, and a render begun
+  before the buffer is taken plays it a render or more late from then on. TapRig scheduled, played and rendered at
+  once: `plain` had all of `tapped`'s init as its wait, `tapped` almost none. The lag step, the same suite in the
+  same job, passed all three runs.
+- **The fix, test code only**: TapRig's init ends with the engine's offline settle on its strict timer
+  (`PlaybackEngine.waitStrictly(until: hostSeconds() + offlineScheduleSettle)`). Every expectation stays bit for
+  bit. Not `play(at:)` (a start time doesn't bring a late buffer sooner); not remaking the pair when the warm-up
+  disagrees (that would hide a queue that changes the sound while not listening, which `agree` is there to catch).
+- **Each run's line now says where each rig's sound began in the warm-up** ("the twin's sound began at frame 0, this
+  rig's at frame 0"), so a later red says by itself whether the twins began apart.
+- **Shown by mutation** (not kept), the test alone in debug on this Mac: the listening rig's `scheduleBuffer` performed
+  5 ms late (`DispatchQueue.global().asyncAfter`) with the settle out gives the runner's signature in all three runs -
+  `agree` false, 1,000 of 1,000 blocks not the twin's, the twin's sound from frame 0 and the listening rig's from frame
+  3,584 (2,560 in the third run). The same mutation with the settle in: 0 of 1,000 in each run, both from frame 0; the
+  fix as committed the same. That the runner's twins were late this way is still the likely cause, not a proven one:
+  its next run's line says.
+- EQRealTimeTests' theFrameworksOwnRenderAllocatesNothing has the same shape (scheduleBuffer, play, render at once)
+  and is left alone, by ruling.
