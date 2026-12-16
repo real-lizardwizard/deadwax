@@ -122,6 +122,40 @@ import Testing
         }
     }
 
+    /// (V3c's review) The middle: atan2 at exactly (0, 0) is the GPU's to answer, so the shaders' angle is 0 there
+    /// (`angle`). Feed and show at 65 x 65 - the centre texel the very middle - from a picture dark at the middle and
+    /// brighter outward: the centre no brighter than the brightest of its eight neighbours plus 1 of 255, each channel.
+    @Test func theMiddleIsNoBrighterThanAroundIt() throws {
+        guard let device else { return SpectrographShaderTests.skipped("The Mandala's middle") }
+        let rings = (0..<65 * 65).flatMap { (i: Int) -> [UInt8] in
+            let dx = Double(i % 65 - 32), dy = Double(i / 65 - 32)
+            let v = UInt8(Swift.min(255, Int((dx * dx + dy * dy).squareRoot() * 8)))
+            return [v, v, v, 255]
+        }
+        let pipelines = try Self.made(device), picture = try Self.picture(device, 65, 65, rings), target = try Self.picture(device, 65, 65)
+        let bend = MandalaMotion.Bend(zoom: 0.97, rot: 0.3, swirl: 0.5, petal: 0.2, ripple: 0.1, time: 1, n: 8)
+        var show = Show(), feed = Feed()
+        (show.res, show.bend, show.na, show.nb, show.mix) = (SIMD2<Float>(65, 65), bend, Float(6), Float(8), Float(0.5))
+        (feed.res, feed.bend, feed.decay, feed.thin) = (SIMD2<Float>(65, 65), bend, Float(1), Float(0.05))
+        let made: [Float] = [0.4, 0.2, 1, 0.55, 0.25, 0.3, 1]
+        (feed.waveR, feed.waveAmp, feed.waveGain, feed.specAmp) = (made[0], made[1], made[2], made[3])
+        (feed.polyR, feed.polyA, feed.polyGain) = (made[4], made[5], made[6])
+        (feed.c0, feed.c1, feed.c2) = (SIMD4<Float>(1, 0.2, 0.1, 1), SIMD4<Float>(0.1, 0.9, 0.3, 1), SIMD4<Float>(0.2, 0.3, 1, 1))
+        let passes: [(String, [UInt8])] = [
+            ("show", try drawn(target) { Self.pass($0, pipelines.show, into: target, from: picture, show) }),
+            ("feed", try drawn(target) { Self.pass($0, pipelines.feed, into: target, from: picture, feed, sound: Self.sound) })]
+        let around: [(Int, Int)] = [(31, 31), (32, 31), (33, 31), (31, 32), (33, 32), (31, 33), (32, 33), (33, 33)]
+        for (name, pixels) in passes {
+            var over = -255
+            for c in 0..<3 {
+                let lit = { (x: Int, y: Int) -> Int in Int(pixels[(y * 65 + x) * 4 + c]) }
+                over = Swift.max(over, lit(32, 32) - (around.map { (at: (Int, Int)) -> Int in lit(at.0, at.1) }.max() ?? 0))
+            }
+            print("Mandala's \(name) on \(device.name): the middle against its brightest neighbour \(over) of 255")
+            #expect(over <= 1, "\(name): \(over)")
+        }
+    }
+
     /// The sound's rows as the shader reads them (`row`, through a kernel added after the source) against index's texture
     /// read as GL's LINEAR, CLAMP_TO_EDGE: at u, texels floor(u x 256 - 0.5) and the next, clamped, mixed - each row on its
     /// own (index reads only at v = 0.25 and 0.75, the rows' centres: never between them). 1,024 places, both ends

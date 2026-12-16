@@ -103,7 +103,7 @@ import Testing
             frame.reader.reset()
             reset = true
             tap.window(to: end + 800) { frame.read($0, shows: 0, dt: 1.0 / 60, shown: .mandala) }
-            let step = frame.reader.last.beat - b, stamped = (0..<m.remakes).contains { m.feeds[$0].waveGain + m.feeds[$0].polyGain + m.feeds[$0].dotGain > 0 }
+            let step = frame.reader.last.beat - b, stamped = (0..<m.remakes).contains { (i: Int) -> Bool in m.feeds[i].waveGain + m.feeds[i].polyGain + m.feeds[i].dotGain > 0 }
             print("Mandala at the reader's reset: beat \(b), then \(frame.reader.last.beat); form \(m.formAt), stamps \(m.polygons)")
             #expect(step >= 0 && step < 0.1 && kept == (m.formAt, m.polygons, m.quarter) && !stamped, "beat \(b) to \(b + step)")
         }

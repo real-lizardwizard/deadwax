@@ -44,6 +44,11 @@ def test_the_shaders_are_cores_compiled_at_run_time_off_the_main_thread():
     assert "Task.detached(priority: .userInitiated) { let made = Self.compile(device) await MainActor.run { (self.feed, self.show) = made } }" in host
     assert 'pipeline("mandalaFeed", .rgba8Unorm), show = pipeline("mandalaShow", .bgra8Unorm)' in host
     assert "public static let mandala = \"\"\"" in (CORE / "VisualShaders.swift").read_text(encoding="utf-8")
+    # (the review round) a row's two reads from one clamped index; the angle 0 at exactly (0, 0), atan2 nowhere else
+    shaders = _words(CORE / "VisualShaders.swift")
+    assert "int j = clamp(int(i), 0, 255); return mix(float(sound[at + j]), float(sound[at + min(j + 1, 255)]), x - i) / 255.0;" in shaders
+    assert "float angle(float2 p) { return p.x == 0.0 && p.y == 0.0 ? 0.0 : atan2(p.y, p.x); }" in shaders
+    assert shaders.count("atan2(") == 1 and shaders.count("angle(p)") == 3
 
 
 def test_each_remake_reads_the_last_picture_and_the_show_draws_every_frame():
@@ -69,12 +74,19 @@ def test_a_new_size_keeps_the_picture():
     2. that remake reads the old picture, whatever its size, into the new pair, and the old pair is let go;
     3. until then the show draws the old picture at the window's new size, stretched if the shape changed;
     4. at the same size no texture is made: the one place a pair is made, behind its size test, pinned.
-    Black only the first time, before there is any picture."""
+    And (the review round) none under 16 a side; the two made into a local and kept only when both exist - `pair` and
+    `size` set together, else the old pair stays whole at its own size and the next remake tries again; and a remake's
+    `res` the pair's own size, never this frame's (which can differ while the old pair is kept).
+    Black only the first time, before there is any picture - the clear stored (a pass's default is to drop it)."""
     host, draw = _words(HOST), _draw()
     assert host.count("makeTexture(") == 2 and host.count("texture2DDescriptor(") == 1
-    resize = draw[draw.index("if m.remakes > 0, size != (bw, bh) {"):draw.index("for i in 0..<m.remakes where pair.count == 2 {")]
-    assert "size = (bw, bh) pair = [device.makeTexture(descriptor: made), device.makeTexture(descriptor: made)].compactMap { $0 }" in resize
-    assert draw.index("let m = drawn.feeds.mandala, rows = drawn.feeds.rows") < draw.index("if m.remakes > 0, size != (bw, bh) {")
+    resize = draw[draw.index("if m.remakes > 0, size != (bw, bh), min(bw, bh) >= 16 {"):draw.index("for i in 0..<m.remakes where pair.count == 2 {")]
+    assert "let two = [device.makeTexture(descriptor: made), device.makeTexture(descriptor: made)].compactMap { $0 }" in resize
+    assert "if two.count == 2 { (pair, size) = (two, (bw, bh)) }" in resize
+    assert host.count("(pair, size) =") == 1 and "pair = " not in host and host.count("size = (") == 1   # the last, its declaration
+    assert "u.res = SIMD2(Float(size.0), Float(size.1))" in draw and "Float(bw)" not in draw
+    assert "loadAction) = (pair[0], .clear)" in resize and "alpha: 1), .store)" in resize
+    assert draw.index("let m = drawn.feeds.mandala, rows = drawn.feeds.rows") < draw.index("if m.remakes > 0, size != (bw, bh)")
     # the first remake reads whatever is shown - the old size's picture too - into the pair; the show reads only `shown`
     assert "let into = pair[shown === pair[0] ? 1 : 0]" in draw and draw.count("pair[") == 4
     assert resize.count(", .clear)") == 1 and resize.index("if shown == nil, pair.count == 2 {") < resize.index(", .clear)")
@@ -95,7 +107,9 @@ def test_the_shows_drawable_is_capped_at_2880_in_one_place():
     assert "autoResizeDrawable = longest == nil guard longest != nil else { return }" in capped
     assert "registerForTraitChanges([UITraitDisplayScale.self]) { (view: CappedMetalView, _: UITraitCollection) in view.setNeedsLayout() }" in capped
     assert "override func layoutSubviews() { super.layoutSubviews() guard let longest else { return }" in capped
+    assert "let (w, h) = (bounds.width * traitCollection.displayScale, bounds.height * traitCollection.displayScale)" in capped
     assert "k = min(1, longest / max(w, h, 1))" in capped and "if size != drawableSize { drawableSize = size }" in capped
+    assert "let size = CGSize(width: max(1, (w * k).rounded()), height: max(1, (h * k).rounded()))" in capped
     assert "let view = CappedMetalView(frame: .zero, device: context.coordinator.device) view.longest = longest" in page
     sources = {path.relative_to(APP).as_posix(): _words(path) for path in APP.rglob("*.swift")}
     assert [name for name, text in sources.items() if "drawableSize =" in text or "autoResizeDrawable" in text] == ["You/SpectrographPage.swift"]
@@ -118,7 +132,8 @@ def test_the_mandala_is_the_covers_key_4_and_its_host_the_covers():
 
 def test_beat_offset_is_one_number_added_in_one_place():
     """(Ruled) Added to the latency HeardPlace is given - every drawing's - where the cover's loop sets it, and again at
-    once on a press; 0 at each start (VisualAsks lives as long as the app)."""
+    once on a press, which refreshes the readout too (`place()`, whole); 0 at each start (VisualAsks lives as long as the
+    app)."""
     cover = _words(COVER)
     assert "var offset = 0" in cover and cover.count("drawn.feeds.latency =") == 1
     place = cover[cover.index("private func place() {"):cover.index("/// The song's cover drawn at 64 x 64")]
@@ -131,10 +146,12 @@ def test_beat_offset_is_one_number_added_in_one_place():
 
 def test_the_stepper_and_the_readout_are_on_key_4s_bar():
     cover = _words(COVER)
-    bar = cover[cover.index("Spacer() if tab == 3 {"):cover.index('Button("Done")')]
-    assert "HStack(alignment: .firstTextBaseline) { // the readout on the stepper's words' baseline" in bar
-    assert 'Stepper("Beat offset \\(asks.offset) ms", value: $asks.offset, in: -120...120, step: 10)' in bar
-    assert "Text(heard)" in bar and cover.count('heard = "Latency') == 1 and cover.count("heard = ") == 2   # and its ""
+    # (the review round) the whole block, to its closing brace and Done after it
+    assert ("Spacer() if tab == 3 { // (V3c) on the beat's tab alone; V4 takes it off before the cover opens anywhere but "
+            "Debug HStack(alignment: .firstTextBaseline) { // the readout on the stepper's words' baseline "
+            'Stepper("Beat offset \\(asks.offset) ms", value: $asks.offset, in: -120...120, step: 10).fixedSize() '
+            'Text(heard).font(Typeface.readout(.caption)) } } Button("Done")') in cover
+    assert cover.count('heard = "Latency') == 1 and cover.count("heard = ") == 2   # and its ""
     place = cover[cover.index("private func place() {"):]
     assert ('heard = "Latency \\(Int((out * 1_000).rounded())) ms \\u{00B7} Held \\(Int((drawn.feeds.held * 1_000).rounded())) ms"'
             in place)
@@ -159,9 +176,9 @@ def test_debug_says_the_mandalas_gpu_time():
 
 def test_the_mandalas_shader_tests_say_when_they_skip():
     tests = _words(IOS / "DeadwaxKit" / "Tests" / "DeadwaxAudioTests" / "MandalaShaderTests.swift")
-    assert tests.count("guard let device else { return SpectrographShaderTests.skipped(") == 3
+    assert tests.count("guard let device else { return SpectrographShaderTests.skipped(") == 4   # (the review round) the middle's too
     assert tests.count("guard let device, let queue else { return SpectrographShaderTests.skipped(") == 1
-    assert tests.count("guard let device") == 4
+    assert tests.count("guard let device") == 5
 
 
 def test_the_mandalas_vectors_are_in_the_fixture():

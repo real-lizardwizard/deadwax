@@ -57,15 +57,15 @@ import MetalKit
         guard let device, let feed, let show, let commands = queue?.makeCommandBuffer() else { return }
         inFlight.wait()
         let m = drawn.feeds.mandala, rows = drawn.feeds.rows
-        if m.remakes > 0, size != (bw, bh) {   // the one place a pair is made: a remake's, at a new size - never the show's
+        if m.remakes > 0, size != (bw, bh), min(bw, bh) >= 16 {   // the one place a pair is made: a remake's, at a new size of 16 up - never the show's
             let made = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba8Unorm, width: bw, height: bh, mipmapped: false)
             (made.usage, made.storageMode) = ([.renderTarget, .shaderRead], .private)
-            size = (bw, bh)
-            pair = [device.makeTexture(descriptor: made), device.makeTexture(descriptor: made)].compactMap { $0 }
+            let two = [device.makeTexture(descriptor: made), device.makeTexture(descriptor: made)].compactMap { $0 }
+            if two.count == 2 { (pair, size) = (two, (bw, bh)) }   // both or neither: else the old pair, at its own size, until a remake makes two
             if shown == nil, pair.count == 2 {
                 let black = MTLRenderPassDescriptor()
                 (black.colorAttachments[0].texture, black.colorAttachments[0].loadAction) = (pair[0], .clear)
-                black.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
+                (black.colorAttachments[0].clearColor, black.colorAttachments[0].storeAction) = (MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1), .store)
                 commands.makeRenderCommandEncoder(descriptor: black)?.endEncoding()
                 shown = pair[0]
             }
@@ -75,7 +75,7 @@ import MetalKit
             remake.colorAttachments[0].texture = into
             guard let encoder = commands.makeRenderCommandEncoder(descriptor: remake) else { break }
             var u = m.feeds[i]
-            u.res = SIMD2(Float(bw), Float(bh))
+            u.res = SIMD2(Float(size.0), Float(size.1))   // the pair's own size, which this frame's may not be
             encoder.setRenderPipelineState(feed)
             encoder.setFragmentTexture(shown, index: 0)
             encoder.setFragmentBytes(&u, length: MemoryLayout<MandalaMotion.Feed>.stride, index: 0)

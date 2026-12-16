@@ -4505,7 +4505,7 @@ Debug, under Settings > This Phone for an admin, is where Phase 0's test screen 
   opens; beside it, "Latency N ms · Held N ms", the output's delay and how long the picture is held back. A step later
   holds the picture still for that step; earlier lets it go sooner until Held reads 0 ms, and from there does nothing
   more. **Done**, or Esc, closes it; play and pause still work over it, from Controls in the menu bar or the media
-  keys. Both are drawn from the sound you hear: held back by the output's own delay - a few hundredths of a second on
+  keys. All four are drawn from the sound you hear: held back by the output's own delay - a few hundredths of a second on
   the Mac's speakers, about a fifth of a second on AirPods - so the picture lands with the sound. It can hold back at
   most about 1.2 s (0.17 s at 192 kHz): over AirPlay, about 2 s behind, the picture leads the sound by the rest. While
   it's up, Listen stays on whatever its switch says, and the rows under Level rest. Two switches are for comparing the
@@ -12260,10 +12260,10 @@ prototype's own numbers, never drawn on a screen with music playing.
   back to it, the fade toward the foot. Say what differs, if anything.
 - **1221 The Spectrum follows the music.** (Mac only.) **Not done yet.** A song with loud and quiet passages: the curve
   rises and falls with them, the low end jumps with the kick and the top with cymbals. Pause: the curve and the thin
-  peak line settle within a tenth of a second, then hold where they are, and carry on when you play; on the Wave (press
-  2) the line holds at its height while the older shapes behind it fade away. Say if either ever moves while nothing
-  plays. Then press Done with Debug's Listen on: Listen is still on and the rows under Level read again; and once more
-  with Listen off: still off.
+  peak line settle within a tenth of a second of the sound stopping, then hold where they are, and carry on when you
+  play; on the Wave (press 2) the line holds at its height while the older shapes behind it fade away. Say if either
+  ever moves while nothing plays. Then press Done with Debug's Listen on: Listen is still on and the rows under Level
+  read again; and once more with Listen off: still off.
 - **1222 The Wave, and its span against the prototype's.** (Mac only.) **Not done yet.** Press 2: on a held note the
   line stands still, and a kick or a snare is drawn as it sounds; older shapes fade behind it within about a quarter of
   a second. Then switch **The Wave searches as the prototype does** on and back off while the same song plays: with it
@@ -12369,11 +12369,11 @@ window, at 120 Hz or with music playing.
 - **1235 Its graphics chip's time.** (Mac only.) **Not done yet.** A minute on the Spectrograph with a song playing,
   then Done: Debug's **Spectrograph's GPU a frame**. Say both numbers. **Expected:** well under 4 ms each (this Mac's
   tests drew a full-screen frame in about 0.2 ms).
-- **1236 Pause stops it.** (Mac only.) **Not done yet.** Pause: within a tenth of a second the picture stops and
-  holds still - no strip of silence is drawn into it; play: it carries on from where it stopped. Then on a display
-  that refreshes 120 times a second, if one is to hand (a MacBook Pro's, or an external one set to 120 Hz): the picture
-  scrolls at the same speed as on a 60 Hz one, a strip of sound as wide, smoothly. Say the display, or that there is
-  none.
+- **1236 Pause stops it.** (Mac only.) **Not done yet.** Pause: within a tenth of a second of the sound stopping the
+  picture stops and holds still - no strip of silence is drawn into it; play: it carries on from where it stopped. Then
+  on a display that refreshes 120 times a second, if one is to hand (a MacBook Pro's, or an external one set to 120 Hz):
+  the picture scrolls at the same speed as on a 60 Hz one, a strip of sound as wide, smoothly. Say the display, or that
+  there is none.
 - **1237 Its cost at full screen.** (Mac only.) **Not done yet.** Make deadwax's window full screen, Show
   Visualizer…, press 3 and play a song for a minute: Activity Monitor's % CPU for deadwax, against 1224's. Say it,
   and whether it ever stutters. On a display wider than about 2,000 points the picture is stretched a little (1.6% at
@@ -12392,17 +12392,18 @@ after 16 Dec), any deadwax. **Not verified anywhere yet**: built on James's Mac 
 the prototype's own numbers, its drawing checked on this Mac's graphics chip off screen - never in deadwax's window, at
 120 Hz or with music playing.
 
-- **1239 The Mandala against the prototype.** (Mac only.) **Not done yet.** The same song in the prototype's Mandala
-  and in Show Visualizer…'s (press 4): the same picture - rings of the sound's wave flowing out from the middle, a
-  polygon on each beat and sparks between, in the cover's colours, mirrored into eight petals or so - and every four
-  bars the shape changes, the old petals fading into the new over a couple of seconds. Say what differs, if anything.
+- **1239 The Mandala against the prototype.** (Mac only.) **Not done yet.** The same song in the prototype's Mandala and
+  in Show Visualizer…'s (press 4): the same picture - rings of the sound's wave flowing out from the middle, a polygon
+  on each beat and sparks between, in the cover's colours, mirrored into petals, their count changing with each form -
+  and every four bars the shape changes, the old petals fading into the new over a couple of seconds. Say what differs,
+  if anything.
 - **1240 It opens dark, then draws, and keeps its place.** (Mac only.) **Not done yet.** Quit deadwax, open it, play a
   song and Show Visualizer…, then press 4 at once: the page may be dark for up to about half a second, then the picture
   grows from the middle. Never a flash of white or of colours that aren't the picture's. Press 1, wait ten seconds,
   press 4: the picture is as you left it, then carries on. Press 3, then 4, then 3: the Spectrograph and the Mandala
   each as sharp as the first time. Done and Show Visualizer… again, press 4: it starts at once.
-- **1241 Pause holds it.** (Mac only.) **Not done yet.** Pause: within a tenth of a second the picture stops and holds
-  still, as it was - it doesn't fade, spin on or go dark; play: it carries on from there.
+- **1241 Pause holds it.** (Mac only.) **Not done yet.** Pause: within a tenth of a second of the sound stopping the
+  picture stops and holds still, as it was - it doesn't fade, spin on or go dark; play: it carries on from there.
 - **1242 A new song.** (Mac only.) **Not done yet.** Midway through a song, play another (or skip): the picture carries
   on - no sudden new shape and no burst of rings at the change - and within a few seconds its polygons fall on the new
   song's beat. Say how long that took.
@@ -12436,7 +12437,7 @@ These are the web app's for now - open deadwax's address in a browser for them, 
 there. Looking after deadwax is the app's own (see [Manage](#manage)), all but one run:
 
 - **Check for fake FLACs**, in Library care, and what it found under a row of Needs a look (since 3.0.10, 15 Dec).
-- **The visualizer**: it stays the web app's, on a desktop. The Mac's Debug shows its first three drawings, for the
+- **The visualizer**: it stays the web app's, on a desktop. The Mac's Debug shows its first four drawings, for the
   checks.
 - **The page following an artist** whose albums [Move albums](#managing-an-artist) moved to their name now.
 - In **Search**, an artist you don't have's page lists their albums, without their description or links, on the

@@ -44356,8 +44356,11 @@ file.
   3. Until then the show draws the old picture at the window's new size, stretched if the shape changed. Accepted:
      playing, it fades in a second or two (each remake's decay and its new stamps); paused, it stays until the sound
      comes back. Check 1243 drags the corner playing and paused.
-  4. At the same size no texture is made: `makeTexture` is in one place, behind `m.remakes > 0, size != (bw, bh)`.
-     Black (a clear) only the first time, before there is any picture.
+  4. At the same size no texture is made: `makeTexture` is in one place, behind `m.remakes > 0, size != (bw, bh),
+     min(bw, bh) >= 16` (the review round's 16). The two are made into a local and kept only when both exist - `pair`
+     and `size` set together - else the old pair stays whole at its own size and the next remake tries again; a
+     remake's `res` is the pair's own `size`, never the frame's. Black (a clear, stored) only the first time, before
+     there is any picture.
   5. Per frame the host makes nothing of its own; Metal's command buffer and the completion handler's context are one
      each a frame, as with the Spectrograph. No allocation test with Metal's excluded (App Design: it would mostly test
      the excluding); Core's allocation test holds the Mandala at none after the first frame.
@@ -44369,11 +44372,13 @@ file.
   motion as they change.
 - **Beat Offset** (ruled): one number, in ms, added to the latency HeardPlace is given - every drawing's, since it
   corrects the output's latency, which is the same whatever is drawn - set in ONE place, the cover's `place()`, which
-  the 0.25 s loop calls and the stepper's change calls at once. Positive is later: the picture held that much longer.
+  the 0.25 s loop calls and the stepper's change calls at once - so a press refreshes the readout too (`place()`
+  whole). Positive is later: the picture held that much longer.
   Negative is earlier, down to no hold: past that it changes nothing. Nothing is extrapolated. It starts at 0 each time
   the app starts (VisualAsks lives as long as the app), so checks 1220-1238 stand. Its stepper (-120 to +120 ms, 10 ms
   steps) is on the cover's bar on key 4 alone (and on 5 in V3d), with "Latency N ms · Held N ms" beside it, read only,
-  refreshed by the same 0.25 s loop, never a frame: Held at 0 is how James sees that going earlier does nothing more.
+  refreshed by the same 0.25 s loop and at once on a press, never a frame: Held at 0 is how James sees that going
+  earlier does nothing more.
   **V4 takes Beat Offset's stepper off the bar before the cover opens anywhere but Debug** (App Design's condition).
 
 ### Measured (Core; Xcode 27.3, 27C47, this Mac's M2)
@@ -44447,6 +44452,31 @@ to be taken without asking had 2,880 missed (it softens visibly).
   are the music ending.
 
 Not measured: the Catalyst window itself (the probe is AppKit), 120 Hz, and the real tap.
+
+### The review round (16 Dec)
+
+One review; App Design ruled on its nine findings and added two docs lines of its own, all in one commit on c3a05930:
+1. The first picture's clear is stored: `storeAction = .store` on its pass (the SDK's default is DontCare unless set).
+2. and 3. The host's new pair (MandalaHost.swift): none while min(bw, bh) < 16; the two made into a local, `pair` and
+   `size` set together only when both exist, else the old pair stays whole and the remakes carry on in it at its own
+   size, the next remake trying again; a remake's `u.res` from `size`, the pair's own size, never the frame's bw, bh
+   (once a pair can be kept while bw, bh differ, those would draw the rings at the wrong scale). Pinned, all three.
+4. The shaders (Core): `row()` reads both texels from one clamped index, `int j = clamp(int(i), 0, 255)`; and the
+   angle, `angle(p)`, is 0 at exactly (0, 0) and atan2 elsewhere, used in warp, mandalaFeed and look - atan2 at (0, 0)
+   is the GPU's to answer. **The new test (theMiddleIsNoBrighterThanAroundIt: feed and show at 65 x 65, the centre texel
+   no brighter than the brightest of its eight neighbours plus 1/255, from a picture dark at the middle) FAILED on the
+   old code on this M2**: the show's middle 218 of 255 over its brightest neighbour, the feed's 242 - a bright dot at
+   the very middle. With `angle`: -5 and -13. No other pixel changed: the remake back within 0, the mirrors' bright
+   counts and worsts as before, the motion's vectors as before (0 of 39,206 unequal). Core +188 of 190.
+5. These notes and test_ios_mandala.py's docstring say a Beat Offset press refreshes the readout too.
+6. Check 1239: "mirrored into petals, their count changing with each form" (the forms cycle 8, 6, 12, 5, 10, 7).
+7. Checks 1221, 1236 and 1241: "within a tenth of a second of the sound stopping" - the picture moves until the ear
+   catches up, then 0.1 s more.
+8. Pins: CappedMetalView's `bounds x traitCollection.displayScale` and its CGSize scaling both sides by k; the whole
+   `if tab == 3 { ... }` block to its closing brace and Done after it.
+9. MandalaTests: the reset test's closure typed, `(i: Int) -> Bool`.
+- App Design's docs lines: Debug's paragraph, "All four are drawn from the sound you hear"; "What it can't do yet", "The
+  Mac's Debug shows its first four drawings".
 
 ### Owed
 

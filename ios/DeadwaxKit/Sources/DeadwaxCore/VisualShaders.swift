@@ -38,10 +38,12 @@ public enum VisualShaders {
     float3 picture(texture2d<float> t, float2 uv) { return t.sample(edge, float2(uv.x, 1.0 - uv.y)).rgb; }
     float row(constant uchar *sound, int at, float u) {
         float x = clamp(u * 256.0 - 0.5, 0.0, 255.0), i = floor(x);
-        return mix(float(sound[at + int(i)]), float(sound[at + min(int(i) + 1, 255)]), x - i) / 255.0;
+        int j = clamp(int(i), 0, 255);
+        return mix(float(sound[at + j]), float(sound[at + min(j + 1, 255)]), x - i) / 255.0;
     }
+    float angle(float2 p) { return p.x == 0.0 && p.y == 0.0 ? 0.0 : atan2(p.y, p.x); }
     float2 warp(float2 p, Bend b) {
-        float r = length(p), a = atan2(p.y, p.x), z = b.zoom * (1.0 + b.petal * cos(b.n * a) + b.ripple * sin(r * 9.0 - b.time));
+        float r = length(p), a = angle(p), z = b.zoom * (1.0 + b.petal * cos(b.n * a) + b.ripple * sin(r * 9.0 - b.time));
         float th = b.rot + b.swirl * (0.7 - r), cs = cos(th), sn = sin(th);
         return float2(cs * p.x - sn * p.y, sn * p.x + cs * p.y) * z;
     }
@@ -52,7 +54,7 @@ public enum VisualShaders {
     fragment float4 mandalaFeed(Place in [[stage_in]], texture2d<float> prev [[texture(0)]], constant Feed &u [[buffer(0)]],
                                 constant uchar *sound [[buffer(1)]]) {
         float m = min(u.res.x, u.res.y); float2 p = (in.uv * 2.0 - 1.0) * u.res / m, uv = warp(p, u.b) * m / u.res * 0.5 + 0.5;
-        float r = length(p), W = PI / u.b.n, x = 1.0 - abs(floorMod(atan2(p.y, p.x), 2.0 * W) - W) / W, ang = x * W;
+        float r = length(p), W = PI / u.b.n, x = 1.0 - abs(floorMod(angle(p), 2.0 * W) - W) / W, ang = x * W;
         float3 col = uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 1.0 ? max(picture(prev, uv) * u.decay - u.cut, 0.0) : float3(0.0);
         float wav = row(sound, 0, 0.02 + x * 0.36) * 2.0 - 1.0, sp = row(sound, 256, x);
         col += ease(u.thin, 0.0, abs(r - (u.waveR * (1.0 + u.specAmp * (sp - 0.4)) + u.waveAmp * wav))) * u.waveGain * mix(u.c0.rgb, u.c1.rgb, x);
@@ -61,7 +63,7 @@ public enum VisualShaders {
         return float4(min(col, 1.0), 1.0);
     }
     float3 look(float2 p, float n, constant Show &u, texture2d<float> prev) {
-        float m = min(u.res.x, u.res.y), W = PI / n, r = length(p), ang = W - abs(floorMod(atan2(p.y, p.x), 2.0 * W) - W);
+        float m = min(u.res.x, u.res.y), W = PI / n, r = length(p), ang = W - abs(floorMod(angle(p), 2.0 * W) - W);
         float2 q = r * float2(cos(ang), sin(ang)); if (u.res.y > u.res.x) q = q.yx;
         return picture(prev, clamp(warp(q, u.b) * m / u.res * 0.5 + 0.5, 0.0, 1.0));
     }
