@@ -567,9 +567,11 @@ def test_the_chips_sort_and_floor_are_handed_over_and_the_edited_words_are_not()
 
 
 def test_a_cards_get_after_a_pressing_change_is_the_docks_as_u8e_built_it():
-    # (Mac Sources on the page, S1) the album page's Get hands its download over as the dock's did
+    # (Mac Sources on the page, S1) the album page's Get hands its download over as the dock's did - ((S2) its table
+    # handed in as `list`, the download the same)
     assert ("SourcesPage(request: get.request, pushed: false, kept: get.choices, onPage: true, onJoined: { "
-            "navigation.sourcesQueued(get.request.id) }) { guard navigation.sourcesQueued(get.request.id) else "
+            "navigation.sourcesQueued(get.request.id) }, list: { (parts: SourcesOnPage) -> AnyView in "
+            "AnyView(MacSourcesOnPage(parts: parts)) }) { guard navigation.sourcesQueued(get.request.id) else "
             "{ return } player.say(RequestWords.gotten(get.request.release.album)) }") in code("Mac/Search/MacGetSources.swift")
     tab = code(MAC_TAB)
     assert ("SourcesPage(request: get.request, pushed: false, kept: get.choices, onJoined: { "

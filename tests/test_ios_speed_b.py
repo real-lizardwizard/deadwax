@@ -115,7 +115,9 @@ def test_typing_letting_go_and_a_finds_hand_over_make_no_layout():
     assert (".typeSelects { (characters: String, held: MacMenu.Modifiers) -> KeyPress.Result in "
             "typed(characters, held: held, in: layout) }") in box
     assert ".onChange(of: focusAsked) { (_: Int, _: Int) -> Void in entered(layout.ids) }" in box
-    assert ".macLetsGo(letsGo, holding: selected != nil) { selected = nil }" in box
+    # (Mac Sources on the page, S2) its hold on Escape only while it shows: a list kept hidden under another tab (the
+    # album page's sources under Tracklist) holds none - one outside any DockLayer reads `dockTabShown` true, as before
+    assert ".macLetsGo(letsGo, holding: selected != nil && tabShown) { selected = nil }" in box
     assert ".background { if letsGo { MacListGround { groundClicked() } } }" in box
     for opening in ("private func typed(_ characters: String, held: MacMenu.Modifiers, in layout: MacTable.Layout) "
                     "-> KeyPress.Result {", "private func entered(_ ids: [String]) {", "private func groundClicked() {"):
@@ -400,8 +402,10 @@ def test_only_a_tab_the_side_panel_keeps_hidden_is_told_so():
         "Player/MacPanels.swift": 1, "Mac/Search/MacGetPage.swift": 2}
     assert "struct MacPanel: View {" in files["Player/MacPanels.swift"]
     readers = sorted(name for name, text in files.items() if "@Environment(\\.dockTabShown)" in text)
+    # (S2) and MacColumnList: a list kept hidden holds no Escape (the album page's sources under Tracklist)
     assert readers == ["Album/AlbumInfoView.swift", "Get/SourcesSheet.swift", "Info/InfoView.swift",
-                       "Mac/Search/MacSourcesTab.swift", "Player/MacPanels.swift"], readers
+                       "Mac/Components/MacColumnList.swift", "Mac/Search/MacSourcesTab.swift",
+                       "Player/MacPanels.swift"], readers
 
 
 def test_a_hidden_lyrics_reads_no_clock_and_lights_the_sung_line_as_it_shows():

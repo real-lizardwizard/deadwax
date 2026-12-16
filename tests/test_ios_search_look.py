@@ -261,9 +261,10 @@ def test_each_sources_chip_reaches_its_filter_and_the_cards():
     # the page's strip: each chip toggles its own filter (the dock's Get's own, kept, or the page's), pressing one marks
     # the chips touched (so a floor landing later doesn't put them back)
     chips = body(sheet, "private var chips: some View {")
-    # ((Mac Sources on the page, S1) in from the page's edges by `side`: none on the Mac's album page)
-    assert ("FilterStrip(chips: GetSettings.chips(floor, filters, manual: request.release.manual), side: side) "
-            "{ (key: SourceFilters.Key) in touched = true filters[key].toggle() }") in chips
+    # ((Mac Sources on the page, S1) in from the page's edges by `side`: none on the Mac's album page - (S2) and laid by
+    # the album page's one filters row there, `onPage` while the page hands a `list`: no stretch, nothing under it)
+    assert ("FilterStrip(chips: GetSettings.chips(floor, filters, manual: request.release.manual), side: side, "
+            "onPage: list != nil) { (key: SourceFilters.Key) in touched = true filters[key].toggle() }") in chips
     assert "nonmutating set { choices.filters = newValue }" in sheet and "private var choices: SourcesChoices { kept ?? own }" in sheet
     # each device's chip calls it with its own key, and says whether it is on
     strip = body(sheet, "private struct FilterStrip: View {")
@@ -289,7 +290,10 @@ def test_the_sort_and_the_sample_rate_set_what_they_say():
     """(R7's review) Each pop-up sets its own choice; Clear filters clears the floor with the chips; the count says how
     many are shown of those found."""
     sheet = sheet_code()
-    choices = body(sheet, "@ViewBuilder private var sortChoices: some View {")
+    # ((Mac Sources on the page, S2) the two pop-ups a part of their own, which sortChoices ends in after "Sort": the
+    # Mac's album page draws Sort's word in its own row, only where nine columns fit)
+    assert body(sheet, "@ViewBuilder private var sortChoices: some View {").endswith(".accessibilityHidden(true) sortPopUps }")
+    choices = body(sheet, "@ViewBuilder private var sortPopUps: some View {")
     assert ("DWPopUp(words: sort.label.titled, size: .small) { Picker(SourcesWords.sortLabel, selection: Binding(get: { sort }, "
             "set: { (order: CandidateSort) in sort = order })) {") in choices
     assert ("DWPopUp(words: SourcesLook.sampleRate(minSampleRate).chip.titled, size: .small) { "
@@ -301,9 +305,10 @@ def test_the_sort_and_the_sample_rate_set_what_they_say():
     # the floor kept with the Get's chips and sort (the dock's outlasts its tab)
     assert "nonmutating set { choices.minSampleRate = newValue }" in sheet
     assert "var minSampleRate: Double = 0" in body(sheet, "final class SourcesChoices {")
-    # Clear filters shows for the floor too, and clears it
-    assert ("if SourcesLook.pressed(filters, minSampleRate: minSampleRate) > 0 { Button(SourcesWords.clearFilters.titled) "
-            "{ touched = true filters = .none minSampleRate = 0 }") in sheet
+    # Clear filters shows for the floor too, and clears it - ((S2) through clearFilters(), which Show All N calls too)
+    assert ("if SourcesLook.pressed(filters, minSampleRate: minSampleRate) > 0 { Button(SourcesWords.clearFilters.titled, "
+            "action: clearFilters)") in sheet
+    assert "private func clearFilters() { touched = true filters = .none minSampleRate = 0 }" in sheet
     # the count: every folder found, and those through the filters - the foot's two numbers
     found = body(sheet, "private var foundCount: (all: Int, shown: Int)? {")
     assert found.endswith("return (answer.candidates.count, passing(answer).count) }")

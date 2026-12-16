@@ -171,7 +171,11 @@ def test_each_row_is_numbered_on_its_disc_from_the_release_searched_for():
     found = body(sheet, "@ViewBuilder private func found(")
     assert ("let numbers = Sources.DiscNumbers(release.tracks) ForEach(shown) { (candidate: Candidate) in "
             "SourceCardView(candidate: candidate, numbers: numbers, ") in found
-    assert sheet.count("Sources.DiscNumbers(") == 1
+    # ((Mac Sources on the page, S2) and the Mac's album page's table, built where its rows are - from the same search's
+    # release, once a draw as the cards' are: the cards' or the table's, never both, `list` choosing)
+    assert sheet.count("Sources.DiscNumbers(") == 2
+    table = body(sheet, "private var pageTable: SourcesTable? {")
+    assert "let release = search.release" in table and "numbers: Sources.DiscNumbers(release.tracks)," in table
     code = card()
     assert "let numbers: Sources.DiscNumbers" in code
     assert code.count("numbers: numbers") == 1 and "Sources.missingList(candidate, numbers: numbers)" in code

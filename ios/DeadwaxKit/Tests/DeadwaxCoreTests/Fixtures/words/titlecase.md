@@ -313,6 +313,16 @@ Not in it: server settings' choices and group names, which arrive from the serve
 | MacDownloaded.title | On this phone | On This Phone |
 | MacDownloaded.title | Playlist | Playlist |
 | MacDownloaded.title | On this Mac | On This Mac |
+| MacGet.Words.heading | Match | Match |
+| MacGet.Words.heading | Folder | Folder |
+| MacGet.Words.heading | From | From |
+| MacGet.Words.heading | Tracks | Tracks |
+| MacGet.Words.heading | Quality | Quality |
+| MacGet.Words.heading | Size | Size |
+| MacGet.Words.heading | Speed | Speed |
+| MacGet.Words.heading | Starts | Starts |
+| MacGet.Words.showAll | Show all 14 | Show All 14 |
+| MacGet.Words.showAll | Show all 1200 | Show All 1200 |
 | MacMenu.Words.columns | Columns | Columns |
 | MacMenu.Words.controls | Controls | Controls |
 | MacMenu.Words.defaultOrder | Default Order | Default Order |

@@ -314,8 +314,9 @@ struct SourceCardView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// A signal's band as a chip's tone: green from 75, amber from 40, red under.
-    private static func tone(_ band: Sources.Band) -> DWChip.Tone {
+    /// A signal's band as a chip's tone: green from 75, amber from 40, red under - (Mac Sources on the page, S2) the
+    /// Mac table's open rows' too.
+    static func tone(_ band: Sources.Band) -> DWChip.Tone {
         switch band {
         case .good: return .good
         case .mid: return .caution
@@ -324,7 +325,7 @@ struct SourceCardView: View {
     }
 
     /// An edition word's colour as the main page drew it, as a chip's tone.
-    private static func tone(_ tone: Sources.EditionTone) -> DWChip.Tone {
+    static func tone(_ tone: Sources.EditionTone) -> DWChip.Tone {
         switch tone {
         case .amber: return .caution
         case .red: return .bad
@@ -398,8 +399,8 @@ private struct Fact: View {
     }
 }
 
-/// Words laid in rows, wrapping at the width offered - a card's edition words.
-private struct Wrap: Layout {
+/// Words laid in rows, wrapping at the width offered - a card's edition words, and (S2) the Mac table's open part.
+struct Wrap: Layout {
     var spacing: CGFloat
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {

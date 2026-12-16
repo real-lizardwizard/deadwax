@@ -43838,3 +43838,149 @@ iOS pytest set (1,975 passed, 1 skipped), check_project, pyflakes, vocabulary.si
 **Not verified** - each a check: the page in deadwax's window at all (1226); a pick landing under Tracklist on real
 Soulseek (1227); the re-run under Tracklist beginning hidden in the app itself, not the scratch build (1226); Escape's
 order with the panel open (1226).
+
+### S2: the table
+
+The cards' place on the Mac's album page is one table (MacSourcesPage.dc.html; MacSourcesNarrow.dc.html beside a
+panel). SourcesPage keeps every word, state and rule; it hands the Mac's drawing its parts instead of drawing its list.
+
+- **The hand-off** (SourcesSheet.swift): `list: ((SourcesOnPage) -> AnyView)?`, set only by MacGetSources. With it,
+  SourcesPage draws `list(onPageParts)` in place of its chips, sort line, scroll and foot: `SourcesOnPage` holds the
+  filters (`chips`, FilterStrip `onPage`: no stretch, nothing under it), the sorting (`sortPopUps`, the two pop-ups
+  `sortChoices` now ends in), the speeds' words, `rest` (what `content` says: looking, an error, the store's box, nothing
+  found or passing, and whatever is said over a table - out of reach, a Get refused, the store's notes, why nothing was
+  picked) and `table`. `SourcesTable` is the rows through the filters in the sort's order, the best match, whether a Get
+  can be asked, the disc numbers (built from the same search's release, as the cards' are), the searched line, Show
+  All's count, `clearFilters()` (Clear Filters' and Show All's one action) and Get (`get(candidate, release:, shown:)`, a
+  card's). `found()` draws no card while a `list` is handed in. Without one - the phone, the dock's Requests Get - every
+  line is the old one.
+- **Core** (MacGetTable.swift): `MacGet.Column` (nine), `MacGet.Table` (the drawing's widths, nine while the folder keeps
+  `wideFolderLeast` 200, five otherwise - five need MacLook's 120; `rowHeight`: Requests' row heights, 34/40/52, plus
+  `secondLine` 12 with five), `MacGet.Clicks` (the toggle, below), `MacGet.showAll(found:shown:)` and the words:
+  headings (the card's own labels), "Show all N", Starts short ("now", "23 ahead", "soon"), From short ("bob · 2 parts"),
+  the missing list's two actions, and `row(_:open:missing:)`, the row as VoiceOver reads it.
+- **MacSourcesOnPage** (MacSourcesTable.swift): one filters row (filters, groove, Sort - nine only - and its pop-ups, the
+  speeds at its right with nine), the table, then the foot: what was searched at the left (the speeds under it with
+  five), Show All N at the right while the filters hide some. `wide` is decided once, from the room's width.
+- **MacSourcesTable** on MacColumnList (the reach rule held: no shared file names a Mac type). Its rows are the
+  candidates; Get is the last column and a control (`controls`). The open row is the list's selection (`selected:
+  $opened`, `letsGo`), so it draws selected, the arrows move it and Escape lets it go. `ticks` takes every click
+  (`clicked` returns true), so the list never sets `selected` itself: `MacGet.Clicks` decides. `open` does nothing, so
+  Return and a double-click download nothing. Under each row (`below`): the reasons when open - the edition's words, then
+  each signal a chip "Label N%" with its meaning in its help - and the missing line, a button where it opens to a list,
+  as the card's. A tap there is taken by the open part (`.onTapGesture {}`), never the row's. `voice` makes the row one
+  element: Core's words, with Get and the missing list as its actions.
+- **MacColumnList** (the one shared change): `@Environment(\.dockTabShown)`. Hidden under another tab, a list's
+  selection holds no Escape (`holding: selected != nil && tabShown`), and it lets the keyboard go (`focused = false` as
+  it hides). DockLayer's `disabled` does not take focus: a scratch Catalyst probe's focused view stayed focused under
+  it, and lost focus only to the drop. A request for focus while hidden did nothing. Outside any DockLayer the value is
+  the `@Entry` default, true, and never changes, so each list there runs the old code. The lists kept under a DockLayer
+  today are the Get page's tracklist (no `letsGo`, so it holds nothing - it only lets the keyboard go while hidden) and
+  this table. The side panel draws no MacColumnList. If one were drawn there, it would say holding again when shown,
+  at its old place (MacInFront's `changed` keeps the order), but it would need a click to take the keyboard back.
+
+#### The rulings, each with its test
+
+1. **The toggle goes through `ticks`, never `selected`'s setter.** A click opens a row, or closes the open one; a
+   double-click leaves it open, its single clicks in either order around the count of 2, from the row closed or open;
+   VoiceOver's action toggles as a click does. Tests: MacGetTableTests `aClickOpensARowOrClosesTheOpenOne` and
+   `aDoubleClickLeavesItOpen` (nil, "a" open and "b" open, both orders); test_the_tables_rulings (the ticks closure,
+   the one `opened =`).
+2. **Nothing but Get downloads**: `open` is empty and Return is the list's `open`. Test: test_the_tables_rulings
+   (`open: { (_: Candidate) -> Void in }`, `table.get(row)` twice - the button and VoiceOver's action - and Get the
+   last column, a control).
+3. **A click inside the open part never closes the row.** Test: test_the_tables_rulings (MacSourceBelow's
+   `.contentShape(Rectangle()) .onTapGesture {}`).
+4. **Nine columns only with the folder at 200 or more**, otherwise five. Tests: `nineOnlyWithTheFolderAt200` and
+   `everyPageGetsNineOrFiveThatFit`. The second walks every window, sidebar and panel from MacFrameSizesTests, with the
+   panel shown and not; the narrowest folder anywhere is 142, over five's 120.
+5. **Row heights** 34/40/52 for nine, 46/52/64 for five. Test: `rowHeightsFollowRowSize`, plus test_the_tables_rulings
+   (`rowHeight: MacGet.Table.rowHeight(wide: wide, size: rowSize)`).
+6. **A Get puts away a drawer panel** (S1): test_a_get_leaves_the_side_panel_alone_and_the_dock_keeps_a_manual_search.
+7. **No NavigationStack nested in the page** (S1): test_the_page_draws_sources_with_no_stack_title_bar_or_second_search_again.
+8. **The note's recommendations.**
+   - Match "92%", with the card's sentence in its help.
+   - Starts "23 ahead", Core's sentence in its help and VoiceOver.
+   - From "bob · 2 parts".
+   - The reasons as chips, each one's meaning in its help and VoiceOver.
+   - The open row as the selection, the arrows and Escape.
+   - The searched line at the left under the box, Show All N at the right.
+
+   Tests: `startsAndFromShortForTheirColumns`, `aRowAsVoiceOverReadsIt`, `showAllOnlyWhileTheFiltersHideSome` and
+   `theDrawingsColumns` (Core); test_the_tables_rulings and test_the_page_hands_its_parts_to_the_macs_drawing_and_draws_no_card
+   (the app).
+9. **Speed B**: no body in MacGetPage, MacGetSources or MacSourcesTable reads `.query` or `.edited`. Test:
+   test_no_body_on_the_page_reads_the_words_being_typed (MacSourcesTable added to its loop).
+
+#### What the review is to see
+
+- **Lists hidden and shown**: test_a_list_kept_hidden_holds_no_escape_and_no_keys, the focus probe above, and
+  test_ios_speed_b's readers of `dockTabShown`, which now include MacColumnList.
+- **The arrows bring the open row wholly into view.** MacColumnList's `onChange(of: selected) { proxy.scrollTo(now) }`
+  is unchanged. A second scratch Catalyst probe built its box: a ScrollViewReader, a ScrollView, a LazyVStack and rows
+  `.id`'d. Its rows were 46 tall, each with a 58-point open part inside it that opened as the row closed, and a missing
+  line under every third. The probe pressed ↓ from row 0 to row 40 and ↑ back, then jumped to 59, 0, 30, 5 and 55.
+  All 86 rows arrived at were wholly in view with their open part, in a 300-point box (0 cut). Escape is
+  `letsGo`'s, gated as above. Not seen in deadwax itself (check 1228).
+- **A short window**: whatever is said over the table scrolls past a quarter of the room (`notesMost`), so the
+  table keeps the rest. Test: test_what_is_said_over_the_table_leaves_it_room. Without a table, those words alone
+  scroll, as before.
+
+#### Pins that moved, and why
+
+Each moved pin says why in its own comment. None was a behaviour fault. Nine were found on the touched files' tests,
+and six more on the whole iOS set.
+
+- test_ios_mac_get_sources and test_ios_pressing_menu (S1's pins of the SourcesPage call): it gained `list:`.
+- test_ios_artist_look, twice:
+  - MacColumnList's box digest is new (its pin before, 1ce8671c1435fd79): its two `tabShown` lines.
+  - The calls' loop has a branch for the table's asks (voice, ticks, Get's column a control, its height, `below`,
+    `dimmed`), as Requests' has.
+- test_ios_mac_keys, twice:
+  - LETS_GO gained the table: its open row is the selection Escape folds away.
+  - U6a's `.macLetsGo` line now reads `&& tabShown`.
+- test_ios_mac_columns: ENUM_KEYS gained the table, its keys Core's `MacGet.Column` raw values.
+- test_ios_mac_rows: Core's files naming MacRowSize gained MacGetTable.swift.
+- test_ios_readout_rows: the pages on MacColumnList's row gained the table, and its two-line cells are pinned centred
+  on the row's words.
+- test_ios_speed_b, twice:
+  - Its copy of U6a's `.macLetsGo` line now reads `&& tabShown`.
+  - The readers of `dockTabShown` now include MacColumnList.
+- test_ios_search_look, three times:
+  - The chips' FilterStrip gained `onPage: list != nil`.
+  - The sort's pop-ups moved to `sortPopUps`, which `sortChoices` ends in.
+  - Clear Filters calls `clearFilters()`, which Show All shares.
+- test_ios_missing_tracks: `Sources.DiscNumbers(` is now in the sheet twice, the cards' and the table's. Each is from
+  the same search's release and drawn once, `list` choosing which.
+- test_ios_title_case, twice:
+  - `MacGet.Words.heading` and `showAll` were added to TitleCaseTableTests' words, and titlecase.md was rewritten (10
+    rows).
+  - The titled-sites list gained the table's four sites.
+
+#### Lines
+
+App Design raised Slice A's stops to Core 235 and App 870 (16 Dec). The S2 draft ran past the old stops (200 and 780).
+App Design kept the phone's missing list as its own drawing - both come from Core's one MissingList - and kept every
+comment. Counted as lines added outside tests:
+
+| | Core | App |
+| --- | --- | --- |
+| S1 | 41 | 287 |
+| S2 | 184 | 571 |
+| Slice A | 225 of 235 | 858 of 870 |
+
+S2 was App 557 before the review's asks; they added 14 - the capped notes, and the focus drop's comment.
+
+Ran on S2's tree:
+- swift test, debug and release: 3115 + 180 + 12 tests; the 6 known issues are DamagedCopyTests' own.
+- The Mac app (Release) and the iPhone app (Debug) built.
+- The iOS pytest set: 1,973 passed and 1 skipped, with six failing pins. Those six were moved as above, and their seven
+  files rerun: 109 passed.
+- check_project, pyflakes, vocabulary.sim.
+
+**Not verified** - each a check:
+
+- The table in deadwax's window at all, nine and five, and the arrows' scroll in the app itself (1228).
+- A double-click as the Mac really orders its clicks (Core takes both orders).
+- VoiceOver reading a row: Core's words are tested, but no check asks a person to listen.
+- The phone unchanged in the hand (1231).

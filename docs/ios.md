@@ -2956,6 +2956,21 @@ and each folder found is a card, as in the web app's sheet (see [Downloading](do
   are searched exactly as typed; unchanged, it searches as Get did. At larger text sizes the top one is a magnifying
   glass, so the title isn't cut short.
 
+On the Mac's album page (since 1228) each folder is a row of a table instead of a card, its facts in columns:
+**Match** ("92%"), **Folder**, **From** ("bob", or "bob · 2 parts" for a set shared one folder per disc), **Tracks**,
+**Quality**, **Size**, **Speed** (green when it's what you got from them - point at it for where it comes from),
+**Starts** ("now", "3 ahead", "soon" - point at it for the whole words) and **Get**, the best match's purple. That's
+nine columns while the folder keeps 200 points beside them; on a narrower page - beside the side panel, or in a small
+window - five, the peer under the folder, the size under the quality and when it starts under the speed. Click a row
+to see why it scored what it did under it: the edition words, then each part with its percentage (point at one for
+what it measures). Click another row and it moves there; click the open one, or press Escape, to fold it away; the
+arrows move it. A double-click or Return never gets anything: only **Get** does. A source missing tracks has the amber
+line under its row, and where it ends in "and 7 more" a click shows every missing track, as on a card; a click inside
+what's open never folds the row. The chips, **Sort** and **Sample Rate** are one row over the table, with what the
+speeds are at its right (under the table with five columns); under the table, what was searched at the left and, while
+the chips hide some, **Show All 14** at the right, which clears them. VoiceOver reads a row as one - its facts, and
+once it's open why it scored what it did - with Get and the missing tracks as its actions.
+
 Under the cards, what was searched: 'Searched for “Portishead Dummy” · 41 sources, 4 match your filters'. Otherwise:
 
 - **Nothing found**: 'Nothing found for “Portishead Dummy”.', the words there to change, with Search.
@@ -12257,6 +12272,21 @@ anywhere yet**: built and run in tests only, never opened in deadwax's window.
   download is asked for, the notice says it's on its way, the tabs go and the tracklist stays. Then turn on a filter
   nothing passes (24-bit, on an album only on CD) and do the same: the tabs stay, and **Sources** says "No close match
   that passes your filters - choose a source yourself."
+- **1228 The table.** (Mac only.) **Not done yet.** With the side panel shut in a full-size window, click **Get the
+  Album**: the sources are a table of nine columns - Match, Folder, From, Tracks, Quality, Size, Speed, Starts and Get -
+  the best match's Get purple. Open the Queue beside the page (a window 1280 or wider): five columns, with the peer, the
+  size and when it starts on second lines. Drag the window to its smallest with the Queue open: still five. Click a
+  row: why it scored what it did is under it; click another row and it moves there; click it again and it folds away.
+  Double-click a row: nothing downloads, and it stays open; Return does nothing either. A source missing tracks has the
+  amber line under its row, and "and N more" opens them all; a click inside what's open never folds the row. Turn on a
+  filter that hides some: **Show All 14** appears under the table at the right and clears it. With a row open, press
+  ↓ and ↑ a few times: each row opens in turn, wholly in view with what's under it. Press Escape: it folds away. Open
+  a row, click **Tracklist**, press ↓ twice, then click **Sources**: the same row is still the open one. Get a source:
+  the tabs go and the notice says it. Then make the window narrower than 1280, open the Queue and click **Get the
+  Album**: the Queue is put away.
+- **1231 The iPhone is unchanged.** (iPhone only.) **Not done yet.** Get the album opens Choose a Source as before:
+  the cards, a score's reasons, every missing track, Search Again at the top and under the cards. Requests' Search
+  Soulseek does the same.
 
 #### The Mac visualizers' Spectrograph (1232-1238)
 

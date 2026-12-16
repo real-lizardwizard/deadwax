@@ -457,11 +457,12 @@ def test_the_frame_hands_the_one_choice_down():
     for name, code in sources.items():
         if re.search(r"\b(MacRowSize|macRowSize|MacRowSizeStore|RowSizeAlternateKey)\b", code):
             assert name.startswith("Mac/") or name in (FRAME, COMMANDS, "Player/MacPanels.swift"), name
-    # and in Core, the Mac's own files and Requests' columns - and (R7) Search's table and Get's tracklist
+    # and in Core, the Mac's own files and Requests' columns - and (R7) Search's table and Get's tracklist - and (Mac
+    # Sources on the page, S2) the album page's sources' rows, Requests' heights by Row Size
     for path in sorted(CORE.glob("*.swift")):
         if re.search(r"\bMacRowSize\b", bare(path.read_text(encoding="utf-8"))):
             assert path.name in ("MacRowSize.swift", "MacMenu.swift", "MacAlbumFacts.swift", "RequestFilter.swift",
-                                 "SearchTable.swift"), path
+                                 "SearchTable.swift", "MacGetTable.swift"), path
 
 
 # ----------------------------------------------------------------------------- the menu and the keys

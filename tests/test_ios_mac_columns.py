@@ -236,6 +236,9 @@ ENUM_KEYS = {
     #? (U6c-2) Search's columns are Core's SearchTable.Column, by raw value, handed to the shared header
     "Mac/Search/MacSearchPage.swift": (CORE / "SearchTable.swift", "public enum Column: String",
                                        "name, kind, artist, year, place, actions"),
+    # (Mac Sources on the page, S2) the album page's sources: Core's MacGet.Column, by raw value - nine, or five of them
+    "Mac/Search/MacSourcesTable.swift": (CORE / "MacGetTable.swift", "public enum Column: String",
+                                         "match, folder, from, tracks, quality, size, speed, starts, get"),
 }
 
 

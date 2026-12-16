@@ -130,6 +130,10 @@ struct SourcesPage: View {
     /// Requests." ((U8e's second fix round) and the phone's album page saying it again once the sheet has gone) - nil (a
     /// manual search's): `onQueued`, as it always was.
     var onJoined: (() -> Void)? = nil
+    /// (Mac Sources on the page, S2) The Mac's album page's own drawing of the sources (MacSourcesOnPage, handed in by
+    /// MacGetSources): the filters row, the table, Show All N - each part and rule still this page's (SourcesOnPage).
+    /// nil (the phone's sheet, the dock's): the list as it always was, cards under the chips.
+    var list: ((SourcesOnPage) -> AnyView)? = nil
     /// A download asked for - a card's Get or a pick: the sheet goes - (U8e) the page that opened it staying in front, or
     /// Requests, a manual search's, already showing. A Join too, where the opener gives no `onJoined`.
     let onQueued: () -> Void
@@ -216,20 +220,25 @@ struct SourcesPage: View {
                 .padding(.horizontal, side)
                 .padding(.bottom, SourcesPageLook.subtitleBelow)
             }
-            chips
-            sortLine
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: SourcesPageLook.cardGap) {
-                    content
+            if let list {
+                // (S2) the Mac's album page: its own filters row, table and foot, drawn from this page's parts
+                list(onPageParts)
+            } else {
+                chips
+                sortLine
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: SourcesPageLook.cardGap) {
+                        content
+                    }
+                    .padding(.horizontal, side)
+                    .padding(.bottom, 24)
                 }
-                .padding(.horizontal, side)
-                .padding(.bottom, 24)
-            }
-            .scrollDismissesKeyboard(.interactively)
-            if Platform.mac {
-                // (R7's review) Get.dc.html's panel foot, while there are cards: what their speeds are
-                if let shown = shownCards {
-                    speedsFoot(shown)
+                .scrollDismissesKeyboard(.interactively)
+                if Platform.mac {
+                    // (R7's review) Get.dc.html's panel foot, while there are cards: what their speeds are
+                    if let shown = shownCards {
+                        speedsFoot(shown)
+                    }
                 }
             }
         }
@@ -359,7 +368,7 @@ struct SourcesPage: View {
     /// the look's small buttons on the Mac, the pressed ones `.on`.
     private var chips: some View {
         FilterStrip(chips: GetSettings.chips(floor, filters, manual: request.release.manual),
-                    side: side) { (key: SourceFilters.Key) in
+                    side: side, onPage: list != nil) { (key: SourceFilters.Key) in
             touched = true
             filters[key].toggle()
         }
@@ -404,6 +413,11 @@ struct SourcesPage: View {
             .font(Platform.mac ? Typeface.Look.text(.smallButton) : Typeface.Phone.text(.small))
             .foregroundStyle(DWPalette.t2)
             .accessibilityHidden(true)
+        sortPopUps
+    }
+
+    /// (S2) The two pop-ups alone: the Mac's album page draws Sort's word in its own row, only where nine columns fit.
+    @ViewBuilder private var sortPopUps: some View {
         DWPopUp(words: sort.label.titled, size: .small) {
             Picker(SourcesWords.sortLabel, selection: Binding(get: { sort }, set: { (order: CandidateSort) in
                 sort = order
@@ -462,6 +476,53 @@ struct SourcesPage: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .lookHeight(SourcesPageLook.foot)
             .overlay(alignment: .top) { DWRule(colour: DWPalette.line) }
+    }
+
+    /// Every filter let go, the sample-rate floor too: Clear filters, and (S2) the Mac's Show All N.
+    private func clearFilters() {
+        touched = true
+        filters = .none
+        minSampleRate = 0
+    }
+
+    // MARK: the Mac's album page (S2)
+
+    /// What the Mac's album page draws its sources from (`list`): the chips and the pop-ups as this page makes them,
+    /// what the speeds are, the states' words, and the table's rows while there are some.
+    private var onPageParts: SourcesOnPage {
+        let table = pageTable
+        return SourcesOnPage(filters: AnyView(chips), sorting: AnyView(sortPopUps),
+                             speeds: shownCards.map(SourcesLook.speeds),
+                             rest: table != nil && !notesOver ? nil : AnyView(
+                                VStack(alignment: .leading, spacing: SourcesPageLook.cardGap) { content }),
+                             table: table)
+    }
+
+    /// The table's rows - what the cards would be: the folders through the filters, in the sort's order - with the best
+    /// match, whether they can be got, Show All N, and what was searched for. nil while there are none to show.
+    private var pageTable: SourcesTable? {
+        guard let search = model.search, !search.pending, search.error == nil, let answer = search.answer,
+              storeBox(answer) == nil else { return nil }
+        let through = passing(answer)
+        guard !through.isEmpty else { return nil }
+        let release = search.release
+        let shown = Sources.sorted(through, sort)
+        return SourcesTable(shown: shown, best: Sources.best(through),
+                            gets: online && !ManualSearch.needsNewer(release, answer),
+                            numbers: Sources.DiscNumbers(release.tracks),
+                            searched: Sources.searchedLine(answer, shown: shown.count),
+                            showAll: MacGet.showAll(found: answer.candidates.count, shown: through.count),
+                            clearFilters: clearFilters) { (candidate: Candidate) -> Void in
+            get(candidate, release: release, shown: shown)
+        }
+    }
+
+    /// Something said over the table: out of reach, a Get that couldn't be asked, the store's notes, why nothing was
+    /// picked - all `content` draws beside it.
+    private var notesOver: Bool {
+        guard let search = model.search else { return false }
+        return !online || getFailure != nil || !StoreLine.notes(search.answer?.store).isEmpty
+            || (model.notPicked ?? tooOld(search)) != nil
     }
 
     // MARK: what the list shows
@@ -551,18 +612,15 @@ struct SourcesPage: View {
                 VStack(spacing: 12) {
                     stateText(Sources.noneMatchLine(answer.candidates.count))
                     if SourcesLook.pressed(filters, minSampleRate: minSampleRate) > 0 {
-                        Button(SourcesWords.clearFilters.titled) {
-                            touched = true
-                            filters = .none
-                            minSampleRate = 0
-                        }
+                        Button(SourcesWords.clearFilters.titled, action: clearFilters)
                         .buttonStyle(DWButtonStyle())
                     }
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 40)
                 if !onPage { searchAgain }
-            } else {
+            } else if list == nil {
+                // (S2) the cards - on the Mac's album page the table in their place, outside this scroll (pageTable)
                 let gets = online && !ManualSearch.needsNewer(release, answer)
                 // (2 Dec) each missing track's place on its disc, from the tracklist this answer was searched for
                 let numbers = Sources.DiscNumbers(release.tracks)
@@ -835,6 +893,38 @@ private struct SourcesBar<Items: ToolbarContent>: ViewModifier {
     }
 }
 
+/// (Mac Sources on the page, S2) What SourcesPage hands the Mac's album page to draw its sources with (its `list`): the
+/// parts it makes as it always did - the chips, the pop-ups, every state's words - and the rows of the table that takes
+/// the cards' place. Named by both devices' code; drawn by the Mac's alone (MacSourcesOnPage).
+struct SourcesOnPage {
+    /// The filters, a small button each.
+    let filters: AnyView
+    /// Sort's and Sample Rate's pop-ups.
+    let sorting: AnyView
+    /// What the speeds shown are (SourcesLook.speeds) - nil while no source is shown.
+    let speeds: String?
+    /// The list's words but the table: every state's - looking, an error, the store's box, none found or passing - and,
+    /// beside the table, what is said over it. nil beside the table when nothing is.
+    let rest: AnyView?
+    /// The rows, while there are some.
+    let table: SourcesTable?
+}
+
+/// (S2) The table's rows and what it does with them: the folders shown in the sort's order, the best match (its Get the
+/// primary one), whether a Get can be asked, each missing track's place on its disc, the line under the box, and Show
+/// All N (the folders found while the filters hide some).
+struct SourcesTable {
+    let shown: [Candidate]
+    let best: String?
+    let gets: Bool
+    let numbers: Sources.DiscNumbers
+    let searched: String
+    let showAll: Int?
+    let clearFilters: () -> Void
+    /// A row's Get: the download asked for, as a card's Get asks it.
+    let get: (Candidate) -> Void
+}
+
 /// (R7) The numbers iSources.dc.html draws (each line's `drawn:` comment says where).
 enum SourcesPageLook {
     static let side: CGFloat = 16           // drawn: iSources subtitle padding-left
@@ -859,6 +949,8 @@ private struct FilterStrip: View {
     let chips: [GetSettings.Chip]
     /// The Mac's row in from the edges: the page's, or (S1) none on the album's page.
     let side: CGFloat
+    /// (S2) In the Mac's album page's one filters row: as wide as its buttons, nothing under it - the row lays it.
+    var onPage = false
     let toggle: (SourceFilters.Key) -> Void
 
     var body: some View {
@@ -873,11 +965,11 @@ private struct FilterStrip: View {
             // drawn as tall as its words again: the targets' reach laid over what is above and below it
             .padding(.vertical, -reach)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: onPage ? nil : .infinity, alignment: .leading)
         .background(alignment: .bottom) {
             if !Platform.mac { DWRule(colour: DWPalette.stripRule) }
         }
-        .padding(.bottom, Platform.mac ? SourcesPageLook.subtitleBelow : CGFloat(PhoneLook.stripFoot))
+        .padding(.bottom, onPage ? 0 : Platform.mac ? SourcesPageLook.subtitleBelow : CGFloat(PhoneLook.stripFoot))
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .accessibilityElement(children: .contain)
     }

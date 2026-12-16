@@ -172,6 +172,11 @@ struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View wh
     @State private var front = MacColumnsFront()
     /// (U5a) How many sheets deep the list is drawn: View > Columns' while it's the deepest.
     @Environment(\.macSheetLevel) private var level
+    /// (Mac Sources on the page, S2) Shown - or kept installed and hidden under another tab (DockLayer: the album page's
+    /// sources under Tracklist): hidden, its selection holds no Escape and it lets the keyboard go - DockLayer's
+    /// `disabled` doesn't (a scratch Catalyst probe: a focused view stayed focused under it). Outside any DockLayer,
+    /// true (the environment's default), and never changes: each list there as before.
+    @Environment(\.dockTabShown) private var tabShown
     /// (U5a, the scroll after a sort) The rows' ids as a sortable header was clicked: the selection brought into view
     /// once they're reordered.
     @State private var sortedFrom: [String]? = nil
@@ -274,8 +279,13 @@ struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View wh
         }
         // (U6a, answer 4) the page's Find hands it the keyboard
         .onChange(of: focusAsked) { (_: Int, _: Int) -> Void in entered(layout.ids) }
-        // (U6a, answer 1) Escape lets its selection go while it is the list in front's
-        .macLetsGo(letsGo, holding: selected != nil) { selected = nil }
+        // (U6a, answer 1) Escape lets its selection go while it is the list in front's - (S2) never while it is kept
+        // hidden, whose selection can't be seen: Escape is the panel's or the page's then
+        .macLetsGo(letsGo, holding: selected != nil && tabShown) { selected = nil }
+        // (S2) and hidden, the arrows and Return aren't its: shown again, a click gives it them as before
+        .onChange(of: tabShown) { (_: Bool, shown: Bool) -> Void in
+            if !shown { focused = false }
+        }
         .modifier(MacColumnsShowing(front: front, line: "box", level: level, on: offersHiding))
     }
 

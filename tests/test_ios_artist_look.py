@@ -687,7 +687,11 @@ def test_the_facts_line_keeps_its_room_once_asked():
 #? were, and every moved part's lines where they are now).
 COLUMN_LIST = "Mac/Components/MacColumnList.swift"
 COLUMN_HEADER = "Mac/Components/MacColumnHeader.swift"
-COLUMN_LIST_PARTS = {"box": "1ce8671c1435fd79", "header": "7554cabcb295eae1", "heading": "0a5ad7e6350d6dee",
+# (Mac Sources on the page, S2) the box's two new lines, `&& tabShown` in its hold on Escape and the keyboard let go as
+# `tabShown` turns false: `dockTabShown` is true outside a DockLayer and never changes, so every list there draws and
+# holds as before (its pin before, 1ce8671c1435fd79) - test_ios_mac_get_sources.py's
+# test_a_list_kept_hidden_holds_no_escape_and_no_keys
+COLUMN_LIST_PARTS = {"box": "aba380aba437c0e7", "header": "7554cabcb295eae1", "heading": "0a5ad7e6350d6dee",
                      "line": "866679aa6ceb25ea"}
 
 
@@ -769,6 +773,18 @@ def test_every_other_list_draws_as_before():
                 assert "flow:" not in call and "ticks:" not in call, name
                 for hook in ("rowHeight:", "coverGrowth:", "below:", "scrollsAtLeast: true,", "dimmed:"):
                     assert hook in call, hook
+                continue
+            # (Mac Sources on the page, S2) the album page's sources: its row read as one (MacGet.Words.row, Get and
+            # the missing list its actions), its own clicks (the open row's toggle - App Design's ruling 1), Get's
+            # column a control, and Requests' hooks but the cover's growth and the sideways scroll: its own height,
+            # what's open under a row, a row dimmed while no Get can be asked - test_ios_mac_get_sources.py
+            if name == "Mac/Search/MacSourcesTable.swift":
+                assert "voice:" in call and "ticks:" in call and "controls: [columns.count - 1]," in call, name
+                assert "flow:" not in call, name
+                for hook in ("rowHeight:", "below:", "dimmed:"):
+                    assert hook in call, hook
+                for hook in ("coverGrowth:", "scrollsAtLeast:"):
+                    assert hook not in call, hook
                 continue
             assert "voice:" not in call and "flow:" not in call and "ticks:" not in call, name
             assert "controls:" not in call or name == "Mac/Album/MacAlbumPage.swift", name

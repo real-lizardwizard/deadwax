@@ -70,7 +70,10 @@ LETS_GO = {"Mac/Library/MacAlbumsPage.swift": 1, "Mac/Library/MacArtistsPage.swi
            "Mac/Library/MacPlaylistsPage.swift": 1, "Mac/Settings/MacDownloadedPage.swift": 2,
            "Mac/Album/MacPlaylistPage.swift": 1, "Mac/Album/MacAlbumPage.swift": 1,
            #? (U6c-1 - notes/ios.md "Requests on the shared list (U6c-1)") Requests' table, on the shared list now
-           "Mac/Requests/MacRequestsPage.swift": 1}
+           "Mac/Requests/MacRequestsPage.swift": 1,
+           # (Mac Sources on the page, S2) the album page's sources: the open row is the selection, and Escape folds
+           # it away (App Design's ruling 8) - held only while the table shows (test_ios_mac_get_sources.py)
+           "Mac/Search/MacSourcesTable.swift": 1}
 NEVER = ("Mac/Edit/MacFolderList.swift", "Mac/Manage/MacNeedsALook.swift", "Mac/Manage/MacPeoplePage.swift",
          "Mac/Edit/MacReleaseTab.swift", "Mac/Edit/MacTagsTab.swift", "Mac/Search/MacGetPage.swift")
 #? answer 3: every list with a words column names its rows - the "never" lists too, Get's among them, where it moves the
@@ -121,7 +124,9 @@ def test_only_a_selection_picked_to_act_on_lets_go():
     assert ".macLetsGo(" not in code(APP / "Mac/Requests/MacRequestsPage.swift")
     # every MacColumnList but those: as before, its selection never Escape's
     columns = flat(code(COLUMN_LIST))
-    assert ".macLetsGo(letsGo, holding: selected != nil) { selected = nil }" in columns
+    # ((S2) and never while it is kept hidden under another tab: `dockTabShown` is true outside a DockLayer, so for
+    # every list there this is the old line)
+    assert ".macLetsGo(letsGo, holding: selected != nil && tabShown) { selected = nil }" in columns
     assert "var letsGo = false " in columns
 
 

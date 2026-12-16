@@ -15,6 +15,8 @@ import SwiftUI
 /// - Under Tracklist the sources stay installed, hidden as the side panel hid a tab (DockLayer - `dockTabShown` false:
 ///   nothing said to VoiceOver), so a search goes on and a pick still lands: a pressing chosen there begins its new
 ///   search at once, as its layer is installed hidden (onAppear fires for it - seen in a scratch build, 16 Dec).
+/// - (S2) The sources a table, not cards: SourcesPage hands its parts to MacSourcesOnPage (its `list`) - see
+///   MacSourcesTable.swift.
 /// - Escape is no longer Sources': the panel's if one is open, the page's otherwise. Nothing done to the side panel
 ///   touches the Get; its page leaving the front, a download asked for, another Get or a sign-out ends it, and the tab
 ///   row goes with it.
@@ -69,7 +71,8 @@ struct MacGetSources: View {
 
     var body: some View {
         SourcesPage(request: get.request, pushed: false, kept: get.choices, onPage: true,
-                    onJoined: { navigation.sourcesQueued(get.request.id) }) {
+                    onJoined: { navigation.sourcesQueued(get.request.id) },
+                    list: { (parts: SourcesOnPage) -> AnyView in AnyView(MacSourcesOnPage(parts: parts)) }) {
             guard navigation.sourcesQueued(get.request.id) else { return }
             player.say(RequestWords.gotten(get.request.release.album))
         }

@@ -349,8 +349,14 @@ def test_the_macs_tables_and_status_bar_are_set_on_one_baseline():
                      "Mac/Requests/MacRequestsPage.swift",
                      # (R7) Get's tracklist
                      "Mac/Search/MacGetPage.swift",
+                     # (Mac Sources on the page, S2) the album page's sources
+                     "Mac/Search/MacSourcesTable.swift",
                      # (R9) Downloaded's albums and playlists
                      "Mac/Settings/MacDownloadedPage.swift"]
+    # (S2) its five columns' cells of two lines centred on the row's words, as Requests' meter is
+    sources = code_only((APP / "Mac" / "Search" / "MacSourcesTable.swift").read_text(encoding="utf-8"))
+    two = sources[sources.index("private func twoLines("):]
+    assert ".centredOnWords(CGFloat(Typeface.Mac.Size.base.rawValue))" in two[:two.index("private func voice(")]
     # (R7) Search's table draws its own row (MacSearchRow): its cells on one first text baseline too
     search = code_only((APP / "Mac" / "Search" / "MacSearchPage.swift").read_text(encoding="utf-8"))
     row = search[search.index("struct MacSearchRow<Name: View>: View {"):]

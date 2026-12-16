@@ -663,6 +663,10 @@ Mac/Search/MacSearchPage.swift | action.words | table: SearchTable.Action.words
 Mac/Search/MacSearchPage.swift | action.words | table: SearchTable.Action.words
 Mac/Search/MacSearchPage.swift | title | component
 Mac/Search/MacSearchPage.swift | title | table: SearchWords.topResults, SearchWords.section
+Mac/Search/MacSourcesTable.swift | MacGet.Words.heading(column) | table: MacGet.Words.heading
+Mac/Search/MacSourcesTable.swift | MacGet.Words.showAll(all) | table: MacGet.Words.showAll
+Mac/Search/MacSourcesTable.swift | SourcesWords.disc(disc.number) | table: SourcesWords.disc
+Mac/Search/MacSourcesTable.swift | SourcesWords.get | table: SourcesWords.get
 Mac/Settings/MacDownloadedPage.swift | DownloadWords.removeAll | table: DownloadWords.removeAll
 Mac/Settings/MacDownloadedPage.swift | MacDownloaded.removeAll | table: MacDownloaded.removeAll
 Mac/Settings/MacDownloadedPage.swift | MacDownloaded.title(column, tab: tab, device: Platform.device) | table: MacDownloaded.title
