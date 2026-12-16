@@ -12203,8 +12203,9 @@ prototype's own numbers, never drawn on a screen with music playing.
   and in Show Visualizer…'s: the same curve - its shape across the Hz marks, its glow, the thin peak line falling slowly
   back to it, the fade toward the foot. Say what differs, if anything.
 - **1221 The Spectrum follows the music.** (Mac only.) **Not done yet.** A song with loud and quiet passages: the curve
-  rises and falls with them, the low end jumps with the kick and the top with cymbals. Pause: the curve holds where it
-  was (the thin peak line settles back onto it), and carries on when you play. Say if it ever moves while nothing
+  rises and falls with them, the low end jumps with the kick and the top with cymbals. Pause: the curve and the thin
+  peak line settle within a tenth of a second, then hold where they are, and carry on when you play; on the Wave (press
+  2) the line holds at its height while the older shapes behind it fade away. Say if either ever moves while nothing
   plays. Then press Done with Debug's Listen on: Listen is still on and the rows under Level read again; and once more
   with Listen off: still off.
 - **1222 The Wave, and its span against the prototype's.** (Mac only.) **Not done yet.** Press 2: on a held note the

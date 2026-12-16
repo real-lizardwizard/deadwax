@@ -43326,7 +43326,8 @@ trace ran. Check 1225 (speakers and AirPods) is the ear's word.
   that wants it, counted in `plans`); the Wave asks for none.
 - **SpectrumBars**: the prototype's `buildBars` and `feedBars` as written (index.html:373-401), the levels and caps the
   Spectrum draws, fed by a fresh read (the prototype feeds them only while playing); since the review round a frame
-  with nothing new moves them on as the same sound fed again would (`step`).
+  with nothing new moves them on as the same sound fed again would (`step`), for a tenth of a second at most after the
+  newest sound (VisualFrame's `still`, the second round).
 - **WaveTrace**: the prototype's `drawWave` up to its drawing (index.html:534-565): two box passes, the steepest rising
   crossing, the eased, peak-scaled line of 641 points. **The ruled change**: the crossing is searched in the newest
   `span` (25 ms at 48 kHz, scaled with the rate) before the line's own 27 ms and a 6 ms margin - so the line drawn is 6
@@ -43446,9 +43447,15 @@ run in debug both ways; the Python pins against e15475e4's two App files and the
    fresh, on noise). Now every frame counts its time as the same sound fed again would: WaveTrace keeps the newest
    sound's line (`raw`), its peak and quiet, and eases toward it, the peak falling, the `due` counted, on every frame -
    a shape kept only from a fresh one; SpectrumBars' `step` moves the reference, the levels and the caps on from the
-   last sound's levels, `feed` being the new levels and then the same step. So under a pause the curve holds where it
-   was and the caps settle back onto it (check 1221 says so); the Wave's line settles where the newest sound put it and
-   holds. **framesWithNothingNewCountTheirTime** (a sine, its middle second six times louder, half the frames nil at
+   last sound's levels, `feed` being the new levels and then the same step. **As first written (5652586d) that counted
+   without end, and a pause kept both pictures moving** - not held, as this said: a pause stops the output at once
+   (idleStopSeconds 0), so every frame after it took the nothing-new path; `step` lowered `ref` 3 dB/s toward the last
+   loudest (the curve sinking, then climbing) and the Wave's `peakHeld` fell toward the last peak (a quiet line swelling
+   to full height). App Design found it on 5652586d's Core at 60 fps, a hit each 0.5 s, paused 0.45 s after one: the
+   Spectrum's level 0.543 at the pause, 0.461 at +0.5 s, 0.539 at +2 s, 0.694 at +5 s; the Wave's height 0.116, then
+   0.250 at +1 s, 0.575 at +2 s, 1.000 at +5 s. The prototype holds under a pause (`live` gates feedBars, drawWave gets
+   dt 0: index.html:871-873), and e15475e4 held but for the trail's fade. The second round below bounds it at a tenth of
+   a second. **framesWithNothingNewCountTheirTime** (a sine, its middle second six times louder, half the frames nil at
    120 Hz against each window fed twice: a shape each 1/60 s, the line within 1e-5) and
    **theLevelsFallOnFramesWithNothingNew** (blocks of 1,024 against all fresh, the top level within 0.08 from 0.2 to
    0.5 s after the noise stops: now 0.544 against 0.502 at 0.2 s - the blocks' sound up to 21 ms older) fail before and
@@ -43493,6 +43500,8 @@ run in debug both ways; the Python pins against e15475e4's two App files and the
   back: only the drawing shown is fed.
 - A window with no renderHost among ones that have it steps the picture forward by the whole hold, then holds it still
   until the ear catches up; it never goes back.
+- **V4's to do** (no code): with `guard !showing`, if the whole sheet goes while the cover is up (a sign-out, say),
+  `asks.debug` and Listen stay on with nothing showing - only with Debug's Listen on.
 
 **Proved** (release, this Mac, the tests alone):
 - **A frame's read and feed**, theCostOfAFrame alone, three runs: **48 kHz Spectrum mean 0.097-0.102 ms, 99th
@@ -43519,3 +43528,37 @@ their `mark`, Debug's guard), left so for the coordinator rather than trimmed.
 Debug's `.onDisappear` under its cover at all (the guard holds either way; check 1221 asks for Listen after Done); that
 each Debug redraw makes a VisualDrawn is read from `@State private var drawn = VisualDrawn()`, its initial value made
 with each VisualizerCover, not counted.
+
+### The second round: a pause holds (after 5652586d)
+
+App Design found the first round's nothing-new time unbounded: a pause kept both pictures moving (review item 1 above,
+with its numbers). **The fix, as ruled**: VisualFrame sums the time of the frames with nothing new since the newest
+sound (`idle`) and counts it only up to `still`, 0.1 s - a gap between blocks is 93 ms at most, 4,096 frames at 44.1
+kHz - handing the counted part to the drawing shown. SpectrumBars' `step` gets it, and none past the tenth: the levels,
+the caps (their `held` too) and `ref` stand. WaveTrace's `feed` takes it as `moving` - the line's ease, the peak's fall
+and `due` - while its trail's clock goes on by the whole `dt`, so the trail fades as the page's does. The nil-window path
+is bounded the same; fresh sound sets the sum to 0. No allocation: one Double kept.
+
+**aPauseHoldsBothDrawings** (60 and 120 Hz, both drawings, through VisualFrame: noise dying away over a second, then
+5 s with nothing new - the window as it was at 60 Hz, nil windows at 120): from 0.1 s on (one frame allowed) the
+levels, caps, ref and the Wave's line are == to the end, the trail empty by it. On 5652586d every case moved on every
+frame after (293 of 293 at 60 Hz, 587 of 587 at 120, both drawings); now none does. Sound again carries on (the levels
+and ref, or the line, move) with 28-32 shapes in its first half second - that half passes on 5652586d too, the
+catch-up's cap already holding a burst off. framesWithNothingNewCountTheirTime and theLevelsFallOnFramesWithNothingNew
+pass unchanged (0.544 against 0.502 again).
+
+**Proved** (release, this Mac, the tests alone, three runs): **48 kHz Spectrum mean 0.097-0.102 ms, 99th 0.463-0.466,
+worst 0.466-0.776; Wave mean 0.051-0.052, 99th 0.417-0.420, worst 0.425-0.453. 192 kHz Spectrum mean 0.383-0.387, 99th
+0.774-0.780, worst 0.781-0.822; Wave mean 0.156-0.160, 99th 0.517-0.523, worst 0.544-0.558.** The first frame 0.28-0.30
+ms at 48 kHz (0.85 once) and 1.22-1.25 at 192. 0 allocations and 0 frees a frame after the first (both drawings, 48 and
+192 kHz). The late reads alone 1.52-1.58 ms at 48 kHz and 1.44-1.45 at 192 (3.4 and 4.1 at 48 kHz when run beside the
+pause test, which shares the cores); at the edge 2.22 against a first read's 2.26; the 1,199-hop walk 10.95-10.97. The
+whole package (swift test), debug and release: 12, 3,103 (the first round's 3,102 and the pause test) and 180 tests (the
+180 with their 6 known issues), all passing. Both app builds (Catalyst in release, the iPhone in debug, unsigned),
+check_project, the iOS pytest set (1,970 passed, 1 skipped), pyflakes, vocabulary.sim and the exporter's `--check` pass.
+
+**Lines**, against 0b85cabf: **Core 402** (VisualFrame 48, WaveTrace 117, the rest as the first round's) and **App
+193**: **595**, within the 600.
+
+**Not verified**: App Design's own probe (a hit each 0.5 s, paused 0.45 s after one) wasn't rerun here - the test's
+sound is its own; a real pause on the Mac is check 1221's.

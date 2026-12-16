@@ -320,6 +320,36 @@ import Testing
         #expect(loudest.0 < 1e-13 && loudest.1 < 1e-13 && drawn == 0, "the spectrum's loudest \(loudest), the line's \(drawn)")
     }
 
+    /// (Review 2) A pause: sound dying away, then 5 s with nothing new - the window as it was at 60 Hz, none at 120 (the
+    /// nil path) - each drawing counts at most a tenth of a second of it, then holds exactly, its trail alone fading, as
+    /// the prototype's does; sound again carries on, with no burst of shapes.
+    @Test(arguments: [60.0, 120.0]) func aPauseHoldsBothDrawings(fps: Double) {
+        let piece = Int(48_000 / fps), dt = 1 / fps, firm = Int((0.1 * fps).rounded(.up)) + 1
+        var sound = MadeSignals.noise(96_000, seed: 7, amplitude: 0.5)
+        for i in 0..<48_000 { sound[i] *= Float(exp(-Double(i) / 14_400)) }
+        let tap = MadeTap(sound, rate: 48_000)
+        for shown: VisualFrame.Shown in [.spectrum, .wave(prototypeSpan: false, twoLines: false)] {
+            let frame = VisualFrame()
+            for end in stride(from: piece, through: 48_000, by: piece) { tap.window(to: end) { frame.read($0, shows: 0, dt: dt, shown: shown) } }
+            let state = { (frame.bars?.now ?? [], frame.bars?.cap ?? [], frame.bars?.ref ?? 0, frame.trace.map { Array($0.line(0)) } ?? []) }
+            var held = state(), moved: [Int] = []
+            for f in 1...Int(5 * fps) {
+                if fps == 60 { tap.window(to: 48_000) { frame.read($0, shows: 0, dt: dt, shown: shown) } } else { frame.read(nil, shows: 0, dt: dt, shown: shown) }
+                if f == firm { held = state() }
+                let now = state()
+                if f > firm && (now.0 != held.0 || now.1 != held.1 || now.2 != held.2 || now.3 != held.3) { moved.append(f) }
+            }
+            var left = 0
+            frame.trace?.trail(0) { _, _ in left += 1 }
+            #expect(moved.isEmpty && left == 0, "\(shown) at \(fps) Hz: moved at \(moved.prefix(3)) of \(moved.count) frames; \(left) shapes left")
+            let pushed = frame.trace?.pushes ?? 0
+            for end in stride(from: 48_000 + piece, through: 72_000, by: piece) { tap.window(to: end) { frame.read($0, shows: 0, dt: dt, shown: shown) } }
+            let again = state(), shapes = (frame.trace?.pushes ?? 0) - pushed
+            #expect(again.0 != held.0 && again.2 > held.2 || again.3 != held.3, "\(shown) at \(fps) Hz: carries on")
+            #expect(frame.trace == nil || (shapes >= 28 && shapes <= 32), "\(shown) at \(fps) Hz: \(shapes) shapes in the half second after")
+        }
+    }
+
     // MARK: the prototype's own: the Spectrum's levels, the colours
 
     /// export-visualizer-vectors.cjs `madeBarsDb`: frame f's dB at n bins, the long analyser's (0) or the short's (1).

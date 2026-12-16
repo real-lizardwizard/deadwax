@@ -8,7 +8,7 @@ import Foundation
 /// not the prototype's whole 8,192 (`prototypeSpan`, up to 164 ms old). Every length scales with the rate as the FFTs
 /// do. The trail is kept on time - a shape at most each 1/60 s (one a frame at most after a stall), faded by its age
 /// over `decay` s - so 120 Hz draws as 60 Hz. A frame with nothing new counts its time (the ease, the peak's fall, the
-/// trail's due) as the same sound again would, keeping no shape. Nothing before the window's newest break is drawn (it
+/// trail's due) as the same sound again would, keeping no shape - VisualFrame says how much (`moving`). Nothing before the window's newest break is drawn (it
 /// is another listening's): zeros. Its buffers are made with it.
 public final class WaveTrace {
     public static let points = 640
@@ -34,10 +34,12 @@ public final class WaveTrace {
 
     deinit { for b in [sm, tmp, shown, kept, raw] { b.deallocate() }; sum.deallocate(); ages.deallocate() }
 
-    /// One frame, `dt` s after the last: the window's newest sound - or nil, nothing new: its time counted as the same
-    /// sound again would count it, no shape kept (the prototype's clock is the page's).
-    public func feed(_ w: SoundWindow?, dt: Double) {
+    /// One frame, `dt` s after the last: the window's newest sound - or nil, nothing new: `moving` of its time (all of
+    /// it unless said) counted as the same sound again would count it, no shape kept; the trail ages by all of it (the
+    /// prototype's clock is the page's).
+    public func feed(_ w: SoundWindow?, dt: Double, moving: Double? = nil) {
         clock += dt
+        let dt = moving ?? dt
         guard dt > 0 else { return }
         let took = w.map(take) ?? false, p = Self.points, ease = 1 - exp(-dt / 0.016)
         peakHeld = Swift.max(peak, peakHeld * exp(-dt / 1.2))
