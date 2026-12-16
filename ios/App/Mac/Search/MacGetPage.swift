@@ -12,8 +12,8 @@ import SwiftUI
 ///   was the picker's sheet (`pressingMenu`): the pressings the page shows, the chosen one ticked, each on one line
 ///   with its note or held mark after " - "; "N More Pressings with the Usual Tracklist", opening to those; a line;
 ///   and **All Pressings…**, the picker's sheet as before (the phone's Pressing row still opens it). A pressing chosen
-///   with the dock's Get open runs Sources again for it in place (AppNavigation.pressingChosen). Get the album opens
-///   Choose a source in the side panel's Sources tab, beside the page (AppNavigation.getSources); the tab closes when
+///   with the Get open runs Sources again for it in place (AppNavigation.pressingChosen). Get the album opens Choose
+///   a source on this page under Tracklist | Sources (S1, MacGetSources; the side panel's until then), gone when
 ///   this page leaves the front. Should it not fit (a long pressing beside the side panel), it folds: Get the album,
 ///   the pressing's pop-up and Open artist. (U8b's fix round) Should that not fit either, the pressing's words are
 ///   cut short at `Drawn.pressingMost` (DWPopUp's `most`) - only then, so a page with room shows them whole - and the

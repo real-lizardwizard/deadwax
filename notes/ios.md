@@ -44106,7 +44106,9 @@ and all of the dock's Sources, S4 only the panel's head) over the plan's, which 
   GetFrom, `getLasts`, `getStands` and `afterPressing` (the Get's rules, whichever page draws it).
 - **Left, and dead on the Mac since S2** (no card is drawn there): SourceCardView's `Platform.mac` branches, and in
   SourcesPage the Mac's side of a few `onPage ? … : Platform.mac ? … : …` ternaries (the dock's panel ground, its
-  subtitle's padding). They change nothing the phone draws; taking them out is a tidy for later, not this slice's.
+  subtitle's padding). They change nothing the phone draws. (App Design, slice B's review) Taking them out is a
+  removal-only commit of its own, first in the next ios slice (V3c's branch), gated with it, its one claim that the
+  phone's drawing is unchanged - not slice B's.
 
 ### The rulings, each with what holds it
 
@@ -44219,3 +44221,75 @@ S4's own failed - test_ios_get_look's, moved above - then that file again, green
 vocabulary.sim. Lines against 1a0d605a for slice B whole: Core +35 of 40, App +137 of 210 (removed: Core 82, App
 197). Not seen in deadwax's window: check 1230. VoiceOver reading the name as a heading is read from the code
 (`.isHeader`), not heard.
+
+## Slice B's review round
+
+A fresh reviewer read S3 and S4 against the rulings and found no correctness bug; App Design ruled on its findings.
+One commit, on 5691760d.
+
+1. **The toolbar's fit moved on every switch** (fixed). Requests' toolbar is a ViewThatFits of three fits, each with
+   its own RequestSearchFields. S3 left the groove, All | Active | Done (or its pop-up) and Clear Done out of the row
+   while Sources showed, so the row was about 587 wide against 853. Below a page of about 853, Search and every
+   Downloads/Sources switch moved it to another fit. The fields were made again: the cursor lost, the boxes jumping.
+   They now stay in the row, hidden by DockLayer (opacity 0, no hits, disabled, not read by VoiceOver), so each fit
+   measures the same on both tabs. DockLayer is one line where its four modifiers would be four. Its environment's
+   `dockTabShown` reaches only the four parts, none of which reads it. The narrow page keeping its compact fields
+   under Sources is accepted. Pinned: `downloads` decides only what is seen, never what is in the row
+   (test_ios_mac_get_sources'
+   test_requests_toolbar_keeps_its_fields_and_search_and_hides_the_downloads_parts_where_they_are, renamed from
+   …leaves_the_downloads_parts_to_downloads; test_ios_requests_look's test_the_macs_toolbar_and_status_bar;
+   test_ios_speed_b's DockLayer count, Requests 2 -> 6). **Read from the code, not run**: no window measured.
+2. **View > Columns acted on the hidden downloads** (fixed). MacColumnsShowing registered the box on onAppear and
+   onDisappear only, and DockLayer only hides. While Sources showed, View > Columns, Reset Columns and Default Order
+   still reached the downloads' table. The modifier now takes `shown` (true by default): onAppear registers only while
+   shown, `onChange(of: shown)` registers or lets go, and onDisappear lets go as before. Only the box passes
+   `shown: tabShown`; the flowing lists' three calls and Search's are unchanged. `on` stays `offersHiding`. An `on`
+   that changes would swap the modifier's `if` branch and make the box again, its ScrollView, scroll place and rows
+   lost, which is what DockLayer is there to keep.
+   - `went` twice (hidden, then gone): MacColumnsFront's `lines` is a Set, so the second remove does nothing. With
+     none left it calls MacRefresh.went(page) again, which sets `listed` false and removes a page no longer listed:
+     nothing changes, at most one more notice to what observes them.
+   - **Proven** by a scratch Catalyst probe (swiftc, its own bundle id; sources-b-probe). A list (ScrollView,
+     LazyVStack, 300 rows by id) was scrolled to row 120 (offset 2880), in a layer as DockLayer, reading `shown` from
+     the environment, flipped hidden, shown and hidden again. The fix kept the same view (its @State id unchanged) at
+     2880 throughout, registered only while shown: came, went, came, went, then went again as it was taken away. The
+     rejected `on: shown` made it again at each flip (a new id each time) and dropped it to offset 0. Installed hidden,
+     the fix registered nothing until shown.
+   - Pinned in test_ios_mac_columns' test_view_columns_is_the_list_in_fronts: the box's call, `on:` reading no `shown`
+     anywhere, the modifier's three calls. test_ios_artist_look's box digest moved with it (aba380aba437c0e7 ->
+     27b0224a56e41c37): outside a DockLayer `tabShown` is true and never changes, so every other list registers as
+     before. Since neither the sources' table nor an album page's tracklist offers
+     hiding, Requests' downloads is the one place it showed.
+3. **"Your own search · filed by its own tags" cut on narrow pages**: no code change (its `.help` shows it whole).
+   Check 1229 says so.
+4. **The dead Mac code in SourcesPage and SourceCardView**: not in B. A removal-only commit of its own, first in the
+   next ios slice (above).
+5. **Stale words**, words only, each keeping its lines where it could (App's budget):
+   - Routes' MacSourcesGet, ManualGetEnded, `togglePanel`, `endSources` (both), `sourcesQueued`, `pressingChosen`,
+     `tab`, `nowPlayingShown`, `manualEnded`, `frontMoved`, `getMoved` and the person-changing comment.
+   - MacDock's `empty`, twice (Core), and ManualSearch.Words.ended's (Core).
+   - MacFolderTabs' header; MacPanels' DockEmpty and `dockHoldsEscape`; MacDeselect's header; MacRequestsPage's
+     `search()`.
+   - SourcesSheet: GetRequest.kind, R19's paragraph marked history, `kept`, `onPage` (Requests' too), `list`, the
+     `tabShown` doc, `own` and `docked`.
+   - MacGetPage's header; GroupView's header (twice) and its sheet's comment, and the re-run's doc.
+   - MacDockTests' comment.
+   - test_ios_mac_get_sources' test_a_get_opens_no_panel_and_puts_away_one_lying_over_its_page, renamed from
+     …leaves_the_side_panel_alone_and_the_dock_keeps_a_manual_search.
+   - docs/ios.md check 1229's last line: "The side panel opens only as Queue, Lyrics, Info and EQ."
+   - Left: MacDock's own "the dock's Get" (Core's budget, and its header says the Get keeps its rules there whichever
+     page draws it).
+6. Check 1229 gained:
+   - the toolbar at 880 with the cursor in Artist;
+   - the downloads' scroll place across a switch;
+   - View > Columns with Sources showing;
+   - the aside cut short, with its help tag.
+
+The round's runs, on 5691760d with the round in the tree:
+- swift test debug and release: 3121 Core, 182 Audio.
+- The Mac app (Release) and the iPhone app (Debug), with no warning in a touched file.
+- The iOS pytest set: 1990 passed and one failed, test_ios_artist_look's box digest (moved above, then that file
+  green).
+- check_project, pyflakes and vocabulary.sim.
+
+Lines against 1a0d605a for slice B whole: Core +38 of 40, App +184 of 210.

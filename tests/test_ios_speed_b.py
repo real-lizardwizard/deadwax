@@ -400,9 +400,11 @@ def test_only_a_tab_the_side_panel_keeps_hidden_is_told_so():
     assert ".environment(\\.dockTabShown, shown)" in member(files["Player/MacPanels.swift"],
                                                            "struct DockLayer: ViewModifier {")
     assert files["Player/MacPanels.swift"].count(".modifier(DockLayer(") == 1
-    #? ((Mac Sources on the page, S3) and Requests' Downloads and Sources while your own search is open)
+    #? ((Mac Sources on the page, S3) and Requests' Downloads and Sources while your own search is open - (slice B's
+    #? review) and its toolbar's groove, filter (or its pop-up) and Clear Done hidden while Sources shows, kept in the row
+    #? so its fit never changes: none of the four reads `dockTabShown`, so each guard below stays the old code there)
     assert {name: text.count(".modifier(DockLayer(") for name, text in files.items() if ".modifier(DockLayer(" in text} == {
-        "Player/MacPanels.swift": 1, "Mac/Search/MacGetPage.swift": 2, "Mac/Requests/MacRequestsPage.swift": 2}
+        "Player/MacPanels.swift": 1, "Mac/Search/MacGetPage.swift": 2, "Mac/Requests/MacRequestsPage.swift": 6}
     assert "struct MacPanel: View {" in files["Player/MacPanels.swift"]
     readers = sorted(name for name, text in files.items() if "@Environment(\\.dockTabShown)" in text)
     # (S2) and MacColumnList: a list kept hidden holds no Escape (the album page's sources under Tracklist)

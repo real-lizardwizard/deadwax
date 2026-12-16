@@ -476,17 +476,22 @@ private struct MacHeaderAdjusts: ViewModifier {
 
 /// (U5a, answer 7) A line of a list that offers hiding coming and going - its box, or, for a list that flows in its
 /// page, its header, headings and rows - so View > Columns reaches the list while any of it is on screen
-/// (MacColumnsFront). Nothing for any other list.
+/// (MacColumnsFront). Nothing for any other list. (Slice B's review) A box hidden (DockLayer, `shown` false) is off
+/// screen to it too - by `shown`, never an `on` that changes: its `if` would make the box again, the scroll place lost.
 struct MacColumnsShowing: ViewModifier {
     let front: MacColumnsFront
     let line: String
     let level: Int
     let on: Bool
+    var shown = true
 
     @ViewBuilder func body(content: Content) -> some View {
         if on {
             content
-                .onAppear { front.came(line, level: level) }
+                .onAppear { if shown { front.came(line, level: level) } }
+                .onChange(of: shown) { (_: Bool, now: Bool) -> Void in
+                    if now { front.came(line, level: level) } else { front.went(line) }
+                }
                 .onDisappear { front.went(line) }
         } else {
             content

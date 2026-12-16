@@ -286,7 +286,8 @@ struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View wh
         .onChange(of: tabShown) { (_: Bool, shown: Bool) -> Void in
             if !shown { focused = false }
         }
-        .modifier(MacColumnsShowing(front: front, line: "box", level: level, on: offersHiding))
+        // (Slice B's review) and View > Columns not its while it is kept hidden - `shown`, never `on`: the box kept
+        .modifier(MacColumnsShowing(front: front, line: "box", level: level, on: offersHiding, shown: tabShown))
     }
 
     // MARK: a section of a page (R6's review)

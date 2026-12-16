@@ -58,12 +58,12 @@ import SwiftUI
 ///   lines. Choose a source is the sheet, as before.
 /// - On the Mac (`desk`, from MacSearch.page(for:)), MacGetPage draws the page in its place, handed this page's own
 ///   model and actions (GroupDesk): every load, ask, pick and announcement stays this page's. Its Get the album opens
-///   the side panel's Sources tab beside the page (AppNavigation.getSources), never the sheet; the tab closes when the
-///   page leaves the front.
+///   Sources on that page (S1; the side panel's Sources tab until then - AppNavigation.getSources), never the sheet;
+///   its tabs go when the page leaves the front.
 ///
 /// (U8a - notes/ios.md "A row's Get starts Sources (U8a) (5 Dec)") Opened by a Search row's Get, the page starts Sources
 /// itself (`wishStarts`) the first moment Get the Album could be tapped, as that tap would - the sheet on the phone, the
-/// dock's tab on the Mac - once: any Sources started spends the wish, and the page come back to never starts it.
+/// page's Sources on the Mac - once: any Sources started spends the wish, and the page come back to never starts it.
 struct GroupView<Desk: View>: View {
     let route: GroupRoute
     private let desk: ((GroupDesk) -> Desk)?
@@ -166,7 +166,7 @@ struct GroupView<Desk: View>: View {
             }
         }
         // (slice 3's review) the sheet let go - swiped away, or closed: its search goes as the dismissal begins. (R7) The
-        // phone's alone: the Mac's Get is the side panel's Sources tab, and never sets `getting`
+        // phone's alone: the Mac's Get is on its page (S1; the side panel's until then), and never sets `getting`
         .appSheet(item: Binding(get: { getting }, set: { (next: GetRequest?) in
             if next == nil { getting?.search.close() }
             getting = next
@@ -299,7 +299,7 @@ struct GroupView<Desk: View>: View {
         }
     }
 
-    /// (U8b - notes/ios.md "The Mac's pressing pull-down, and Sources run again in place (U8b)") The Mac's dock's Get
+    /// (U8b - notes/ios.md "The Mac's pressing pull-down, and Sources run again in place (U8b)") The Mac's page's Get
     /// run again for the pressing now chosen (AppNavigation.pressingChosen): built as `get` builds a Get - a new
     /// number, the release, the subtitle naming the pressing, a search of its own - but a re-run: never a pick, the
     /// chips kept (GetRequest.kind), and no wish spent or set (U8a's is a tap's). Nil on the phone, and before a

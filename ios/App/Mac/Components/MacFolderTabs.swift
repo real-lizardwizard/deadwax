@@ -2,8 +2,8 @@ import DeadwaxCore
 import SwiftUI
 
 /// Folder tabs (dw.css's .tabs and .tab - the Mac redesign, slice R1, notes/ios.md "The Mac redesign, slice R1: the frame
-/// and the shared pieces"): the side panel's Queue | Lyrics | Info and Edit an album's Release | Tags | Artwork | Lyrics |
-/// Delete. A strip 35 tall with the line along its foot; each tab 26 tall with a box's corners at its top, the one chosen
+/// and the shared pieces"): Edit an album's Release | Tags | Artwork | Lyrics | Delete, and (until S4) the side panel's.
+/// A strip 35 tall with the line along its foot; each tab 26 tall with a box's corners at its top, the one chosen
 /// 29 tall in the ground below it (`ground`: the panel's, or the page's - .tabs.onbg) with the accent along its top, its
 /// foot over the strip's line so it opens into what is under it.
 ///

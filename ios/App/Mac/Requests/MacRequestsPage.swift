@@ -161,8 +161,10 @@ struct MacRequestsPage: View {
     // MARK: the toolbar
 
     /// The toolbar as drawn where it fits, then narrower, then folded (RequestTools) - (S3) with `downloads` false
-    /// (your own search's Sources showing), the fields and Search alone: All | Active | Done and Clear Done are the
-    /// downloads'.
+    /// (your own search's Sources showing), the fields and Search alone seen: All | Active | Done and Clear Done are
+    /// the downloads'. (Slice B's review) Hidden, never left out (DockLayer): each fit measures the same on both tabs,
+    /// so no switch moves the toolbar to another fit, whose fields would be made again - the cursor lost, the boxes
+    /// moved.
     private func tools(_ board: RequestsView, downloads: Bool) -> some View {
         ViewThatFits(in: .horizontal) {
             toolbar(board, .full, downloads: downloads)
@@ -178,22 +180,22 @@ struct MacRequestsPage: View {
                 // letter typed draws them alone, never the table
                 RequestSearchFields(words: $boxes, focused: $focused, fit: fit, online: reachability.online,
                                     search: search)
-                if downloads && !RequestTools.folds(fit) {
-                    MacGroove()
+                if !RequestTools.folds(fit) {
+                    MacGroove().modifier(DockLayer(shown: downloads))
                 }
             }
-            if !downloads {
+            if RequestTools.folds(fit) {
                 Spacer(minLength: 0)
-            } else if RequestTools.folds(fit) {
-                Spacer(minLength: 0)
-                shownMenu(board)
+                shownMenu(board).modifier(DockLayer(shown: downloads))
             } else {
                 DWSegmented(options: RequestFilter.allCases, words: { (option: RequestFilter) -> String in option.label },
                             chosen: $filter, spoken: RequestFilter.spoken, large: true)
+                    .modifier(DockLayer(shown: downloads))
                 Spacer(minLength: 0)
                 Button(RequestWords.clearDone.titled) { clear() }
                     .buttonStyle(DWButtonStyle())
                     .disabled(!clearable(board))
+                    .modifier(DockLayer(shown: downloads))
             }
         }
     }
@@ -224,8 +226,8 @@ struct MacRequestsPage: View {
         requests.clear()
     }
 
-    /// Search, from the button or Return in Album: the words as typed, a new search each time - (U8d) in the side
-    /// panel's Sources (AppNavigation.getManual), in place of any before it, numbered as every Get's. Nothing while a
+    /// Search, from the button or Return in Album: the words as typed, a new search each time - (U8d, S3) under
+    /// Requests' Sources (AppNavigation.getManual), in place of any before it, numbered as every Get's. Nothing while a
     /// field is blank or deadwax is out of reach - and never a Get: only a card's. (Its fix round) The words it asks
     /// with remembered, as typed.
     private func search() {

@@ -690,8 +690,11 @@ COLUMN_HEADER = "Mac/Components/MacColumnHeader.swift"
 # (Mac Sources on the page, S2) the box's two new lines, `&& tabShown` in its hold on Escape and the keyboard let go as
 # `tabShown` turns false: `dockTabShown` is true outside a DockLayer and never changes, so every list there draws and
 # holds as before (its pin before, 1ce8671c1435fd79) - test_ios_mac_get_sources.py's
-# test_a_list_kept_hidden_holds_no_escape_and_no_keys
-COLUMN_LIST_PARTS = {"box": "aba380aba437c0e7", "header": "7554cabcb295eae1", "heading": "0a5ad7e6350d6dee",
+# test_a_list_kept_hidden_holds_no_escape_and_no_keys - (slice B's review) and `shown: tabShown` on its MacColumnsShowing,
+# View > Columns its only while shown: outside a DockLayer `tabShown` is true and never changes, so the box registers
+# on appearing and goes on disappearing as before (its pin before, aba380aba437c0e7) - test_ios_mac_columns.py's
+# test_view_columns_is_the_list_in_fronts
+COLUMN_LIST_PARTS = {"box": "27b0224a56e41c37", "header": "7554cabcb295eae1", "heading": "0a5ad7e6350d6dee",
                      "line": "866679aa6ceb25ea"}
 
 

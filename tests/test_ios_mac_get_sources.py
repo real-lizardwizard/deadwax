@@ -130,7 +130,9 @@ def test_the_page_draws_sources_with_no_stack_title_bar_or_second_search_again()
     assert "private var docked: Bool { kept != nil }" in flat(sheet)
 
 
-def test_a_get_leaves_the_side_panel_alone_and_the_dock_keeps_a_manual_search():
+def test_a_get_opens_no_panel_and_puts_away_one_lying_over_its_page():
+    #? (Slice B's review) renamed from test_a_get_leaves_the_side_panel_alone_and_the_dock_keeps_a_manual_search, whose
+    #? name said the opposite of what it holds since S3: the dock keeps no manual search, and a drawer is put away
     routes = flat(code(ROUTES))
     # no panel opened for it; a drawer lying over the page put away, by the rule an album opened goes by
     get = flat(member(code(ROUTES), "func getSources(_ request: GetRequest, from page: GroupRoute) {"))
@@ -340,9 +342,12 @@ def test_requests_draws_downloads_and_sources_under_its_toolbar_while_your_own_s
     assert "spoken: mine ? MacGet.Words.spokenRequests : MacGet.Words.spoken," in tabs
 
 
-def test_requests_toolbar_keeps_its_fields_and_search_and_leaves_the_downloads_parts_to_downloads():
-    """(S3) While Sources shows, All | Active | Done and Clear Done aren't there - they are the downloads' - and the
-    fields and Search stay, at every fit."""
+def test_requests_toolbar_keeps_its_fields_and_search_and_hides_the_downloads_parts_where_they_are():
+    """(S3) While Sources shows, All | Active | Done and Clear Done aren't seen - they are the downloads' - and the
+    fields and Search stay, at every fit. (Slice B's review, App Design's ruling 1) Hidden where they are, never left
+    out: `downloads` decides only what is seen, never what is in the row, so each fit measures the same on both tabs -
+    a switch never moves ViewThatFits to another fit, whose RequestSearchFields would be made again (the cursor lost,
+    the boxes moved; below a page of about 853 it flipped on every switch)."""
     page = code(REQUESTS)
     tools = flat(member(page, "private func tools(_ board: RequestsView, downloads: Bool) -> some View {"))
     for fit in (".full", ".compact", ".folded"):
@@ -350,10 +355,18 @@ def test_requests_toolbar_keeps_its_fields_and_search_and_leaves_the_downloads_p
     bar = flat(member(page, "private func toolbar(_ board: RequestsView, _ fit: RequestTools.Fit, downloads: Bool)"))
     assert bar.startswith("private func toolbar(_ board: RequestsView, _ fit: RequestTools.Fit, downloads: Bool) -> "
                           "some View { HStack(spacing: 6) { if server.access.can(.request) { RequestSearchFields(")
-    assert "if downloads && !RequestTools.folds(fit) { MacGroove() }" in bar
-    assert ("if !downloads { Spacer(minLength: 0) } else if RequestTools.folds(fit) { Spacer(minLength: 0) "
-            "shownMenu(board) } else {") in bar
-    assert bar.index("RequestSearchFields(") < bar.index("if !downloads {")
+    # each of the downloads' parts in its place, hidden by DockLayer - opacity 0, no hits, disabled, not read
+    for part in ("if !RequestTools.folds(fit) { MacGroove().modifier(DockLayer(shown: downloads)) }",
+                 "if RequestTools.folds(fit) { Spacer(minLength: 0) shownMenu(board).modifier(DockLayer(shown: downloads)) "
+                 "} else {",
+                 "large: true) .modifier(DockLayer(shown: downloads)) Spacer(minLength: 0)",
+                 ".disabled(!clearable(board)) .modifier(DockLayer(shown: downloads)) }"):
+        assert part in bar, part
+    # `downloads` read only by those four layers: nothing in the row comes or goes by it
+    assert bar.count("downloads") == bar.count("DockLayer(shown: downloads)") + 1 == 5
+    assert "if downloads" not in bar and "if !downloads" not in bar
+    layer = flat(member(code(APP / "Player" / "MacPanels.swift"), "struct DockLayer: ViewModifier {"))
+    assert (".opacity(shown ? 1 : 0) .allowsHitTesting(shown) .disabled(!shown) .accessibilityHidden(!shown)") in layer
 
 
 def test_your_own_search_says_what_it_is_at_the_filters_right_and_its_speeds_under_the_list():

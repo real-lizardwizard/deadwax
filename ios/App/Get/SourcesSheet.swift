@@ -14,7 +14,7 @@ struct GetRequest: Identifiable {
     let search: SourcesSearch
     /// (U8b - notes/ios.md "The Mac's pressing pull-down, and Sources run again in place (U8b)") What asked for this
     /// search: a Get - a tap on Get, its chips the quality floor and a pick as it lands when When I tap Get says so -
-    /// or, on the Mac only, the dock's Get run again for another pressing chosen on its page (GroupView's `rerun`),
+    /// or, on the Mac only, the page's Get run again for another pressing chosen there (GroupView's `rerun`),
     /// which never picks and keeps the chips as they were. A Get unless said: every other caller, the phone's all, as
     /// before.
     var kind: Kind = .get
@@ -109,22 +109,22 @@ struct GetRequest: Identifiable {
 ///   back, its search begun once and let go only as the Get ends (AppNavigation.endSources) - its Close the Get over and
 ///   the panel put away.
 /// - (The panel review's R19 - notes/ios.md "The panel review, R19: Get, and old type left in redrawn pages
-///   (2026-11-27)") In the Mac's dock there is no bar: the page starts under the folder tabs with the dock's own header
-///   (DockHeader) - the subtitle, and Search again as a `.btn.sm`, no row while it holds neither - and its Close is the
-///   dock's (Escape, or a click on the open tab, the panel put away: the Get ended then, as Close did - until S3).
+///   (2026-11-27)") Until S3, in the Mac's dock: no bar, the page under the folder tabs with the dock's own header
+///   (DockHeader) - the subtitle, and Search again as a `.btn.sm`, no row while it held neither - and its Close the
+///   dock's (Escape, or a click on the open tab, the panel put away: the Get ended then, as Close did). Still so:
 ///   The states (asking, nothing found, refused) are in the look's type on both devices, and the query's field the
 ///   look's well - square on the phone, `.in`'s corners on the Mac.
 struct SourcesPage: View {
     let request: GetRequest
     /// Pushed from Search Soulseek's form: no Cancel - Back is there.
     let pushed: Bool
-    /// (R7) The Mac's dock's Get's own chips and sort (MacSourcesGet): drawn in the dock, the page begins its search once
+    /// (R7) The Mac's Get's own chips and sort (MacSourcesGet): on its page (S1, S3), the page begins its search once
     /// and never lets it go itself. nil: a sheet's page, its chips its own.
     var kept: SourcesChoices? = nil
     /// (Mac Sources on the page, S1 - notes/ios.md "Sources on the album's page (S1, S2)") Drawn on the Mac's album page
     /// under its Tracklist | Sources tabs (MacGetSources, with `kept`): no title and no bar (the page's own), no subtitle
     /// (the hero and its Pressing pop-up say it), Search again the tab row's (`kept`'s `againOpen`) - none of its own,
-    /// at the top or under the list - and nothing in from the page's edges, the page's own inset.
+    /// at the top or under the list - and nothing in from the page's edges, the page's own inset. (S3) Requests' too.
     var onPage = false
     /// (U8e's fix round) A Join from the box: the sheet goes as after a Get, the box having said "Joined - it's in your
     /// Requests." ((U8e's second fix round) and the phone's album page saying it again once the sheet has gone) - nil (a
@@ -132,7 +132,7 @@ struct SourcesPage: View {
     var onJoined: (() -> Void)? = nil
     /// (Mac Sources on the page, S2) The Mac's album page's own drawing of the sources (MacSourcesOnPage, handed in by
     /// MacGetSources): the filters row, the table, Show All N - each part and rule still this page's (SourcesOnPage).
-    /// nil (the phone's sheet, the dock's): the list as it always was, cards under the chips.
+    /// nil (the phone's sheet): the list as it always was, cards under the chips.
     var list: ((SourcesOnPage) -> AnyView)? = nil
     /// A download asked for - a card's Get or a pick: the sheet goes - (U8e) the page that opened it staying in front, or
     /// Requests, a manual search's, already showing. A Join too, where the opener gives no `onJoined`.
@@ -145,15 +145,15 @@ struct SourcesPage: View {
     @Environment(Reachability.self) private var reachability
     @Environment(LibraryModel.self) private var library
     @Environment(SearchModel.self) private var searchModel
-    /// (Speed B's review, finding 3) Sources' tab is the one showing in the Mac's side panel - false while the panel
-    /// keeps Sources hidden under another tab (MacPanel's DockLayer); true everywhere else, the phone's sheet included.
+    /// (Speed B's review, finding 3) Sources is the tab showing - false while its Mac page keeps it hidden under the
+    /// other tab (DockLayer; the side panel's until S3); true everywhere else, the phone's sheet included.
     @Environment(\.dockTabShown) private var tabShown
     /// This Get's search (GetRequest.search).
     private var model: SourcesSearch { request.search }
-    /// The chips, the sort and whether one was tapped: the page's own, or the dock's Get's (`kept`).
+    /// The chips, the sort and whether one was tapped: the page's own, or the Mac's Get's (`kept`).
     @State private var own = SourcesChoices()
     private var choices: SourcesChoices { kept ?? own }
-    /// (R7) Drawn in the Mac's dock.
+    /// (R7) The Mac's Get - in the dock until S1 and S3, on its page since.
     private var docked: Bool { kept != nil }
     private var filters: SourceFilters {
         get { choices.filters }

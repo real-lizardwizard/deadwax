@@ -12315,12 +12315,17 @@ tab any more. 1230: the side panel's top is the name of the tab showing, with no
   and click **Search**: **Downloads** and **Sources** appear under the toolbar with Sources showing, the sources a
   table as on an album's page. **All**, **Active**, **Done** and **Clear Done** are gone from the toolbar until you
   click **Downloads**; the boxes and **Search** stay. At the right of the filters it says "Your own search · filed by
-  its own tags", and how fast the sources are is under the table - with the Queue open beside Requests too. The status
-  bar still counts the downloads. Click **Search Again**, type some words without searching, click **Downloads** and
-  back: the words are still there. With many downloads listed, type quickly in the boxes and in Search Again's words:
+  its own tags" (in a window 880 wide the words may end in "…"; hold the pointer over them to see them all), and how
+  fast the sources are is under the table - with the Queue open beside Requests too. The status bar still counts the
+  downloads. Click **Search Again**, type some words without searching, click **Downloads** and back: the words are
+  still there. Make the window 880 wide, click in **Artist** and click **Downloads** and **Sources**: the boxes don't
+  move and the words stay. On **Downloads** scroll the list down, click **Sources** and back: the list is where you
+  left it. With Sources showing, **View > Columns** doesn't list the downloads' columns; on Downloads it lists them
+  again. With many downloads listed, type quickly in the boxes and in Search Again's words:
   nothing lags. Make the window narrower than 1280, open the Queue and click **Search**: the Queue is put away. Get a
   source: the tabs go, the downloads show its new row, and the boxes empty. Search once more, click **Library** in the
-  sidebar and come back: no tabs, the words still in the boxes. The side panel's tabs are Queue, Lyrics, Info and EQ.
+  sidebar and come back: no tabs, the words still in the boxes. The side panel opens only as Queue, Lyrics, Info and
+  EQ.
 - **1230 The side panel's name.** (Mac only.) **Not done yet.** Open the Queue from the bar's **Queue** button: along
   the panel's top is **Queue** alone, in white and a little bolder than the page's words, 12 points in, on the same
   dark strip with its line under it as before - no tabs, no Done, no close. Open Lyrics, Info and EQ the same way,

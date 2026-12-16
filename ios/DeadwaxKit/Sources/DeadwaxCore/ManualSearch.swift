@@ -51,7 +51,7 @@ public enum ManualSearch {
         }
 
         /// (U8d's fix round - notes/ios.md "Search Soulseek in the side panel, on the Mac (U8d)") The same, where the
-        /// boxes stay in reach beside the search's results (the Mac's, Sources in the side panel): emptied after a Get
+        /// boxes stay in reach beside the search's results (the Mac's: Sources on Requests, S3): emptied after a Get
         /// only while they still read what that search was asked with (`asked`), exactly as typed - edited since, they
         /// are words of a search not yet asked, and kept. A phone's boxes can't change under its sheet: `ended(got:)`.
         public mutating func ended(got: Bool, askedWith asked: Words) {

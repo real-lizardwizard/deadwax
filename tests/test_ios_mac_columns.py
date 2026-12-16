@@ -527,11 +527,22 @@ def test_view_columns_is_the_list_in_fronts():
     assert "    var offersHiding: Bool { key != nil && hideable }" in code(HEADER)
     assert "private var offersHiding: Bool { head.offersHiding }" in flat(columns)
     box = flat(member(columns, "@ViewBuilder private var box: some View {"))
-    assert box.endswith('.modifier(MacColumnsShowing(front: front, line: "box", level: level, on: offersHiding))')
+    #? (Mac Sources on the page, slice B's review) and a box kept installed but hidden (DockLayer: Requests' downloads
+    #? under your own search's Sources, a Get's sources under Tracklist) isn't View > Columns' list: it goes as it hides,
+    #? comes as it shows. Told by `shown`, never by `on`: MacColumnsShowing's `if on` would make the box again - its
+    #? ScrollView, its scroll place and its rows - which is what DockLayer keeps (a scratch Catalyst probe, 16 Dec)
+    assert box.endswith('.modifier(MacColumnsShowing(front: front, line: "box", level: level, on: offersHiding, '
+                        'shown: tabShown))')
+    calls = [call for path in APP.rglob("*.swift")
+             for call in re.findall(r"MacColumnsShowing\(front:[^\n]*", code(path))]
+    assert len(calls) == 5 and not any(re.search(r"\bon: [^,]*[sS]hown", call) for call in calls), calls
     flowing = flat(member(columns, "@ViewBuilder private func flowing(_ flow: MacListFlow) -> some View {"))
-    assert flowing.count("MacColumnsShowing(") == 3
+    assert flowing.count("MacColumnsShowing(") == 3 and "shown:" not in flowing
     showing = flat(member(code(HEADER), "\nstruct MacColumnsShowing: ViewModifier {"))
-    assert ".onAppear { front.came(line, level: level) } .onDisappear { front.went(line) }" in showing
+    assert "let on: Bool var shown = true" in showing
+    assert (".onAppear { if shown { front.came(line, level: level) } } .onChange(of: shown) { (_: Bool, now: Bool) -> "
+            "Void in if now { front.came(line, level: level) } else { front.went(line) } } "
+            ".onDisappear { front.went(line) }") in showing
     front = flat(member(code(STORE), "final class MacColumnsFront: MacColumnsMenu {"))
     assert ("func came(_ line: String, level: Int) { page.level = level page.list = true page.columns = self let first = "
             "lines.isEmpty lines.insert(line) if first { MacRefresh.shared.appeared(page) } }") in front

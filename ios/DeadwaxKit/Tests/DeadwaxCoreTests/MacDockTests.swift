@@ -65,10 +65,11 @@ import Testing
         }
     }
 
-    // (Mac Sources on the page, S3) A folder tab clicked is a tab's key (`toggled`, above): `clicked` and its hold for
-    // Sources' edited words went with Sources' tab - the words now stay with the Get on its page, whichever tab shows.
-    // The bar's ••• Info and EQ show their tab whatever was showing (AppNavigation.showPanel): `shown` went with
-    // Sources too, a tab never refused; and `opens` and `kept`, which only Sources needed.
+    // (Mac Sources on the page, S3) A folder tab clicked was a tab's key (`toggled`, above) until S4 took the folder
+    // tabs: `clicked` and its hold for Sources' edited words went with Sources' tab - the words now stay with the Get
+    // on its page, whichever tab shows. The bar's ••• Info and EQ show their tab whatever was showing
+    // (AppNavigation.showPanel): `shown` went with Sources too, a tab never refused; and `opens` and `kept`, which only
+    // Sources needed.
 
     /// (R7) The dock's Get lasts only while its page is the one in front: another page, another tab's, or none ends it.
     @Test func theDocksGetLastsOnlyWhileItsPageIsInFront() {

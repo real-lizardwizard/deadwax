@@ -166,14 +166,14 @@ struct GroupRoute: Hashable {
     }
 }
 
-/// (R7) The Mac's Get in the dock (AppNavigation.macSources): the Get, the page it was asked from, and its chips and
-/// sort - the Get's, so they outlast the dock's tab switched away from and back to (SourcesPage's `kept`). (U8b) And
+/// (R7) The Mac's Get (AppNavigation.macSources), the dock's until S1: the Get, the page it was asked from, its chips,
+/// and sort - the Get's, so they outlast its tab switched away from and back to (SourcesPage's `kept`). (U8b) And
 /// another pressing chosen on its page: the Get run again for it, handed the very same chips, sort and Sample Rate's
 /// floor (AppNavigation.pressingChosen). (U8d - notes/ios.md "Search Soulseek in the side panel, on the Mac (U8d)")
 /// Where it was asked from is a page (`.page`, Get the Album's) or Requests' root (`.requests`, a manual search's).
 /// (Mac Sources on the page, S1 - notes/ios.md "Sources on the album's page (S1, S2)") A page's is drawn on that page,
 /// under its Tracklist | Sources tabs, and the tab shown is the Get's (`tab`): it begins on Sources, and another pressing
-/// chosen keeps it.
+/// chosen keeps it. (S3) A manual search's the same on Requests, under Downloads | Sources.
 @MainActor
 struct MacSourcesGet {
     let from: MacDock.GetFrom<GroupRoute>
@@ -191,8 +191,8 @@ struct MacSourcesGet {
     }
 }
 
-/// (U8d) How a manual search's Get in the Mac's dock last ended (AppNavigation.manualEnded): `got`, a download asked for
-/// from it - a card's Get, a pick or a Join - or not: its Requests' root left, the panel put away, a new Search, a person
+/// (U8d) How a manual search's Get on the Mac last ended (AppNavigation.manualEnded): `got`, a download asked for
+/// from it - a card's Get, a pick or a Join - or not: its Requests' root left, a new Search, a person
 /// changing. `count` one more each time, so two ends alike are two changes. Requests' toolbar hands `got` to its words
 /// (ManualSearch.Words.ended(got:)) - emptied after a download asked for, kept otherwise, as the phone's boxes are.
 struct ManualGetEnded: Equatable {
@@ -317,7 +317,7 @@ struct AlbumRoute: Hashable {
 @MainActor
 @Observable
 final class AppNavigation {
-    /// The tab shown. (R7) Each of these five moving is the page in front moving: the dock's Get ends unless its page is
+    /// The tab shown. (R7) Each of these five moving is the page in front moving: the Mac's Get ends unless its page is
     /// still the one in front (`frontMoved`).
     private(set) var tab: AppTab = .library { didSet { frontMoved() } }
     /// The Library tab's pages, root first left out.
@@ -557,7 +557,7 @@ final class AppNavigation {
     }
 
     /// (The Mac app, slice 3) A panel's button in the bar, or its View menu item - (R3) a tab's key: the panel closed
-    /// when that tab is showing, else switched to it - one at a time (MacDock.toggled); (R19) a folder tab clicked too.
+    /// when that tab is showing, else switched to it - one at a time (MacDock.toggled) - (R19) a folder tab, until S4.
     func togglePanel(_ tab: MacDock.Tab) {
         macPanel = MacDock.toggled(macPanel, tab)
     }
@@ -606,8 +606,8 @@ final class AppNavigation {
         getMoved()
     }
 
-    /// (R7) The dock's Get over - its page left, its Close, a person changing: its search let go and its tabs gone with
-    /// it. (U8d) A manual search's words kept (`manualOver`).
+    /// (R7) The Get over - its page left, a new Search or pressing, a person changing: its search let go and its tabs
+    /// gone with it. (U8d) A manual search's words kept (`manualOver`).
     func endSources() {
         endSources(got: false)
     }
@@ -628,8 +628,8 @@ final class AppNavigation {
         manualEnded = ManualGetEnded(count: manualEnded.count + 1, got: got)
     }
 
-    /// (R7) A download asked for from the dock's Sources - a card's Get, a pick or a Join - only while the dock still shows
-    /// that Get: the Get over, its search let go and its tabs gone with it (no panel moves: none is its, since S3).
+    /// (R7) A download asked for from the Get's Sources - a card's Get, a pick or a Join - only while that Get is still
+    /// the one open: the Get over, its search let go and its tabs gone with it (no panel moves: none is its, since S3).
     /// (U8e - notes/ios.md "Stay on the page after a Get (U8e) (5 Dec)"; James,
     /// 5 Dec: "Stay on the page") The album's page stays in front and nothing else moves - no tab, no stack - and the
     /// page's line asks the store again once deadwax has answered (RequestsModel.downloadsAsked). Until U8e it showed
@@ -646,7 +646,7 @@ final class AppNavigation {
         return get.from != .requests
     }
 
-    /// (R7's review) Another pressing chosen on a Get page: the dock's Get for that page never stays for a pressing the
+    /// (R7's review) Another pressing chosen on a Get page: the Get for that page never stays for a pressing the
     /// page no longer shows, so its cards' Get can never download one. (U8b - notes/ios.md "The Mac's pressing
     /// pull-down, and Sources run again in place (U8b)") It follows the pressing (MacDock.afterPressing): its search
     /// closed FIRST - an old card's Get refused from then on (SourcesSearch.download) - and the Get run again in place
@@ -675,7 +675,7 @@ final class AppNavigation {
         }
     }
 
-    /// (R7) The page in front moved: the dock's Get ends unless its own page is still the one in front (`getMoved`). (R10)
+    /// (R7) The page in front moved: the Get ends unless its own page is still the one in front (`getMoved`). (R10)
     /// And the Mac's Edit album ends once its page is on no stack. (U8a) And a row's Get not yet started lapses unless
     /// its page is still the one in front.
     private func frontMoved() {
@@ -684,7 +684,7 @@ final class AppNavigation {
         getMoved()
     }
 
-    /// (R7) The front moved: the dock's Get ends unless what it was asked from is still in front - (U8d) its page, or a
+    /// (R7) The front moved: the Mac's Get ends unless what it was asked from is still in front - (U8d) its page, or a
     /// manual search's Requests' root, Now Playing not over it (MacDock.getLasts(from:…)). A page's Get as R7 made it.
     private func getMoved() {
         guard let get = macSources,

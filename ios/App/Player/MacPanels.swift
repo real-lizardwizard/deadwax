@@ -222,8 +222,8 @@ private struct DockHoldsEscape: ViewModifier {
 }
 
 /// (R3's review) A tab with nothing to be about (MacDock.empty): its words - Lyrics' own "Nothing playing" (LyricsPanel's
-/// note) - quiet and centred, so it is never a blank page. (R16) In the dock's own type, under the folder tabs that name
-/// it: no title of its own, no Done.
+/// note) - quiet and centred, so it is never a blank page. (R16) In the dock's own type, under the head that names it
+/// (S4): no title of its own, no Done.
 private struct DockEmpty: View {
     let words: String
 
@@ -407,8 +407,8 @@ extension View {
         modifier(DockBackTop(words: words))
     }
 
-    /// (R16) This page in the dock holds Escape itself while `held` - (R19) Sources' edited words, which putting the
-    /// panel away would lose (the Queue's Done in Edit held it too, until U3b took Edit off the Mac's Queue) - so the
+    /// (R16) This page in the dock holds Escape itself while `held` - the EQ's Rename ((R19) Sources' edited words until
+    /// S3, the Queue's Done in Edit until U3b took Edit off the Mac's Queue) - so the
     /// panel's own key stands aside: never two buttons for one key, never words thrown away unasked.
     func dockHoldsEscape(_ held: Bool = true) -> some View {
         modifier(DockHoldsEscape(held: held))

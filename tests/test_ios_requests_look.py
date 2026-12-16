@@ -483,10 +483,12 @@ def test_the_macs_toolbar_and_status_bar():
     # Search Soulseek in the bar, with Get albums: Artist, Album, Search - (U8d) a view of their own, handed the words
     # and the cursor (a letter typed draws them alone: tests/test_ios_manual_search.py's keystroke pin for the Mac) -
     # (its fix round) the page's state named `boxes`
+    #? (Slice B's review) hidden while Sources shows, never left out (DockLayer): tests/test_ios_mac_get_sources.py
     assert bar.startswith("private func toolbar(_ board: RequestsView, _ fit: RequestTools.Fit, downloads: Bool) -> "
                           "some View { HStack(spacing: 6) { if server.access.can(.request) { "
                           "RequestSearchFields(words: $boxes, focused: $focused, fit: fit, online: reachability.online, "
-                          "search: search) if downloads && !RequestTools.folds(fit) { MacGroove() } }")
+                          "search: search) if !RequestTools.folds(fit) { MacGroove().modifier(DockLayer(shown: downloads)) "
+                          "} }")
     fields = body(page, "private struct RequestSearchFields: View {")
     assert body(fields, "var body: some View {").startswith(
         "var body: some View { HStack(spacing: 6) { if RequestTools.labelled(fit) { Text(ManualSearch.title)")
@@ -496,12 +498,12 @@ def test_the_macs_toolbar_and_status_bar():
                  ".accessibilityLabel(ManualSearch.title)",
                  "private var searchable: Bool { online && words.searchable }"):
         assert part in fields, part
-    for part in ("if downloads && !RequestTools.folds(fit) { MacGroove() }",
-                 "if !downloads { Spacer(minLength: 0) } else if RequestTools.folds(fit) { Spacer(minLength: 0) "
-                 "shownMenu(board) } else { "
+    for part in ("if RequestTools.folds(fit) { Spacer(minLength: 0) shownMenu(board).modifier(DockLayer(shown: downloads)) "
+                 "} else { "
                  "DWSegmented(options: RequestFilter.allCases, words: { (option: RequestFilter) -> String in option.label }, "
-                 "chosen: $filter, spoken: RequestFilter.spoken, large: true) Spacer(minLength: 0) "
-                 "Button(RequestWords.clearDone.titled) { clear() } .buttonStyle(DWButtonStyle()) .disabled(!clearable(board)) }"):
+                 "chosen: $filter, spoken: RequestFilter.spoken, large: true) .modifier(DockLayer(shown: downloads)) "
+                 "Spacer(minLength: 0) Button(RequestWords.clearDone.titled) { clear() } .buttonStyle(DWButtonStyle()) "
+                 ".disabled(!clearable(board)) .modifier(DockLayer(shown: downloads)) }"):
         assert part in bar, part
     # folded: All, Active and Done, and Clear done under them, in one pop-up named for what the table shows
     menu = body(page, "private func shownMenu(_ board: RequestsView) -> some View {")

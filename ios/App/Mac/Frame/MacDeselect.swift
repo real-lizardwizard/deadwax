@@ -12,7 +12,7 @@ import SwiftUI
 /// tab chosen - so Escape never lets go a row on a page no longer in front (Core's MacInFront). `holding` is MacFrame.escape's
 /// `selected`: the frame's hidden key (DesktopFrame's DeselectKey) presses `letGo` while Escape is the selection's - after a
 /// field with the cursor, before the side panel and a playlist's Edit Cancel - and stands aside while a page in the dock
-/// holds Escape itself (`dockHolds`: an EQ's name asked, Sources' words edited), whose own key it is then. Letting go is
+/// holds Escape itself (`dockHolds`: an EQ's name; Sources' words until S3), whose own key it is then. Letting go is
 /// the list's own `selected = nil`, so its `.macSelects(nil)` follows and Info shows the song playing again.
 @MainActor
 @Observable

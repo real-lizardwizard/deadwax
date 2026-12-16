@@ -28,7 +28,7 @@ import Foundation
 //   it opened a sheet of its own: that Get is asked from Requests' root (`GetFrom.requests`) and lasts while Requests'
 //   root is in front - a Done row's album opened, another tab or Now Playing ends it (`getLasts(from:…)`).
 // - (R3's review) A tab with nothing to be about says so in words, its page not drawn (`empty`): the Queue with nothing
-//   queued, Info with nothing selected and nothing playing - a folder tab clicked to either, or Info's selection gone.
+//   queued, Info with nothing selected and nothing playing - a key or button opening either, or Info's selection gone.
 // - (R3's review) A file shared to deadwax, or chosen in File > Import EQ File…, shows its preview over the dock's EQ tab
 //   on the Mac - one EQ, never a second EQ page over the first (slice 3's review) - and on the phone as before
 //   (`SharedEQFile`).
@@ -183,7 +183,7 @@ public enum MacDock {
 
     /// (R3's review) What a tab says in its page's place when it has nothing to be about - nil: its page. The Queue
     /// with nothing queued, and Info with nothing selected and nothing playing (`infoSubject`'s `nothing`), say
-    /// "Nothing playing" - Lyrics' words then, and the bar's - so a folder tab clicked to either, or Info's selection
+    /// "Nothing playing" - Lyrics' words then, and the bar's - so a key or button opening either, or Info's selection
     /// gone, never draws a blank page with no heading. Lyrics says its own (LyricsPanel); the EQ isn't the queue's.
     public static func empty(_ tab: Tab, playing: Bool, selected: Bool) -> String? {
         switch tab {
