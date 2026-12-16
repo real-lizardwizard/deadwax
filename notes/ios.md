@@ -43624,7 +43624,7 @@ DeadwaxAudio's sources (its tests gain the shader test and the Spectrograph in t
     before any column is written (no return after it; every frame is committed), signalled by the command buffer's
     completed handler. MTKView's drawables (three) bound only the frames that take one - a frame before the shader is ready
     writes its columns with none - so the semaphore, bounding every frame, is the limit relied on.
-  - The arithmetic: 3 frames x 8 columns = 24, and the linear filter's 1: 25, so 32 spare is room. The comment at
+  - The arithmetic: 3 frames x 8 columns = 24, and the linear filter's 1: 25, so 32 spare is room.
     SpectrographColumn's comment on `widest` says so. **theSpanNeverReachesTheColumnsBeingWritten**: at widths from 1 to 6,000
     pt and heads all round the picture, the oldest texel the filter reads at the left edge (reckoned in Float as the
     shader does) is at most 2,048 - 24 behind the head - so the next 24 written are never read. With the cap at 2,048
