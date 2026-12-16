@@ -80,7 +80,8 @@ def test_the_two_line_wave_says_l_and_r():
 
 def test_the_covers_keys_live_on_its_own_buttons():
     cover = _words(COVER)
-    assert 'ForEach(Array(["Spectrum", "Wave"].enumerated()), id: \\.offset)' in cover
+    # (V3b) the Spectrograph's key 3, beside them
+    assert 'ForEach(Array(["Spectrum", "Wave", "Spectrograph"].enumerated()), id: \\.offset)' in cover
     assert 'Button(name) { tab = i }.pressedBy(Character("\\(i + 1)"))' in cover
     assert 'Button("Done") { dismiss() }.escapeCloses()' in cover
     platform = _words(APP / "Shared" / "Platform.swift")

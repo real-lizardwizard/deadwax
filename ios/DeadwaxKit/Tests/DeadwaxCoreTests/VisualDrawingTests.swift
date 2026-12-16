@@ -436,12 +436,13 @@ import Testing
         #expect(frame.trace !== trace && frame.trace?.span == WaveTrace.prototypeSpan)
     }
 
-    /// A frame's read and feed, 60 a second over 20 s of music, the Spectrum and then the Wave: mean, 99th percentile and
-    /// worst printed; in a release build the mean and the 99th held to 2 ms (the 99th, as V2a's cost: a tempo find's).
+    /// A frame's read and feed, 60 a second over 20 s of music, the Spectrum, the Wave and the Spectrograph (V3b): mean,
+    /// 99th percentile and worst printed; in a release build the mean and the 99th held to 2 ms (the 99th, as V2a's cost:
+    /// a tempo find's).
     @Test(arguments: [48_000.0, 192_000])
     func theCostOfAFrame(rate: Double) {
         let tap = MadeTap(MadeSignals.dotted(seconds: 20, rate: rate, kick: true), rate: rate), clock = ContinuousClock()
-        for shown in [VisualFrame.Shown.spectrum, .wave(prototypeSpan: false, twoLines: false)] {
+        for shown in [VisualFrame.Shown.spectrum, .wave(prototypeSpan: false, twoLines: false), .spectrograph] {
             let frame = VisualFrame()
             var times: [Double] = []
             for end in tap.ends(every: Int(rate / 60)) {

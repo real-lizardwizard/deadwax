@@ -43502,6 +43502,10 @@ run in debug both ways; the Python pins against e15475e4's two App files and the
   until the ear catches up; it never goes back.
 - **V4's to do** (no code): with `guard !showing`, if the whole sheet goes while the cover is up (a sign-out, say),
   `asks.debug` and Listen stay on with nothing showing - only with Debug's Listen on.
+- **V4's to decide** (App Design's finding, 16 Dec; no code): a drawing opened during a pause - pressing 2 for the first
+  time, or changing the Wave's comparisons, which makes a new trace - draws flat until play, because a new trace has
+  nothing fresh to feed it; the prototype does the same. Whether a drawing opened during a pause should take the last
+  sound once is decided in V4.
 
 **Proved** (release, this Mac, the tests alone):
 - **A frame's read and feed**, theCostOfAFrame alone, three runs: **48 kHz Spectrum mean 0.097-0.102 ms, 99th
@@ -43562,3 +43566,119 @@ check_project, the iOS pytest set (1,970 passed, 1 skipped), pyflakes, vocabular
 
 **Not verified**: App Design's own probe (a hit each 0.5 s, paused 0.45 s after one) wasn't rerun here - the test's
 sound is its own; a real pause on the Mac is check 1221's.
+
+## Mac visualizers, V3b: the Metal host and the Spectrograph (16 Dec)
+
+The third drawing (deadwax-plans/mac-visualizer-v3-start-note.md, sections 0, 2, 3, 4 and 6), the approved prototype's
+Spectrograph (index.html:455-528) at its defaults - Log, Magma, Normal (90 columns a second) - drawn by Metal and shown
+by Show Visualizer…'s key 3 (checks 1232-1238; 1226-1231 are the Mac Sources slice's). Against dd873297: no diff in
+DeadwaxAudio's sources (its tests gain the shader test and the Spectrograph in the allocation test), the engine,
+.github, the .xcodeproj (its sources are a synchronized folder: SpectrographPage.swift joins with no change, and
+`import MetalKit` links itself), Config or Package.swift; no .metal file.
+
+### What was built
+
+- **Core, `SpectrographColumn`**: index's `buildRows` (512 rows from 20 Hz to the top - 20 kHz or the Nyquist - each
+  row's edges in the long FFT's bins), `feedSpec` (Speed's columns due on time, `min(8, floor(due))` a frame, the newest
+  column the loudest bin a row spans or two bins' dB between, -100 to -8 dB as 0-255, written that many times at the
+  head of a 2,048-column picture, wrapped), `ramp` (Magma, Cover from the song's three colours, Purple, Ice, Grey: 256
+  RGBA, t = (i/255)^0.85 across the stops) and `tipAt` (`readout`: the frequency, its note, the long FFT's dB at its
+  bin, "silent" at the floor). The dB of a bin is the power's 10 log10 through a Float, as the prototype's Float32Array
+  holds it. `shader(points:)` gives the shader its two numbers, the newest column's centre and the span.
+- **Core, `VisualShaders.spectrograph`**: index's vertex and fragment shaders in MSL, as a string - one oversized
+  triangle, `fract(head - (1 - x) * span)` of the picture (linear, repeating across, clamped up and down), then the ramp.
+- **Core, `VisualFrame`**: `.spectrograph` beside `.spectrum` and `.wave`, the reader asked for the spectrum, the columns
+  made at a new rate and fed the newest long FFT with the counted time (`moving`) - so the pause bound V3a's second
+  round ruled stops the scroll too: from `still` (0.1 s) with nothing new, no column is added and the head stands.
+- **App, `SpectrographPage.swift`**: the page (the Metal view, the axis and the readout in Canvas over it), the
+  `MTKView` in a `UIViewRepresentable` (Catalyst is UIKit) and its host (the coordinator: the picture's r8 texture,
+  the ramp's, the shader compiled by `Task.detached` with `makeLibrary(source:options:)` - the page dark until it's
+  ready - and one draw a frame at the display's rate, 120 a second at most: the frame's feed through VisualDrawn's
+  `frame`, the frame's own columns written with `replace(region:)`, the picture drawn), and `GPUFrameTimes`, the last
+  240 frames' GPU time from each command buffer's completion, said by Debug's **Spectrograph's GPU a frame**. The
+  layer's colour space is sRGB, so the ramp's bytes show as a browser shows them. A new rate starts a new picture
+  (cleared): the prototype's never changes rate (a browser's AudioContext has one), so this is no departure from it.
+- **The cover**: tabs Spectrum, Wave, Spectrograph on keys 1, 2, 3; the Spectrograph's tab drawn by its own view, the
+  other two by the TimelineView as before. `VisualDrawn.frame` takes the `Shown` (`asks.wave` for the Wave).
+
+### The rulings, each with what holds it
+
+- **Way A** (shaders compiled at run time from Core's strings, no .metal file, off the main thread, the dark page until
+  ready): tests/test_ios_spectrograph.py's test_the_shader_is_cores_compiled_at_run_time_off_the_main_thread (no tracked
+  .metal, one `.makeLibrary(` in the App's and Core's sources, inside `nonisolated static func compile`, called once,
+  from `Task.detached`); SpectrographTests' theShaderIsIndexs pins the string where it's kept.
+- **The shader test in DeadwaxAudioTests, no Package.swift change**: SpectrographShaderTests (`#if canImport(Metal)`)
+  compiles Core's string, draws 64 x 64 into a private target blitted to a buffer, from an identity ramp and a picture
+  whose every column and two halves differ, with the newest column at 40 and a whole number of columns so every pixel
+  samples one column's centre: each pixel is column 40 - 64 + x (wrapped round the picture's end), its half by height,
+  within 2 of the ramp's place for its byte. Skipped only with no Metal device where GITHUB_ACTIONS is "true".
+- **The scroll on time, not frames; a pause stops it**: aPauseStopsTheScroll (60 and 120 Hz, through VisualFrame: noise,
+  then 5 s with nothing new - the window as it was at 60, nil at 120): from 0.1 s on (one frame allowed) no column is
+  added and the head stands; sound again adds 44-46 columns in its half second (90 a second). Fed the whole `dt`
+  instead of `moving`, it fails (moved on 293 of 293 frames at 60 Hz, 587 of 587 at 120).
+- **The span capped at 2,016 of 2,048 columns** (the shared-texture ruling: no second texture, no fence): a frame on the
+  GPU never samples a column being written. The cap rests on two limits, each held in code:
+  - **8 columns a frame**: SpectrographColumn.swift:9 (`most = 8`) and :38 (`added = min(most, due)`); the App writes
+    only those, SpectrographPage.swift:120 (`for k in 0..<c.added`).
+  - **3 frames in flight**: SpectrographPage.swift:78 (`inFlight = DispatchSemaphore(value: 3)`), waited on at :113
+    before any column is written (no return after it; every frame is committed), signalled at :140 by the frame's
+    completion. MTKView's drawables (three) bound only the frames that take one - a frame before the shader is ready
+    writes its columns with none - so the semaphore, bounding every frame, is the limit relied on.
+  - The arithmetic: 3 frames x 8 columns = 24, and the linear filter's 1: 25, so 32 spare is room. The comment at
+    SpectrographColumn.swift:10-13 says so. **theSpanNeverReachesTheColumnsBeingWritten**: at widths from 1 to 6,000
+    pt and heads all round the picture, the oldest texel the filter reads at the left edge (reckoned in Float as the
+    shader does) is at most 2,048 - 24 behind the head - so the next 24 written are never read. With the cap at 2,048
+    it fails from 2,023.75 pt (23 behind, then 16, 8, 1).
+  - Above 2,016 pt the picture is stretched, 1.6% at most: a ruled departure from index (whose span is the canvas's
+    CSS width up to 2,048). A start-again that clears the whole picture may collide for one frame: accepted.
+- **The prototype's numbers** (golden vectors through the exporter, its sha256 refusal and `--check` as before): the
+  exporter evaluates index's `SP_W`, `RAMPS`, the spectrograph state, `ramp`, `fTop`/`freqAt`/`placeOf`, `buildRows`
+  and `feedSpec` (its WebGL a stand-in that keeps what `texSubImage2D` is handed) and runs `feedSpec` 90 frames over
+  `madeBarsDb` at 48 kHz Log and Linear (60 fps), 44.1 kHz Log (144), 192 kHz Log (60) and Linear (144): each frame's
+  columns and head, and the column at ten frames. **theColumnsAreFeedSpec**: every frame's columns and head equal, and
+  every byte of every kept column equal (0 of 21,504 a byte apart; the test allows 1). **theRampsAreRamp**: Magma,
+  Purple, Ice, Grey and Cover (the page's first colours and the five sample covers') byte for byte.
+- **No allocation per frame after the first, in Core**: aFrameAllocatesNothingAfterTheFirst gains `.spectrograph`.
+
+### Step 1, first: Metal measured before anything was built
+
+A scratch Swift package outside the repo (built `-c release`, its build removed after; an AppKit window on this M2's
+screen at 60 Hz, the same shader and a 2,048 x 512 r8 picture), sent to the coordinator before V3b went on:
+- **Compiling at run time**: the first new source of a session 573.8 ms (the compiler service cold), each new source
+  after 57.0-57.8 ms (86 in the window run); the same source again in a new process 0.4-0.8 ms, in the same process ~0.
+- **GPU a frame** in the window: mean 0.40-0.41 ms, 99th 0.44-1.61, worst 0.44-2.45; off screen mean 0.12-0.23.
+- **The main thread** in the window, all its CPU a frame: 0.29-0.39 ms at 60 fps (`draw(in:)` alone mean 0.23-0.32,
+  99th 0.41-0.42); the columns' upload and the encoding alone 0.02-0.03 ms.
+- **Off the main thread**: the compile ran with `Thread.isMainThread` false; the main thread's longest gap during a 574
+  ms compile 1.32 ms; the dark page's longest during an 86 ms compile 17 ms.
+
+### Proved
+
+Release, this Mac (M2), each test run alone, three runs:
+- **A frame's read and feeds** (theCostOfAFrame): **48 kHz Spectrograph mean 0.108-0.109 ms, 99th 0.461-0.467, worst
+  0.475-0.505; 192 kHz Spectrograph mean 0.392-0.394, 99th 0.748-0.755, worst 0.786-0.822** - under the 2 ms; the
+  first frame 0.31-0.33 ms at 48 kHz, 1.18-1.21 at 192. The Spectrum and the Wave as V3a's second round (48 kHz Spectrum
+  mean 0.093, Wave 0.049; 192 kHz 0.382-0.384 and 0.157-0.158).
+- **GPU time a frame at 2,560 x 1,600** (SpectrographShaderTests, 240 frames into a private target, the span at its
+  widest): **mean 0.184-0.190 ms, 99th 0.520-1.064, worst 1.838-1.915** - under the 4 ms. In the full release run, beside
+  the other tests: mean 0.372, 99th 1.800.
+- **The shader draws the columns in place**: 64 x 64, worst 0.49 of 255 from the expected byte through the ramp.
+- **No allocation per frame after the first**: 0 allocations and 0 frees, the Spectrograph at 48 and 192 kHz (and the
+  Spectrum and the Wave still).
+- **The whole package** (swift test), debug and release: 12, 3,109 and 182 tests (the 182 with their 6 known issues),
+  all passing: dd873297's 3,103 and SpectrographTests' six, its 180 and SpectrographShaderTests' two. Both app builds
+  (Catalyst in release, the iPhone in debug, unsigned) with no warning in V3b's files; check_project; the iOS pytest set
+  (1,975 passed, 1 skipped: V3a's 1,970 and test_ios_spectrograph.py's five); pyflakes; vocabulary.sim; the exporter's
+  `--check`.
+
+**Lines**, against dd873297: **Core 130** (SpectrographColumn 97, VisualShaders 23, VisualFrame 10 added and 6
+changed) and **App 182** (SpectrographPage 164, VisualizerCover 14 added and 9 changed, VisualizerDebugSection 4 added
+and 1 changed): **312**, within the 400 (Core 130 of 130, App 182 of 270).
+
+**Not verified** - each a check: Catalyst's `MTKView` at all (the step 1 window was AppKit; the shader test draws off
+screen) and the dark page before the shader is ready (1233); a 120 Hz display (1236); real sound, the readout against a
+held note, other rates and the picture starting again at a new one (1232, 1234, 1238); the main thread's whole cost a
+frame in deadwax's window at 2,560 x 1,600 - step 1's AppKit window measured 0.29-0.39 ms, and the cover's own Canvas
+for the axis redraws twice a second - is read from Activity Monitor in 1237, not measured here; Debug's GPU row is read
+from the code, never seen (1235). Whether `onContinuousHover` reaches a Canvas over a hosted `MTKView` on Catalyst is
+1234's.

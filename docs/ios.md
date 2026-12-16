@@ -4469,9 +4469,14 @@ Debug, under Settings > This Phone for an admin, is where Phase 0's test screen 
   (what the copy held from before isn't read). Tempo starts again for each song you hear (back to "Finding the beat"),
   whether the queue moved on or you played something else, and all four hold while nothing plays or Listen is off. These
   are for [the checks](#the-mac-visualizers-reading-1212-1219).
-  **Show Visualizer…** covers the window with the first two drawings, the approved prototype's: the **Spectrum** (press
-  1) and the **Wave** (press 2), in the colours of the song's cover (purple when it has none), at the prototype's
-  settings. **Done**, or Esc, closes it; play and pause still work over it, from Controls in the menu bar or the media
+  **Show Visualizer…** covers the window with the first three drawings, the approved prototype's: the **Spectrum** (press
+  1) and the **Wave** (press 2), in the colours of the song's cover (purple when it has none), and the **Spectrograph**
+  (press 3), the sound's frequencies scrolling from right to left in Magma's colours, low notes at the foot, with the
+  Hz marks at its left - point at it for the frequency there, its note and how loud it is - all at the prototype's
+  settings. The Spectrograph is drawn by the Mac's graphics chip: the first time after the app opens it can take
+  half a second to appear, the page staying dark until then. Under Level, **Spectrograph's GPU a frame** says how long
+  the graphics chip took to draw each of its last 240 frames, on average and nearly at worst ("99th"), for [the
+  checks](#the-mac-visualizers-spectrograph-1232-1238). **Done**, or Esc, closes it; play and pause still work over it, from Controls in the menu bar or the media
   keys. Both are drawn from the sound you hear: held back by the output's own delay - a few hundredths of a second on
   the Mac's speakers, about a fifth of a second on AirPods - so the picture lands with the sound. It can hold back at
   most about 1.2 s (0.17 s at 192 kHz): over AirPlay, about 2 s behind, the picture leads the sound by the rest. While
@@ -12225,13 +12230,49 @@ prototype's own numbers, never drawn on a screen with music playing.
   AirPods, whose sound is about a fifth of a second behind: it should still land with the kick. Say for each whether
   the picture leads, lags or lands on the sound.
 
+#### The Mac visualizers' Spectrograph (1232-1238)
+
+The third drawing, the approved prototype's Spectrograph, on the Mac: press 3 in Show Visualizer… (under
+[Debug](#debug)). Compare it with the prototype's (its Spectrograph at Log, Magma and Normal - its defaults). App 0.13 (a
+build after 15 Dec), any deadwax. **Not verified anywhere yet**: built on James's Mac and run in its tests on made sound
+and the prototype's own numbers, its drawing checked on this Mac's graphics chip off screen - never in deadwax's
+window, at 120 Hz or with music playing.
+
+- **1232 The Spectrograph against the prototype.** (Mac only.) **Not done yet.** The same song in the prototype's
+  Spectrograph and in Show Visualizer…'s (press 3): the same picture - its colours from black through purple and
+  orange to pale yellow, the low notes at the foot, the Hz marks at the left (50 Hz to 20 kHz) and the faint lines
+  across from them, and the same speed of scrolling from right to left. Say what differs, if anything.
+- **1233 It opens dark, then draws.** (Mac only.) **Not done yet.** Quit deadwax, open it, play a song and Show
+  Visualizer…, then press 3: the page is dark for up to about half a second, then the picture starts. Never a flash of
+  white, of colours that aren't the picture's, or a frozen picture. Then Done and Show Visualizer… again, and press 3:
+  it starts at once. Say how long the first one took.
+- **1234 Pointing at it.** (Mac only.) **Not done yet.** Hold the pointer over the picture and move it up and down: a
+  small box beside it says the frequency there, its note and how loud the sound is there ("440 Hz · A4 · -31 dB"),
+  "silent" where nothing sounds; it changes only as the pointer moves, and goes below 20 Hz and off the picture. A
+  song with a clear held note: point at its bright line and say the note it gives against the note you hear.
+- **1235 Its graphics chip's time.** (Mac only.) **Not done yet.** A minute on the Spectrograph with a song playing,
+  then Done: Debug's **Spectrograph's GPU a frame**. Say both numbers. **Expected:** well under 4 ms each (this Mac's
+  tests drew a full-screen frame in about 0.2 ms).
+- **1236 Pause stops it.** (Mac only.) **Not done yet.** Pause: within a tenth of a second the picture stops and
+  holds still - no strip of silence is drawn into it; play: it carries on from where it stopped. Then on a display
+  that refreshes 120 times a second, if one is to hand (a MacBook Pro's, or an external one set to 120 Hz): the picture
+  scrolls at the same speed as on a 60 Hz one, a strip of sound as wide, smoothly. Say the display, or that there is
+  none.
+- **1237 Its cost at full screen.** (Mac only.) **Not done yet.** Make deadwax's window full screen, Show
+  Visualizer…, press 3 and play a song for a minute: Activity Monitor's % CPU for deadwax, against 1224's. Say it,
+  and whether it ever stutters. On a display wider than about 2,000 points the picture is stretched a little (1.6% at
+  most), which can't be seen.
+- **1238 Other rates.** (Mac only.) **Not done yet.** A hi-res song (96 or 192 kHz), then a 44.1 kHz one: each draws its
+  picture, the Hz marks still reaching 20 kHz, and when the rate changes between songs the picture starts again from
+  dark. Say each rate and what you saw.
+
 ## What it can't do yet
 
 These are the web app's for now - open deadwax's address in a browser for them, since nothing in the app takes you
 there. Looking after deadwax is the app's own (see [Manage](#manage)), all but one run:
 
 - **Check for fake FLACs**, in Library care, and what it found under a row of Needs a look (since 3.0.10, 15 Dec).
-- **The visualizer**: it stays the web app's, on a desktop. The Mac's Debug shows its first two drawings, for the
+- **The visualizer**: it stays the web app's, on a desktop. The Mac's Debug shows its first three drawings, for the
   checks.
 - **The page following an artist** whose albums [Move albums](#managing-an-artist) moved to their name now.
 - In **Search**, an artist you don't have's page lists their albums, without their description or links, on the

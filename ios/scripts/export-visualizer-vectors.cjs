@@ -32,6 +32,13 @@
  *     pixels are this script's, not a browser's - with the pixels (base64) and `coverMix` at 64 points.
  *   - palettes: `pal` at 64 points for Purple, Rainbow and Ember.
  *
+ * And the Spectrograph's (V3b, notes/ios.md "Mac visualizers, V3b: the Metal host and the Spectrograph (16 Dec)"):
+ *
+ *   - spectrograph: `buildRows` and `feedSpec` frame by frame over the long analyser's made dB (`madeBarsDb`), Log and
+ *     Linear, at 60 and 144 fps, at 48, 44.1 and 192 kHz - each frame's columns written and the head after, and the
+ *     column (base64) at some. `feedSpec`'s WebGL is a stand-in that keeps what `texSubImage2D` is handed.
+ *   - ramps: `ramp` for Magma, Purple, Ice and Grey, and Cover from the page's first colours and each sample cover's.
+ *
  * The page's other pieces aren't read. Never edit the fixture by hand.
  *
  *   node ios/scripts/export-visualizer-vectors.cjs <index.html>           write the fixture
@@ -355,6 +362,56 @@ const palettes = (() => {
   return [0, 1, 2].map((which) => ({ which, rgb: Array.from({ length: 64 }, (_, k) => /rgba\((\d+),(\d+),(\d+),1\)/.exec(d.reach.pal(k / 64, which)).slice(1).map(Number)) }))
 })()
 
+/* ===== the Spectrograph (V3b): its columns and ramps ===== */
+
+const SPEC = [
+  piece('the little maths', /^const clamp = .*\n^const lerp = .*\n^const frac = .*$/m),
+  piece('COVER', /^let COVER = .*$/m),
+  piece('SP_W', /^const SP_W = .*$/m),
+  piece('RAMPS', /^const RAMPS = \{\n[\s\S]*?\n\};$/m),
+  piece('the spectrograph state', /^let glS = null, .*$/m),
+  piece('ramp', /^function ramp\(name\) \{\n[\s\S]*?\n\}$/m),
+  piece('fTop, freqAt and placeOf', /^const fTop = .*\n^const freqAt = .*\n^const placeOf = .*$/m),
+  piece('buildRows', /^function buildRows\(\) \{.*$/m),
+  piece('feedSpec', /^function feedSpec\(dt\) \{\n[\s\S]*?\n\}$/m),
+].join('\n') + `
+globalThis.spec = { ramp, buildRows, feedSpec, get head() { return spHead }, set glS(v) { glS = v }, set COVER(v) { COVER = v } }`
+
+/** The Spectrograph's pieces evaluated afresh at `rate`, the long analyser `long`, on `scale`; WebGL a stand-in. */
+function spectrograph(rate, long, scale) {
+  const written = [], freqDb = new Float32Array(long / 2)
+  const context = vm.createContext({ Math, Float32Array, Uint8Array, ctx: { sampleRate: rate }, anSpec: { fftSize: long }, freqDb,
+    S: { scale, speed: 90, specColour: 'magma' } })
+  vm.runInContext(SPEC, context)
+  context.spec.glS = { TEXTURE0: 0, TEXTURE_2D: 0, LUMINANCE: 0, UNSIGNED_BYTE: 0, activeTexture() {}, bindTexture() {},
+    texSubImage2D: (t, l, x, y, w, h, f, ty, data) => written.push([x, Buffer.from(data).toString('base64')]) }
+  return { spec: context.spec, freqDb, written }
+}
+const SPEC_FRAMES = 90, SPEC_SNAPSHOTS = [0, 1, 2, 10, 19, 25, 39, 45, 60, 89]
+const SPEC_RUNS = [{ rate: 48000, long: 8192, scale: 'log', fps: 60 }, { rate: 48000, long: 8192, scale: 'linear', fps: 60 },
+  { rate: 44100, long: 8192, scale: 'log', fps: 144 }, { rate: 192000, long: 32768, scale: 'log', fps: 60 },
+  { rate: 192000, long: 32768, scale: 'linear', fps: 144 }]
+const spectrographs = SPEC_RUNS.map((run) => {
+  const d = spectrograph(run.rate, run.long, run.scale), frames = []
+  d.spec.buildRows()
+  for (let f = 0; f < SPEC_FRAMES; f++) {
+    madeBarsDb(f, run.long / 2, 0, d.freqDb)
+    const from = d.written.length
+    d.spec.feedSpec(1 / run.fps)
+    const now = d.written.slice(from)
+    frames.push([now.length, d.spec.head, ...(SPEC_SNAPSHOTS.includes(f) && now.length ? [now[0][1]] : [])])
+  }
+  return { ...run, frames }
+})
+const ramps = (() => {
+  const d = spectrograph(48000, 8192, 'log'), out = ['magma', 'purple', 'ice', 'grey'].map((name) => ({ name, rgba: Buffer.from(d.spec.ramp(name)).toString('base64') }))
+  for (const colours of [null, ...covers.map((c) => c.colours)]) {
+    if (colours) d.spec.COVER = colours
+    out.push({ name: 'cover', ...(colours ? { colours } : {}), rgba: Buffer.from(d.spec.ramp('cover')).toString('base64') })
+  }
+  return out
+})()
+
 /* ===== the file ===== */
 
 const flat = (value) => JSON.stringify(value)
@@ -368,7 +425,9 @@ const body = [
   `  "kicks": ${flat(kicks)},`,
   `  "bars": [\n${bars.map((row) => `    ${flat(row)}`).join(',\n')}\n  ],`,
   `  "covers": [\n${covers.map((row) => `    ${flat(row)}`).join(',\n')}\n  ],`,
-  `  "palettes": [\n${palettes.map((row) => `    ${flat(row)}`).join(',\n')}\n  ]`,
+  `  "palettes": [\n${palettes.map((row) => `    ${flat(row)}`).join(',\n')}\n  ],`,
+  `  "spectrograph": [\n${spectrographs.map(({ frames, ...run }) => `    ${flat(run).slice(0, -1)}, "frames": [\n${frames.map((row) => `      ${flat(row)}`).join(',\n')}\n    ]}`).join(',\n')}\n  ],`,
+  `  "ramps": [\n${ramps.map((row) => `    ${flat(row)}`).join(',\n')}\n  ]`,
   '}',
   '',
 ].join('\n')

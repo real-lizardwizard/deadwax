@@ -154,6 +154,13 @@ ALONE = [
     ("You/VisualizerCover.swift",
      "static func mark(_ words: String) -> Text { Text(words).font(Typeface.readout(.caption2))",
      "the Spectrum's Hz marks and the two-line Wave's L and R, each drawn alone in its Canvas"),
+    #? (V3b) the Spectrograph's: its Hz marks drawn into their Canvas, each alone at its tick, and the pointer's readout,
+    #? alone in its box beside the pointer (index.html's .tip)
+    ("You/SpectrographPage.swift",
+     'g.draw(Text(verbatim: f >= 1_000 ? "\\(Int(f / 1_000)) kHz" : "\\(Int(f)) Hz").font(Typeface.readout(.caption2))',
+     "the Spectrograph's Hz marks, each drawn alone in its Canvas"),
+    ("You/SpectrographPage.swift", "Text(tip.words).font(Typeface.readout(.caption))",
+     "the Spectrograph's readout, alone in its box beside the pointer"),
 ]
 
 

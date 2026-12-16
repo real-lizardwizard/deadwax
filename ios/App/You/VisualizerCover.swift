@@ -11,12 +11,14 @@ import UIKit
     var cover = false
     var prototypeSpan = false
     var twoLines = false
+    var wave: VisualFrame.Shown { .wave(prototypeSpan: prototypeSpan, twoLines: twoLines) }
 
     func apply(_ tap: VisualTap?, active: Bool) { tap?.listening = active && (debug || cover) }
 }
 
-/// Settings > This Mac > Debug > Visualizer > Show Visualizer… (V3a, checks 1220-1225): the window covered by Spectrum and
-/// Wave (keys 1 and 2, Esc back) at the prototype's defaults. Play and pause work over it (the menus'). Mac only.
+/// Settings > This Mac > Debug > Visualizer > Show Visualizer… (V3a, checks 1220-1225): the window covered by Spectrum,
+/// Wave and (V3b, checks 1232-1238) the Spectrograph (keys 1, 2 and 3, Esc back) at the prototype's defaults. Play and
+/// pause work over it (the menus'). Mac only.
 struct VisualizerCover: View {
     @Environment(PlayerModel.self) private var player
     @Environment(ServerModel.self) private var server
@@ -29,7 +31,7 @@ struct VisualizerCover: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                ForEach(Array(["Spectrum", "Wave"].enumerated()), id: \.offset) { (i: Int, name: String) in
+                ForEach(Array(["Spectrum", "Wave", "Spectrograph"].enumerated()), id: \.offset) { (i: Int, name: String) in
                     Button(name) { tab = i }.pressedBy(Character("\(i + 1)")).opacity(tab == i ? 1 : 0.5)
                 }
                 Spacer()
@@ -37,10 +39,14 @@ struct VisualizerCover: View {
             }
             .foregroundStyle(.white)
             .padding(12)
-            TimelineView(.animation) { (time: TimelineViewDefaultContext) in
-                Canvas { (g: inout GraphicsContext, size: CGSize) in
-                    drawn.frame(at: time.date, tap: player.visualTap, wave: tab == 1, asks: asks)
-                    if tab == 0 { drawn.spectrum(&g, size) } else { drawn.wave(&g, size) }
+            if tab == 2 {
+                SpectrographPage(drawn: drawn, tap: { player.visualTap })   // Metal's, drawn at the display's rate by its own view
+            } else {
+                TimelineView(.animation) { (time: TimelineViewDefaultContext) in
+                    Canvas { (g: inout GraphicsContext, size: CGSize) in
+                        drawn.frame(at: time.date, tap: player.visualTap, shown: tab == 1 ? asks.wave : .spectrum)
+                        if tab == 0 { drawn.spectrum(&g, size) } else { drawn.wave(&g, size) }
+                    }
                 }
             }
         }
@@ -84,9 +90,8 @@ struct VisualizerCover: View {
     var colours = CoverColours.purple
     private var last: Date?
 
-    func frame(at date: Date, tap: VisualTap?, wave: Bool, asks: VisualAsks) {
+    func frame(at date: Date, tap: VisualTap?, shown: VisualFrame.Shown) {
         let dt = last.map { min(0.1, max(0.001, date.timeIntervalSince($0))) } ?? 1.0 / 60
-        let shown: VisualFrame.Shown = wave ? .wave(prototypeSpan: asks.prototypeSpan, twoLines: asks.twoLines) : .spectrum
         last = date
         var read = false
         _ = tap?.latest { (w: SoundWindow) -> Void in
