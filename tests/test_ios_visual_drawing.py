@@ -48,7 +48,8 @@ def test_debug_asks_through_the_owner_and_rests_while_the_cover_is_up():
 
 def test_the_cover_asks_while_it_shows_and_is_debugs_alone():
     cover = _words(COVER)
-    assert ".onAppear { asks.cover = true }" in cover
+    # (V3b's review) and the Spectrograph's host made as it opens (tests/test_ios_spectrograph.py)
+    assert ".onAppear { asks.cover = true if metal == nil { metal = SpectrographHost(" in cover
     assert ".onDisappear { asks.cover = false; asks.apply(player.visualTap, active: phase == .active) }" in cover
     assert ".task(id: phase) { while !Task.isCancelled { asks.apply(player.visualTap, active: phase == .active)" in cover
     # Mac only: presented from Debug's Visualizer section, which Debug shows on the Mac alone

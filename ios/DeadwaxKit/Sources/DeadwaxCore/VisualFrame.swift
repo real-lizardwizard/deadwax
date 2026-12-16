@@ -33,7 +33,7 @@ public final class VisualFrame {
                                      (shown, w.rate))
             } else if shown == .spectrum, fresh, barsRate != w.rate {
                 (bars, barsRate) = (SpectrumBars(count: Self.detail, rate: w.rate, long: sizes.long, short: sizes.short), w.rate)
-            } else if shown == .spectrograph, columnsRate != w.rate {
+            } else if shown == .spectrograph, fresh, columnsRate != w.rate {   // (review) its first column the new rate's own sound
                 (columns, columnsRate) = (SpectrographColumn(rate: w.rate, long: sizes.long), w.rate)
             }
         }

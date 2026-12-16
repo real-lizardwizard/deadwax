@@ -12243,9 +12243,11 @@ window, at 120 Hz or with music playing.
   orange to pale yellow, the low notes at the foot, the Hz marks at the left (50 Hz to 20 kHz) and the faint lines
   across from them, and the same speed of scrolling from right to left. Say what differs, if anything.
 - **1233 It opens dark, then draws.** (Mac only.) **Not done yet.** Quit deadwax, open it, play a song and Show
-  Visualizer…, then press 3: the page is dark for up to about half a second, then the picture starts. Never a flash of
-  white, of colours that aren't the picture's, or a frozen picture. Then Done and Show Visualizer… again, and press 3:
-  it starts at once. Say how long the first one took.
+  Visualizer…, then press 3 at once: the page may be dark for up to about half a second, as the cover first opens (the
+  picture's shader is made then), then the picture starts; press 3 a moment later and it starts at once. Never a flash
+  of white, of colours that aren't the picture's, or a frozen picture. Then press 1 and 3 again: the picture is as you
+  left it, never blank, and carries on - paused, it stays as it was. Then Done and Show Visualizer… again, and press 3:
+  it starts at once. Say how long the first one took, if it was dark at all.
 - **1234 Pointing at it.** (Mac only.) **Not done yet.** Hold the pointer over the picture and move it up and down: a
   small box beside it says the frequency there, its note and how loud the sound is there ("440 Hz · A4 · -31 dB"),
   "silent" where nothing sounds; it changes only as the pointer moves, and goes below 20 Hz and off the picture. A
@@ -12261,7 +12263,9 @@ window, at 120 Hz or with music playing.
 - **1237 Its cost at full screen.** (Mac only.) **Not done yet.** Make deadwax's window full screen, Show
   Visualizer…, press 3 and play a song for a minute: Activity Monitor's % CPU for deadwax, against 1224's. Say it,
   and whether it ever stutters. On a display wider than about 2,000 points the picture is stretched a little (1.6% at
-  most), which can't be seen.
+  most), which can't be seen. Then leave full screen, minimise deadwax's window for ten seconds and bring it back:
+  deadwax answers at once and the picture carries on. And click another app for a minute with the Spectrograph
+  showing: say deadwax's % CPU then.
 - **1238 Other rates.** (Mac only.) **Not done yet.** A hi-res song (96 or 192 kHz), then a 44.1 kHz one: each draws its
   picture, the Hz marks still reaching 20 kHz, and when the rate changes between songs the picture starts again from
   dark. Say each rate and what you saw.

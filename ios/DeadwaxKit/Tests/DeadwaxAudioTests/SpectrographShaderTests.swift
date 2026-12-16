@@ -13,6 +13,12 @@ import Testing
 
     init() { device = MTLCreateSystemDefaultDevice() }
 
+    /// (V3b's review) No Metal device: skipped, saying so, on GitHub's runner alone - anywhere else a missing device fails.
+    static func skipped(_ test: String) {
+        #expect(ProcessInfo.processInfo.environment["GITHUB_ACTIONS"] == "true", "no Metal device on this Mac")
+        print("\(test): skipped, for want of a Metal device on GitHub's runner")
+    }
+
     /// The picture's byte at column `c`, in the upper half or the lower: each column of the 64 drawn its own.
     static func byte(_ c: Int, upper: Bool) -> UInt8 { UInt8((c * 3 + (upper ? 128 : 0)) & 255) }
 
@@ -67,10 +73,7 @@ import Testing
     /// column's centre): pixel x is column 40 - 64 + x, wrapped round the picture's end; its top half the picture's upper
     /// rows; through the ramp, the picture's byte (its place on a 256-wide ramp, within 2).
     @Test func theShaderCompilesAndDrawsTheColumnsInPlace() throws {
-        guard let device else {
-            #expect(ProcessInfo.processInfo.environment["GITHUB_ACTIONS"] == "true", "no Metal device on this Mac")
-            return
-        }
+        guard let device else { return Self.skipped("The Spectrograph's shader drawn") }
         let (_, pixels) = try draw(device, try made(device), width: 64, height: 64, u: SIMD2(40.0 / 2_048, 64.0 / 2_048), read: true)
         var worst = 0.0
         for y in 0..<64 {
@@ -87,7 +90,7 @@ import Testing
     /// GPU time a frame at 2,560 x 1,600 (the widest span), 240 frames with the newest moving on 1 or 2 columns: mean, 99th and
     /// worst printed; held to 4 ms (mean and 99th) in a release build on this Mac (not on GitHub's virtual one).
     @Test func theGPUTimeAFrame() throws {
-        guard let device else { return }
+        guard let device else { return Self.skipped("The Spectrograph's GPU time a frame") }
         let made = try made(device)
         var times: [Double] = []
         for f in 0..<240 {

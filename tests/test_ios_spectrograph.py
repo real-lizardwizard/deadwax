@@ -8,7 +8,10 @@ Dec)"). What no Swift test can reach - the App's Metal host - read here as the s
     three frames in flight (the host's semaphore, waited on before any column is written, signalled as a frame is done);
   - the cover's key 3, and the Spectrograph shown from the cover alone (so Mac only);
   - Debug says the GPU's time a frame;
-  - the prototype's columns and ramps are in the fixture.
+  - the prototype's columns and ramps are in the fixture;
+  - (the review round) the host lives as long as the cover, made as it opens, so a return to key 3 finds the picture as it
+    was and the compile starts with the cover; a view taken off is stopped, its delegate dropped; the shader's tests say
+    when they skip, on GitHub's runner alone.
 """
 
 import json
@@ -70,7 +73,7 @@ def test_three_frames_in_flight_and_eight_columns_a_frame():
 def test_the_spectrograph_is_the_covers_key_3_and_the_macs_alone():
     cover = _words(COVER)
     assert 'ForEach(Array(["Spectrum", "Wave", "Spectrograph"].enumerated()), id: \\.offset)' in cover
-    assert "if tab == 2 { SpectrographPage(drawn: drawn, tap: { player.visualTap })" in cover
+    assert "if tab == 2, let metal { SpectrographPage(drawn: drawn, host: metal, tap: { player.visualTap })" in cover
     shown = [path.relative_to(APP).as_posix() for path in APP.rglob("*.swift") if "SpectrographPage(" in path.read_text(encoding="utf-8")]
     assert shown == ["You/VisualizerCover.swift"]
     # its frame is the host's, a display's refresh each: one read a frame there too, through the cover's frame()
@@ -94,3 +97,28 @@ def test_the_spectrographs_vectors_are_in_the_fixture():
     for piece in ("SP_W", "RAMPS", "ramp", "buildRows", "feedSpec", "fTop, freqAt and placeOf"):
         assert piece in made["made_from"]["pieces"]
     assert made["made_from"]["deadwax-plans/visualizers/index.html"] == "d482bd5cce96617d50c35dda0d6545064e91e2f6cbf01f6200188e7a3a1ce1e2"
+
+
+def test_the_host_lives_as_long_as_the_cover_and_a_view_taken_off_stops():
+    """(V3b's review, 3) The host is the cover's, made as it opens - outside `if tab == 2` - so a return to key 3 finds the
+    picture as it was left and the shader compiles as the cover opens; each SpectrographMetal is handed it and makes
+    none of its own; a view taken off on a tab switch is paused and its delegate dropped, so it never draws or reads the
+    tap again."""
+    cover = _words(COVER)
+    assert "@State private var metal: SpectrographHost?" in cover
+    made = "if metal == nil { metal = SpectrographHost(drawn: drawn, tap: { player.visualTap }) }"
+    assert cover.count("SpectrographHost(") == 1 and made in cover
+    assert cover.index(made) > cover.index(".onAppear {") and cover.index(made) > cover.index("if tab == 2")
+    keys = cover[cover.index("if tab == 2"):cover.index(".background(VisualDrawn.ground)")]
+    assert "SpectrographHost(" not in keys
+    page = _words(PAGE)
+    assert "func makeCoordinator() -> SpectrographHost { host }" in page and page.count("SpectrographHost(") == 0
+    assert "static func dismantleUIView(_ view: MTKView, coordinator: SpectrographHost) { view.isPaused = true view.delegate = nil }" in page
+
+
+def test_the_shaders_tests_say_when_they_skip():
+    """(V3b's review, 5) Both shader tests skip only on GitHub's runner, and say so; anywhere else no device fails."""
+    tests = _words(IOS / "DeadwaxKit" / "Tests" / "DeadwaxAudioTests" / "SpectrographShaderTests.swift")
+    assert ('static func skipped(_ test: String) { #expect(ProcessInfo.processInfo.environment["GITHUB_ACTIONS"] == "true", '
+            '"no Metal device on this Mac") print("\\(test): skipped, for want of a Metal device on GitHub\'s runner") }') in tests
+    assert tests.count("guard let device else { return Self.skipped(") == 2 and tests.count("guard let device else") == 2

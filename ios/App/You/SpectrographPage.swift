@@ -8,6 +8,7 @@ import SwiftUI
 /// WebGL one (index.html:510-528) - Log, Magma, Normal speed, the prototype's defaults.
 struct SpectrographPage: View {
     let drawn: VisualDrawn
+    let host: SpectrographHost
     let tap: () -> VisualTap?
     @Environment(\.displayScale) private var scale
     @State private var tip: (at: CGPoint, words: String)?
@@ -15,7 +16,7 @@ struct SpectrographPage: View {
     var body: some View {
         GeometryReader { (box: GeometryProxy) in
             ZStack(alignment: .topLeading) {
-                SpectrographMetal(drawn: drawn, tap: tap)
+                SpectrographMetal(host: host, tap: tap)
                 // the axis follows the song's rate and the scale, so it is looked at again twice a second
                 TimelineView(.periodic(from: .now, by: 0.5)) { (_: TimelineViewDefaultContext) in Canvas { axis(&$0, $1) } }
                 if let tip {
@@ -50,12 +51,14 @@ struct SpectrographPage: View {
     }
 }
 
-/// The picture's view: Catalyst's MTKView, drawn by its host at the display's rate (120 a second at most).
+/// The picture's view: Catalyst's MTKView, drawn by its host at the display's rate (120 a second at most) - (V3b's
+/// review) the cover's host, never its own, and stopped as it is taken off: a view gone never draws or reads the tap
+/// again (a second reader would take the Spectrum's and the Wave's fresh frames).
 struct SpectrographMetal: UIViewRepresentable {
-    let drawn: VisualDrawn
+    let host: SpectrographHost
     let tap: () -> VisualTap?
 
-    func makeCoordinator() -> SpectrographHost { SpectrographHost(drawn: drawn, tap: tap) }
+    func makeCoordinator() -> SpectrographHost { host }
 
     func makeUIView(context: Context) -> MTKView {
         let view = MTKView(frame: .zero, device: context.coordinator.device)
@@ -66,6 +69,11 @@ struct SpectrographMetal: UIViewRepresentable {
     }
 
     func updateUIView(_ view: MTKView, context: Context) { context.coordinator.tap = tap }
+
+    static func dismantleUIView(_ view: MTKView, coordinator: SpectrographHost) {
+        view.isPaused = true
+        view.delegate = nil
+    }
 }
 
 /// The Spectrograph's Metal (ruled, way A): the picture (2,048 x 512, one byte a texel) and the ramp, the shader compiled

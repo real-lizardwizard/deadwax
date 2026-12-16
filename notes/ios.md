@@ -43682,3 +43682,47 @@ frame in deadwax's window at 2,560 x 1,600 - step 1's AppKit window measured 0.2
 for the axis redraws twice a second - is read from Activity Monitor in 1237, not measured here; Debug's GPU row is read
 from the code, never seen (1235). Whether `onContinuousHover` reaches a Canvas over a hosted `MTKView` on Catalyst is
 1234's.
+
+### The review round (16 Dec)
+
+Five findings, each read against the code by the coordinator and each held here; a second commit on bd7880e5.
+
+1. **The span's newest end was pinned at its left edge only.** `shader(points:)` was right - u.x the newest column's
+   centre - but `Double(head) / 2048` passed every test, and on Retina the right-most pixels would then take a quarter
+   of texel `head`, the column the next frame writes while this one may still be on the GPU. Now
+   `theNewestEndIsTheNewestColumnsCentre`: at every head, 0 included (through the shader's fract), u.x x 2,048 is
+   head - 0.5, and the right-most pixel's centre at 1x and 2x, at 300, 1,280, 2,016 and 3,000 pt, reads texels up to
+   head - 1, never `head`. Passes on bd7880e5 (the code was right); fails with the mutant.
+2. **The first new-rate picture could start with the old song.** VisualFrame remade `columns` at a new rate whether or
+   not the read was fresh, then fed it `reader.spectrum?.long` - the old rate's until a fresh read - while HeardPlace held
+   the cut at the break. Now it is remade only at a fresh read, as the Spectrum's bars are: its first column is the new
+   rate's own sound, and until then the old picture takes the old song's last columns (at most `still`). One changed
+   line, no Core line added. `aNewRatesPictureBeginsWithItsOwnSound` - loud noise at 48 kHz, silence at 44.1 kHz, the
+   cut held 62 ms at the break - fails on bd7880e5 (3 frames of the new picture lit by the old song) and passes now (58
+   of the old picture's frames, 59 of the new's, none lit).
+3. **A return to key 3 wiped the picture, and the compile began only then.** The host was SpectrographMetal's
+   coordinator inside `if tab == 2`: every press of 3 made one, its texture cleared. Now the host is the cover's -
+   `@State metal`, made in its onAppear - and handed to each SpectrographMetal (`makeCoordinator() -> host`): the shader
+   compiles as the cover opens, and a return to 3 finds the picture as it was left, carrying on from where its columns
+   stopped (Core's `aReturnCarriesOnWhereItStopped`: frames of the Spectrum between leave the columns' head where it
+   was, and the next frame goes on from it). `dismantleUIView` pauses the view taken off and drops its delegate, so it
+   never draws or reads the tap again - a second reader would take the Spectrum's and the Wave's fresh frames.
+   test_ios_spectrograph.py's `test_the_host_lives_as_long_as_the_cover_and_a_view_taken_off_stops` fails on bd7880e5.
+   Check 1233 says the dark page comes at the cover's first open, if at all, and asks for 1 then 3.
+4. **The 8-columns-a-frame cap was pinned as text alone.** `aLongFrameAddsEightAndDropsTheRest`, at 0.5 s and 3 s: 8
+   added, the head on by 8, and the four frames after at 1/60 s add 1 or 2 each, at most 6 in all - the rest dropped as
+   index's `spAcc -= floor` drops it, never a backlog. Passes on bd7880e5; fails with the backlog kept.
+5. **"With no Metal device it skips and says so" wasn't held.** Both shader tests now skip through `skipped(_:)`: it
+   expects GitHub's runner and prints that the test skipped for want of a Metal device there; anywhere else a missing
+   device fails (the GPU time's test returned silently everywhere). `test_the_shaders_tests_say_when_they_skip` fails on
+   bd7880e5.
+
+**Not verified**, each a check: whether a hidden or minimised window makes `currentRenderPassDescriptor` wait on the main
+thread (1237: minimise and bring back); whether the MTKView keeps drawing while the app is inactive - Listen is off
+then, so only the graphics chip's cost is left (1237: another app in front for a minute).
+
+**Run** for the round: swift test, debug and release (3,113 tests and the audio target's 182; the shader drawn on this
+Mac's M2, a frame 0.37 ms mean); the Mac (Catalyst, release) and iPhone (debug) builds, unsigned; the iOS pytest set
+(1,977 passed, 1 skipped: test_ios_spectrograph.py's two new, and test_ios_visual_drawing.py's cover pin moved to the
+onAppear that makes the host); check_project; pyflakes; vocabulary.sim; the exporter's `--check`. **Lines**, against
+dd873297: Core 130 (unchanged), App 197, 327 of the 400.

@@ -89,6 +89,84 @@ import Testing
         #expect(SpectrographColumn(rate: 48_000, long: 8_192).shader(points: 4_000).y == Float(2_016.0 / 2_048))
     }
 
+    /// (Review round) The span's newest end: at every head, 0 included (wrapped through the shader's fract), u.x is the
+    /// newest column's centre (head - 0.5), and the right edge's pixels, at 1x and 2x, read texels up to head - 1 and
+    /// never `head` itself - the column the next frame writes while this one may still be on the GPU.
+    @Test func theNewestEndIsTheNewestColumnsCentre() {
+        let w = SpectrographColumn.width
+        var columns = SpectrographColumn(rate: 48_000, long: 8_192), heads = Set<Int>(), wrong: [String] = []
+        for _ in 0...w {
+            let head = columns.head
+            heads.insert(head)
+            for points in [300.0, 1_280, 2_016, 3_000] {
+                let u = columns.shader(points: points)
+                if Double(u.x) * Double(w) != Double(head) - 0.5 || Double(u.x - u.x.rounded(.down)) * Double(w) != Double((head + w - 1) % w) + 0.5 {
+                    wrong.append("u.x \(u.x) at head \(head)")
+                }
+                for scale in [1.0, 2.0] {
+                    // the right-most pixel's centre, unwrapped as the shader reckons it in Float; the linear filter's upper texel
+                    let uv = Float(1 - 0.5 / (points * scale)), at = Double(u.x - (1 - uv) * u.y) * Double(w)
+                    let newest = Int((at - 0.5).rounded(.down)) + 1
+                    if newest > head - 1 { wrong.append("\(points) pt at \(scale)x, head \(head): reads texel \(newest)") }
+                }
+            }
+            columns.feed(nil, dt: 1, speed: 1)
+        }
+        #expect(heads.count == w && wrong.isEmpty, "\(wrong.prefix(3)) of \(wrong.count)")
+    }
+
+    /// (Review round) The cap of 8 columns a frame, as a frame of 0.5 s and of 3 s feeds it: 8 added and the head on by 8, the
+    /// rest dropped as index's `spAcc -= floor` drops it - the frames after at 1/60 s add 1 or 2 again, never a backlog.
+    @Test(arguments: [0.5, 3.0]) func aLongFrameAddsEightAndDropsTheRest(dt: Double) {
+        var columns = SpectrographColumn(rate: 48_000, long: 8_192)
+        columns.feed(nil, dt: 1.0 / 60)
+        let before = columns.head
+        columns.feed(nil, dt: dt)
+        #expect(columns.added == 8 && columns.head == (before + 8) % SpectrographColumn.width, "\(columns.added) added")
+        var after: [Int] = []
+        for _ in 0..<4 {
+            columns.feed(nil, dt: 1.0 / 60)
+            after.append(columns.added)
+        }
+        #expect(after.allSatisfy { $0 == 1 || $0 == 2 } && after.reduce(0, +) <= 6, "after: \(after)")
+    }
+
+    /// (Review round) A new rate's picture begins with its own sound: the last song loud noise at 48 kHz, the next silence
+    /// at 44.1 kHz, the cut held at the break for the output's latency (50 ms, the render 12 ms ahead) - and not one column
+    /// of the new rate's picture is lit by the last song's sound.
+    @Test func aNewRatesPictureBeginsWithItsOwnSound() {
+        let b = 96_000
+        var tap = MadeTap(MadeSignals.noise(b, seed: 11, amplitude: 0.8) + [Float](repeating: 0, count: 88_200), rate: 48_000)
+        tap.stretches.append((b, 44_100))
+        let frame = VisualFrame()
+        frame.latency = 0.05
+        var (old, new, lit) = (0, 0, 0)
+        for f in 0..<120 {
+            let shows = UInt64(f) * 16_666_667
+            tap.window(to: 50_000 + 800 * f) { (w: SoundWindow) -> Void in
+                let timed = SoundWindow(rate: w.rate, left: w.left, right: w.right, end: w.end, since: w.since, renderSample: nil,
+                                        renderHost: shows + 12_000_000, received: 0)
+                frame.read(timed, shows: shows, dt: 1.0 / 60, shown: .spectrograph)
+            }
+            guard let c = frame.columns, c.added > 0 else { continue }
+            if c.rate == 48_000 { old += 1 } else if c.column.contains(where: { $0 > 0 }) { lit += 1 } else { new += 1 }
+        }
+        #expect(old > 40 && new > 40 && lit == 0, "\(old) frames of the last song's, \(new) of the new rate's, \(lit) of them lit")
+    }
+
+    /// (Review round) A return to the Spectrograph carries on where it stopped: frames of the Spectrum between leave its
+    /// columns as they were - the head where it was, nothing remade - and the next frame of its own goes on from there.
+    @Test func aReturnCarriesOnWhereItStopped() {
+        let tap = MadeTap(MadeSignals.noise(96_000, seed: 3, amplitude: 0.5), rate: 48_000), frame = VisualFrame()
+        for end in stride(from: 800, through: 24_000, by: 800) { tap.window(to: end) { frame.read($0, shows: 0, dt: 1.0 / 60, shown: .spectrograph) } }
+        let stopped = frame.columns?.head ?? -1
+        for end in stride(from: 24_800, through: 48_000, by: 800) { tap.window(to: end) { frame.read($0, shows: 0, dt: 1.0 / 60, shown: .spectrum) } }
+        #expect(frame.columns?.head == stopped && stopped > 30)
+        tap.window(to: 48_800) { frame.read($0, shows: 0, dt: 1.0 / 60, shown: .spectrograph) }
+        let added = frame.columns?.added ?? 0
+        #expect(added >= 1 && frame.columns?.head == stopped + added, "head \(frame.columns?.head ?? -1) after \(stopped)")
+    }
+
     @Test func theReadoutIsTipAt() {
         let columns = SpectrographColumn(rate: 48_000, long: 8_192), power = UnsafeMutableBufferPointer<Float>.allocate(capacity: 4_096)
         defer { power.deallocate() }

@@ -27,6 +27,9 @@ struct VisualizerCover: View {
     @State private var tab = 0
     @State private var drawn = VisualDrawn()
     @State private var asks = VisualAsks.shared
+    /// (V3b's review) The Spectrograph's Metal, as long as the cover: made as it opens (the shader compiled then, off the
+    /// main thread), handed to each page of key 3 - so a return to 3 finds the picture as it was left.
+    @State private var metal: SpectrographHost?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -39,8 +42,8 @@ struct VisualizerCover: View {
             }
             .foregroundStyle(.white)
             .padding(12)
-            if tab == 2 {
-                SpectrographPage(drawn: drawn, tap: { player.visualTap })   // Metal's, drawn at the display's rate by its own view
+            if tab == 2, let metal {
+                SpectrographPage(drawn: drawn, host: metal, tap: { player.visualTap })   // Metal's, drawn at the display's rate by its own view
             } else {
                 TimelineView(.animation) { (time: TimelineViewDefaultContext) in
                     Canvas { (g: inout GraphicsContext, size: CGSize) in
@@ -51,7 +54,10 @@ struct VisualizerCover: View {
             }
         }
         .background(VisualDrawn.ground)
-        .onAppear { asks.cover = true }
+        .onAppear {
+            asks.cover = true
+            if metal == nil { metal = SpectrographHost(drawn: drawn, tap: { player.visualTap }) }
+        }
         .onDisappear { asks.cover = false; asks.apply(player.visualTap, active: phase == .active) }
         .task(id: phase) {
             while !Task.isCancelled {
