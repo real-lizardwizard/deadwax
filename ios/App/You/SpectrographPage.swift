@@ -16,7 +16,7 @@ struct SpectrographPage: View {
     var body: some View {
         GeometryReader { (box: GeometryProxy) in
             ZStack(alignment: .topLeading) {
-                SpectrographMetal(host: host, tap: tap)
+                VisualMetal(host: host, tap: tap)
                 // the axis follows the song's rate and the scale, so it is looked at again twice a second
                 TimelineView(.periodic(from: .now, by: 0.5)) { (_: TimelineViewDefaultContext) in Canvas { axis(&$0, $1) } }
                 if let tip {
@@ -51,17 +51,26 @@ struct SpectrographPage: View {
     }
 }
 
+/// What draws a picture's view (V3c): the Spectrograph's host or the Mandala's, each the cover's.
+@MainActor protocol VisualMetalHost: MTKViewDelegate {
+    var device: MTLDevice? { get }
+    var tap: () -> VisualTap? { get set }
+}
+
 /// The picture's view: Catalyst's MTKView, drawn by its host at the display's rate (120 a second at most) - (V3b's
 /// review) the cover's host, never its own, and stopped as it is taken off: a view gone never draws or reads the tap
-/// again (a second reader would take the Spectrum's and the Wave's fresh frames).
-struct SpectrographMetal: UIViewRepresentable {
-    let host: SpectrographHost
+/// again (a second reader would take the Spectrum's and the Wave's fresh frames). (V3c) The Mandala's too.
+struct VisualMetal<Host: VisualMetalHost>: UIViewRepresentable {
+    let host: Host
     let tap: () -> VisualTap?
+    /// (V3c) The drawable's longer side at most, in pixels - the Mandala's (MandalaHost.longest); none, the view's own.
+    var longest: CGFloat? = nil
 
-    func makeCoordinator() -> SpectrographHost { host }
+    func makeCoordinator() -> Host { host }
 
     func makeUIView(context: Context) -> MTKView {
-        let view = MTKView(frame: .zero, device: context.coordinator.device)
+        let view = CappedMetalView(frame: .zero, device: context.coordinator.device)
+        view.longest = longest
         (view.colorPixelFormat, view.framebufferOnly, view.preferredFramesPerSecond) = (.bgra8Unorm, true, 120)
         (view.backgroundColor, view.delegate) = (UIColor(VisualDrawn.ground), context.coordinator)   // the dark page until the shader is ready
         (view.layer as? CAMetalLayer)?.colorspace = CGColorSpace(name: CGColorSpace.sRGB)   // the ramp's bytes as a browser shows them
@@ -70,9 +79,29 @@ struct SpectrographMetal: UIViewRepresentable {
 
     func updateUIView(_ view: MTKView, context: Context) { context.coordinator.tap = tap }
 
-    static func dismantleUIView(_ view: MTKView, coordinator: SpectrographHost) {
+    static func dismantleUIView(_ view: MTKView, coordinator: Host) {
         view.isPaused = true
         view.delegate = nil
+    }
+}
+
+/// (V3c, ruled) An MTKView whose drawable is at most `longest` pixels on its longer side, both sides by the one factor:
+/// set here alone, as the view's size or the display's scale changes - never a frame. With none, MTKView's own sizing.
+final class CappedMetalView: MTKView {
+    var longest: CGFloat? {
+        didSet {
+            autoResizeDrawable = longest == nil
+            guard longest != nil else { return }   // the other drawings' views: MTKView's own, nothing more
+            registerForTraitChanges([UITraitDisplayScale.self]) { (view: CappedMetalView, _: UITraitCollection) in view.setNeedsLayout() }
+        }
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard let longest else { return }
+        let (w, h) = (bounds.width * traitCollection.displayScale, bounds.height * traitCollection.displayScale), k = min(1, longest / max(w, h, 1))
+        let size = CGSize(width: max(1, (w * k).rounded()), height: max(1, (h * k).rounded()))
+        if size != drawableSize { drawableSize = size }
     }
 }
 
@@ -80,7 +109,7 @@ struct SpectrographMetal: UIViewRepresentable {
 /// from Core's source off the main thread, and one draw a frame - the frame's feed, its new columns written, the picture
 /// drawn through the ramp. SpectrographColumn.widest rests on two limits: 8 columns a frame (Core's feed) and, here, three
 /// frames in flight at most.
-@MainActor final class SpectrographHost: NSObject, MTKViewDelegate {
+@MainActor final class SpectrographHost: NSObject, VisualMetalHost {
     let drawn: VisualDrawn, device: MTLDevice?
     var tap: () -> VisualTap?
     private let queue: MTLCommandQueue?, picture: MTLTexture?, ramp: MTLTexture?, inFlight = DispatchSemaphore(value: 3)
@@ -152,9 +181,9 @@ struct SpectrographMetal: UIViewRepresentable {
 }
 
 /// The Spectrograph's GPU time a frame, for Debug (check 1235): the last 240 frames', written by Metal's completion
-/// handlers, read by Debug ten times a second.
+/// handlers, read by Debug ten times a second. (V3c) The Mandala's, `mandala`, its own row.
 final class GPUFrameTimes: @unchecked Sendable {
-    static let shared = GPUFrameTimes()
+    static let shared = GPUFrameTimes(), mandala = GPUFrameTimes()
     private let lock = NSLock()
     private var last = [Double](), next = 0, why: String?
 

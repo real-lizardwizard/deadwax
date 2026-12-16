@@ -82,7 +82,8 @@ def test_the_two_line_wave_says_l_and_r():
 def test_the_covers_keys_live_on_its_own_buttons():
     cover = _words(COVER)
     # (V3b) the Spectrograph's key 3, beside them
-    assert 'ForEach(Array(["Spectrum", "Wave", "Spectrograph"].enumerated()), id: \\.offset)' in cover
+    #? (V3c) and the Mandala's key 4 (tests/test_ios_mandala.py)
+    assert 'ForEach(Array(["Spectrum", "Wave", "Spectrograph", "Mandala"].enumerated()), id: \\.offset)' in cover
     assert 'Button(name) { tab = i }.pressedBy(Character("\\(i + 1)"))' in cover
     assert 'Button("Done") { dismiss() }.escapeCloses()' in cover
     platform = _words(APP / "Shared" / "Platform.swift")
@@ -106,7 +107,9 @@ def test_the_ear_is_the_outputs_latency_behind_render_host():
     """The latency trace (notes/ios.md "Mac visualizers, V3a"): a window's renderHost - the render stamp's host time past
     its last frame - leads the copy by more than the IO buffer, so the IO buffer is in it already; `latency()` is
     outputLatency + ioBufferDuration, reckoned from the render's own count, so the cover takes the IO buffer back out."""
-    assert "drawn.feeds.latency = AudioSessionController.latency() - AudioSessionController.ioBuffer()" in _words(COVER)
+    #? (V3c) the cover's `place`, which adds Beat Offset to it (tests/test_ios_mandala.py): the output's latency is the same
+    assert ("let out = AudioSessionController.latency() - AudioSessionController.ioBuffer() "
+            "drawn.feeds.latency = out + Double(asks.offset) / 1_000") in _words(COVER)
     session = _words(APP / "AudioSessionController.swift")
     assert "nonisolated static func latency() -> TimeInterval { let session = AVAudioSession.sharedInstance() " \
            "return session.outputLatency + session.ioBufferDuration }" in session

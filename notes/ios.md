@@ -44307,13 +44307,14 @@ Lines against 1a0d605a for slice B whole: Core +38 of 40, App +184 of 210.
 ## Mac visualizers, V3c: the Mandala (16 Dec)
 
 The fourth drawing (deadwax-plans/mac-visualizer-v3-start-note.md, sections 1b, 1c, 2, 3, 6 and "V3c ruled"), the
-approved prototype's Mandala (index.html:608-753) at its defaults - Cover colours, the morph every four bars - drawn by
-Metal and shown by Show Visualizer…'s key 4 (checks from 1239), with Beat Offset on its bar and the cover's reader
-started again with each song. App Design's split (16 Dec): V3c the Mandala, the feedback host, Beat Offset and the
-reset (stops Core 190, App 225); V3d the Burst on the same host (Core 80, App 70). The removal commit first on the
-branch (S3's section, "Removed after B") counts in neither. Against db1732a9: no diff in DeadwaxAudio's sources (its
-tests gain the Mandala's shader tests and the Mandala in the allocation test), the engine, .github, the .xcodeproj
-(MandalaHost.swift joins the synchronized folder), Config or Package.swift; no .metal file.
+approved prototype's Mandala (index.html:608-753) at its defaults - Cover colours, the morph every four bars - drawn
+by Metal and shown by Show Visualizer…'s key 4 (checks 1239-1247; 1248 is the removal's, on the iPhone), with Beat
+Offset on its bar and the cover's reader started again with each song. App Design's split (16 Dec): V3c the Mandala,
+the feedback host, Beat Offset and the reset (stops Core 190, App 225); V3d the Burst on the same host (Core 80, App
+70). The removal commit first on the branch (S3's section, "Removed after B") counts in neither. Against db1732a9: no
+diff in DeadwaxAudio's sources (its tests gain the Mandala's shader tests and the Mandala in the allocation test), the
+engine, .github, the .xcodeproj (MandalaHost.swift joins the synchronized folder), Config or Package.swift; no .metal
+file.
 
 ### What was built
 
@@ -44341,6 +44342,39 @@ tests gain the Mandala's shader tests and the Mandala in the allocation test), t
   the motion stepped every frame with `moving` (so V3a's pause bound holds it: from `still`, 0.1 s, nothing new, it
   steps by 0), from the reader's last reading (`VisualReader.last`, now readable in Core). `held`: the hold of the
   last cut in seconds, for the cover's readout.
+- **App, `MandalaHost.swift`**: the cover's host (made as it opens, as the Spectrograph's, kept while it is open - so a
+  return to key 4 finds the picture as it was left): the two shaders compiled off the main thread, the pair of
+  pictures (rgba8, private, capped at 2,048 a side as index's), each remake read from the picture shown into the other
+  of the pair, the show pass every frame onto the screen. Three frames in flight. Its GPU time a frame goes to
+  `GPUFrameTimes.mandala`, Debug's **Mandala's GPU a frame**.
+- **A new size keeps the picture** (ruled; index makes both pictures afresh and black). App Design's rules, each
+  pinned (test_ios_mandala.py `test_a_new_size_keeps_the_picture`):
+  1. The new pair is made in the first REMAKE after the size changed, never in the show pass: a window being dragged
+     makes at most 20 pairs a second, not one a frame, and a resize during a pause makes none.
+  2. That remake reads the old picture, whatever its size, into the new pair; then the old pair is let go (the last
+     reference to it, `shown`, moves to the new pair).
+  3. Until then the show draws the old picture at the window's new size, stretched if the shape changed. Accepted:
+     playing, it fades in a second or two (each remake's decay and its new stamps); paused, it stays until the sound
+     comes back. Check 1243 drags the corner playing and paused.
+  4. At the same size no texture is made: `makeTexture` is in one place, behind `m.remakes > 0, size != (bw, bh)`.
+     Black (a clear) only the first time, before there is any picture.
+  5. Per frame the host makes nothing of its own; Metal's command buffer and the completion handler's context are one
+     each a frame, as with the Spectrograph. No allocation test with Metal's excluded (App Design: it would mostly test
+     the excluding); Core's allocation test holds the Mandala at none after the first frame.
+- **App, `VisualMetal`**: the Spectrograph's view made generic over its host (`VisualMetalHost`), so the Mandala's is
+  the same view - stopped as it is taken off, its delegate dropped - and (ruled) a `CappedMetalView`, whose drawable is
+  capped by `longest` when it is given one: the Mandala's alone, at 2,880 (below).
+- **App, the cover**: key 4, the Mandala; `.onChange(of: player.engineState.key) { drawn.feeds.reader.reset() }`, as
+  Debug's reader (1b: the beat count goes on, so a reset makes no morph and no stamp); the colours handed to the
+  motion as they change.
+- **Beat Offset** (ruled): one number, in ms, added to the latency HeardPlace is given - every drawing's, since it
+  corrects the output's latency, which is the same whatever is drawn - set in ONE place, the cover's `place()`, which
+  the 0.25 s loop calls and the stepper's change calls at once. Positive is later: the picture held that much longer.
+  Negative is earlier, down to no hold: past that it changes nothing. Nothing is extrapolated. It starts at 0 each time
+  the app starts (VisualAsks lives as long as the app), so checks 1220-1238 stand. Its stepper (-120 to +120 ms, 10 ms
+  steps) is on the cover's bar on key 4 alone (and on 5 in V3d), with "Latency N ms · Held N ms" beside it, read only,
+  refreshed by the same 0.25 s loop, never a frame: Held at 0 is how James sees that going earlier does nothing more.
+  **V4 takes Beat Offset's stepper off the bar before the cover opens anywhere but Debug** (App Design's condition).
 
 ### Measured (Core; Xcode 27.3, 27C47, this Mac's M2)
 
@@ -44355,6 +44389,64 @@ tests gain the Mandala's shader tests and the Mandala in the allocation test), t
 - The made worst frame (three remakes at 2,048 x 1,280 and the show mid-fade at 2,560 x 1,600), release, alone: GPU
   mean 2.04 ms, 99th 2.84-2.85, worst 2.85-3.75 over three runs; encoding 0.05 ms. Run beside the other release tests
   (sharing the GPU and the cores) once: mean 2.04, 99th 2.96, worst 7.89.
+
+### The host measured, and the show's drawable capped (ruled, 16 Dec)
+
+How the host was measured:
+- An AppKit probe outside the repo, its own process, running MandalaHost's draw(in:) with Core at 179f173f.
+- An MTKView over the whole screen.
+- A made song (120 bpm: kick, hats, a pad and a bass, at 48 kHz), fed by the wall clock in 512-frame blocks and
+  placed 20 ms behind.
+- 60 fps, 3 s of warm-up, then 600 frames measured.
+- Xcode 27.3 (27C47), this Mac's M2.
+
+**Uncapped, four runs.** The drawable was 3,840 x 2,486, larger than the panel. This Mac's screen is set to look like
+1,920 x 1,243 on its 2,880 x 1,864 panel, so the window's backing is 3,840 x 2,486, which macOS then shrinks onto the
+panel. The show drew 9.5 Mpx for a screen of 5.4.
+- GPU a frame, mean / 99th / worst:
+  - run 1: 7.46 / 10.86 / 10.92 ms
+  - run 2: 4.45 / 7.09 / 7.10 ms
+  - run 3: 5.72 / 8.43 / 8.45 ms
+  - run 4: 4.42 / 7.10 / 7.11 ms
+- That is over 8 ms in two runs, and a mean over 4 in all four. Run 1 against run 4 shows how far the GPU's clock
+  moves within one run.
+- The main thread, all its CPU a frame: 0.45-0.66 ms. draw(in:) alone: mean 0.35-0.53, 99th 1.45-1.99, worst
+  1.96-2.04.
+- Compared once each:
+  - a 1,280 x 800 pt window (2,560 x 1,544): 2.32 / 5.79 / 7.60 ms;
+  - capped at the pictures' own 2,048: 1.83 / 3.95 / 5.17 ms.
+
+**App Design's ruling.** The Mandala's drawable is capped at 2,880 pixels on its longer side (`MandalaHost.longest`),
+which is the panel's own pixels at full screen: 56% of the work, with little or nothing to see. 2,048 was the fallback,
+to be taken without asking had 2,880 missed (it softens visibly).
+- `CappedMetalView` turns `autoResizeDrawable` off. Its drawable is the view's pixels x min(1, 2,880 / the longer
+  side): both sides by the one factor, rounded, so a smaller drawable is left as it is.
+- It is set in layoutSubviews, and again on a change of the display's scale. Never a frame.
+- The Spectrum's, the Wave's and the Spectrograph's views keep MTKView's own sizing. Each key makes its own view, so a
+  switch of keys leaves each at its own size (check 1240).
+- The pictures stay at 2,048. The show's `res` is the drawable's.
+
+**Capped at 2,880, four runs** (a drawable of 2,880 x 1,865):
+- GPU a frame, mean / 99th / worst:
+  - run 1: 2.70 / 4.59 / 4.60 ms
+  - run 2: 2.71 / 4.60 / 4.61 ms
+  - run 3: 2.71 / 4.60 / 4.61 ms
+  - run 4: 2.71 / 4.60 / 4.60 ms
+- The bar was every worst under 8 ms and three means of four under 4. It is met, so there was no fallback.
+- The main thread, all its CPU a frame: 0.62-0.64 ms. draw(in:) alone: mean 0.49-0.51, 99th 1.92-1.99, worst
+  1.98-2.05.
+- The made worst frame (theWorstFramesTime) now times the show at the cap, 2,880 x 1,864, run alone in release
+  (three runs): GPU mean 2.30-2.35 ms, 99th 3.20-6.88, worst 6.40-6.89; encoding 0.04-0.05 ms.
+
+**The resize**, uncapped, in a 1,280 x 800 window whose size changed 60 times a second:
+- Playing, 5 s: 100 pairs made, 20 a second, one each remake. draw(in:) mean 1.07, worst 2.36 ms. GPU 2.15 / 4.32 /
+  4.54 ms.
+- Paused, 5 s: 3 pairs made, all in the 0.1 s the motion still moves after the last new sound (VisualFrame.still).
+  draw(in:) mean 0.87, worst 2.13 ms. GPU 2.73 / 4.81 / 5.30 ms.
+- App Design's reading of the rule: no pair is made once the picture holds. The pairs inside that tenth of a second
+  are the music ending.
+
+Not measured: the Catalyst window itself (the probe is AppKit), 120 Hz, and the real tap.
 
 ### Owed
 

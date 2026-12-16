@@ -4490,14 +4490,21 @@ Debug, under Settings > This Phone for an admin, is where Phase 0's test screen 
   (what the copy held from before isn't read). Tempo starts again for each song you hear (back to "Finding the beat"),
   whether the queue moved on or you played something else, and all four hold while nothing plays or Listen is off. These
   are for [the checks](#the-mac-visualizers-reading-1212-1219).
-  **Show Visualizer…** covers the window with the first three drawings, the approved prototype's: the **Spectrum** (press
+  **Show Visualizer…** covers the window with the first four drawings, the approved prototype's: the **Spectrum** (press
   1) and the **Wave** (press 2), in the colours of the song's cover (purple when it has none), and the **Spectrograph**
   (press 3), the sound's frequencies scrolling from right to left in Magma's colours, low notes at the foot, with the
-  Hz marks at its left - point at it for the frequency there, its note and how loud it is - all at the prototype's
-  settings. The Spectrograph is drawn by the Mac's graphics chip: the first time after the app opens it can take
-  half a second to appear, the page staying dark until then. Under Level, **Spectrograph's GPU a frame** says how long
-  the graphics chip took to draw each of its last 240 frames, on average and nearly at worst ("99th"), for [the
-  checks](#the-mac-visualizers-spectrograph-1232-1238). **Done**, or Esc, closes it; play and pause still work over it, from Controls in the menu bar or the media
+  Hz marks at its left - point at it for the frequency there, its note and how loud it is - and the **Mandala** (press
+  4), the sound's wave in rings flowing out from the middle, a polygon on each beat and sparks between, mirrored into
+  petals whose shape changes every four bars - all at the prototype's settings. The Spectrograph and the Mandala are
+  drawn by the Mac's graphics chip: the first time after the app opens each can take half a second to appear, the page
+  staying dark until then. Under Level, **Spectrograph's GPU a frame** and **Mandala's GPU a frame** say how long the
+  graphics chip took to draw each of their last 240 frames, on average and nearly at worst ("99th"), for the checks
+  ([the Spectrograph's](#the-mac-visualizers-spectrograph-1232-1238), [the
+  Mandala's](#the-mac-visualizers-mandala-1239-1248)). On the Mandala's bar, **Beat offset** moves the whole picture -
+  every drawing's, not only the Mandala's - later or earlier, 10 ms a step from -120 to +120 ms, 0 each time deadwax
+  opens; beside it, "Latency N ms · Held N ms", the output's delay and how long the picture is held back. A step later
+  holds the picture still for that step; earlier lets it go sooner until Held reads 0 ms, and from there does nothing
+  more. **Done**, or Esc, closes it; play and pause still work over it, from Controls in the menu bar or the media
   keys. Both are drawn from the sound you hear: held back by the output's own delay - a few hundredths of a second on
   the Mac's speakers, about a fifth of a second on AirPods - so the picture lands with the sound. It can hold back at
   most about 1.2 s (0.17 s at 192 kHz): over AirPlay, about 2 s behind, the picture leads the sound by the rest. While
@@ -12376,6 +12383,52 @@ window, at 120 Hz or with music playing.
 - **1238 Other rates.** (Mac only.) **Not done yet.** A hi-res song (96 or 192 kHz), then a 44.1 kHz one: each draws its
   picture, the Hz marks still reaching 20 kHz, and when the rate changes between songs the picture starts again from
   dark. Say each rate and what you saw.
+
+#### The Mac visualizers' Mandala (1239-1248)
+
+The fourth drawing, the approved prototype's Mandala, on the Mac: press 4 in Show Visualizer… (under [Debug](#debug)),
+with **Beat offset** on its bar. Compare it with the prototype's (its Mandala at Cover - its default). App 0.13 (a build
+after 16 Dec), any deadwax. **Not verified anywhere yet**: built on James's Mac and run in its tests on made sound and
+the prototype's own numbers, its drawing checked on this Mac's graphics chip off screen - never in deadwax's window, at
+120 Hz or with music playing.
+
+- **1239 The Mandala against the prototype.** (Mac only.) **Not done yet.** The same song in the prototype's Mandala
+  and in Show Visualizer…'s (press 4): the same picture - rings of the sound's wave flowing out from the middle, a
+  polygon on each beat and sparks between, in the cover's colours, mirrored into eight petals or so - and every four
+  bars the shape changes, the old petals fading into the new over a couple of seconds. Say what differs, if anything.
+- **1240 It opens dark, then draws, and keeps its place.** (Mac only.) **Not done yet.** Quit deadwax, open it, play a
+  song and Show Visualizer…, then press 4 at once: the page may be dark for up to about half a second, then the picture
+  grows from the middle. Never a flash of white or of colours that aren't the picture's. Press 1, wait ten seconds,
+  press 4: the picture is as you left it, then carries on. Press 3, then 4, then 3: the Spectrograph and the Mandala
+  each as sharp as the first time. Done and Show Visualizer… again, press 4: it starts at once.
+- **1241 Pause holds it.** (Mac only.) **Not done yet.** Pause: within a tenth of a second the picture stops and holds
+  still, as it was - it doesn't fade, spin on or go dark; play: it carries on from there.
+- **1242 A new song.** (Mac only.) **Not done yet.** Midway through a song, play another (or skip): the picture carries
+  on - no sudden new shape and no burst of rings at the change - and within a few seconds its polygons fall on the new
+  song's beat. Say how long that took.
+- **1243 Resizing.** (Mac only.) **Not done yet.** Drag the window's corner while the Mandala plays, then again
+  while paused: no black, and no stutter that stays after you let go. The picture may look stretched while the
+  window's shape changes: playing, that fades in a second or two; paused, it stays until the sound comes back. Then
+  full screen and back, playing and paused, the same.
+- **1244 Beat offset.** (Mac only.) **Not done yet.** On the Mandala's bar, **Beat offset 0 ms**, its minus and plus, and
+  beside it "Latency N ms · Held N ms". Beat offset moves the whole picture - every drawing's, not only the Mandala's.
+  A step later (plus) holds the picture still for that step, then it carries on later by that much; a step earlier (minus)
+  makes it sooner, until Held reads 0 ms - from there going earlier does nothing more. Play three songs you know well,
+  with a clear beat: find the offset where the polygons land on the beat, and say it with the Latency and Held beside
+  it, and what plays the sound (the Mac's speakers, AirPods...). Then quit deadwax and open it again: Beat offset is 0.
+- **1245 Its graphics chip's time.** (Mac only.) **Not done yet.** A minute on the Mandala with a song playing, then
+  Done: Debug's **Mandala's GPU a frame**. Say both numbers. **Expected:** the first under 4 ms and the second under 8
+  (on this Mac, measured at full screen with a made song: about 2.7 and 4.6 ms).
+- **1246 Its cost at full screen.** (Mac only.) **Not done yet.** Make deadwax's window full screen, Show
+  Visualizer…, press 4 and play a song for a minute: Activity Monitor's % CPU for deadwax, against 1237's. Say it, and
+  whether it ever stutters. Do the fold edges look sharp at full screen, no softer than the Spectrograph's lettering?
+  Then click another app for a minute with the Mandala showing: say deadwax's % CPU then.
+- **1247 Other rates.** (Mac only.) **Not done yet.** A hi-res song (96 or 192 kHz), then a 44.1 kHz one: the rings
+  hold as still and as round on each. Say each rate and what you saw.
+- **1248 Choose a Source on the iPhone, as before.** (iPhone only.) **Not done yet.** The Mac's own Sources code
+  went just before the Mandala, and one line of it was the phone's bar. Open Choose a Source from an album you don't
+  have, and from Search in Requests: the title, Close at the left, and once folders are found Search Again at the
+  right, as before.
 
 ## What it can't do yet
 

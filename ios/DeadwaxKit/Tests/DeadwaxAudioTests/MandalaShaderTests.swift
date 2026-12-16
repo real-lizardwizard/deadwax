@@ -7,7 +7,7 @@ import Testing
 /// The Mandala's shaders (V3c, notes/ios.md "Mac visualizers, V3c: the Mandala (16 Dec)"), compiled at run time from
 /// Core's source as the App compiles them, drawn 64 x 64 from made pictures: a remake that moves nothing gives its
 /// picture back unflipped; both passes mirror theta onto -theta at 8 mirrors and at 7; the sound's rows read as index's
-/// LINEAR, CLAMP_TO_EDGE texture reads them; and the made worst frame timed at 2,560 x 1,600.
+/// LINEAR, CLAMP_TO_EDGE texture reads them; and the made worst frame timed at the show's cap, 2,880 x 1,864.
 @Suite struct MandalaShaderTests {
     typealias Feed = MandalaMotion.Feed
     typealias Show = MandalaMotion.Show
@@ -157,18 +157,19 @@ import Testing
     }
 
     /// The made worst frame (V3c's measure): three remakes at the capped 2,048 x 1,280 and the show mid-fade (two looks)
-    /// at 2,560 x 1,600, 240 frames: the GPU's time a frame, mean, 99th and worst printed, and the encoding's CPU time;
-    /// held to 4 ms (mean) in a release build on this Mac (not on GitHub's virtual one).
+    /// at 2,880 x 1,864 (the show's drawable capped, the App's MandalaHost.longest), 240 frames: the GPU's time a frame,
+    /// mean, 99th and worst printed, and the encoding's CPU time; held to 4 ms (mean) in a release build on this Mac (not
+    /// on GitHub's virtual one).
     @Test func theWorstFramesTime() throws {
         guard let device, let queue else { return SpectrographShaderTests.skipped("The Mandala's GPU time a frame") }
         let pipelines = try Self.made(device), clock = ContinuousClock()
         var pair = [try Self.picture(device, 2_048, 1_280), try Self.picture(device, 2_048, 1_280)]
-        let target = try Self.picture(device, 2_560, 1_600)
+        let target = try Self.picture(device, 2_880, 1_864)   // (V3c) MandalaHost.longest at full screen, as the app draws
         var feed = Feed(), show = Show(), gpu: [Double] = [], cpu: [Double] = []
         let made: [Float] = [0.967, 0.012, 0.35, 0.15, 0.8, 0.12, 1, 0.2, 0.6]   // a remake that stamps all three
         (feed.res, feed.decay, feed.thin, feed.waveR, feed.waveAmp) = (SIMD2<Float>(2_048, 1_280), made[0], made[1], made[2], made[3])
         (feed.waveGain, feed.polyR, feed.polyGain, feed.dotR, feed.dotGain) = (made[4], made[5], made[6], made[7], made[8])
-        (show.res, show.na, show.nb, show.mix, show.fade) = (SIMD2<Float>(2_560, 1_600), Float(6), Float(8), Float(0.5), Float(0.98))
+        (show.res, show.na, show.nb, show.mix, show.fade) = (SIMD2<Float>(2_880, 1_864), Float(6), Float(8), Float(0.5), Float(0.98))
         for f in 0..<240 {
             (feed.bend, show.bend) = (MandalaMotion.Bend(zoom: 0.96, rot: 0.01, swirl: 0.02, petal: 0.01, ripple: 0.02, time: Float(f) / 10, n: 8),
                                       MandalaMotion.Bend(zoom: 0.98, rot: 0.005, swirl: 0.01, petal: 0, ripple: 0.01, time: Float(f) / 10, n: 8))
@@ -187,7 +188,7 @@ import Testing
         }
         let rest = gpu.dropFirst().sorted(), mean = rest.reduce(0, +) / Double(rest.count), p99 = rest[rest.count * 99 / 100]
         let encode = cpu.dropFirst().reduce(0, +) / Double(cpu.count - 1)
-        print("Mandala's made worst frame at 2,560x1,600 on \(device.name): GPU " + String(format: "mean %.3f ms, 99th %.3f ms, worst %.3f ms; encoding mean %.3f ms", mean, p99, rest.last ?? 0, encode))
+        print("Mandala's made worst frame at 2,880x1,864 on \(device.name): GPU " + String(format: "mean %.3f ms, 99th %.3f ms, worst %.3f ms; encoding mean %.3f ms", mean, p99, rest.last ?? 0, encode))
         #if !DEBUG
         if ProcessInfo.processInfo.environment["GITHUB_ACTIONS"] != "true" { #expect(mean < 4 && encode < 4, "GPU mean \(mean), encoding \(encode)") }
         #endif

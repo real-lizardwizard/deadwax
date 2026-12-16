@@ -41,7 +41,9 @@ def test_the_shader_is_cores_compiled_at_run_time_off_the_main_thread():
     # the App's and Core's own sources: DeadwaxAudioTests compiles Core's string too, on purpose
     sources = {name: (REPO / name).read_text(encoding="utf-8") for name in tracked
                if name.endswith(".swift") and (REPO / name).is_file() and "/Tests/" not in name}
-    assert [name for name, text in sources.items() if ".makeLibrary(" in text] == ["ios/App/You/SpectrographPage.swift"]
+    #? (V3c) and the Mandala's host's (tests/test_ios_mandala.py): both compile Core's strings the same way
+    assert [name for name, text in sources.items() if ".makeLibrary(" in text] == ["ios/App/You/MandalaHost.swift",
+                                                                                   "ios/App/You/SpectrographPage.swift"]
     assert not [name for name, text in sources.items() if "makeDefaultLibrary" in text]
     page = _words(PAGE)
     assert page.count(".makeLibrary(") == 1
@@ -72,7 +74,8 @@ def test_three_frames_in_flight_and_eight_columns_a_frame():
 
 def test_the_spectrograph_is_the_covers_key_3_and_the_macs_alone():
     cover = _words(COVER)
-    assert 'ForEach(Array(["Spectrum", "Wave", "Spectrograph"].enumerated()), id: \\.offset)' in cover
+    #? (V3c) the Mandala's key 4 after it (tests/test_ios_mandala.py)
+    assert 'ForEach(Array(["Spectrum", "Wave", "Spectrograph", "Mandala"].enumerated()), id: \\.offset)' in cover
     assert "if tab == 2, let metal { SpectrographPage(drawn: drawn, host: metal, tap: { player.visualTap })" in cover
     shown = [path.relative_to(APP).as_posix() for path in APP.rglob("*.swift") if "SpectrographPage(" in path.read_text(encoding="utf-8")]
     assert shown == ["You/VisualizerCover.swift"]
@@ -101,7 +104,7 @@ def test_the_spectrographs_vectors_are_in_the_fixture():
 
 def test_the_host_lives_as_long_as_the_cover_and_a_view_taken_off_stops():
     """(V3b's review, 3) The host is the cover's, made as it opens - outside `if tab == 2` - so a return to key 3 finds the
-    picture as it was left and the shader compiles as the cover opens; each SpectrographMetal is handed it and makes
+    picture as it was left and the shader compiles as the cover opens; each VisualMetal is handed it and makes
     none of its own; a view taken off on a tab switch is paused and its delegate dropped, so it never draws or reads the
     tap again."""
     cover = _words(COVER)
@@ -112,8 +115,10 @@ def test_the_host_lives_as_long_as_the_cover_and_a_view_taken_off_stops():
     keys = cover[cover.index("if tab == 2"):cover.index(".background(VisualDrawn.ground)")]
     assert "SpectrographHost(" not in keys
     page = _words(PAGE)
-    assert "func makeCoordinator() -> SpectrographHost { host }" in page and page.count("SpectrographHost(") == 0
-    assert "static func dismantleUIView(_ view: MTKView, coordinator: SpectrographHost) { view.isPaused = true view.delegate = nil }" in page
+    #? (V3c) the view is generic over its host - the Spectrograph's or the Mandala's - so it hands back and stops either
+    assert "func makeCoordinator() -> Host { host }" in page and page.count("SpectrographHost(") == 0
+    assert "static func dismantleUIView(_ view: MTKView, coordinator: Host) { view.isPaused = true view.delegate = nil }" in page
+    assert "struct VisualMetal<Host: VisualMetalHost>: UIViewRepresentable { let host: Host" in page
 
 
 def test_the_shaders_tests_say_when_they_skip():
