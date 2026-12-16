@@ -135,12 +135,14 @@ def test_the_docks_close_is_the_docks_own_and_a_field_gets_escape_first():
             "MacDock.escape(typing: typing, selected: selected, shown: panel) }") in dock
 
 
-def test_a_click_on_the_open_folder_tab_closes_the_dock_and_never_loses_edited_words():
-    # (R19's review - James's decision 1, 26 Nov: "a click on the open tab") the folder tab's click is a tab's key -
-    # (Mac Sources on the page, S3) exactly: `clicked`'s one difference, Sources' edited words, went with Sources' tab
+def test_a_tabs_key_closes_the_dock_and_its_head_takes_no_click():
+    # (R19's review - James's decision 1, 26 Nov: "a click on the open tab") the folder tab's click was a tab's key -
+    # (Mac Sources on the page, S3) exactly: `clicked`'s one difference, Sources' edited words, went with Sources' tab -
+    #? (S4, MacPanelName.dc.html) and the click with the folder tabs: the head is the tab's name, nothing in it to click;
+    #? the bar's buttons and View's keys stay the tab's keys (tests/test_ios_mac.py)
     panel = flat(member(code(PANELS), "struct MacPanel: View"))
-    assert ("chosen: Binding(get: { tab }, set: { (chosen: MacDock.Tab) -> Void in navigation.togglePanel(chosen) }),"
-            in panel)
+    assert "DockName(words: MacDock.Words.tab(tab).titled)" in panel and "MacFolderTabs" not in panel
+    assert "togglePanel" not in panel
     assert "func clicked" not in panel and "macSources" not in panel
     dock = flat((CORE / "MacDock.swift").read_text(encoding="utf-8"))
     assert "func clicked(" not in dock and "sourcesEdited" not in dock and "getOpen" not in dock

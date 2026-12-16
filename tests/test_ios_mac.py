@@ -1331,11 +1331,17 @@ def test_the_panels_are_one_at_a_time_and_never_modal():
     app = app_sources()
     panels = bare(app["Player/MacPanels.swift"])
     panel = panels[panels.index("struct MacPanel: View {"):panels.index("extension EnvironmentValues")]
-    #? the strip: MacFolderTabs over MacDock's tabs - (R19's review) a click a tab's key: the open tab put away, another
-    #? shown - (Mac Sources on the page, S3) every tab, the key itself: Sources and `clicked`'s hold for its words gone
-    assert ("MacFolderTabs(tabs: MacDock.Tab.allCases, words: MacDock.Words.tab," in panel
-            and "-> Void in\n                              navigation.togglePanel(chosen)" in panel
-            and "clicked" not in panel and "spoken: MacDock.Words.spoken)" in panel)
+    #? the strip: MacFolderTabs over MacDock's tabs - (R19's review) a click a tab's key - (Mac Sources on the page, S4 -
+    #? MacPanelName.dc.html) gone: the head is the tab's name, a heading with nothing in it to click; the bar's buttons,
+    #? View's keys and Escape open and close the panel, as before
+    assert "DockName(words: MacDock.Words.tab(tab).titled)" in panel and "MacFolderTabs" not in panels
+    name = panels[panels.index("private struct DockName: View {"):panels.index("struct DockHeader")]
+    for part in ("Text(words)", ".font(Typeface.Mac.text(.base).weight(.semibold))", ".foregroundStyle(DWPalette.text)",
+                 ".padding(.horizontal, DockLook.headerSide)", ".accessibilityAddTraits(.isHeader)",
+                 "DWRule(colour: DWPalette.line)", ".frame(height: CGFloat(MacLook.tabStripHeight))",
+                 ".background(MacPalette.tabStripFace)"):
+        assert part in name, part
+    assert "Button" not in name and "onTapGesture" not in name and "clicked" not in panel
     #? one tab's page, the tab chosen's: a switch on it, each page once
     assert panel.count("switch tab {") == 1
     for page in ("case .upNext:\n            UpNextScreen()", "case .lyrics:\n            LyricsPanel()",

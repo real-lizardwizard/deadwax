@@ -803,6 +803,7 @@ Phone/PhoneTabItem.swift | words | component
 Player/AddToQueueSwipe.swift | AddToQueue.words | table: AddToQueue.words
 Player/MacPanels.swift | LibraryWords.tryAgain | table: LibraryWords.tryAgain
 Player/MacPanels.swift | MacDock.Words.goToArtist | table: MacDock.Words.goToArtist
+Player/MacPanels.swift | MacDock.Words.tab(tab) | table: MacDock.Words.tab
 Player/MacPanels.swift | heading | table: MacDock.Words.heading
 Player/MacPanels.swift | legend | component
 Player/NowPlayingMenu.swift | DownloadWords.downloadUpNext | table: DownloadWords.downloadUpNext

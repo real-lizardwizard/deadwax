@@ -173,9 +173,10 @@ def test_the_strip_lies_inside_the_part_it_sizes():
               re.findall(r"static let (side|headerSide|rowInset|rowSide): CGFloat = (\d+)", dock)}
     insets["lyricsHeader"] = float(re.search(r"static let lyricsHeader = EdgeInsets\(top: \d+, leading: (\d+),",
                                              dock).group(1))
-    tabs = bare(source("Mac/Components/MacFolderTabs.swift"))
-    insets["folderTabs"] = float(re.search(r"\.padding\(\.horizontal, (\d+)\)", tabs).group(1))
-    assert set(insets) == {"side", "headerSide", "rowInset", "rowSide", "lyricsHeader", "folderTabs"}
+    #? (Mac Sources on the page, S4) the panel's head is its name, 12 in (`headerSide`, above): no folder tabs in the
+    #? panel any more, so their inset is no longer the panel's
+    assert "MacFolderTabs" not in bare(panels) and ".padding(.horizontal, DockLook.headerSide)" in bare(panels)
+    assert set(insets) == {"side", "headerSide", "rowInset", "rowSide", "lyricsHeader"}
     assert all(handle <= inset for inset in insets.values()), insets
     # the strip within each part: the sidebar's at its right, over its rule; the panel's at its left, from its rule
     frame = bare(source(FRAME))

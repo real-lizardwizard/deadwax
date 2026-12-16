@@ -3,9 +3,10 @@ import SwiftUI
 
 /// The desktop frame's side panel (the Mac app, slice 3 - the Mac app's plan 1.2; the web's app/SidePanel.tsx) - since
 /// the Mac redesign's R3 (notes/ios.md "The redesign, slice R3: the side panel's tabs; the Now Playing sheet") a dock
-/// of folder tabs (MacFolderTabs, dw.css's .tabs): Queue, Lyrics, Info and EQ,
-/// one at a time (AppNavigation.macPanel, MacDock.toggled) - the bar's Lyrics and Queue, the •••'s Info and EQ, View's
-/// four (⌥⌘U, ⌥⌘L, ⌘I, ⌥⌘E) and a tab clicked open and switch it. As wide as the frame hands it (`width`: 400 to 520, kept
+/// of tabs: Queue, Lyrics, Info and EQ, one at a time (AppNavigation.macPanel, MacDock.toggled) - the bar's Lyrics and
+/// Queue, the •••'s Info and EQ and View's four (⌥⌘U, ⌥⌘L, ⌘I, ⌥⌘E) open and switch it. (Mac Sources on the page, S4 -
+/// MacPanelName.dc.html, approved 15 Dec) Its head is the tab's name (DockName), no folder tabs: nothing at its top is
+/// a button. As wide as the frame hands it (`width`: 400 to 520, kept
 /// on this Mac - U5b, notes/ios.md "The sidebar and the panel drag (U5b)"): a column of its own beside the page in a
 /// window wide enough, a drawer over the page's right edge below that (MacFrameSizes.panelStyle).
 /// Never modal: the page, the sidebar and the bar take their clicks while it shows.
@@ -16,17 +17,17 @@ import SwiftUI
 /// tab with nothing to be about - the Queue with nothing queued, Info with nothing selected and nothing playing - says
 /// "Nothing playing" in its page's place (MacDock.empty, DockEmpty).
 ///
-/// (The panel review's R16 - notes/ios.md "The panel review, R16: the Mac's dock tabs (2026-11-26)"; James, 26 Nov:
-/// "on mac, if i go to "info" next to the play bar, everything is still rounded") No tab's page has a system bar, a
-/// title or a Done: it starts right under the folder tabs, its own controls in a DockHeader, a page pushed inside it
-/// with DockBack in place of the system's back. (R16's review) The EQ alone kept its bar, root and pages, until (the
-/// panel review's R17) its root drew its own header - its ••• (Rename…, Back to AutoEq's) beside Output and EQ on - and
-/// its pages DockBack. The panel closes with Escape - this view's own key (DockEscapeKey), through MacFrame.escape, the
-/// main window's one owner, as the dock's old Done's key had it - with
-/// the tab's View key, or (R19) a click on the open tab (MacDock.toggled). A page that has an Escape of its own for now
-/// says so (`dockHoldsEscape`), and the panel's key stands aside while it does: (S3) the EQ's Rename alone now. (U3b,
-/// 3 Dec) The Queue held it while in Edit, for its Done;
-/// the Mac's Queue has no Edit now, so Escape there is the panel's, as on every other tab.
+/// (The panel review's R16 - notes/ios.md "The panel review, R16: the Mac's dock tabs (2026-11-26)"; James, 26 Nov: "on
+/// mac, if i go to "info" next to the play bar, everything is still rounded") No tab's page has a system bar, a title or
+/// a Done: it starts right under the head ((S4) its folder tabs until then), its own controls in a DockHeader, a page
+/// pushed inside it with DockBack in place of the system's back. (R16's review) The EQ alone kept its bar, root and
+/// pages, until (the panel review's R17) its root drew its own header - its ••• (Rename…, Back to AutoEq's) beside
+/// Output and EQ on - and its pages DockBack. The panel closes with Escape - this view's own key (DockEscapeKey),
+/// through MacFrame.escape, the main window's one owner, as the dock's old Done's key had it - with the tab's View key,
+/// or the bar's button ((R19) and a click on the open folder tab, until S4). A page that has an Escape of its own for
+/// now says so (`dockHoldsEscape`), and the panel's key stands aside while it does: (S3) the EQ's Rename alone now.
+/// (U3b, 3 Dec) The Queue held it while in Edit, for its Done; the Mac's Queue has no Edit now, so Escape there is the
+/// panel's, as on every other tab.
 ///
 /// (Speed B, fix 8 - notes/ios.md "Speed B: what's redrawn (4 Dec)") Lyrics and Info are kept when another tab
 /// is switched to, hidden under it (DockLayer), so switching back finds each as it was - nothing made or asked again -
@@ -52,11 +53,8 @@ struct MacPanel: View {
     var body: some View {
         let moment = MacDock.Kept.Moment(showing: tab, about: about)
         VStack(spacing: 0) {
-            MacFolderTabs(tabs: MacDock.Tab.allCases, words: MacDock.Words.tab,
-                          chosen: Binding(get: { tab }, set: { (chosen: MacDock.Tab) -> Void in
-                              navigation.togglePanel(chosen)
-                          }),
-                          spoken: MacDock.Words.spoken)
+            //? (Mac Sources on the page, S4) its head its name, where its folder tabs were
+            DockName(words: MacDock.Words.tab(tab).titled)
             //? the tab chosen is the page shown - or its words, with nothing for it to be about - and (Speed B) under it
             //? each kept tab still about what it was, drawn but never seen, read or keyed (DockLayer): one tab's page
             //? showing at a time, each layer the same page across switches (identified by its tab)
@@ -305,9 +303,32 @@ enum DockLook {
     static let numberWidth: CGFloat = 36
 }
 
+/// (S4 - MacPanelName.dc.html) The panel's head: the tab showing's name (titled by its caller) where the folder tabs
+/// were - a strip 35 tall in their face, the line along its foot, the name semibold 13 in white, 12 in (DockHeader's
+/// side). A heading for VoiceOver; no Done, no close and no tab: the bar's buttons, the View menu's keys and Escape
+/// open and close the panel.
+private struct DockName: View {
+    let words: String
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Text(words)
+                .font(Typeface.Mac.text(.base).weight(.semibold))
+                .foregroundStyle(DWPalette.text)
+                .lineLimit(1)
+                .padding(.horizontal, DockLook.headerSide)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                .accessibilityAddTraits(.isHeader)
+            DWRule(colour: DWPalette.line)
+        }
+        .frame(height: CGFloat(MacLook.tabStripHeight))
+        .background(MacPalette.tabStripFace)
+    }
+}
+
 /// (R16) DockHeader - the row at the top of a dock tab's page holding that tab's own controls (Album.dc.html's panel:
 /// the Queue's Shuffle, Repeat, History and Clear): `leading` at the left, `trailing` at the right, 6 apart, 10 under
-/// the folder tabs and 12 in from the panel's sides. Every Button in it is a `.btn.sm` (DWButtonStyle(size: .small) is
+/// the panel's head and 12 in from the panel's sides. Every Button in it is a `.btn.sm` (DWButtonStyle(size: .small) is
 /// the row's style); one may take its own kind - `DWButtonStyle(kind: .on, size: .small)` for a toggle that is on - or
 /// its own style altogether. It draws no ground: the panel's shows through.
 ///

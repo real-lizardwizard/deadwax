@@ -44165,6 +44165,11 @@ redraws the field (SourcesQueryField); one in the boxes redraws the boxes (Reque
   test_only_a_tab_the_side_panel_keeps_hidden_is_told_so (DockLayer twice on Requests; MacSourcesTab no reader).
 - test_ios_requests_look's test_what_no_route_gives_is_left_out (one tab row, MacGetTabs'). test_ios_contract: a
   comment. tests/fixtures/ios_titled_sites.txt: the dock header's Search Again gone.
+- After S3's first run: test_ios_mac_get_sources' test_the_tab_row_and_the_sources_only_while_the_pages_get_is_open
+  (Requests draws the row and the layer too), test_the_tab_row_is_the_gets_own_with_sources_number_and_search_again
+  (the row in Requests' words for your own search) and test_requests_draws_downloads_… (its `body` read before
+  RequestSearchFields' own); test_ios_requests_look's test_the_macs_toolbar_and_status_bar (`downloads:` through each
+  fit; the groove, the filters and Clear Done only with the downloads showing).
 
 New: test_requests_draws_downloads_and_sources_under_its_toolbar_while_your_own_search_is_open,
 test_requests_toolbar_keeps_its_fields_and_search_and_leaves_the_downloads_parts_to_downloads,
@@ -44173,3 +44178,44 @@ test_requests_search_puts_away_a_panel_lying_over_requests (all tests/test_ios_m
 
 docs/ios.md: Requests (the Mac's paragraph), the side panel's lines, Getting an album's pointer, "since 1229" notes on
 462, 463, 470, 473-475, 566, 571, 639, 895, 918, 920 and 1053-1059's heading; check 1229.
+
+S3's runs (7f181193): swift test's changed Core suites (MacDock, MacDockKept, MacMenu, MacFrameSizes, MacGet,
+MacGetTable, TitleCaseTable - 75 tests), the Mac app in Release, 21 iOS pytest files (four pins fixed after the
+first run, above), pyflakes and vocabulary.sim. Lines against 1a0d605a: Core +32 of 40, App +104 of 210 (removed:
+Core 80, App 126). Not seen in deadwax's window: check 1229.
+
+## The side panel's head is its name (S4)
+
+(Mac Sources on the page's brief, mac-sources-on-page.md; MacPanelName.dc.html, approved 15 Dec - Ethan noticed the
+panel's tabs repeating the bar's buttons.) The side panel's folder tabs went: its top is the name of the tab
+showing, nothing else.
+
+- **What it draws** (MacPanels.swift's DockName): a strip MacLook.tabStripHeight (35) tall in MacPalette.tabStripFace,
+  the folder tabs' own face, DWRule(colour: DWPalette.line) along its foot; the name `MacDock.Words.tab(tab).titled`
+  in Typeface.Mac.text(.base) (13) semibold, DWPalette.text, 12 in (DockLook.headerSide - DockHeader's side, so the
+  name sits over the header's first button), one line, `.isHeader` for VoiceOver. No Button, no gesture: clicking it
+  does nothing.
+- **What opens and closes the panel**: unchanged but for the click - the bar's Queue, Lyrics, Info and EQ buttons and
+  View's four keys (MacDock.toggled: its own closes, another switches), the •••'s Info and EQ and Settings' EQ row
+  (showPanel), Escape (DockEscapeKey). A folder tab clicked was R19's fourth way; it went with the tabs.
+- **MacFolderTabs stays** for the album editor and Server Settings (and Sources' Tracklist | Sources and Requests'
+  Downloads | Sources), unchanged.
+- MacDock.Words.spoken ("Side panel") stays: MacFrameSizes' width words for the panel's edge read it.
+
+Pins moved: test_ios_mac's test_the_panels_are_one_at_a_time_and_never_modal (the strip's MacFolderTabs pin is now
+DockName's call and its parts, no Button or gesture in it, no MacFolderTabs in MacPanels.swift);
+test_ios_mac_frame_sizes' test_the_strip_lies_inside_the_part_it_sizes (no `folderTabs` inset: the head's is
+`headerSide`, already in the set); test_ios_get_look's test_a_tabs_key_closes_the_dock_and_its_head_takes_no_click
+(renamed from test_a_click_on_the_open_folder_tab_closes_the_dock_and_never_loses_edited_words: no click to pin, the
+head DockName's, no togglePanel in MacPanel); tests/fixtures/ios_titled_sites.txt (MacPanels' `MacDock.Words.tab(tab)`,
+the table's MacDock.Words.tab rows).
+
+docs/ios.md: the side panel's lines in the guide; "since 1230" notes on 532, 534, 617 and 920, and 1226-1231's intro;
+check 1230.
+
+S4's runs, on S3's commit with S4 in the tree: swift test debug and release (3121 Core tests, 182 Audio, both green),
+the Mac app in Release and the iPhone app in Debug (no warning in the touched files), the iOS pytest set (one pin of
+S4's own failed - test_ios_get_look's, moved above - then that file again, green), check_project, pyflakes and
+vocabulary.sim. Lines against 1a0d605a for slice B whole: Core +35 of 40, App +137 of 210 (removed: Core 82, App
+197). Not seen in deadwax's window: check 1230. VoiceOver reading the name as a heading is read from the code
+(`.isHeader`), not heard.

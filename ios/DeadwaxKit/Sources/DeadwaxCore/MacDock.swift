@@ -9,11 +9,12 @@ import Foundation
 // web's rules, held by its vectors (MacFrameVectorTests): one at a time, a third column makes room and a drawer lies
 // over, Queue and Info go with the queue. The EQ (a sheet on the Mac until now) is the Mac's own.
 //
+// - (Mac Sources on the page, S4) Its head is the tab's name, no folder tabs (MacPanels.swift's DockName).
 // - A tab's key - View > Queue (⌥⌘U), Lyrics (⌥⌘L), Info (⌘I), EQ (⌥⌘E), MacMenu's - and the player bar's buttons
 //   close the panel when that tab is the one showing, and switch to it otherwise (`toggled`). The bar's ••• Info and
 //   EQ and Settings' EQ show their tab, whatever was showing. (The panel review's R19 - James's decision 1,
-//   26 Nov: "It closes with Escape, the tab's View key, or a click on the open tab") A folder tab clicked is a tab's
-//   key.
+//   26 Nov: "It closes with Escape, the tab's View key, or a click on the open tab") A folder tab clicked was a tab's
+//   key, until S4 took the folder tabs.
 // - Escape closes it: after a text field with the cursor, before the page's own Escape (`escape` - MacFrame's one owner).
 // - Info's subject is the selection on the page in front, or the song playing while nothing is selected (James, 24 Nov:
 //   "Selection, else playing"), and its heading says which (`infoSubject`, `Words.heading`).
@@ -195,7 +196,7 @@ public enum MacDock {
 
     /// The dock's words: each tab's name is the app's own word for it, never retyped.
     public enum Words {
-        /// What VoiceOver calls the strip of tabs.
+        /// What VoiceOver calls the panel (MacFrameSizes' words for its width) - (S4) the folder tabs' strip until S4.
         public static let spoken = "Side panel"
         /// The headings Info's page carries, saying what it is about.
         public static let selectedAlbum = "Selected album"
@@ -207,7 +208,7 @@ public enum MacDock {
         /// (R3's review) A tab with nothing to be about (`empty`): Lyrics' own words for it, and the player bar's.
         public static let nothingPlaying = LyricsWords.nothingPlaying
 
-        /// A tab's name on its folder tab: the View menu's words for the four (Queue is Up Next's own word).
+        /// A tab's name - (S4) the panel's head: the View menu's words for the four (Queue is Up Next's own word).
         public static func tab(_ tab: Tab) -> String {
             switch tab {
             case .upNext: return UpNextWords.title

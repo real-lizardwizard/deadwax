@@ -742,15 +742,14 @@ menus and keys, and these differences.
   music plays - AirPlay's button and the output's name, the name left out in a window under 1000 points wide (hold the
   pointer over the button for it) - and **•••**, Now Playing's: Info, Add to a playlist…, Go to album, Start Radio
   (with a Last.fm key), the song's download items, the EQ. With nothing queued the keys are dimmed and the display says **Nothing playing**.
-- **The side panel**: a strip of tabs along its top - **Queue**, **Lyrics**, **Info** and **EQ** (Sources isn't one
-  since 1229: an album you don't have's Get is on its own page, see [Getting an album](#getting-an-album), and
-  Requests' Search Soulseek on Requests, see [Requests](#requests)) - and the tab's page under
-  them, one at a time, 400 to 520 points wide: drag its left edge (it starts at 400). Open it from the bar's Queue,
-  Lyrics, Info and EQ buttons (each lit
-  while its tab shows), the •••'s Info and EQ, or **View > Queue** ⌥⌘U, **Lyrics** ⌥⌘L, **Info** ⌘I and **EQ** ⌥⌘E, each ticked while its tab shows; or click a
-  tab to move to it. A tab's key (or menu item) shows its tab - opening the panel if it's shut, switching to it if
-  another tab shows - and closes the panel when its tab is the one showing; a click on the tab that's showing or
-  Escape closes it too.
+- **The side panel**: one of **Queue**, **Lyrics**, **Info** and **EQ** at a time, its name along the panel's top
+  and its page under it, 400 to 520 points wide: drag its left edge (it starts at 400). Since 1230 the top is just
+  the name, with no tabs to click (Sources isn't one of them since 1229: an album you don't have's Get is on its own
+  page, see [Getting an album](#getting-an-album), and Requests' Search Soulseek on Requests, see
+  [Requests](#requests)). Open it from the bar's Queue, Lyrics, Info and EQ buttons (each lit while its tab shows),
+  the •••'s Info and EQ, or **View > Queue** ⌥⌘U, **Lyrics** ⌥⌘L, **Info** ⌘I and **EQ** ⌥⌘E, each ticked while
+  its tab shows. A tab's button or key (or menu item) shows its tab - opening the panel if it's shut, switching to it
+  if another tab shows - and closes the panel when its tab is the one showing; Escape closes it too.
   Switching tabs keeps **Lyrics** and **Info** as you left them - unless the song or the selection has moved on
   meanwhile, when the tab you switch back to shows the new one, loaded afresh.
   With the window 1280 points wide or more the panel is a column of its own and the page narrows beside it; narrower,
@@ -8128,14 +8127,16 @@ and the Mac (the web app keeps Up Next). Each tab's page is still the one it was
 - **532 The tabs.** **Not done yet.** On the Mac, open the side panel (**View > Queue**): along its top four tabs,
   **Queue**, **Lyrics**, **Info** and **EQ**, the one showing lit, and the panel 400 points wide. With the window 1280
   points wide or more it sits beside the page, which narrows for it; narrower, it lies over the page's right edge with
-  a shadow. Click each tab: its page shows, and only its.
+  a shadow. Click each tab: its page shows, and only its. (Since 1230 the panel's top is the tab's name, with no tabs
+  to click: switch with the bar's buttons or the View keys.)
 - **533 The keys.** **Not done yet.** ⌥⌘U, ⌥⌘L, ⌘I and ⌥⌘E each show their tab - opening the panel if it's shut,
   switching to it if another tab shows - and the View menu ticks it. The same key again closes the panel, as Escape
   does (with the cursor in a text field, Escape leaves the field first). The bar's Queue, Lyrics, Info and EQ buttons do
   the same (since the bar's redraw, 546).
 - **534 Info's subject.** **Not done yet.** With nothing selected, Info's heading says **Playing** and the song playing's
   Info is under it. With Lyrics showing and nothing selected, let the last song play out (Repeat off), then click the
-  **Info** and **Queue** folder tabs: each says **Nothing playing** under its name, never a blank page. Once the
+  **Info** and **Queue** folder tabs (since 1230, the bar's Info and Queue buttons): each says **Nothing playing**
+  under its name, never a blank page. Once the
   Library's lists select a row on a click (the next slice), select an album: the heading says **Selected Album**, with
   the album's Album info under it - and an artist: **Selected Artist**, their name and **Go to Artist**. Until then,
   "not done yet".
@@ -8840,7 +8841,8 @@ the play bar, or from View > Queue, Info, Lyrics and EQ.
 
 - **617 No bar, no Done.** **Not done yet.** On the Mac, open each of Queue, Info and Lyrics. No tab has a bar with
   a title or a **Done** across its top: its page starts right under the panel's tabs. **Escape** still puts the
-  panel away from any tab, the EQ's too, and so do the View keys and a click on the open tab, as before.
+  panel away from any tab, the EQ's too, and so do the View keys and a click on the open tab, as before. (Since 1230
+  its top is the tab's name, with no tabs: the bar's button for the tab showing closes it instead.)
   - While you're typing in a field (the Library's Find, say), Escape belongs to the field, as before.
   - In the Queue's **Edit**, the first Escape ends Edit and the next one puts the panel away. (Since 3 Dec the Mac's
     Queue has no Edit: check its Escape with 829 instead.)
@@ -10688,7 +10690,7 @@ on the phones changes. The Mac on macOS 15 or later (and both phones for 921), a
 - **920 The tabs fit.** **Not done yet.** With the panel at 400, then at 520, look at each tab - Queue, Lyrics, Info,
   EQ and Sources: the strip of tabs, each tab's header and its page are as before, only wider at 520. Drag the panel
   with Lyrics showing, then switch to Info and back: Lyrics is where it was, the sung line lit, not loaded again.
-  (Since 1229 there's no Sources tab: Queue, Lyrics, Info and EQ.)
+  (Since 1229 there's no Sources tab: Queue, Lyrics, Info and EQ; since 1230 the strip is the tab's name.)
 - **921 Edges, and the phones.** **Not done yet.** Next to each edge, everything still takes its click: the sidebar's
   rows and their counts, the panel's tabs (Queue first), a Queue row's cover, the words of a synced line in Lyrics
   (the first few points of a line, at the panel's very edge, belong to the edge), Info's first line, and the page's
@@ -12279,7 +12281,7 @@ two tabs under the cover, **Tracklist** and **Sources**. App 0.13 (a build after
 Have an album in mind that you don't have, with more than one pressing, and set the window to full size. **Not verified
 anywhere yet**: built and run in tests only, never opened in deadwax's window. (1229: Requests' own search is on
 Requests the same way, under **Downloads** and **Sources** tabs under its toolbar, and the side panel has no Sources
-tab any more.)
+tab any more. 1230: the side panel's top is the name of the tab showing, with no tabs to click.)
 
 - **1226 Sources on the album's page.** (Mac only.) **Not done yet.** Open an album you don't have and click **Get the
   Album**: **Tracklist** and **Sources** appear under the cover with Sources showing, and the sources fill the page
@@ -12319,6 +12321,13 @@ tab any more.)
   nothing lags. Make the window narrower than 1280, open the Queue and click **Search**: the Queue is put away. Get a
   source: the tabs go, the downloads show its new row, and the boxes empty. Search once more, click **Library** in the
   sidebar and come back: no tabs, the words still in the boxes. The side panel's tabs are Queue, Lyrics, Info and EQ.
+- **1230 The side panel's name.** (Mac only.) **Not done yet.** Open the Queue from the bar's **Queue** button: along
+  the panel's top is **Queue** alone, in white and a little bolder than the page's words, 12 points in, on the same
+  dark strip with its line under it as before - no tabs, no Done, no close. Open Lyrics, Info and EQ the same way,
+  then with **View > Lyrics** ⌥⌘L, **Info** ⌘I, **EQ** ⌥⌘E and **Queue** ⌥⌘U, and the •••'s Info and EQ: each time
+  the name says which, and the page under it is where it was before. Each button or key closes the panel when its own
+  tab shows; **Escape** closes it too. Clicking the name does nothing. With VoiceOver on, move to the panel's top: it
+  reads the name as a heading. The album editor's and Server Settings' tabs are as before.
 - **1231 The iPhone is unchanged.** (iPhone only.) **Not done yet.** Get the album opens Choose a Source as before:
   the cards, a score's reasons, every missing track, Search Again at the top and under the cards. Requests' Search
   Soulseek does the same.
