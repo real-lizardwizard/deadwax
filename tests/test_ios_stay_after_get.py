@@ -107,7 +107,8 @@ def test_the_notice_says_the_webs_words_from_core():
         "manual || watching == .requests ? nil : didntStart(album) }")
     # the Mac says "on its way" with Core's word, a refusal only RequestsModel says, and nothing else in the app says
     # either - (the second fix round) the phone's sheet's line is Core's SheetHold.gone, which says both
-    assert using("RequestWords.gotten(") == [MAC_TAB]
+    # ((Mac Sources on the page, S1) the album page's Get's own page, and the dock's, a manual search's)
+    assert using("RequestWords.gotten(") == ["Mac/Search/MacGetSources.swift", MAC_TAB]
     assert using("RequestWords.refusalSaid(") == [MODEL]
     assert using("RequestWords.didntStart(") == []
     hold = worded("RequestOverlays.swift", CORE)

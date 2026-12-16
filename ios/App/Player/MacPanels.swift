@@ -147,7 +147,10 @@ struct MacPanel: View {
     /// Sources' Get and how its search stands - everything SourcesPage says (VoiceOver's announcement) or does (deadwax
     /// back, the floor's word) as it changes - and who asks.
     private var sourcesAbout: String? {
-        let get = navigation.macSources?.request
+        // (Mac Sources on the page, S1) a manual search's Get alone is the dock's: a page's is drawn on its page
+        let get = navigation.macSources.flatMap { (each: MacSourcesGet) -> GetRequest? in
+            each.from == .requests ? each.request : nil
+        }
         let search = get?.search.search
         return MacDock.About.sources(get: get?.id, pending: search?.pending ?? true, landed: get?.search.landed ?? 0,
                                      failed: search?.error != nil, format: search?.format?.rawValue,
@@ -181,8 +184,9 @@ struct MacPanel: View {
 /// (DockHoldsEscape), its lyrics are off and LyricsView draws no LitClock, so the clock isn't read (LyricsPanel,
 /// LyricsView), Info's Debug second hand and Album info's download progress stand (InfoView, AlbumInfoList), Sources
 /// says nothing to VoiceOver (SourcesPage) and closing the panel from another tab doesn't end its Get (MacSourcesTab).
-/// What it reads from the models still redraws it as they change.
-private struct DockLayer: ViewModifier {
+/// What it reads from the models still redraws it as they change. (Mac Sources on the page, S1) The album page's
+/// Tracklist and Sources are layered the same way (MacGetPage): the one not shown hidden under the other.
+struct DockLayer: ViewModifier {
     let shown: Bool
 
     func body(content: Content) -> some View {

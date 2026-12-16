@@ -90,10 +90,15 @@ def member(text: str, declaration: str) -> str:
 def test_the_macs_sources_has_no_bar_and_one_search_again_in_the_dock_header():
     page = code(SOURCES)
     body = flat(member(member(page, "struct SourcesPage: View"), "var body: some View"))
-    # the dock's header in the bar's place: the subtitle, and Search again at its right
-    assert ("if kept != nil, Platform.mac { if !request.subtitle.isEmpty || foundFolders { dockHeader } } "
+    # the dock's header in the bar's place: the subtitle, and Search again at its right - (Mac Sources on the page, S1)
+    # none on the album's page, whose tab row holds Search Again (test_ios_mac_get_sources.py)
+    assert ("if kept != nil, Platform.mac { if !onPage, !request.subtitle.isEmpty || foundFolders { dockHeader } } "
             "else if !request.subtitle.isEmpty {") in body
-    assert ".toolbar(docked ? .hidden : .automatic, for: .navigationBar)" in body
+    # (S1) the bar through SourcesBar: drawn off the album's page alone, hidden in the dock
+    assert ".modifier(SourcesBar(drawn: !onPage, hidden: docked) {" in body
+    bar = flat(member(page, "private struct SourcesBar<Items: ToolbarContent>: ViewModifier"))
+    assert (".toolbar(content: items) .toolbar(hidden ? .hidden : .automatic, for: .navigationBar) } else { content }"
+            in bar)
     # no Close and no bar's Search again in the dock: both only where there is a bar
     assert "if !pushed && !docked { ToolbarItem(placement: .cancellationAction) { Button(SourcesLook.close.titled) {" in body
     assert "if foundFolders && !docked { ToolbarItem(placement: .topBarTrailing) { againInBar } }" in body
@@ -171,11 +176,14 @@ def test_the_sources_states_and_query_field_are_in_the_looks_type():
         assert f"stateText(Sources.{state})" in whole, state
     # the query field: the look's well - square on the phone, `.in`'s radius on the Mac (DWWell's own shape) - its
     # words in the field's type, the system's ring off
+    # (Mac Sources on the page, S1 - Speed B) a view of its own, handed the cursor's binding
     form = flat(member(page, "private func queryForm"))
+    assert "SourcesQueryField(model: model, focused: $againFocused, focus: focus) { if online { requery() } }" in form
+    field = flat(member(page, "private struct SourcesQueryField: View"))
     assert (".textFieldStyle(.plain) .font(Typeface.Look.text(.field)) .foregroundStyle(DWPalette.fieldText) "
-            ".focused($againFocused) .focusEffectDisabled()") in form
-    assert (".lookHeight(DWLook.here.fieldHeight) .background { DWWell(focused: againFocused) "
-            ".contentShape(DWTarget(face: DWCorners.buttonShape)) .onTapGesture { againFocused = true } }") in form
+            ".focused(focused) .focusEffectDisabled()") in field
+    assert (".lookHeight(DWLook.here.fieldHeight) .background { DWWell(focused: focused.wrappedValue) "
+            ".contentShape(DWTarget(face: DWCorners.buttonShape)) .onTapGesture { focused.wrappedValue = true } }") in field
     assert "static let fieldInside: CGFloat = 8" in flat(page)
     # Search again under the folders: the look's button
     again = flat(member(page, "@ViewBuilder private var searchAgain: some View"))

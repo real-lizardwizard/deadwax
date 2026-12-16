@@ -171,17 +171,23 @@ struct GroupRoute: Hashable {
 /// another pressing chosen on its page: the Get run again for it, handed the very same chips, sort and Sample Rate's
 /// floor (AppNavigation.pressingChosen). (U8d - notes/ios.md "Search Soulseek in the side panel, on the Mac (U8d)")
 /// Where it was asked from is a page (`.page`, Get the Album's) or Requests' root (`.requests`, a manual search's).
+/// (Mac Sources on the page, S1 - notes/ios.md "Sources on the album's page (S1, S2)") A page's is drawn on that page,
+/// under its Tracklist | Sources tabs, and the tab shown is the Get's (`tab`): it begins on Sources, and another pressing
+/// chosen keeps it.
 @MainActor
 struct MacSourcesGet {
     let from: MacDock.GetFrom<GroupRoute>
     let request: GetRequest
     let choices: SourcesChoices
+    var tab: MacGet.Tab
 
     /// `choices` nil: a Get's own, new (a default argument can't make one - it isn't on the main actor).
-    init(from: MacDock.GetFrom<GroupRoute>, request: GetRequest, choices: SourcesChoices? = nil) {
+    init(from: MacDock.GetFrom<GroupRoute>, request: GetRequest, choices: SourcesChoices? = nil,
+         tab: MacGet.Tab = .sources) {
         self.from = from
         self.request = request
         self.choices = choices ?? SourcesChoices()
+        self.tab = tab
     }
 }
 
@@ -441,6 +447,7 @@ final class AppNavigation {
     }
     /// (R3) A Get page is open, so the dock draws Sources (MacDock.tabs) - (R7) a Get asked for on it, in the dock
     /// (`macSources`), or (U8d) a manual search's, from Requests' root. Its going takes Sources with it (MacDock.kept).
+    /// (Mac Sources on the page, S1) A manual search's alone: a page's Get is drawn on its page, never in the dock.
     private(set) var macGetOpen = false {
         didSet { macPanel = MacDock.kept(macPanel, getOpen: macGetOpen) }
     }
@@ -450,7 +457,7 @@ final class AppNavigation {
     /// ends (`endSources`). (U8d) Or Requests' Search Soulseek's, asked from Requests' root (`getManual`), lasting while
     /// that is in front. Always nil on the iPhone.
     private(set) var macSources: MacSourcesGet? {
-        didSet { macGetOpen = macSources != nil }
+        didSet { macGetOpen = macSources?.from == .requests }
     }
     /// (R3) A list on the page in front has a row selected (MacSelection, mirrored by DesktopFrame): Info is about it
     /// then, so View > Info opens with nothing queued, and it stays as the queue ends (MacDock.afterQueueEnds).
@@ -573,11 +580,21 @@ final class AppNavigation {
         macPanel = nil
     }
 
-    /// (R7) Get the album, on the Mac: Sources in the dock for `request`, shown - a Get before it ended, its search let go.
+    /// (R7) Get the album, on the Mac: Sources for `request` - a Get before it ended, its search let go. (Mac Sources on
+    /// the page, S1 - notes/ios.md "Sources on the album's page (S1, S2)") Drawn on the album's page under its Tracklist
+    /// | Sources tabs, Sources showing, where it was the side panel's tab: the panel is never opened for it, and only one
+    /// lying over the page (a drawer, under a 1280 window) is put away - it would lie over the sources asked for - by the
+    /// rule an album opened from the player goes by (`openAlbum`). A panel in a column beside the page stays.
     func getSources(_ request: GetRequest, from page: GroupRoute) {
         macSources?.request.search.close()
         macSources = MacSourcesGet(from: .page(page), request: request)
-        showPanel(.sources)
+        if MacDock.liesOver(macPanelStyle, macPanel) { macPanel = nil }
+    }
+
+    /// (Mac Sources on the page, S1) Tracklist or Sources chosen on the page of the Get: the Get's own, kept as another
+    /// pressing runs it again (`pressingChosen`). It goes on searching under Tracklist.
+    func showGetTab(_ tab: MacGet.Tab) {
+        macSources?.tab = tab
     }
 
     /// (U8d - notes/ios.md "Search Soulseek in the side panel, on the Mac (U8d)") Requests' Search, on the Mac: Sources
@@ -642,9 +659,10 @@ final class AppNavigation {
     /// pull-down, and Sources run again in place (U8b)") It follows the pressing (MacDock.afterPressing): its search
     /// closed FIRST - an old card's Get refused from then on (SourcesSearch.download) - and the Get run again in place
     /// for the one chosen (`again`, GroupView's re-run), with the chips, whether one was tapped, the sort and Sample
-    /// Rate's floor as they were; words edited in Search again go with the old search. Never shown by it: hidden under
-    /// another tab it stays hidden (MacDock.Kept lets the old layer go, its id another), and nothing is announced. No
-    /// pressing chosen, or no re-run to be had: the Get ends, as before U8b. No dock Get for this page - (U8d) a manual
+    /// Rate's floor as they were; words edited in Search again go with the old search. Never shown by it: (Mac Sources
+    /// on the page, S1) the tab shown stays the Get's (`tab`) - under Tracklist the new search is installed hidden and
+    /// begins at once (SourcesPage's onAppear fires hidden: seen in a scratch build, 16 Dec) - and nothing is announced.
+    /// No pressing chosen, or no re-run to be had: the Get ends, as before U8b. No Get for this page - (U8d) a manual
     /// search's is for no page - nothing.
     func pressingChosen(_ chosen: String?, on page: GroupRoute, again: () -> GetRequest?) {
         guard let get = macSources, get.from == .page(page) else { return }
@@ -659,7 +677,7 @@ final class AppNavigation {
                 return
             }
             get.request.search.close()
-            macSources = MacSourcesGet(from: .page(page), request: request, choices: get.choices)
+            macSources = MacSourcesGet(from: .page(page), request: request, choices: get.choices, tab: get.tab)
         case .ends:
             endSources()
         }

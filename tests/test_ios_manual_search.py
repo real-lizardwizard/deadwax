@@ -82,9 +82,11 @@ def test_the_sources_sheet_is_the_page_in_a_stack_of_its_own():
     #? (the redesign, R8) the Mac's Requests searched from its toolbar: Choose a source as a sheet of its own, as the
     #? album's Get opened it; (R7) the Mac's album Get draws the page in the side panel's Sources tab, not over the page;
     #? (U8c) the phone's Requests presents the sheet from its boxes, where ManualSearchSheet pushed the page; (U8d) the
-    #? Mac's Requests hands its search to the side panel's Sources tab too (AppNavigation.getManual), its sheet gone
+    #? Mac's Requests hands its search to the side panel's Sources tab too (AppNavigation.getManual), its sheet gone;
+    #? (Mac Sources on the page, S1) the Mac's album Get draws it on the album's page, under its Tracklist | Sources
     assert builds == {"Get/SourcesSheet.swift": (0, 1), "Search/GroupView.swift": (1, 0),
-                      "Requests/RequestsScreen.swift": (1, 0), "Mac/Search/MacSourcesTab.swift": (0, 1)}, builds
+                      "Requests/RequestsScreen.swift": (1, 0), "Mac/Search/MacSourcesTab.swift": (0, 1),
+                      "Mac/Search/MacGetSources.swift": (0, 1)}, builds
     assert "Get/ManualSearchSheet.swift" not in app_sources(), "the form is retired (U8c)"
     #? (U8e's fix round) the album's Gets hand a Join over on its own (onJoined); the manual search's pages don't
     assert ("SourcesPage(request: get.request, pushed: false, kept: get.choices, onJoined: {"
@@ -284,8 +286,10 @@ def test_the_macs_search_opens_sources_in_the_side_panel_never_a_sheet():
     assert "guard !closed, search?.answer != nil, !asked else { return false }" in search
     assert ".id(get.request.id)" in _flat(app["Mac/Search/MacSourcesTab.swift"])
     assert "if request.kind == .get { filters = GetSettings.floorFilters(floor) }" in _flat(app["Get/SourcesSheet.swift"])
+    #? (Mac Sources on the page, S1) and whether the album page's tab row has Search again's words open
     assert ("final class SourcesChoices { var filters = SourceFilters.none var touched = false "
-            "var sort = CandidateSort.score var minSampleRate: Double = 0 }") in _flat(app["Get/SourcesSheet.swift"])
+            "var sort = CandidateSort.score var minSampleRate: Double = 0 var againOpen = false }"
+            ) in _flat(app["Get/SourcesSheet.swift"])
     # asked from the Mac's Requests alone: the phone has no dock Get (`macSources` nil there, as R7 made it)
     assert sorted(name for name, code in app.items() if "getManual(" in code) == [MAC_REQUESTS, ROUTES]
 

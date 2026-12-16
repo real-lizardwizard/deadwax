@@ -156,9 +156,10 @@ def test_get_opens_the_side_panels_sources_on_the_mac_and_the_sheet_on_the_phone
     # the sheet stays the phone's: Choose a source over the page, its search let go with it
     # ((U8e's fix round) a Join's hand-over its own: tests/test_ios_stay_after_get.py)
     assert "if next == nil { getting?.search.close() }" in view and "SourcesSheet(request: request, onJoined: {" in view
-    # the dock's Sources tab is the Get's - SourcesPage, its chips and sort kept with the Get
+    # the dock's Sources tab is the Get's - SourcesPage, its chips and sort kept with the Get - (Mac Sources on the page,
+    # S1) a manual search's alone: the album page's is drawn on its page (MacGetSources, test_ios_mac_get_sources.py)
     tab = flat(bare(source(MAC_TAB)))
-    assert "if let get = navigation.macSources {" in tab
+    assert "if let get = navigation.macSources, get.from == .requests {" in tab
     assert ("SourcesPage(request: get.request, pushed: false, kept: get.choices, onJoined: { "
             "navigation.sourcesQueued(get.request.id) }) { guard navigation.sourcesQueued(get.request.id)") in tab
     assert ".id(get.request.id)" in tab
@@ -172,18 +173,20 @@ def test_get_opens_the_side_panels_sources_on_the_mac_and_the_sheet_on_the_phone
     routes = flat(bare(source(ROUTES)))
     sources = body(routes, "func getSources(_ request: GetRequest, from page: GroupRoute) {")
     #? (U8d) asked from the page: MacSourcesGet's "from" a page's (a manual search's is Requests' root)
+    #? (Mac Sources on the page, S1) drawn on its page: the panel never opened for it, a drawer over the page put away
     assert ("macSources?.request.search.close() macSources = MacSourcesGet(from: .page(page), request: request) "
-            "showPanel(.sources)") in sources
+            "if MacDock.liesOver(macPanelStyle, macPanel) { macPanel = nil }") in sources
     #? (U8d) through endSources(got:), which tells Requests' toolbar a manual search's end (test_ios_stay_after_get.py)
     assert body(routes, "func endSources() {") == "func endSources() { endSources(got: false) }"
     ended = body(routes, "private func endSources(got: Bool) {")
     assert "macSources = nil ended.request.search.close()" in ended
     # (U8b) its chips and sort its own from a Get, and handed on to a re-run for another pressing
     # (U8d) where it was asked from a "from" - an album page, or Requests' root (tests/test_ios_manual_search.py)
+    # (Mac Sources on the page, S1) and the tab its page shows
     assert ("struct MacSourcesGet { let from: MacDock.GetFrom<GroupRoute> let request: GetRequest "
-            "let choices: SourcesChoices init(from: MacDock.GetFrom<GroupRoute>, request: GetRequest, "
-            "choices: SourcesChoices? = nil) { self.from = from self.request = request "
-            "self.choices = choices ?? SourcesChoices() } }") in routes
+            "let choices: SourcesChoices var tab: MacGet.Tab init(from: MacDock.GetFrom<GroupRoute>, request: GetRequest, "
+            "choices: SourcesChoices? = nil, tab: MacGet.Tab = .sources) { self.from = from self.request = request "
+            "self.choices = choices ?? SourcesChoices() self.tab = tab } }") in routes
 
 
 def sheet_code() -> str:
@@ -258,7 +261,8 @@ def test_each_sources_chip_reaches_its_filter_and_the_cards():
     # the page's strip: each chip toggles its own filter (the dock's Get's own, kept, or the page's), pressing one marks
     # the chips touched (so a floor landing later doesn't put them back)
     chips = body(sheet, "private var chips: some View {")
-    assert ("FilterStrip(chips: GetSettings.chips(floor, filters, manual: request.release.manual)) "
+    # ((Mac Sources on the page, S1) in from the page's edges by `side`: none on the Mac's album page)
+    assert ("FilterStrip(chips: GetSettings.chips(floor, filters, manual: request.release.manual), side: side) "
             "{ (key: SourceFilters.Key) in touched = true filters[key].toggle() }") in chips
     assert "nonmutating set { choices.filters = newValue }" in sheet and "private var choices: SourcesChoices { kept ?? own }" in sheet
     # each device's chip calls it with its own key, and says whether it is on
@@ -395,7 +399,8 @@ FLAT = {
             "fill: DWPalette.acc", "DWRule: DWPalette.rowRule"],
     # the page's black, the query on the look's well (R1c's typing rule - (the panel review's R19) its own box until
     # then), the filters' strip's hairline and the chosen filter's line in the accent
-    SHEET: ["background: DWPalette.page", "DWWell: focused: againFocused", "DWRule: DWPalette.stripRule",
+    # ((Mac Sources on the page, S1) the field a view of its own, handed the cursor's binding)
+    SHEET: ["background: DWPalette.page", "DWWell: focused: focused.wrappedValue", "DWRule: DWPalette.stripRule",
             "fill: DWPalette.acc"],
     # the cards: PhoneCard's line under each, nothing of their own; the picker iOS's list; the store line words alone
     CARD: [], PICKER: [], STORE: [],
@@ -576,7 +581,8 @@ def test_the_search_field_is_the_looks_box():
     assert bare(source(PICKER)).count(".searchable(") == 1
     # Sources' query on the look's well (the panel review's R19 - it kept its own box until then), in its block
     sheet = flat(bare(source(SHEET)))
-    assert ".background { DWWell(focused: againFocused) .contentShape(DWTarget(face: DWCorners.buttonShape))" in sheet
+    assert (".background { DWWell(focused: focused.wrappedValue) .contentShape(DWTarget(face: DWCorners.buttonShape))"
+            in sheet)
 
 
 # ----------------------------------------------------------------------------- the Mac's tables

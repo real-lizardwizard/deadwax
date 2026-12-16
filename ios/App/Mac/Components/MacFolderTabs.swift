@@ -8,6 +8,11 @@ import SwiftUI
 /// foot over the strip's line so it opens into what is under it.
 ///
 /// Each tab is a button VoiceOver reads as selected when chosen (`.isSelected`).
+///
+/// (Mac Sources on the page, S1 - MacSourcesPage.dc.html) The album you don't have's Tracklist | Sources: a number after
+/// a tab's word (`count`, `.mono.xs.q` 7 after it), the strip's tabs in from its edge as the page's words are (`inset`),
+/// and a control at its right end, centred in it (`trailing`, Search Again). The editor's and Server Settings' are as
+/// they were.
 struct MacFolderTabs<Tab: Hashable>: View {
     let tabs: [Tab]
     let words: (Tab) -> String
@@ -16,6 +21,12 @@ struct MacFolderTabs<Tab: Hashable>: View {
     let spoken: String
     /// The chosen tab's ground: the panel's, else the page's (.tabs.onbg .tab.on).
     var ground: Color = DWPalette.panel
+    /// (S1) A tab's number after its word - nil for none.
+    var count: ((Tab) -> Int?)? = nil
+    /// (S1) The tabs in from the strip's edges: .tabs' padding 0 10px, unless said.
+    var inset: CGFloat = 10
+    /// (S1) A control at the strip's right end.
+    var trailing: AnyView? = nil
 
     var body: some View {
         VStack(spacing: 0) {
@@ -24,8 +35,13 @@ struct MacFolderTabs<Tab: Hashable>: View {
                     folder(tab)
                 }
                 Spacer(minLength: 0)
+                if let trailing {
+                    // align-self: center, in the strip over its line
+                    trailing
+                        .frame(maxHeight: .infinity)
+                }
             }
-            .padding(.horizontal, 10)
+            .padding(.horizontal, inset)
             .frame(height: CGFloat(MacLook.tabStripHeight) - 1, alignment: .bottom)
             // the chosen tab's foot lies over the line under the strip
             .zIndex(1)
@@ -41,10 +57,7 @@ struct MacFolderTabs<Tab: Hashable>: View {
         return Button {
             chosen = tab
         } label: {
-            Text(words(tab).titled)
-                .font(Typeface.Mac.text(.control).weight(on ? .semibold : .regular))
-                .foregroundStyle(on ? MacPalette.chosenTabText : DWPalette.t2)
-                .lineLimit(1)
+            face(tab, on: on)
                 // .tab: padding 0 13px
                 .padding(.horizontal, 13)
                 .frame(height: CGFloat(on ? MacLook.chosenTabHeight : MacLook.tabHeight))
@@ -77,5 +90,21 @@ struct MacFolderTabs<Tab: Hashable>: View {
         // .tab.on: margin-bottom -1px
         .offset(y: on ? 1 : 0)
         .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    /// A tab's word - and (S1) its number after it, `.mono.xs.q`, 7 from the word, on its baseline.
+    private func face(_ tab: Tab, on: Bool) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 0) {
+            Text(words(tab).titled)
+                .font(Typeface.Mac.text(.control).weight(on ? .semibold : .regular))
+                .foregroundStyle(on ? MacPalette.chosenTabText : DWPalette.t2)
+                .lineLimit(1)
+            if let number = count?(tab) {
+                Text(String(number))
+                    .font(Typeface.Mac.mono(.label))
+                    .foregroundStyle(DWPalette.t2)
+                    .padding(.leading, 7)
+            }
+        }
     }
 }

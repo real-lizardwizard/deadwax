@@ -279,8 +279,9 @@ struct GroupView<Desk: View>: View {
         store = StoreSaid(id: pressing, answer: answer)
     }
 
-    /// Get the album: Choose a source for the chosen pressing - the sheet on the phone; (R7) on the Mac the side
-    /// panel's Sources tab beside this page, which closes when the page leaves the front.
+    /// Get the album: Choose a source for the chosen pressing - the sheet on the phone; (R7) on the Mac Sources beside
+    /// this page - (Mac Sources on the page, S1) on it since, under its Tracklist | Sources tabs - which ends when the
+    /// page leaves the front.
     private func get(_ page: GroupPage) {
         guard let release = download(page), let pressing = chosen(page) else { return }
         let title = Pressings.header(model.answer?.releases ?? [], chosen: pressing, preview: route.preview).title
@@ -725,7 +726,7 @@ struct GroupDesk {
     let online: Bool
     /// There is a usual tracklist to say each track against.
     let compared: Bool
-    /// Get the album - the side panel's Sources tab; (U8b) All Pressings… - the picker's sheet, the Pressing
+    /// Get the album - (S1) the page's own Sources tab; (U8b) All Pressings… - the picker's sheet, the Pressing
     /// pull-down's last item.
     let get: () -> Void
     let pick: () -> Void

@@ -654,6 +654,7 @@ Mac/Search/MacGetPage.swift | Pressings.moreWords(view.more.count) | table: Pres
 Mac/Search/MacGetPage.swift | Pressings.notOnThisPressing | table: Pressings.notOnThisPressing
 Mac/Search/MacGetPage.swift | SourcesWords.getTheAlbum | table: SourcesWords.getTheAlbum
 Mac/Search/MacGetPage.swift | title | table: GetPageWords.number, GetPageWords.title, GetPageWords.againstUsual, GetPageWords.length
+Mac/Search/MacGetSources.swift | SourcesWords.searchAgain | table: SourcesWords.searchAgain
 Mac/Search/MacSearchPage.swift | SearchTable.byHand | table: SearchTable.byHand
 Mac/Search/MacSearchPage.swift | SearchTable.title(column) | table: SearchTable.title
 Mac/Search/MacSearchPage.swift | SearchWords.chip(state.view) | table: SearchWords.chip

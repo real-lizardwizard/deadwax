@@ -743,8 +743,8 @@ menus and keys, and these differences.
   pointer over the button for it) - and **•••**, Now Playing's: Info, Add to a playlist…, Go to album, Start Radio
   (with a Last.fm key), the song's download items, the EQ. With nothing queued the keys are dimmed and the display says **Nothing playing**.
 - **The side panel**: a strip of tabs along its top - **Queue**, **Lyrics**, **Info** and **EQ**, and **Sources** first
-  while an album you don't have's Get is open (see [Getting an album](#getting-an-album)), or Requests' Search Soulseek
-  (see [Requests](#requests)) - and the tab's page under
+  while Requests' Search Soulseek is open (see [Requests](#requests); an album you don't have's Get is on its own page
+  since 1226, see [Getting an album](#getting-an-album)) - and the tab's page under
   them, one at a time, 400 to 520 points wide: drag its left edge (it starts at 400). Open it from the bar's Queue,
   Lyrics, Info and EQ buttons (each lit
   while its tab shows), the •••'s Info and EQ, or **View > Queue** ⌥⌘U, **Lyrics** ⌥⌘L, **Info** ⌘I and **EQ** ⌥⌘E, each ticked while its tab shows; or click a
@@ -2703,7 +2703,7 @@ a toolbar: "Results for “portishead”", the four kinds (folded into one pop-u
 toolbar is narrow), and **Search Soulseek by Hand…** (with Get albums), which opens Requests with the cursor in its
 toolbar's Artist field. The table's columns are **Name**, **Kind**, **Artist**, **Year** and **In Your Library**, then
 each row's buttons - **Play** (a song whose album is in), **Open** (one of yours) or **Get** (an album you don't have:
-its page, with Sources starting in the side panel); Top results and each section are a heading row. In a narrow window, or beside the side panel, the year, then the kind,
+its page, with its Sources starting under the cover); Top results and each section are a heading row. In a narrow window, or beside the side panel, the year, then the kind,
 then the artist make room: with the columns as they come, nothing then scrolls sideways. The lines between the
 headings drag and every column but Name and the buttons hides, as on Albums - kept on this Mac, so a column you widen
 makes the next give way sooner (see **Columns** in [The Mac app](#the-mac-app)) - but the headings don't sort: the
@@ -2764,7 +2764,7 @@ go.
   (MusicBrainz's) has no ••• and no swipe.
 - **An album** opens its page; **an artist**, theirs. Back takes you to the list as you left it.
 - **An album you don't have** opens its page - from its row's **Get**, with Choose a Source already starting over it
-  (on the Mac, Sources in the side panel), as if you had tapped Get the Album there: its cover, its title and artist,
+  (on the Mac, its Sources under the cover), as if you had tapped Get the Album there: its cover, its title and artist,
   "2008 · Album · not in your library", then **Get the Album** (the purple button) and **Pressing** with the chosen pressing's name and a ▾ - tap
   it for every pressing MusicBrainz knows, the usual one ticked, each
   with its format, year, country and label, how it compares with the usual tracklist ("+1 bonus track: …"), and
@@ -2851,8 +2851,8 @@ the start of its toolbar). To get another pressing, choose it first. Without **G
 
 **From Search.** A Search row's **Get** - the purple word at the end of an album you don't have's row on the phone,
 the row's **Get** button on the Mac - opens the album's page and starts Choose a Source on it at once, for the pressing
-the page chooses, as if you had tapped Get the Album: the sheet comes up over the page on the phone, and the side panel
-opens on **Sources** on the Mac. It starts as soon as the page could get it - its pressings in, with Get albums and
+the page chooses, as if you had tapped Get the Album: the sheet comes up over the page on the phone, and on the Mac
+the page shows its **Sources** under the cover. It starts as soon as the page could get it - its pressings in, with Get albums and
 deadwax in reach - and only once: close it, or get a source, and you're on the page, and coming back to the page (from
 another tab or Now Playing) never starts it again; **Get** on the row again does. If you leave the app before it has
 started, it starts when you come back, as long as that page is still in front; going to another tab or opening Now
@@ -2907,21 +2907,20 @@ a minute. If no answer comes, the line asks again, and if it isn't yours yet: "d
 may have been added anyway. If it isn't in your library soon, add it again." Adding twice does no harm.
 
 **Choose a Source.** Tap Get the album and a sheet opens, **Choose a Source**, the album and pressing under its title
-("Dummy · CD · 1994 · GB · Go! Beat"), **Close** at its left. On the Mac it opens in the side panel instead, as its
-**Sources** tab, beside the album's page: the page stays where it is while you choose, the chips and sort as you left
-them if you look at another tab and back, and the tab goes - its search stopped - when you leave the album's page
-(back, another page or another sidebar row), as the sheet does when it closes. Choose another pressing on the page
-while Sources is there and it follows: the old sources go at once (none of them can be got any more), the album and
-pressing at the panel's top name the new one, and it searches again - with the chips, Sort and Sample Rate as you
-left them, words changed in Search Again dropped, and nothing picked for you even with **Pick the Best Source for
-Me** (choosing a pressing isn't tapping Get). Under another tab, Sources follows too and shows the new pressing's
-search when you click back to it. The same if you put the panel away from another tab: the Get is kept, out of sight,
-and follows the pressing you choose, there when you open the panel and click **Sources**. Put the panel away from
-**Sources** itself and the Get ends, so there's nothing to follow and only the page changes. The
-tab has no bar: the album and pressing are at the panel's top left, **Search Again** at its right (lit while its
-words are open), and there's no Close - Escape, or a click on the open **Sources** tab, puts the panel away, which
-stops the search and ends the Get as Close did (with the cursor in the words, Escape is the field's and the panel
-stays; with words changed and not yet searched, neither does anything, so they aren't thrown away). deadwax searches
+("Dummy · CD · 1994 · GB · Go! Beat"), **Close** at its left. On the Mac it is on the album's page instead (since
+1226): two tabs appear under the cover, **Tracklist** and **Sources**, with Sources showing, and the sources fill the
+page under them - the side panel stays as it was, open or shut, but a panel lying over the page in a window narrower
+than 1280 points is put away, so it doesn't cover them. **Sources** says how many folders were found once Soulseek has
+answered ("14", "0" for none). Click **Tracklist** and back: the sources are as you left them, still searching if they
+were, and a source picked for you lands there too. The tabs go - the search stopped - when you leave the album's page
+(back, another page or another sidebar row), as the sheet does when it closes, and when you get a source. Choose
+another pressing on the page while the tabs are there and the sources follow: the old ones go at once (none of them
+can be got any more) and it searches again, on the tab you were on - with the chips, Sort and Sample Rate as you left
+them, words changed in Search Again dropped, and nothing picked for you even with **Pick the Best Source for Me**
+(choosing a pressing isn't tapping Get); under Tracklist it searches straight away, so Sources has its answer when you
+click it. There's no bar and no Close: the cover and **Pressing** say which pressing it is, **Search Again** is at the
+right of the tabs (lit while its words are open above the filters), and Escape is the side panel's while one is open,
+then the page's, as on any page (with the cursor in the words, Escape is the field's). deadwax searches
 Soulseek for that pressing - "Looking for “Dummy” by Portishead…" and "This takes a few seconds." while it does -
 and each folder found is a card, as in the web app's sheet (see [Downloading](downloading.md#choosing-a-source)):
 
@@ -2987,8 +2986,8 @@ doesn't answer either in time, the sheet asks deadwax whether it went through: a
 and an add that did says it's in your library, as if the answer had come.
 
 **A card's Get** closes the sheet and leaves you on the album's page: Back is one tap to where you came from - Search's
-results, say, for the next album. Nothing else moves: the tab stays as it was. On the Mac the Sources tab closes (the
-side panel with it, if Sources was showing; another tab showing stays). The notice says "Dummy is on its way - it's in
+results, say, for the next album. Nothing else moves: the tab stays as it was. On the Mac the Tracklist and Sources tabs
+go and the page shows its tracklist; the side panel stays as it was. The notice says "Dummy is on its way - it's in
 Requests" for five seconds - over the mini player on the phone, once the sheet has gone - and VoiceOver reads it. The
 download is in Requests from your tap - the count on Requests' tab goes up at once - under Waiting, "starting…", until
 deadwax and slskd take it, and once deadwax has answered, the line under Get the Album says it's yours: "Already
@@ -7846,7 +7845,8 @@ have matched. Say "pass", or what you saw.
 - **471 Without Get albums.** An account without it: no Search Soulseek… row in Requests. (Since 1046 on a phone: no
   boxes. On the Mac: no boxes and no Search in Requests' toolbar.)
 - **472 An album page's Get the album, after the split.** The Choose a source sheet is exactly as before: Cancel,
-  Search again at the top, a swipe to close stopping the search.
+  Search again at the top, a swipe to close stopping the search. (Since 1226 on the Mac it's on the album's page, under
+  its **Tracklist** and **Sources** tabs - see 1226.)
 - **473 On the Mac.** Requests' first row is Search Soulseek… there too; the form as a sheet; Tab and Shift-Tab
   between the fields; Return in Album searches. Escape closes the form while both fields are empty - with words
   typed it does nothing, and Cancel closes it. Then the results, a Get, and the row in Requests. (Since 1053 there's
@@ -8331,7 +8331,8 @@ with Last.fm on.
 #### Search, Get and Sources (564-569)
 
 **Not done yet.** On the Mac, Search is one table under a toolbar, an album you don't have's page has its own toolbar
-and tracklist table, and Choose a source opens in the side panel as its **Sources** tab. On the phone Search, an album
+and tracklist table, and Choose a source opens in the side panel as its **Sources** tab (since 1226 on the album's
+page, under its Tracklist and Sources tabs - see 1226). On the phone Search, an album
 you don't have's page and Choose a source are redrawn flat. Nothing is searched, played or got any differently. Have
 a search in mind that finds your music and albums you don't have ("portishead" does), and a pressing you could get.
 
@@ -8340,7 +8341,7 @@ a search in mind that finds your music and albums you don't have ("portishead" d
   end. The table: Top results, then Artists, Albums and Songs as heading rows, each row its cover and name, its kind,
   artist, year and where it is in your library - "in your library" a small green chip - and its button: **Play**
   plays the song from its album, **Open** opens your album or artist, **Get** opens an album you don't have's page -
-  with Sources starting (since 993). A kind narrows the search itself - Albums finds up to 50 albums and the albums
+  with Sources starting (since 993; since 1226 under its cover). A kind narrows the search itself - Albums finds up to 50 albums and the albums
   you don't have - not just the rows already shown, and the one chosen stays lit. Double-click or Return does a row's
   button - on a row whose button is Get, the page alone (since 993) - a double-click on a button is that button's
   alone; ↑ and ↓ move; a right-click on a song or an album gives its menu. Every other row is striped,
@@ -8361,7 +8362,10 @@ a search in mind that finds your music and albums you don't have ("portishead" d
   album searched for the one chosen). Go back to Search, or to another page or sidebar row: the Sources tab is gone, and
   Get the album again searches afresh. A card's Get closes the tab and leaves the page in front, the download in
   Requests (since 1020; it used to show Requests). With VoiceOver, a Search row reads as one, its buttons as its
-  actions, and its own action is its first button's - a Get row's opening the page alone (since 998).)
+  actions, and its own action is its first button's - a Get row's opening the page alone (since 998).) (Since 1226
+  Sources opens on the album's page instead, under **Tracklist** and **Sources** tabs under the cover, the side panel
+  left as it was: Tracklist and back keeps the chips, Sort and Sample Rate, and a Get or leaving the page takes the
+  tabs away - see 1226.)
 - **566 By hand.** **Not done yet.** On the Mac, Search's **Search Soulseek by Hand…** opens Requests with the cursor
   in its toolbar's Artist field; type an artist and album and Search: Choose a source opens as it does from Requests
   (since 1053, as **Sources** in the side panel - see 1058). (Without Get albums, the button isn't there.)
@@ -8982,7 +8986,9 @@ is the same.
   again and click the open **Sources** tab: the panel goes away and the Get ends the same way. Click in the search
   words and press Escape: the panel stays. Change the words without searching, then press Escape or click the open
   **Sources** tab: nothing happens, and the words are still there. Switch to the Queue and back: the Get is as you left
-  it.
+  it. (Since 1226 an album's Get is on its page: **Search Again** is at the right of its **Tracklist** and **Sources**
+  tabs, and Escape is the side panel's, then the page's - it never ends the Get - see 1226. Requests' Search Soulseek
+  is still the panel's Sources, as here.)
 - **640 The box for an album you have.** **Not done yet.** Get a pressing that's already in the store (or already
   downloading): on the Mac its box is the cards' box - the dark card, a thin edge and square corners (since 1 Dec) - with its
   title in white (green when it's yours), the lines under it in grey, and **Add to My Library** or **Join This
@@ -12229,6 +12235,28 @@ prototype's own numbers, never drawn on a screen with music playing.
   Spectrum: on the Mac's speakers, the low end jumps as you hear each kick - not before it, not after. Then the same on
   AirPods, whose sound is about a fifth of a second behind: it should still land with the kick. Say for each whether
   the picture leads, lags or lands on the sound.
+
+#### Sources on the album's page (1226-1231)
+
+On the Mac, an album you don't have's Get no longer opens the side panel: its sources are on the album's page, under
+two tabs under the cover, **Tracklist** and **Sources**. App 0.13 (a build after 16 Dec), any deadwax with Get albums.
+Have an album in mind that you don't have, with more than one pressing, and set the window to full size. **Not verified
+anywhere yet**: built and run in tests only, never opened in deadwax's window.
+
+- **1226 Sources on the album's page.** (Mac only.) **Not done yet.** Open an album you don't have and click **Get the
+  Album**: **Tracklist** and **Sources** appear under the cover with Sources showing, and the sources fill the page
+  under them; the side panel stays as it was, open or shut. Once the folders are found, **Sources** shows how many
+  ("14"; "0" if none). Click **Tracklist** and back: the sources are as you left them, the chips and Sort too. Choose
+  another pressing from **Pressing**: they search again with your filters and Sort, on the same tab. Then click
+  **Tracklist**, choose another pressing, wait a few seconds and click **Sources**: it has searched already. **Search
+  Again** at the right of the tabs opens the words above the filters, lit while they're open; click it again to close
+  them. With the side panel open on the Queue, press Escape: the panel closes and the sources stay; Escape again does
+  nothing to them. Go back: the tabs are gone, and Get the Album searches afresh.
+- **1227 A pick under Tracklist.** (Mac only.) **Not done yet.** In Settings > Getting Albums, set **When I click Get**
+  to **Pick the best source for me**. Click **Get the Album**, then **Tracklist** at once. When the answer lands, the
+  download is asked for, the notice says it's on its way, the tabs go and the tracklist stays. Then turn on a filter
+  nothing passes (24-bit, on an album only on CD) and do the same: the tabs stay, and **Sources** says "No close match
+  that passes your filters - choose a source yourself."
 
 #### The Mac visualizers' Spectrograph (1232-1238)
 

@@ -43771,3 +43771,70 @@ differed (debug: 1,000 of 1,000 with a reader, 0 with none, 1,000 Listen switche
   its next run's line says.
 - EQRealTimeTests' theFrameworksOwnRenderAllocatesNothing has the same shape (scheduleBuffer, play, render at once)
   and is left alone, by ruling.
+
+## Sources on the album's page (S1, S2)
+
+16 Dec, slice A of App Design's brief (deadwax-plans/mac-sources-on-page.md, its start note as ruled 15 Dec; the
+pictures MacSourcesPage and MacSourcesNarrow, which James approved). On the Mac an album you don't have's Get was the
+side panel's Sources tab; it is now on the album's own page, under Tracklist | Sources. Requests' Search Soulseek keeps
+the panel's Sources until slice B (S3), and the panel's top tabs go in S4.
+
+### S1: the tabs, the hidden layer, the panel left alone
+
+- **The Get stays AppNavigation's** (`macSources`, `getSources`, `pressingChosen`, `sourcesQueued`, `endSources`,
+  `getMoved`); only the panel's part changed. `getSources` no longer calls `showPanel(.sources)`; it puts away a panel
+  that lies over the page (`MacDock.liesOver`, the rule an album opened from the player already goes by - App Design's
+  added ruling 6), and a panel in a column beside the page is untouched. `macGetOpen` (the dock's Sources tab) is true
+  for a manual search's Get alone, and MacSourcesTab and the panel's `sourcesAbout` read only a `.requests` Get.
+- **The tab shown is the Get's** (MacSourcesGet's `tab`, Core's `MacGet.Tab`: `.list`, `.sources`), chosen through
+  `AppNavigation.showGetTab`, begun on Sources, and carried by `pressingChosen` to the re-run - so another pressing keeps
+  the tab, and a Get ending takes the tab row with it.
+- **MacGetPage** draws MacGetTabs under the hero (16 below it, across the page's width: the page's inset is the tabs'
+  `inset`) and, 12 under them, a ZStack of two layers: the tracklist and MacGetSources, each through DockLayer (no longer
+  private), so the one not shown stays installed - opacity 0, no hits, disabled, hidden from VoiceOver, `dockTabShown`
+  false. The tracklist keeps its selection and the sources go on searching; a pick lands under Tracklist as it landed
+  under another panel tab (the start note's section 4). With no Get for this page (none, or Requests'), the page is as
+  it was.
+- **Step 1** (App Design's ruling 7: prove before the table is written that onAppear fires for a layer installed
+  hidden): a scratch Catalyst app (`-target arm64-apple-ios17.0-macabi`, its own bundle id) installed a view at
+  opacity 0 with no hits, then gave it a new id while hidden, then removed it. onAppear fired 3-6 ms after each install
+  and onDisappear at the end. So a re-run under Tracklist installs its new page hidden and SourcesPage's onAppear begins
+  it at once; no change of trigger was needed.
+- **MacGetTabs**: MacFolderTabs over the page's ground (`.tabs.onbg`), with three new parameters that default to what
+  the editor and Server Settings had - `count` (a number after a tab's word, `.mono.xs.q`, 7 after it, on its
+  baseline), `inset` (10) and `trailing` (a control at the row's right, centred in it). Sources' number is
+  `MacGet.found`: the folders found once Soulseek has answered, "0" for none (App Design kept the reading), nothing while
+  it searches, for an error or for the store's box. Search Again is the row's (`MacGet.searchesAgain`, where SourcesPage
+  offered its own: folders found shown), lit while `SourcesChoices.againOpen`; SourcesPage closes it as a search starts.
+- **SourcesPage's page path** (`onPage`, with `kept`): no dock header and no subtitle (the hero and Pressing say it),
+  no Search again of its own at the top or under the cards, nothing in from the edges (the page's inset), no ground of
+  its own, and no title or bar - SourcesBar applies `.navigationTitle`, the toolbar and the bar's hiding only off the
+  page path, so no NavigationStack is nested in the page (ruling 8) and the album stack's title stays the album's.
+  Everything else is as the dock had it: `kept`'s chips and sort, the search begun once and never let go by the page
+  (`docked`), a download through `sourcesQueued` and the notice (MacGetSources is MacSourcesTab's closure, moved).
+- **Escape** is no longer Sources' on the page: MacGetSources holds none (no `dockHoldsEscape`), so it is the field's
+  with the cursor in Search Again's words, then a selection's, then the panel's, then the page's.
+- **Speed B** (ruling 9): Search again's field is a view of its own, `SourcesQueryField`, the only reader of the
+  search's `query` in SourcesSheet.swift, handed the model and the cursor's binding once; `model.edited` is read only by
+  the bar's Close, inside the items SourcesBar draws off the page path. No body in MacGetPage or MacGetSources reads
+  `.query` or `.edited` (MacSourcesTab's `.dockHoldsEscape(get.request.search.edited)` stays, for Requests', until S3).
+- **The phone draws as before**: every page-path branch is behind `onPage`, which only MacGetSources sets; the field's
+  view and SourcesBar draw what the page drew. The phone's tests of SourcesPage pass unchanged.
+
+Pinned by tests/test_ios_mac_get_sources.py and MacGetTests (Core). Pins that moved, each to the new wiring:
+test_ios_contract (the bar's items through SourcesBar; the top form's condition; `searchAgain` under `!onPage`),
+test_ios_get_look (the dock header behind `!onPage`; the field's view), test_ios_manual_search (MacGetSources builds a
+SourcesPage; SourcesChoices' `againOpen`), test_ios_pressing_menu (MacSourcesGet's `tab`, `getSources` without
+`showPanel`, `begin` closing `againOpen`, the re-run keeping the tab), test_ios_search_look (the same three; FilterStrip's
+`side`; the field's well), test_ios_speed_b (DockLayer not private, used by MacGetPage twice; `sourcesAbout` a manual
+search's), test_ios_stay_after_get (the notice said by MacGetSources and MacSourcesTab), test_ios_readout_rows (the
+tab's number on its word's baseline - a fault the test caught), and the titled-sites list (Search Again in
+MacGetSources). docs/ios.md: Getting an album and the Mac app's side panel say it; checks 1226 and 1227; "since 1226"
+notes on 472, the Search, Get and Sources checks (564, 565) and 639.
+
+Ran on S1's tree: swift test (debug: 3106 + 180 + 12 tests), the Mac app (Release) and the iPhone app (Debug) built, the
+iOS pytest set (1,975 passed, 1 skipped), check_project, pyflakes, vocabulary.sim.
+
+**Not verified** - each a check: the page in deadwax's window at all (1226); a pick landing under Tracklist on real
+Soulseek (1227); the re-run under Tracklist beginning hidden in the app itself, not the scratch build (1226); Escape's
+order with the panel open (1226).

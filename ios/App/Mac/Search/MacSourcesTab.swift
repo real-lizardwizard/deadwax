@@ -23,6 +23,9 @@ import SwiftUI
 /// stands as it was (MacDock.Kept): it holds Escape only while it shows (`dockHoldsEscape`), and the panel put away from
 /// another tab keeps the Get, as it did when this tab wasn't drawn at all - only the panel put away with Sources
 /// showing ends it.
+///
+/// (Mac Sources on the page, S1 - notes/ios.md "Sources on the album's page (S1, S2)") A manual search's alone, from
+/// Requests' Search: Get the Album's is drawn on its own page (MacGetSources) and never here.
 struct MacSourcesTab: View {
     @Environment(AppNavigation.self) private var navigation
     /// (U8e's fix round) The app's notice (`say`), for a card's Get or a pick.
@@ -31,7 +34,7 @@ struct MacSourcesTab: View {
     @Environment(\.dockTabShown) private var shown
 
     var body: some View {
-        if let get = navigation.macSources {
+        if let get = navigation.macSources, get.from == .requests {
             NavigationStack {
                 SourcesPage(request: get.request, pushed: false, kept: get.choices, onJoined: {
                     // (U8e's fix round) a Join: the Get over, nothing said after its box's own words

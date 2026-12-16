@@ -427,9 +427,10 @@ def test_another_pressing_closes_the_old_search_then_runs_again_in_place_never_s
         # the re-run for exactly the pressing chosen, or the Get ends
         "case .follows: guard let request = again(), request.kind == .rerun, "
         "MacDock.getStands(asked: request.release.releaseMbid, chosen: chosen) else { endSources() return } "
-        # the old search closed FIRST: its cards' Get refused from then on - then the same chips handed over
+        # the old search closed FIRST: its cards' Get refused from then on - then the same chips handed over, and
+        # (Mac Sources on the page, S1) the tab shown with them: under Tracklist the new search begins hidden
         "get.request.search.close() "
-        "macSources = MacSourcesGet(from: .page(page), request: request, choices: get.choices) "
+        "macSources = MacSourcesGet(from: .page(page), request: request, choices: get.choices, tab: get.tab) "
         # no pressing chosen: ends, as before
         "case .ends: endSources() } }")
     follows = chosen[chosen.index("case .follows:"):chosen.index("case .ends:")]
@@ -529,7 +530,8 @@ def test_a_rerun_never_picks_and_never_resets_the_chips_and_a_get_is_as_it_was()
     # a pick for a Get only - and so never for a re-run's Try again, nor its search run again as deadwax comes back
     # (SourcesSearch.rerunOnReturn starts with the picking it was given)
     begin = body(sheet, "private func begin(_ release: GetRelease) {")
-    assert begin.startswith("private func begin(_ release: GetRelease) { again = nil "
+    # ((S1) Search again's words closed, the album page's tab row's too)
+    assert begin.startswith("private func begin(_ release: GetRelease) { again = nil choices.againOpen = false "
                             "let picking: SourcesSearch.Picking? = request.kind != .get ? nil : SourcesSearch.Picking(")
     assert begin.endswith("model.start(release, client: server.client, settings: settings, picking: picking) }")
     assert "case .fresh: start(search.release, client: client, settings: settings, picking: lastPicking)" in code(
@@ -541,14 +543,16 @@ def test_a_rerun_never_picks_and_never_resets_the_chips_and_a_get_is_as_it_was()
 
 def test_the_chips_sort_and_floor_are_handed_over_and_the_edited_words_are_not():
     routes = code(ROUTES)
-    #? (U8d) where it was asked from a "from": a page, or a manual search's Requests' root
+    #? (U8d) where it was asked from a "from": a page, or a manual search's Requests' root; (Mac Sources on the page,
+    #? S1) and the tab its page shows, Sources to begin with
     assert ("struct MacSourcesGet { let from: MacDock.GetFrom<GroupRoute> let request: GetRequest "
-            "let choices: SourcesChoices init(from: MacDock.GetFrom<GroupRoute>, request: GetRequest, "
-            "choices: SourcesChoices? = nil) { self.from = from self.request = request "
-            "self.choices = choices ?? SourcesChoices() } }") in routes
-    # a Get's are its own, as before
+            "let choices: SourcesChoices var tab: MacGet.Tab init(from: MacDock.GetFrom<GroupRoute>, request: GetRequest, "
+            "choices: SourcesChoices? = nil, tab: MacGet.Tab = .sources) { self.from = from self.request = request "
+            "self.choices = choices ?? SourcesChoices() self.tab = tab } }") in routes
+    # a Get's are its own, as before - (S1) drawn on its page, the side panel never opened for it
     assert ("macSources?.request.search.close() macSources = MacSourcesGet(from: .page(page), request: request) "
-            "showPanel(.sources)") in body(routes, "func getSources(_ request: GetRequest, from page: GroupRoute) {")
+            "if MacDock.liesOver(macPanelStyle, macPanel) { macPanel = nil } }") in body(
+        routes, "func getSources(_ request: GetRequest, from page: GroupRoute) {")
     # what's kept: the chips, whether one was tapped, the sort and Sample Rate's floor - all SourcesChoices'
     choices = body(code(SHEET), "final class SourcesChoices {")
     for field in ("var filters", "var touched", "var sort", "var minSampleRate"):
@@ -557,10 +561,16 @@ def test_the_chips_sort_and_floor_are_handed_over_and_the_edited_words_are_not()
     # a page afresh with the Get's new id
     tab = code(MAC_TAB)
     assert ".id(get.request.id)" in tab
+    # (Mac Sources on the page, S1) the album page's Get's own page, the same way
+    assert ".id(get.request.id)" in code("Mac/Search/MacGetSources.swift")
     assert "@State private var again: AgainPlace?" in code(SHEET)
 
 
 def test_a_cards_get_after_a_pressing_change_is_the_docks_as_u8e_built_it():
+    # (Mac Sources on the page, S1) the album page's Get hands its download over as the dock's did
+    assert ("SourcesPage(request: get.request, pushed: false, kept: get.choices, onPage: true, onJoined: { "
+            "navigation.sourcesQueued(get.request.id) }) { guard navigation.sourcesQueued(get.request.id) else "
+            "{ return } player.say(RequestWords.gotten(get.request.release.album)) }") in code("Mac/Search/MacGetSources.swift")
     tab = code(MAC_TAB)
     assert ("SourcesPage(request: get.request, pushed: false, kept: get.choices, onJoined: { "
             "navigation.sourcesQueued(get.request.id) }) { guard navigation.sourcesQueued(get.request.id) else "

@@ -121,6 +121,11 @@ struct SourcesPage: View {
     /// (R7) The Mac's dock's Get's own chips and sort (MacSourcesGet): drawn in the dock, the page begins its search once
     /// and never lets it go itself. nil: a sheet's page, its chips its own.
     var kept: SourcesChoices? = nil
+    /// (Mac Sources on the page, S1 - notes/ios.md "Sources on the album's page (S1, S2)") Drawn on the Mac's album page
+    /// under its Tracklist | Sources tabs (MacGetSources, with `kept`): no title and no bar (the page's own), no subtitle
+    /// (the hero and its Pressing pop-up say it), Search again the tab row's (`kept`'s `againOpen`) - none of its own,
+    /// at the top or under the list - and nothing in from the page's edges, the page's own inset.
+    var onPage = false
     /// (U8e's fix round) A Join from the box: the sheet goes as after a Get, the box having said "Joined - it's in your
     /// Requests." ((U8e's second fix round) and the phone's album page saying it again once the sheet has gone) - nil (a
     /// manual search's): `onQueued`, as it always was.
@@ -180,13 +185,15 @@ struct SourcesPage: View {
 
     private var floor: QualityFloor { settings.floorNow }
     private var online: Bool { reachability.online }
+    /// The page's parts in from its edges - (S1) none on the Mac's album page, whose own inset they are in.
+    private var side: CGFloat { onPage ? 0 : SourcesPageLook.side }
 
     var body: some View {
         VStack(spacing: 0) {
             if kept != nil, Platform.mac {
                 // (R19) the dock's own header in the bar's place: the subtitle, and Search again at its right - (R19's
-                // review) no row at all while it would hold neither
-                if !request.subtitle.isEmpty || foundFolders {
+                // review) no row at all while it would hold neither; (S1) none on the album's page
+                if !onPage, !request.subtitle.isEmpty || foundFolders {
                     dockHeader
                 }
             } else if !request.subtitle.isEmpty {
@@ -200,12 +207,13 @@ struct SourcesPage: View {
                     .padding(.top, SourcesPageLook.subtitleAbove)
                     .padding(.bottom, SourcesPageLook.subtitleBelow)
             }
-            if again == .top && foundFolders {
-                // the bar's Search again: the words to change above the chips, where no scroll takes them away
+            if (onPage ? choices.againOpen : again == .top) && foundFolders {
+                // the bar's Search again: the words to change above the chips, where no scroll takes them away - (S1)
+                // on the album's page its tab row's
                 queryForm(focus: true) {
                     EmptyView()
                 }
-                .padding(.horizontal, SourcesPageLook.side)
+                .padding(.horizontal, side)
                 .padding(.bottom, SourcesPageLook.subtitleBelow)
             }
             chips
@@ -214,7 +222,7 @@ struct SourcesPage: View {
                 LazyVStack(alignment: .leading, spacing: SourcesPageLook.cardGap) {
                     content
                 }
-                .padding(.horizontal, SourcesPageLook.side)
+                .padding(.horizontal, side)
                 .padding(.bottom, 24)
             }
             .scrollDismissesKeyboard(.interactively)
@@ -225,12 +233,10 @@ struct SourcesPage: View {
                 }
             }
         }
-        .background(Platform.mac ? DWPalette.panel : DWPalette.page)
+        .background(onPage ? Color.clear : Platform.mac ? DWPalette.panel : DWPalette.page)
         // the sheet going for good - a swipe let go, not one pulled back: the search goes with it, there and then
         .background(SheetGoing { model.close() })
-        .navigationTitle(SourcesWords.title.titled)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
+        .modifier(SourcesBar(drawn: !onPage, hidden: docked) {
             // (manual search) pushed from Search Soulseek's form, Back is there in its place - (R19) and in the Mac's
             // dock no bar at all: its Close is the dock's own, Search again in its header
             if !pushed && !docked {
@@ -251,9 +257,7 @@ struct SourcesPage: View {
                     againInBar
                 }
             }
-        }
-        // (R19) the dock's page starts under its folder tabs: the stack's bar hidden there
-        .toolbar(docked ? .hidden : .automatic, for: .navigationBar)
+        })
         .onAppear {
             // (R7) the dock's page drawn again as its tab comes back: its Get as it was, never searched afresh
             guard !docked || model.search == nil else { return }
@@ -298,6 +302,7 @@ struct SourcesPage: View {
     /// pressing isn't tapping Get.
     private func begin(_ release: GetRelease) {
         again = nil
+        choices.againOpen = false
         let picking: SourcesSearch.Picking? = request.kind != .get ? nil : SourcesSearch.Picking(
             filters: { chosenFilters },
             picked: { (candidate: Candidate, release: GetRelease, list: [Candidate]) -> SourcesSearch.Sent in
@@ -311,6 +316,7 @@ struct SourcesPage: View {
     /// The same pressing again, with the field's query where it was edited - Search again closed as it starts.
     private func requery() {
         again = nil
+        choices.againOpen = false
         againFocused = false
         model.requery(client: server.client, settings: settings)
     }
@@ -352,7 +358,8 @@ struct SourcesPage: View {
     /// The filters (iSources' .chips, Get.dc.html's small buttons): each its own toggle - a strip of words on the phone,
     /// the look's small buttons on the Mac, the pressed ones `.on`.
     private var chips: some View {
-        FilterStrip(chips: GetSettings.chips(floor, filters, manual: request.release.manual)) { (key: SourceFilters.Key) in
+        FilterStrip(chips: GetSettings.chips(floor, filters, manual: request.release.manual),
+                    side: side) { (key: SourceFilters.Key) in
             touched = true
             filters[key].toggle()
         }
@@ -386,7 +393,7 @@ struct SourcesPage: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.horizontal, SourcesPageLook.side)
+        .padding(.horizontal, side)
         .padding(.bottom, SourcesPageLook.subtitleBelow)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
@@ -554,7 +561,7 @@ struct SourcesPage: View {
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 40)
-                searchAgain
+                if !onPage { searchAgain }
             } else {
                 let gets = online && !ManualSearch.needsNewer(release, answer)
                 // (2 Dec) each missing track's place on its disc, from the tracklist this answer was searched for
@@ -572,7 +579,7 @@ struct SourcesPage: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity)
                     .padding(.top, 4)
-                searchAgain
+                if !onPage { searchAgain }
             }
         }
     }
@@ -717,40 +724,16 @@ struct SourcesPage: View {
     /// The query to edit and search Soulseek with again: the field holds what was searched, and only an edited query
     /// is searched as typed. The keyboard's Search searches too.
     private func queryForm<Said: View>(focus: Bool = false, @ViewBuilder said: () -> Said) -> some View {
-        @Bindable var model = model
-        return VStack(spacing: 12) {
+        VStack(spacing: 12) {
             said()
             VStack(alignment: .leading, spacing: 6) {
                 Text(SourcesWords.searchFor)
                     .font(Platform.mac ? Typeface.Look.text(.chip) : Typeface.Phone.text(.extraSmall))
                     .foregroundStyle(DWPalette.label)
                     .accessibilityHidden(true)
-                // (R19) the look's field: its well under it (`.in`) - a button's corners, square on both devices -
-                // its edge the accent's while it has the cursor, and a tap on the well's target puts the cursor in it
-                TextField(SourcesWords.searchFor, text: $model.query)
-                    .textFieldStyle(.plain)
-                    .font(Typeface.Look.text(.field))
-                    .foregroundStyle(DWPalette.fieldText)
-                    .focused($againFocused)
-                    .focusEffectDisabled()
-                    .autocorrectionDisabled()
-                    .textInputAutocapitalization(.never)
-                    .submitLabel(.search)
-                    .onSubmit {
-                        if online { requery() }
-                    }
-                    .padding(.horizontal, SourcesPageLook.fieldInside)
-                    .lookHeight(DWLook.here.fieldHeight)
-                    .background {
-                        DWWell(focused: againFocused)
-                            .contentShape(DWTarget(face: DWCorners.buttonShape))
-                            .onTapGesture { againFocused = true }
-                    }
-                    .accessibilityLabel(SourcesWords.searchFor)
-                    .task {
-                        // focused once it is drawn: a focus asked before the field exists is lost
-                        if focus { againFocused = true }
-                    }
+                SourcesQueryField(model: model, focused: $againFocused, focus: focus) {
+                    if online { requery() }
+                }
             }
             Button(SourcesWords.search.titled, action: requery)
                 .buttonStyle(DWButtonStyle())
@@ -788,6 +771,68 @@ final class SourcesChoices {
     var sort = CandidateSort.score
     /// (R7's review) Sample rate ▾'s floor, in Hz - 0 for any.
     var minSampleRate: Double = 0
+    /// (Mac Sources on the page, S1) Search again's words open above the filters - from the album page's tab row
+    /// (MacGetTabs), so SourcesPage's own `again` isn't it there. Never opened on the phone.
+    var againOpen = false
+}
+
+/// (Mac Sources on the page, S1 - Speed B) Search again's words to change, a view of its own: the one view that reads
+/// the search's query, so a letter typed redraws this field alone - never SourcesPage, its cards or the Mac's table.
+/// (R19) the look's field: its well under it (`.in`) - a button's corners, square on both devices - its edge the accent's
+/// while it has the cursor, and a tap on the well's target puts the cursor in it.
+private struct SourcesQueryField: View {
+    @Bindable var model: SourcesSearch
+    let focused: FocusState<Bool>.Binding
+    /// Focused once it is drawn: a focus asked before the field exists is lost.
+    let focus: Bool
+    /// Return, the keyboard's Search.
+    let submit: () -> Void
+
+    var body: some View {
+        TextField(SourcesWords.searchFor, text: $model.query)
+            .textFieldStyle(.plain)
+            .font(Typeface.Look.text(.field))
+            .foregroundStyle(DWPalette.fieldText)
+            .focused(focused)
+            .focusEffectDisabled()
+            .autocorrectionDisabled()
+            .textInputAutocapitalization(.never)
+            .submitLabel(.search)
+            .onSubmit(submit)
+            .padding(.horizontal, SourcesPageLook.fieldInside)
+            .lookHeight(DWLook.here.fieldHeight)
+            .background {
+                DWWell(focused: focused.wrappedValue)
+                    .contentShape(DWTarget(face: DWCorners.buttonShape))
+                    .onTapGesture { focused.wrappedValue = true }
+            }
+            .accessibilityLabel(SourcesWords.searchFor)
+            .task {
+                if focus { focused.wrappedValue = true }
+            }
+    }
+}
+
+/// (Mac Sources on the page, S1) The page's title and its bar - Close, Search again - as they always were; none at all
+/// on the Mac's album page (`drawn` false), a page in the album's stack with its own toolbar, where the stack's title
+/// would become "Choose a Source". (R19) The Mac's dock's page starts under its folder tabs: the stack's bar hidden
+/// there (`hidden`).
+private struct SourcesBar<Items: ToolbarContent>: ViewModifier {
+    let drawn: Bool
+    let hidden: Bool
+    @ToolbarContentBuilder let items: () -> Items
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if drawn {
+            content
+                .navigationTitle(SourcesWords.title.titled)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar(content: items)
+                .toolbar(hidden ? .hidden : .automatic, for: .navigationBar)
+        } else {
+            content
+        }
+    }
 }
 
 /// (R7) The numbers iSources.dc.html draws (each line's `drawn:` comment says where).
@@ -812,6 +857,8 @@ enum SourcesPageLook {
 /// look's small buttons, a pressed one `.on`, in a row that scrolls sideways where the dock is too narrow for them.
 private struct FilterStrip: View {
     let chips: [GetSettings.Chip]
+    /// The Mac's row in from the edges: the page's, or (S1) none on the album's page.
+    let side: CGFloat
     let toggle: (SourceFilters.Key) -> Void
 
     var body: some View {
@@ -845,7 +892,7 @@ private struct FilterStrip: View {
                         .accessibilityAddTraits(chip.on ? .isSelected : [])
                 }
             }
-            .padding(.horizontal, SourcesPageLook.side)
+            .padding(.horizontal, side)
         } else {
             HStack(spacing: 0) {
                 ForEach(chips) { (chip: GetSettings.Chip) in

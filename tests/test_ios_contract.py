@@ -2055,7 +2055,8 @@ def test_search_again_sits_in_the_bar_as_well_as_under_the_cards():
     # end to try other words; still under folders found
     app = CORE.parent.parent.parent / "App"
     sheet = _code((app / "Get" / "SourcesSheet.swift").read_text(encoding="utf-8"))
-    toolbar = _block(sheet, sheet.index("{", sheet.index(".toolbar {")))
+    # (Mac Sources on the page, S1) the bar's items handed to SourcesBar, drawn wherever the page has a bar of its own
+    toolbar = _block(sheet, sheet.index("{", sheet.index(".modifier(SourcesBar(drawn: !onPage, hidden: docked) {")))
     # (the panel review's R19) wherever there is a bar: in the Mac's dock, the dock's header's (tests/test_ios_get_look.py)
     assert "if foundFolders && !docked {" in toolbar and "ToolbarItem(placement: .topBarTrailing) {" in toolbar
     assert toolbar.index("placement: .cancellationAction") < toolbar.index("againInBar")
@@ -2065,18 +2066,20 @@ def test_search_again_sits_in_the_bar_as_well_as_under_the_cards():
         assert part in found_folders, part
     # the bar's opens the words to change above the chips, outside the list, so no scroll takes them away
     body = _block(sheet, sheet.index("{", sheet.index("var body: some View {")))
-    top = body.index("if again == .top && foundFolders {")
+    # (S1) on the Mac's album page, its tab row's Search Again opens it (SourcesChoices' againOpen)
+    top = body.index("if (onPage ? choices.againOpen : again == .top) && foundFolders {")
     assert top < body.index("queryForm(focus: true)") < body.index("chips") < body.index("ScrollView {")
     # the list's under the cards and under "none match", as before
     found = _block(sheet, sheet.index("{", sheet.index("private func found(")))
-    assert found.count("searchAgain") == 2
+    assert found.count("if !onPage { searchAgain }") == 2
     assert found.index("Sources.noneMatchLine(") < found.index("searchAgain") < found.index("ForEach(shown)")
     assert found.index("Sources.searchedLine(answer") < found.rindex("searchAgain")
     # one form at a time - a second tap closes it, the other's moves it - closed as a search starts
     assert "@State private var again: AgainPlace?" in sheet
     assert "again = again == place ? nil : place" in sheet
     for function in ("private func begin(", "private func requery("):
-        assert "again = nil" in _block(sheet, sheet.index("{", sheet.index(function))), function
+        started = _block(sheet, sheet.index("{", sheet.index(function)))
+        assert "again = nil" in started and "choices.againOpen = false" in started, function
     below = _block(sheet, sheet.index("{", sheet.index("@ViewBuilder private var searchAgain: some View {")))
     assert "toggleAgain(.bottom)" in below and "if again == .bottom {" in below
     assert "again == .bottom ? SourcesWords.expanded : SourcesWords.collapsed" in below

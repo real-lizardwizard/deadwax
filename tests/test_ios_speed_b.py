@@ -248,7 +248,8 @@ def test_the_side_panel_keeps_lyrics_info_and_sources_under_the_tab_showing():
         assert code(PANELS).count(page) == 1, page
         assert page in member(panel, "@ViewBuilder private func page(_ tab: MacDock.Tab) -> some View {"), page
     # a kept tab is never seen, clicked, focused, keyed or read by VoiceOver, and knows it is hidden
-    layer = flat(member(code(PANELS), "private struct DockLayer: ViewModifier {"))
+    # ((Mac Sources on the page, S1) no longer private: the album page's Tracklist and Sources are layered by it too)
+    layer = flat(member(code(PANELS), "struct DockLayer: ViewModifier {"))
     assert layer == flat("""
         let shown: Bool
 
@@ -338,9 +339,12 @@ def test_a_kept_sources_holds_nothing_and_ends_nothing_while_hidden():
     assert ".onDisappear { if shown && navigation.macPanel == nil { navigation.endSources() } }" in tab
     assert tab.count("endSources") == 1
     # kept only while the search stands as it was: everything its page says or does as it changes is in the key
+    # ((Mac Sources on the page, S1) a manual search's Get alone: the album page's is drawn on its page)
     sources = flat(member(panel_code(), "private var sourcesAbout: String? {"))
     assert sources == flat("""
-        let get = navigation.macSources?.request
+        let get = navigation.macSources.flatMap { (each: MacSourcesGet) -> GetRequest? in
+            each.from == .requests ? each.request : nil
+        }
         let search = get?.search.search
         return MacDock.About.sources(get: get?.id, pending: search?.pending ?? true, landed: get?.search.landed ?? 0,
                                      failed: search?.error != nil, format: search?.format?.rawValue,
@@ -383,14 +387,17 @@ def lyrics_view() -> str:
 
 def test_only_a_tab_the_side_panel_keeps_hidden_is_told_so():
     """Every guard below reads `dockTabShown`, true unless MacPanel's DockLayer says otherwise - and DockLayer is drawn
-    only in the Mac's side panel - so on the phone, in a sheet and in the tab showing each guard is the old code."""
+    only in the Mac's side panel and (Mac Sources on the page, S1) the Mac's album page you don't have, its Tracklist
+    and its Get's sources - so on the phone, in a sheet and in the tab showing each guard is the old code."""
     files = swift_files()
     assert "@Entry var dockTabShown = true" in files["Player/MacPanels.swift"]
     told = {name: text.count(".environment(\\.dockTabShown,") for name, text in files.items()}
     assert {name: count for name, count in told.items() if count} == {"Player/MacPanels.swift": 1}
     assert ".environment(\\.dockTabShown, shown)" in member(files["Player/MacPanels.swift"],
-                                                           "private struct DockLayer: ViewModifier {")
+                                                           "struct DockLayer: ViewModifier {")
     assert files["Player/MacPanels.swift"].count(".modifier(DockLayer(") == 1
+    assert {name: text.count(".modifier(DockLayer(") for name, text in files.items() if ".modifier(DockLayer(" in text} == {
+        "Player/MacPanels.swift": 1, "Mac/Search/MacGetPage.swift": 2}
     assert "struct MacPanel: View {" in files["Player/MacPanels.swift"]
     readers = sorted(name for name, text in files.items() if "@Environment(\\.dockTabShown)" in text)
     assert readers == ["Album/AlbumInfoView.swift", "Get/SourcesSheet.swift", "Info/InfoView.swift",

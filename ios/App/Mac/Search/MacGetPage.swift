@@ -29,14 +29,21 @@ import SwiftUI
 ///   the song it was opened from in the accent, selected as it is drawn. Rows play nothing: the album isn't here yet.
 ///   The box as tall as its rows, scrolling inside once there isn't room, at View > Row Size's height.
 /// - The status bar: the tracks, their minutes, and the pressing.
+/// - (Mac Sources on the page, S1 - notes/ios.md "Sources on the album's page (S1, S2)") While the page's Get is open,
+///   Tracklist | Sources under the hero (MacGetTabs, MacSourcesPage.dc.html's `.tabs.onbg`, 16 under it and across the
+///   page's width), and under them the tracklist or the Get's sources - the one not shown kept installed and hidden
+///   (DockLayer), so the tracklist keeps its selection and the sources go on searching. With no Get, the page as it was.
 struct MacGetPage: View {
     let desk: GroupDesk
 
+    /// (S1) The page's Get, while it is this page's (AppNavigation.macSources).
+    @Environment(AppNavigation.self) private var navigation
     /// (The Mac's Row Size) The rows' height, which the tracklist's box adds up as MacColumnList draws them.
     @Environment(\.macRowSize) private var rowSize
     /// The track row selected.
     @State private var selected: String?
-    /// The page as tall as the window gives it, and the hero as drawn: what the box has left (`boxRoom`).
+    /// The page as tall as the window gives it, and the hero as drawn - (S1) its tab row with it: what the box has left
+    /// (`boxRoom`).
     @State private var pageTall: Double = 0
     @State private var heroTall: Double = 0
 
@@ -56,6 +63,8 @@ struct MacGetPage: View {
         static let cover: CGFloat = 132         // drawn: Get .cover width
         static let coverGap: CGFloat = 18       // drawn: Get hero gap
         static let boxAbove: CGFloat = 18       // drawn: Get .box margin-top
+        static let tabsAbove: CGFloat = 16      // drawn: MacSourcesPage .tabs.onbg margin-top
+        static let underTabs: CGFloat = 12      // drawn: MacSourcesPage filters row margin-top
         static let bottom: CGFloat = 16         // own: the page's foot, as an album's
         static let storeWidth: CGFloat = 520    // own: the store line's box, a readable width
         static let pressingMost: CGFloat = 240  // own: the pressing's words at most, in the toolbar's last fit
@@ -79,11 +88,19 @@ struct MacGetPage: View {
     }
 
     private var boxRoom: Double? {
-        MacRowSize.boxRoom(page: pageTall, around: Double(Drawn.top + Drawn.bottom + Drawn.boxAbove) + heroTall)
+        let above = getHere == nil ? Drawn.boxAbove : Drawn.underTabs
+        return MacRowSize.boxRoom(page: pageTall, around: Double(Drawn.top + Drawn.bottom + above) + heroTall)
+    }
+
+    /// (S1) The Get open for this page - nil for none, or another's (Requests', a manual search's).
+    private var getHere: MacSourcesGet? {
+        guard let get = navigation.macSources, get.from == .page(desk.route) else { return nil }
+        return get
     }
 
     var body: some View {
         let page = desk.page
+        let get = getHere
         MacPage {
             ViewThatFits(in: .horizontal) {
                 tools(.full)
@@ -92,14 +109,29 @@ struct MacGetPage: View {
             }
         } content: {
             VStack(alignment: .leading, spacing: 0) {
-                hero
-                    .onGeometryChange(for: Double.self) { (frame: GeometryProxy) -> Double in
-                        Double(frame.size.height)
-                    } action: { (now: Double) -> Void in
-                        heroTall = now
+                VStack(alignment: .leading, spacing: 0) {
+                    hero
+                    if let get {
+                        MacGetTabs(get: get, inset: Drawn.side)
+                            .padding(.top, Drawn.tabsAbove)
+                            .padding(.horizontal, -Drawn.side)
                     }
-                below
-                    .padding(.top, Drawn.boxAbove)
+                }
+                .onGeometryChange(for: Double.self) { (frame: GeometryProxy) -> Double in
+                    Double(frame.size.height)
+                } action: { (now: Double) -> Void in
+                    heroTall = now
+                }
+                // (S1) the tracklist, or the Get's sources over it: each layer the same view across switches
+                ZStack(alignment: .topLeading) {
+                    below
+                        .modifier(DockLayer(shown: get?.tab != .sources))
+                    if let get {
+                        MacGetSources(get: get)
+                            .modifier(DockLayer(shown: get.tab == .sources))
+                    }
+                }
+                .padding(.top, get == nil ? Drawn.boxAbove : Drawn.underTabs)
             }
             .padding(EdgeInsets(top: Drawn.top, leading: Drawn.side, bottom: Drawn.bottom, trailing: Drawn.side))
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
