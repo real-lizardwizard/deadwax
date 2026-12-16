@@ -176,6 +176,14 @@ Moved verbatim from CLAUDE.md (2026-10-07), where it was loaded into every sessi
   first hop held 0.6 s longer the widened ones pass; with every deadline tripled in the two endpoints (then put
   back) four of them fail. About 14 s more in the suite. Still short, and not failed: the original-size relay's 1 s
   deadlines against 4 s hops, and test_navidrome_listing.py's 0.2 s waits read `approx(0.2, abs=0.15)`.
+  **(3.0.11) And an order nobody promised.** `test_originals_and_thumbnails_wait_only_on_their_own_kind` started two
+  thumbnails together and waited until the first was the one asked. Each looks on the disk first, on a thread
+  (`asyncio.to_thread` in `CoverRelay.answer`), so either can come back first; on GitHub's python 3.14 job (ios
+  cbf0d393's Tests run, 16 Dec) the second most likely did, took the one turn, and the wait never ended. Reproduced by
+  holding the first one's disk read 50 ms: the same "never happened". The relay is right - nothing says who of two
+  asks made together goes first. The test now starts the second once the first has been asked. Two others in the file
+  slept 10 ms and expected a disk read on a thread to have finished (the pending cap's three asks, and the cover
+  with no room for its refresh); they wait for the ask itself now. The original sizes read no disk, so theirs are in order.
 - **Installing Xcode breaks `git` until its licence is accepted.** `/usr/bin/git` is a shim that
   defers to the selected developer directory, and once `xcode-select -p` points into
   `/Applications/Xcode.app` it refuses with "You have not agreed to the Xcode license

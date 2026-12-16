@@ -682,8 +682,7 @@ def test_an_ask_past_the_pending_cap_is_a_502_at_once_and_asked_once_they_drain(
     async def go():
         fronts.hold()
         waiting = [asyncio.create_task(relay.answer("release", mbid_of(n), "250")) for n in range(3)]
-        await asyncio.sleep(0.01)
-        assert len(fronts.asked) == 3
+        await until(lambda: len(fronts.asked) == 3)
 
         #? a fourth new cover: answered at once, the Archive not asked, nothing remembered of it
         began = time.monotonic()
@@ -759,7 +758,7 @@ def test_a_kept_cover_with_no_room_for_its_refresh_is_served_and_refreshed_later
         clock.wall += C.FRESH_SECONDS + 60
         fronts.hold()
         busy = asyncio.create_task(relay.answer("release", mbid_of(2), "250"))
-        await asyncio.sleep(0.01)
+        await until(lambda: mbid_of(2) in fronts.asked)
 
         #? the cap is full: the old cover at once, no refresh started
         assert (await relay.answer("release", mbid_of(1), "250")).status == 200
@@ -1342,9 +1341,12 @@ def test_originals_and_thumbnails_wait_only_on_their_own_kind(tmp_path, monkeypa
 
     async def go():
         fronts.hold()
-        #? the one thumbnail turn taken, and a second thumbnail waiting for it
-        thumbnails = [asyncio.create_task(relay.answer("release", mbid_of(n), "250")) for n in (1, 2)]
+        #? the one thumbnail turn taken, and only then a second thumbnail, waiting for it: each looks on the disk first,
+        #? on a thread of its own, so of two started together either can be first to the turn
+        thumbnails = [asyncio.create_task(relay.answer("release", mbid_of(1), "250"))]
         await until(lambda: fronts.asked == [mbid_of(1)])
+        thumbnails.append(asyncio.create_task(relay.answer("release", mbid_of(2), "250")))
+        await until(lambda: len(relay._flights) == 2)
 
         #? two originals are asked at once all the same - and a third waits for one of THEIR two turns
         originals = [asyncio.create_task(relay.answer("release", mbid_of(n), FULL)) for n in (11, 12, 13)]
