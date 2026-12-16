@@ -44,8 +44,10 @@ struct VisualizerCover: View {
                 }
                 Spacer()
                 if tab == 3 {   // (V3c) on the beat's tab alone; V4 takes it off before the cover opens anywhere but Debug
-                    Stepper("Beat offset \(asks.offset) ms", value: $asks.offset, in: -120...120, step: 10).fixedSize()
-                    Text(heard).font(Typeface.readout(.caption)).monospacedDigit()
+                    HStack(alignment: .firstTextBaseline) {   // the readout on the stepper's words' baseline
+                        Stepper("Beat offset \(asks.offset) ms", value: $asks.offset, in: -120...120, step: 10).fixedSize()
+                        Text(heard).font(Typeface.readout(.caption))
+                    }
                 }
                 Button("Done") { dismiss() }.escapeCloses()
             }

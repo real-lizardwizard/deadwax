@@ -132,6 +132,7 @@ def test_beat_offset_is_one_number_added_in_one_place():
 def test_the_stepper_and_the_readout_are_on_key_4s_bar():
     cover = _words(COVER)
     bar = cover[cover.index("Spacer() if tab == 3 {"):cover.index('Button("Done")')]
+    assert "HStack(alignment: .firstTextBaseline) { // the readout on the stepper's words' baseline" in bar
     assert 'Stepper("Beat offset \\(asks.offset) ms", value: $asks.offset, in: -120...120, step: 10)' in bar
     assert "Text(heard)" in bar and cover.count('heard = "Latency') == 1 and cover.count("heard = ") == 2   # and its ""
     place = cover[cover.index("private func place() {"):]
