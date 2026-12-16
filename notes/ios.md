@@ -44058,3 +44058,118 @@ Not verified, each in check 1228:
 - the arrows' scroll in the app itself (the probe is a stand-in);
 - the field's cursor on the macOS James runs;
 - how many times a real double-click on Get fires the button. The round doesn't change it, and it wasn't counted.
+
+## Sources on Requests, and the dock's Sources gone (S3)
+
+16 Dec, slice B's first commit (deadwax-plans/mac-sources-on-page.md and its start note; the picture
+MacSourcesRequests). Your own search's Get - Requests' Search Soulseek - was the last Get in the side panel; it is now
+on Requests, under its toolbar, as an album's Get is on its page since S1. With no Get left in the panel, the dock's
+Sources tab and everything that kept it went in the same commit. App Design ruled this split (S3 takes Requests' tabs
+and all of the dock's Sources, S4 only the panel's head) over the plan's, which took the tab out in S4.
+
+### What was built
+
+- **Requests' tab row** (MacRequestsPage, `manualGet`: AppNavigation's `macSources` while it is `.requests`'): under
+  the toolbar, MacGetTabs - the album page's row, in Requests' words (`MacGet.Words.requestsTab`: Downloads, Sources;
+  VoiceOver's `spokenRequests`, "Downloads and sources"), 10 in (`.tabs.onbg` padding 0 10). Under it a ZStack of two
+  layers through DockLayer, as MacGetPage has: the downloads' table and MacGetSources, 12 in (`.list` padding 0 12, the
+  filters' 12 margin above them; the foot's 12 is our own). The one not shown stays installed: the table keeps its
+  selection, Sources its search and the words edited in Search Again. With no search of yours, Requests is as it was.
+- **The toolbar** (`tools(_:downloads:)`): while Sources shows, All | Active | Done, its pop-up and Clear Done are not
+  drawn, nor the groove before them; the label, the fields and Search stay, at every fit. The status bar is the
+  downloads' counts and speed, whichever tab shows (App Design's answer to the start note's open question).
+- **What it is** (App Design's ruling 3): MacSourcesOnPage's `aside`, handed only by Requests' Get (MacGetSources:
+  `get.request.subtitle`, which is ManualSearch.subtitle, "Your own search · filed by its own tags"), takes the filters'
+  right where nine columns put the speeds; the speeds line then goes under the list at nine columns as at five. The
+  album page's drawing is as S2 left it (`aside` nil).
+- **Requests' Search** (AppNavigation.getManual) no longer shows a Sources tab: it puts away a panel that lies over the
+  page (`MacDock.liesOver`, as `getSources` and `openAlbum` do), and leaves a column beside the page alone. The Get's
+  life is as U8d made it - `getMoved` ends it as Requests' root leaves the front; `sourcesQueued` as a download is
+  asked for (the boxes emptied by `manualEnded`). Nothing in the panel ends it any more.
+
+### What went (no reader left)
+
+- MacSourcesTab.swift, the whole file: the dock's Sources page, its hold on Escape while its words were edited
+  (`.dockHoldsEscape(get.request.search.edited)`) and its end of the Get as the panel went (`.onDisappear`).
+- MacPanel's `clicked` (the folder tab's click is `navigation.togglePanel` itself now), `sourcesAbout`,
+  `about[.sources]`, `case .sources`, and the GetSettingsModel it read only for `sourcesAbout`.
+- MacDock's `Tab.sources`, `tabs(getOpen:)`, `shown`, `clicked`, `opens`, `kept`, the `getOpen` parameter of `toggled`
+  (now `asked == shown ? nil : asked`), `Words.sources`, and Sources' cases in `afterQueueEnds`, `empty` and `panel`.
+  `showPanel` sets the tab: no tab is ever refused now.
+- MacDockKept's `.sources` in `keeps`, and `About.sources`.
+- AppNavigation's `macGetOpen`, and `macSources`' `didSet`, which set it.
+- SourcesPage's `dockHeader` and the branch that drew it (`kept != nil, Platform.mac`): it is `if !onPage,
+  !request.subtitle.isEmpty` now, the same on the phone (where `kept` is nil) and on the Mac (where `kept` is set only
+  with `onPage`). DockHeader stays: the EQ's and the Queue's headers draw it.
+- **Kept**, because something else reads them: DockLayer, `dockTabShown`, DockHoldsEscape and DockEscapeHolds (the EQ's
+  Rename, EQNameAlert's `.dockHoldsEscape`), `MacDock.Words.spoken` (the panel's folder tabs until S4), MacDock's
+  GetFrom, `getLasts`, `getStands` and `afterPressing` (the Get's rules, whichever page draws it).
+- **Left, and dead on the Mac since S2** (no card is drawn there): SourceCardView's `Platform.mac` branches, and in
+  SourcesPage the Mac's side of a few `onPage ? … : Platform.mac ? … : …` ternaries (the dock's panel ground, its
+  subtitle's padding). They change nothing the phone draws; taking them out is a tidy for later, not this slice's.
+
+### The rulings, each with what holds it
+
+1. **A filtered-out open row** (App Design: write what the code does, read from the code and not run). A row opened,
+   then a filter that hides it: MacColumnList's `.onChange(of: layout.ids)` (MacColumnList.swift:268-275) sets
+   `selected` to `MacTable.kept(selected, in: now)`, which is nil once the row isn't listed (MacTable.swift:91). That
+   `selected` is MacSourcesTable's `opened` (`selected: $opened`), so the row closes and the list's `holding` turns
+   false: the first Escape goes to the panel or the page, and Show All brings the row back closed. With every row
+   filtered, `parts.table` is nil and MacSourcesTable's state is dropped with it. Nothing open that can't be seen, as
+   App Design wants it. **Read from the code, not run.**
+2. **The split, the word's home and an upgrade.** "Sources" is `MacGet.Words.sources` (its tab word: MacGetTests'
+   theTabsAndTheirWords, MacDockTests' theTabsAndTheirWords), and the Title Case table follows it: the
+   `MacDock.Words.tab` row for Sources went, `MacGet.Words.requestsTab` (Downloads, Sources) and `MacGet.Words.sources` came
+   (titlecase.md). A "sources" kept by an older build as the panel's tab opens nothing: `MacDock.Tab(rawValue:)` gives
+   nil, so `MacFrameSizes.tab(saved:)` does (MacFrameSizesTests' theTabLastShownOpensAgainNeverSources).
+3. **The speeds line**: test_your_own_search_says_what_it_is_at_the_filters_right_and_its_speeds_under_the_list.
+4. **Words edited in Search Again survive Downloads and back**: MacGetSources is installed whichever tab shows, never
+   under a test of the tab, and the words are the Get's own search's (`$model.query`) -
+   test_requests_draws_downloads_and_sources_under_its_toolbar_while_your_own_search_is_open. The dock's `clicked`
+   protected them from a click on its open tab; nothing on Requests takes the layer away, so nothing needs to.
+
+And Speed B: test_a_keystroke_never_runs_the_macs_requests_body (tests/test_ios_manual_search.py) now holds the
+page's `.query` and `.edited` unread too, its tab row and layers reading the Get and its tab alone;
+test_no_body_on_the_page_reads_the_words_being_typed adds MacRequestsPage to its files. A letter typed in Search Again
+redraws the field (SourcesQueryField); one in the boxes redraws the boxes (RequestSearchFields); neither table.
+
+### Pins moved, each with its why in its comment
+
+- MacDockTests: theTabsAndTheirWords (four tabs; Sources' word MacGet's), theWebsThreePanelsAreThreeOfTheTabs,
+  aTabsKeyClosesItsOwnAndSwitchesFromAnother (no `getOpen`); aFolderTabClickedClosesTheOpenTabAndSwitchesFromAnother,
+  aTabShownWhateverWasShowing and sourcesOnlyWithAGetPageOpen removed with what they held (a comment in their place);
+  theDocksGetLastsOnlyWhileItsPageIsInFront (its `kept` line); theQueueEndingTakesQueueAndInfoWithoutASelection (no
+  Sources case).
+- MacDockKeptTests: lyricsAndInfoAreKeptTheQueueAndTheEQAreNot (renamed from …AndSources…);
+  aKeptSourcesIsLetGoAsItsSearchMoves removed with `About.sources`; aTabHiddenWithAFieldTypedInIsLetGo now on Info and Lyrics.
+- MacMenuTests' thePanelsOneAtATimeEachTickedWhileItShows (every tab has its item).
+- MacFrameSizesTests' theTabLastShownOpensAgainNeverSources (the upgrade's "sources"). MacGetTests' theTabsAndTheirWords.
+- test_ios_get_look: the module's note; test_the_macs_sources_has_no_bar_and_one_search_again_in_the_dock_header (no
+  dock header; one toggle at the top), test_the_docks_close_is_the_docks_own_and_a_field_gets_escape_first (no hold,
+  no end in the panel), test_a_click_on_the_open_folder_tab_closes_the_dock_and_never_loses_edited_words (the click is
+  `togglePanel`), WHOLE_FILES (MacSourcesTab gone).
+- test_ios_mac: GUARDED_ESCAPES' note; test_the_panels_are_one_at_a_time_and_never_modal (the strip over every tab, no
+  `case .sources`, `toggled` and `showPanel` without `getOpen`, no `macGetOpen`).
+- test_ios_dock_look: the holders of Escape (the EQ's Rename alone).
+- test_ios_mac_get_sources: test_the_page_draws_sources_with_no_stack_title_bar_or_second_search_again and
+  test_the_page_hands_its_parts_to_the_macs_drawing_and_draws_no_card (`aside`),
+  test_a_get_leaves_the_side_panel_alone_and_the_dock_keeps_a_manual_search (getManual's put-away; no `macGetOpen`),
+  test_no_body_on_the_page_reads_the_words_being_typed (Requests too).
+- test_ios_manual_search: who builds a SourcesPage (MacGetSources alone on the Mac), getManual's body, the `.id`, the
+  hand-over, the Speed B pin's toolbar signature.
+- test_ios_stay_after_get, test_ios_search_look, test_ios_pressing_menu: MacSourcesTab's pins now MacGetSources'.
+- test_ios_speed_b: test_the_side_panel_keeps_lyrics_and_info_under_the_tab_showing (renamed from
+  …info_and_sources…),
+  test_a_kept_info_is_never_the_last_songs (`about` without Sources),
+  test_a_kept_sources_holds_nothing_and_ends_nothing_while_hidden (the page's Get holds and ends nothing),
+  test_only_a_tab_the_side_panel_keeps_hidden_is_told_so (DockLayer twice on Requests; MacSourcesTab no reader).
+- test_ios_requests_look's test_what_no_route_gives_is_left_out (one tab row, MacGetTabs'). test_ios_contract: a
+  comment. tests/fixtures/ios_titled_sites.txt: the dock header's Search Again gone.
+
+New: test_requests_draws_downloads_and_sources_under_its_toolbar_while_your_own_search_is_open,
+test_requests_toolbar_keeps_its_fields_and_search_and_leaves_the_downloads_parts_to_downloads,
+test_your_own_search_says_what_it_is_at_the_filters_right_and_its_speeds_under_the_list,
+test_requests_search_puts_away_a_panel_lying_over_requests (all tests/test_ios_mac_get_sources.py).
+
+docs/ios.md: Requests (the Mac's paragraph), the side panel's lines, Getting an album's pointer, "since 1229" notes on
+462, 463, 470, 473-475, 566, 571, 639, 895, 918, 920 and 1053-1059's heading; check 1229.

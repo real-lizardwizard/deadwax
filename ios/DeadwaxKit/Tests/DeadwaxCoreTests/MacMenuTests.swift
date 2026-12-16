@@ -305,16 +305,16 @@ import Testing
         #expect(words == [UpNextWords.title, LyricsWords.lyrics, InfoWords.title, EQWords.nowPlaying])
         // (R3) Queue, Up Next's word on the phone and the Mac since James's "Queue on both"
         #expect(words == ["Queue", "Lyrics", "Info", "EQ"])
-        #expect(words == MacDock.tabs(getOpen: false).map(MacDock.Words.tab), "the dock's tabs' own words")
+        #expect(words == MacDock.Tab.allCases.map(MacDock.Words.tab), "the dock's tabs' own words")
         #expect(MacMenu.Command.panels.compactMap(\.panel) == [.upNext, .lyrics, .info, .eq])
-        #expect(MacMenu.Command.panels.compactMap(\.panel) == MacDock.tabs(getOpen: false), "every tab but Sources")
+        // (Mac Sources on the page, S3) every tab: Sources, which had no item, is no tab now
+        #expect(MacMenu.Command.panels.compactMap(\.panel) == MacDock.Tab.allCases, "every tab")
         #expect(MacMenu.Command.allCases.filter { $0.panel != nil } == MacMenu.Command.panels)
         for panel in [nil] + MacDock.Tab.allCases {
             var state = Self.playing
             state.panel = panel
             let ticked = MacMenu.Command.panels.filter { MacMenu.item($0, state).ticked }
-            // Sources, the Get page's own, has no item: none ticked while it shows
-            let own: [MacDock.Tab] = panel.map { $0 == .sources ? [] : [$0] } ?? []
+            let own: [MacDock.Tab] = panel.map { (tab: MacDock.Tab) -> [MacDock.Tab] in [tab] } ?? []
             #expect(ticked.compactMap(\.panel) == own, "\(String(describing: panel)): its own item ticked alone")
             #expect(MacMenu.Command.panels.allSatisfy { MacMenu.item($0, state).enabled }, "\(String(describing: panel))")
         }

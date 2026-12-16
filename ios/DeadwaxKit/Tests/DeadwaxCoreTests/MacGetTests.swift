@@ -9,8 +9,11 @@ import Testing
         #expect(MacGet.Tab.allCases == [.list, .sources])
         #expect(MacGet.Tab.allCases.map(MacGet.Words.tab) == ["Tracklist", "Sources"])
         // each the app's own word for it, never retyped
-        #expect(MacGet.Words.tab(.list) == Pressings.tracklist && MacGet.Words.tab(.sources) == MacDock.Words.tab(.sources))
+        #expect(MacGet.Words.tab(.list) == Pressings.tracklist && MacGet.Words.tab(.sources) == MacGet.Words.sources)
         #expect(MacGet.Words.spoken == "Tracklist and sources")
+        // (S3) Requests' row while your own search is open (MacSourcesRequests.dc.html)
+        #expect(MacGet.Tab.allCases.map(MacGet.Words.requestsTab) == ["Downloads", "Sources"])
+        #expect(MacGet.Words.spokenRequests == "Downloads and sources")
     }
 
     /// Sources' number: the folders found once Soulseek has answered - "0" for none (the readings App Design kept) - and

@@ -83,14 +83,16 @@ def test_the_sources_sheet_is_the_page_in_a_stack_of_its_own():
     #? album's Get opened it; (R7) the Mac's album Get draws the page in the side panel's Sources tab, not over the page;
     #? (U8c) the phone's Requests presents the sheet from its boxes, where ManualSearchSheet pushed the page; (U8d) the
     #? Mac's Requests hands its search to the side panel's Sources tab too (AppNavigation.getManual), its sheet gone;
-    #? (Mac Sources on the page, S1) the Mac's album Get draws it on the album's page, under its Tracklist | Sources
+    #? (Mac Sources on the page, S1) the Mac's album Get draws it on the album's page, under its Tracklist | Sources -
+    #? (S3) and the Mac's Requests under its own Downloads | Sources, through the same MacGetSources: the dock's
+    #? MacSourcesTab gone with the dock's Sources
     assert builds == {"Get/SourcesSheet.swift": (0, 1), "Search/GroupView.swift": (1, 0),
-                      "Requests/RequestsScreen.swift": (1, 0), "Mac/Search/MacSourcesTab.swift": (0, 1),
-                      "Mac/Search/MacGetSources.swift": (0, 1)}, builds
+                      "Requests/RequestsScreen.swift": (1, 0), "Mac/Search/MacGetSources.swift": (0, 1)}, builds
     assert "Get/ManualSearchSheet.swift" not in app_sources(), "the form is retired (U8c)"
-    #? (U8e's fix round) the album's Gets hand a Join over on its own (onJoined); the manual search's pages don't
-    assert ("SourcesPage(request: get.request, pushed: false, kept: get.choices, onJoined: {"
-            in app["Mac/Search/MacSourcesTab.swift"])
+    #? (U8e's fix round) the album's Gets hand a Join over on its own (onJoined) - (S3) the Mac's one page for both its
+    #? Gets, the album's and your own search's, as MacSourcesTab did for the manual search's
+    assert ("SourcesPage(request: get.request, pushed: false, kept: get.choices, onPage: true,"
+            in app["Mac/Search/MacGetSources.swift"])
     assert "SourcesSheet(request: request, onJoined: {" in app["Search/GroupView.swift"]
     assert "SourcesSheet(request: request) {" in app["Requests/RequestsScreen.swift"]
 
@@ -272,19 +274,22 @@ def test_the_macs_search_opens_sources_in_the_side_panel_never_a_sheet():
         assert gone not in page, gone
     routes = _flat(app[ROUTES])
     manual = _body(routes, "func getManual(_ request: GetRequest) {")
+    #? (Mac Sources on the page, S3) no Sources tab shown in the dock: Requests draws it under its toolbar, and a
+    #? drawer lying over Requests is put away, as Get the Album's (App Design)
     assert manual == (
         "func getManual(_ request: GetRequest) { if let replaced = macSources { replaced.request.search.close() "
         "manualOver(replaced, got: false) } macSources = MacSourcesGet(from: .requests, request: request) "
-        "showPanel(.sources) getMoved() }")
+        "if MacDock.liesOver(macPanelStyle, macPanel) { macPanel = nil } getMoved() }")
     assert manual.index("search.close()") < manual.index("macSources = MacSourcesGet(")
     # (U8d's fix round) and its lifetime asked at once, as every front's move asks it: a Get installed with Requests'
     # root not in front ends there and then (the rule, test_a_manual_get_lasts_while_requests_root_is_in_front)
-    assert manual.endswith("showPanel(.sources) getMoved() }")
+    assert manual.endswith("getMoved() }")
     # the closed search refuses a card's Get; the new Get's page its own, its chips the floor as it appears
     search = _flat(app["Models/SourcesSearch.swift"])
     assert "func close() { closed = true stop() }" in search
     assert "guard !closed, search?.answer != nil, !asked else { return false }" in search
-    assert ".id(get.request.id)" in _flat(app["Mac/Search/MacSourcesTab.swift"])
+    #? (S3) MacGetSources' key now, the album's and Requests' Gets both
+    assert ".id(get.request.id)" in _flat(app["Mac/Search/MacGetSources.swift"])
     assert "if request.kind == .get { filters = GetSettings.floorFilters(floor) }" in _flat(app["Get/SourcesSheet.swift"])
     #? (Mac Sources on the page, S1) and whether the album page's tab row has Search again's words open
     assert ("final class SourcesChoices { var filters = SourceFilters.none var touched = false "
@@ -320,8 +325,9 @@ def test_a_manual_get_lasts_while_requests_root_is_in_front():
 
 def test_the_macs_boxes_keep_their_words_until_a_get_or_a_join_empties_them():
     """(U8d - App Design's additions 1 and 2) One rule on both devices, Core's ManualSearch.Words.ended(got:): a card's
-    Get or a Join - MacSourcesTab hands both to sourcesQueued - empties the toolbar's boxes, a Get deadwax then refuses
-    included; the front moved, Escape putting the panel away, or a new Search keeps them. AppNavigation says how each
+    Get or a Join - MacGetSources hands both to sourcesQueued (MacSourcesTab did, until S3) - empties the toolbar's
+    boxes, a Get deadwax then refuses included; the front moved, or a new Search keeps them ((S3) Escape puts away no
+    Sources now: none is the panel's). AppNavigation says how each
     manual Get ended (`manualEnded`, counted, so every end is a change), Requests ends its words by it, and nothing else
     writes them. A page's Get says nothing. (U8d's fix round) And only while the boxes still read what that search was
     asked with, exactly as typed (Core's ended(got:askedWith:)): the Mac's boxes stay in reach beside Sources, and words
@@ -347,7 +353,8 @@ def test_the_macs_boxes_keep_their_words_until_a_get_or_a_join_empties_them():
     assert routes.count("manualOver(") == 3, "its declaration, a Get's end and a Get replaced"
     # every end lets the dock's Get go through endSources(got:) - or getManual, replacing it
     assert routes.count("macSources = nil") == 1
-    tab = _flat(app["Mac/Search/MacSourcesTab.swift"])
+    #? (S3) MacGetSources' hand-over, your own search's on Requests as the album page's
+    tab = _flat(app["Mac/Search/MacGetSources.swift"])
     assert "onJoined: { navigation.sourcesQueued(get.request.id) }" in tab
     assert "guard navigation.sourcesQueued(get.request.id) else { return } player.say(" in tab
     # read by the Mac's Requests alone
@@ -414,13 +421,21 @@ def test_a_keystroke_never_runs_the_macs_requests_body():
     # the cursor read nowhere on the page: the fields' own
     cursor = re.compile(r"(?<![$\w.])focused\b(?!\s*:)")
     assert not cursor.findall(page), "Requests reads the toolbar's cursor"
-    toolbar = _body(page, "private func toolbar(_ board: RequestsView, _ fit: RequestTools.Fit) -> some View {")
+    #? (Mac Sources on the page, S3) the toolbar told only whether the downloads show (the Get's tab, which typing
+    #? never moves)
+    toolbar = _body(page, "private func toolbar(_ board: RequestsView, _ fit: RequestTools.Fit, downloads: Bool) -> "
+                          "some View {")
     for handed in ("$boxes", "$focused"):
         assert page.count(handed) == 1 and toolbar.count(handed) == 1, handed
     # every read of the words: search()'s three (and its one remembering them), and the end's one
     reads = re.compile(r"(?<![$\w.])boxes\b(?!\s*:)")
     assert [len(reads.findall(part)) for part in (search, ended)] == [4, 1]
     assert re.findall(r"(?<![$\w.])searchedWith\b", ended) == ["searchedWith"]
+    # (Mac Sources on the page, S3) and Sources under the toolbar the same: Search Again's words, on the Get's own
+    # search, read nowhere on the page - its tab row and its layers read the Get and its tab alone, which typing never
+    # moves (tests/test_ios_mac_get_sources.py's keystroke pin holds MacGetSources and MacGetTabs)
+    assert not re.search(r"\.(query|edited)\b", page)
+    assert "MacGetTabs(get: mine, inset: Drawn.tabsInset)" in body and "MacGetSources(get: mine)" in body
 
 
 # ---------------------------------------------------------------------------- the routes, as the app asks them

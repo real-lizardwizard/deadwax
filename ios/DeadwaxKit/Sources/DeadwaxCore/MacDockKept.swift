@@ -1,14 +1,14 @@
 import Foundation
 
 // (Speed B, fix 8 - notes/ios.md "Speed B: what's redrawn (4 Dec)"; the speed audit's item 7) The side panel keeps its
-// tabs: Lyrics, Info and Sources, switched away from, stay drawn but hidden under the tab showing, so a switch back
+// tabs: Lyrics and Info, switched away from, stay drawn but hidden under the tab showing, so a switch back
 // finds them as they were - nothing made again and nothing asked again. Only the tab showing is seen, read by
 // VoiceOver and hears the keys (MacPanels.swift's DockLayer); the Queue and the EQ are made as they are shown and let
 // go as they are hidden, as before.
 //
-// A kept tab is about something - Lyrics the song playing, Info the row selected or else the song playing, Sources its
-// Get and how its search stands - and is kept only while that stays what it was as the tab last showed. The moment it
-// isn't (the song changed, another row selected, the search answered, deadwax gone or back) a hidden tab is let go,
+// A kept tab is about something - Lyrics the song playing, Info the row selected or else the song playing (and Sources
+// its Get, until S3 drew it on its page) - and is kept only while that stays what it was as the tab last showed. The
+// moment it isn't (the song changed, another row selected, deadwax gone or back) a hidden tab is let go,
 // never drawn again: shown again, it is made afresh and asks as it always did. So a kept tab is never the last song's,
 // the last row's or the last answer's - a hidden page about something else now is gone, not following it unseen. Its
 // asks are by what is in its key, so a page kept hidden asks nothing new. Hiding doesn't stop a page's own work by
@@ -17,12 +17,12 @@ import Foundation
 // DockLayer lists them).
 
 extension MacDock {
-    /// The tabs the panel keeps, hidden, while another shows: Lyrics, Info and Sources. The Queue (its keys and its
+    /// The tabs the panel keeps, hidden, while another shows: Lyrics and Info. The Queue (its keys and its
     /// pointer are MacQueue's, U3b's) and the EQ (its import sheet is presented from its page, its stack goes back to its
     /// root) are made as they are shown, as before.
     public static func keeps(_ tab: Tab) -> Bool {
         switch tab {
-        case .lyrics, .info, .sources: return true
+        case .lyrics, .info: return true
         case .upNext, .eq: return false
         }
     }
@@ -48,18 +48,6 @@ extension MacDock {
             return "\(what)|\(id ?? "")|\(person)|\(online)|\(written)"
         }
 
-        /// Sources: its Get (nil: none open), and everything its page says or does as it changes - the search's
-        /// answer landing (`pending`, `landed`, `failed`, the Format it was scored by, why no pick was made), deadwax
-        /// coming back (`online`: a failed search runs again), the quality floor's word (the chips made again), and who
-        /// asks and what they may see (an error's words, the store's box). Nil with no Get.
-        public static func sources(get: Int?, pending: Bool, landed: Int, failed: Bool, format: String?,
-                                   notPicked: String?, online: Bool, floor: String?, person: Int, seesDetail: Bool,
-                                   joins: Bool) -> String? {
-            guard let get else { return nil }
-            return [String(get), String(pending), String(landed), String(failed), format ?? "", notPicked ?? "",
-                    String(online), floor ?? "", String(person), String(seesDetail), String(joins)]
-                .joined(separator: "|")
-        }
     }
 
     /// The panel's kept tabs (MacPanel's own state, let go with the panel): each with what it was about as it last

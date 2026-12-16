@@ -104,14 +104,14 @@ struct GetRequest: Identifiable {
 /// - (The redesign, slice R7 - notes/ios.md "The redesign, slice R7: Search, Get and Sources (2026-11-25)") As
 ///   iSources.dc.html draws it on the phone, flat: Close (where it said Cancel), the subtitle at the left, the chips a
 ///   strip of words (FilterStrip - each its own toggle, the pressed ones white over the accent's line), "Sort" with its
-///   pop-up and how many were found, and the cards (SourceCardView) on the page's ground. On the Mac it is the dock's
-///   Sources tab (MacSourcesTab, `kept`): the Get's own chips and sort, so they outlast its tab switched away from and
+///   pop-up and how many were found, and the cards (SourceCardView) on the page's ground. On the Mac it was the dock's
+///   Sources tab (MacGetSources since, `kept`): the Get's own chips and sort, so they outlast its tab left and
 ///   back, its search begun once and let go only as the Get ends (AppNavigation.endSources) - its Close the Get over and
 ///   the panel put away.
 /// - (The panel review's R19 - notes/ios.md "The panel review, R19: Get, and old type left in redrawn pages
 ///   (2026-11-27)") In the Mac's dock there is no bar: the page starts under the folder tabs with the dock's own header
 ///   (DockHeader) - the subtitle, and Search again as a `.btn.sm`, no row while it holds neither - and its Close is the
-///   dock's (Escape, or a click on the open tab, the panel put away: MacSourcesTab ends the Get then, as Close did).
+///   dock's (Escape, or a click on the open tab, the panel put away: the Get ended then, as Close did - until S3).
 ///   The states (asking, nothing found, refused) are in the look's type on both devices, and the query's field the
 ///   look's well - square on the phone, `.in`'s corners on the Mac.
 struct SourcesPage: View {
@@ -194,13 +194,8 @@ struct SourcesPage: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if kept != nil, Platform.mac {
-                // (R19) the dock's own header in the bar's place: the subtitle, and Search again at its right - (R19's
-                // review) no row at all while it would hold neither; (S1) none on the album's page
-                if !onPage, !request.subtitle.isEmpty || foundFolders {
-                    dockHeader
-                }
-            } else if !request.subtitle.isEmpty {
+            // (S1, S3) none on the Mac's pages, which say it themselves (the dock's header went with its Sources)
+            if !onPage, !request.subtitle.isEmpty {
                 // iSources: .s.q, at the left, 2 above and 10 under
                 Text(request.subtitle)
                     .font(Platform.mac ? Typeface.Look.text(.smallButton) : Typeface.Phone.text(.small))
@@ -745,28 +740,6 @@ struct SourcesPage: View {
         }
         .accessibilityLabel(SourcesWords.searchAgain)
         .accessibilityValue(again == .top ? SourcesWords.expanded : SourcesWords.collapsed)
-    }
-
-    /// (R19) The Mac's dock's header, in the bar's place (Get.dc.html's panel has no bar): the subtitle at the left in
-    /// `.s .q`, wrapping, and - while folders found are shown, as the bar's was - Search again at the right as a `.btn.sm`,
-    /// lit (`.on`) while its words to change are open above the chips. One button, one toggle: the bar's own Search again
-    /// isn't drawn in the dock.
-    private var dockHeader: some View {
-        DockHeader {
-            if !request.subtitle.isEmpty {
-                Text(request.subtitle)
-                    .font(Typeface.Look.text(.smallButton))
-                    .foregroundStyle(DWPalette.t2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        } trailing: {
-            if foundFolders {
-                Button(SourcesWords.searchAgain.titled) { toggleAgain(.top) }
-                    .buttonStyle(DWButtonStyle(kind: again == .top ? .on : .normal, size: .small))
-                    .fixedSize()
-                    .accessibilityValue(again == .top ? SourcesWords.expanded : SourcesWords.collapsed)
-            }
-        }
     }
 
     /// "Search again" under folders found: a disclosure - the query to edit opens under it, focused; a second tap closes

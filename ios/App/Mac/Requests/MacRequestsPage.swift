@@ -8,10 +8,10 @@ import SwiftUI
 /// - **The toolbar** (RequestTools): (with Get albums) "Search Soulseek", Artist and Album, and Search - the phone's
 ///   boxes' fields in the bar (RequestSearchFields), Return in Artist moving to Album and Return in Album searching, Tab
 ///   between them. (U8d - notes/ios.md "Search Soulseek in the side panel, on the Mac (U8d)"; App Design's Q18) Search
-///   opens Sources in the side panel, as every other Get on the Mac does (AppNavigation.getManual), where it opened a
-///   sheet over the page: the table stays in reach beside it. It lasts while Requests' root is in front; a new Search
+///   opens Sources (AppNavigation.getManual) - (S3) under the toolbar, Downloads | Sources, the
+///   table kept under Downloads. It lasts while Requests' root is in front; a new Search
 ///   replaces it. The words are kept until a download is asked for from it - a card's Get, a pick or a Join - which
-///   empties them, that search done; Sources ended any other way (Escape, another tab, a Done row's album opened, a new
+///   empties them, that search done; Sources ended any other way (another tab, a Done row's album opened, a new
 ///   Search) leaves them (Core's ManualSearch.Words, as the phone's boxes have it). Then All | Active | Done, and Clear
 ///   done at the right. Where the page is narrower it folds (the first that fits): the label goes and the fields narrow,
 ///   then All | Active | Done and Clear done become one pop-up - so every control is in reach from the smallest window
@@ -58,7 +58,7 @@ struct MacRequestsPage: View {
     @Environment(ServerModel.self) private var server
     @Environment(Reachability.self) private var reachability
     @Environment(PlayerModel.self) private var player
-    /// (U8d) Search's Get in the side panel (AppNavigation.getManual), and how it ended (`manualEnded`).
+    /// (U8d) Search's Get (AppNavigation.getManual) - (S3) under the toolbar - and how it ended (`manualEnded`).
     @Environment(AppNavigation.self) private var navigation
     /// (The Mac's Row Size) The rows' height and their cover, and the album's least - View > Row Size's.
     @Environment(\.macRowSize) private var rowSize
@@ -93,16 +93,34 @@ struct MacRequestsPage: View {
 
     var body: some View {
         let board = requests.board
+        let mine = manualGet
         MacPage {
-            tools(board)
+            tools(board, downloads: mine?.tab != .sources)
         } content: {
-            content(board)
+            // (S3) your own search's Downloads | Sources under the toolbar, the one not shown kept installed and hidden
+            // (DockLayer) as the album page keeps its tracklist: the table keeps its selection, Sources its search
+            // and the words edited in Search Again
+            VStack(alignment: .leading, spacing: 0) {
+                if let mine {
+                    MacGetTabs(get: mine, inset: Drawn.tabsInset)
+                }
+                ZStack(alignment: .topLeading) {
+                    content(board)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                        .modifier(DockLayer(shown: mine?.tab != .sources))
+                    if let mine {
+                        MacGetSources(get: mine)
+                            .padding(Drawn.list)
+                            .modifier(DockLayer(shown: mine.tab == .sources))
+                    }
+                }
+            }
         }
         // the downloads' speed in the readout face (25 Nov): it changes with every poll
         // (U6c-1) and the order, where nothing else names it - its column hidden
         .macStatus(MacStatusItems.Items(leading: reachability.online ? RequestFilter.status(board) + unseenOrder(board) : [],
                                         readouts: [RequestWords.speed(RequestFilter.speed(board))]))
-        // (U8d) Search's Get in the side panel over: the toolbar's words emptied after a download asked for from it, else
+        // (U8d) Search's Get over: the toolbar's words emptied after a download asked for from it, else
         // kept - Core's rule, the phone's boxes' own; (its fix round) and kept if edited since that search was asked
         .onChange(of: navigation.manualEnded) { (_: ManualGetEnded, ended: ManualGetEnded) -> Void in
             boxes.ended(got: ended.got, askedWith: searchedWith)
@@ -128,29 +146,45 @@ struct MacRequestsPage: View {
         }
     }
 
+    /// (Mac Sources on the page, S3) Your own search's Get (AppNavigation.getManual), while there is one.
+    private var manualGet: MacSourcesGet? {
+        guard let get = navigation.macSources, get.from == .requests else { return nil }
+        return get
+    }
+
+    /// (S3) MacSourcesRequests.dc.html's numbers.
+    private enum Drawn {
+        static let tabsInset: CGFloat = 10      // drawn: .tabs padding 0 10px
+        static let list: CGFloat = 12           // drawn: .list padding 0 12px, filters margin-top 12px; the foot own
+    }
+
     // MARK: the toolbar
 
-    /// The toolbar as drawn where it fits, then narrower, then folded (RequestTools).
-    private func tools(_ board: RequestsView) -> some View {
+    /// The toolbar as drawn where it fits, then narrower, then folded (RequestTools) - (S3) with `downloads` false
+    /// (your own search's Sources showing), the fields and Search alone: All | Active | Done and Clear Done are the
+    /// downloads'.
+    private func tools(_ board: RequestsView, downloads: Bool) -> some View {
         ViewThatFits(in: .horizontal) {
-            toolbar(board, .full)
-            toolbar(board, .compact)
-            toolbar(board, .folded)
+            toolbar(board, .full, downloads: downloads)
+            toolbar(board, .compact, downloads: downloads)
+            toolbar(board, .folded, downloads: downloads)
         }
     }
 
-    private func toolbar(_ board: RequestsView, _ fit: RequestTools.Fit) -> some View {
+    private func toolbar(_ board: RequestsView, _ fit: RequestTools.Fit, downloads: Bool) -> some View {
         HStack(spacing: 6) {
             if server.access.can(.request) {
                 // (U8d) the label, the two fields and Search, a view of their own handed the words as a binding: a
                 // letter typed draws them alone, never the table
                 RequestSearchFields(words: $boxes, focused: $focused, fit: fit, online: reachability.online,
                                     search: search)
-                if !RequestTools.folds(fit) {
+                if downloads && !RequestTools.folds(fit) {
                     MacGroove()
                 }
             }
-            if RequestTools.folds(fit) {
+            if !downloads {
+                Spacer(minLength: 0)
+            } else if RequestTools.folds(fit) {
                 Spacer(minLength: 0)
                 shownMenu(board)
             } else {
@@ -757,7 +791,7 @@ private struct RequestSearchFields: View {
     @FocusState.Binding var focused: Field?
     let fit: RequestTools.Fit
     let online: Bool
-    /// Requests' Search: Sources in the side panel, for the words as they are.
+    /// Requests' Search: Sources - (S3) under the toolbar - for the words as they are.
     let search: () -> Void
 
     /// (R7) Search's "Search Soulseek by hand…" asks for the Artist field (AppNavigation.manualSearch).

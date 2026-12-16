@@ -30,12 +30,17 @@ public enum MacGet {
     public enum Words {
         /// What VoiceOver calls the row of tabs.
         public static let spoken = "Tracklist and sources"
+        /// (S3) Requests' row while your own search is open, Downloads | Sources; Sources the dock's word until S3.
+        public static let spokenRequests = "Downloads and sources"
+        public static let sources = "Sources"
 
         public static func tab(_ tab: Tab) -> String {
             switch tab {
             case .list: return Pressings.tracklist
-            case .sources: return MacDock.Words.sources
+            case .sources: return sources
             }
         }
+
+        public static func requestsTab(_ tab: Tab) -> String { tab == .list ? "Downloads" : sources }
     }
 }

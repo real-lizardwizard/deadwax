@@ -2,27 +2,26 @@ import Foundation
 
 // The Mac's side panel as a dock of folder tabs (the Mac redesign, slice R3 - notes/ios.md "The redesign, slice R3: the
 // side panel's tabs; the Now Playing sheet"; dw.css's .panel and .tabs, Albums.dc.html and Get.dc.html): Queue, Lyrics,
-// Info and EQ, and Sources while a Get page is open - one tab at a time, 400 to 520 wide (MacFrameSizes), beside the page
+// Info and EQ - one tab at a time, 400 to 520 wide (MacFrameSizes), beside the page
 // in a window 1280 wide or more and over the page's right edge below that (MacFrame.panelStyle). Never modal.
 //
 // Three of its tabs are the web's three panels (MacFrame.Panel's upnext, lyrics and info - `Tab.panel`), and keep the
 // web's rules, held by its vectors (MacFrameVectorTests): one at a time, a third column makes room and a drawer lies
-// over, Queue and Info go with the queue. The EQ (a sheet on the Mac until now) and Sources (R7's) are the Mac's own.
+// over, Queue and Info go with the queue. The EQ (a sheet on the Mac until now) is the Mac's own.
 //
 // - A tab's key - View > Queue (⌥⌘U), Lyrics (⌥⌘L), Info (⌘I), EQ (⌥⌘E), MacMenu's - and the player bar's buttons
 //   close the panel when that tab is the one showing, and switch to it otherwise (`toggled`). The bar's ••• Info and
-//   EQ and Settings' EQ show their tab, whatever was showing (`shown`). (The panel review's R19 - James's decision 1,
+//   EQ and Settings' EQ show their tab, whatever was showing. (The panel review's R19 - James's decision 1,
 //   26 Nov: "It closes with Escape, the tab's View key, or a click on the open tab") A folder tab clicked is a tab's
-//   key: the open one closes the panel, another is switched to (`clicked`) - but not Sources' open tab while its words
-//   are edited, as Escape does nothing then: edited words are never lost to a click.
+//   key.
 // - Escape closes it: after a text field with the cursor, before the page's own Escape (`escape` - MacFrame's one owner).
 // - Info's subject is the selection on the page in front, or the song playing while nothing is selected (James, 24 Nov:
 //   "Selection, else playing"), and its heading says which (`infoSubject`, `Words.heading`).
-// - Sources is drawn only while a Get page is open (`tabs`): it never opens without one, and goes as the page does.
+// - (Mac Sources on the page, S1 and S3) The Get, the dock's no more but drawn on its page, keeps its rules here.
 //   (R7 - notes/ios.md "The redesign, slice R7: Search, Get and Sources (2026-11-25)") Its Get is the one Get the
-//   album asked for on the Mac, in the dock rather than a sheet: it lasts only while its own page is the one in front
+//   album asked for on the Mac, not a sheet: it lasts only while its own page is the one in front
 //   (`getLasts`) - a tab chosen, a page pushed over it, the page popped or the person changing ends it, its search let
-//   go and the tab gone with it (`kept`). (U8b) Another pressing chosen on its page, it follows the pressing - run
+//   go and its tabs gone with it. (U8b) Another pressing chosen on its page, it follows the pressing - run
 //   again in place, never a pick - and with none chosen it ends (`afterPressing`). (U8d - notes/ios.md "Search Soulseek
 //   in the side panel, on the Mac (U8d)") Requests' Search Soulseek opens it too, for the words in its toolbar, where
 //   it opened a sheet of its own: that Get is asked from Requests' root (`GetFrom.requests`) and lasts while Requests'
@@ -37,60 +36,26 @@ public enum MacDock {
     /// The dock's tabs. The three the web has are named as the web names its panels - `upNext` is the Queue (James, 25
     /// Nov: "Queue on both" - the word changed, the names kept).
     public enum Tab: String, Sendable, CaseIterable {
-        case sources
         case upNext
         case lyrics
         case info
         case eq
 
-        /// The web's panel this tab is (MacFrame.Panel): Queue, Lyrics and Info are; the EQ and Sources, the Mac's own, nil.
+        /// The web's panel this tab is (MacFrame.Panel): Queue, Lyrics and Info are; the EQ, the Mac's own, nil.
         public var panel: MacFrame.Panel? {
             switch self {
             case .upNext: return .upNext
             case .lyrics: return .lyrics
             case .info: return .info
-            case .eq, .sources: return nil
+            case .eq: return nil
             }
         }
     }
 
-    /// The tabs drawn, in order (Get.dc.html, Albums.dc.html): Sources first while a Get page is open, then Queue,
-    /// Lyrics, Info and the EQ.
-    public static func tabs(getOpen: Bool) -> [Tab] {
-        (getOpen ? [.sources] : []) + [.upNext, .lyrics, .info, .eq]
-    }
-
     /// A tab's key, its View item or the bar's button (`asked`), with `shown` showing (nil: the panel closed): the panel
-    /// closed when it was the one showing, else `asked` - one tab at a time. Sources is never opened without a Get page:
-    /// asked with none, nothing changes.
-    public static func toggled(_ shown: Tab?, _ asked: Tab, getOpen: Bool) -> Tab? {
-        if asked == shown { return nil }
-        return opens(asked, getOpen: getOpen) ? asked : shown
-    }
-
-    /// A tab shown whatever was showing - the bar's ••• Info or EQ, Settings' EQ: `asked`, and one tab at a time.
-    /// Sources not without a Get page.
-    public static func shown(_ shown: Tab?, asked: Tab, getOpen: Bool) -> Tab? {
-        opens(asked, getOpen: getOpen) ? asked : shown
-    }
-
-    /// (R19) A folder tab clicked (`asked`), with `shown` showing: `toggled`'s rule - the open tab's click closes the
-    /// panel, another's switches to it - save that Sources' open tab stays while its words are edited
-    /// (`sourcesEdited`), as Escape leaves it then (MacSourcesTab's hold).
-    public static func clicked(_ shown: Tab?, _ asked: Tab, getOpen: Bool, sourcesEdited: Bool) -> Tab? {
-        if asked == shown && asked == .sources && sourcesEdited { return shown }
-        return toggled(shown, asked, getOpen: getOpen)
-    }
-
-    /// Whether `tab` can be opened now: every tab but Sources, and Sources while a Get page is open.
-    public static func opens(_ tab: Tab, getOpen: Bool) -> Bool {
-        tab != .sources || getOpen
-    }
-
-    /// The tab still showing once a Get page has gone (`getOpen` false): Sources goes with it, the panel closed; any
-    /// other tab stays as it was.
-    public static func kept(_ shown: Tab?, getOpen: Bool) -> Tab? {
-        shown == .sources && !getOpen ? nil : shown
+    /// closed when it was the one showing, else `asked` - one tab at a time.
+    public static func toggled(_ shown: Tab?, _ asked: Tab) -> Tab? {
+        asked == shown ? nil : asked
     }
 
     /// (R7) Whether the dock's Get lasts as the page in front moves: only while `front` - the page now in front of the tab
@@ -159,12 +124,12 @@ public enum MacDock {
 
     /// The tab showing once nothing is queued: Queue goes with the queue, as the web's panel does, and Info - unless a
     /// row is selected, which Info is about while one is (`infoSubject`); Lyrics stays, saying "Nothing playing", as the
-    /// web's does (MacFrame.afterQueueEnds); the EQ and Sources aren't the queue's, and stay.
+    /// web's does (MacFrame.afterQueueEnds); the EQ isn't the queue's, and stays.
     public static func afterQueueEnds(_ shown: Tab?, selected: Bool) -> Tab? {
         switch shown {
         case .upNext?: return nil
         case .info?: return selected ? .info : nil
-        case .lyrics?, .eq?, .sources?, nil: return shown
+        case .lyrics?, .eq?, nil: return shown
         }
     }
 
@@ -218,14 +183,13 @@ public enum MacDock {
     /// (R3's review) What a tab says in its page's place when it has nothing to be about - nil: its page. The Queue
     /// with nothing queued, and Info with nothing selected and nothing playing (`infoSubject`'s `nothing`), say
     /// "Nothing playing" - Lyrics' words then, and the bar's - so a folder tab clicked to either, or Info's selection
-    /// gone, never draws a blank page with no heading. Lyrics says its own (LyricsPanel); the EQ and Sources aren't the
-    /// queue's.
+    /// gone, never draws a blank page with no heading. Lyrics says its own (LyricsPanel); the EQ isn't the queue's.
     public static func empty(_ tab: Tab, playing: Bool, selected: Bool) -> String? {
         switch tab {
         case .upNext: return playing ? nil : Words.nothingPlaying
         case .info: return infoSubject(selected: selected ? .album : nil, playing: playing) == .nothing
             ? Words.nothingPlaying : nil
-        case .lyrics, .eq, .sources: return nil
+        case .lyrics, .eq: return nil
         }
     }
 
@@ -243,19 +207,15 @@ public enum MacDock {
         /// (R3's review) A tab with nothing to be about (`empty`): Lyrics' own words for it, and the player bar's.
         public static let nothingPlaying = LyricsWords.nothingPlaying
 
-        /// A tab's name on its folder tab: the View menu's words for the four (Queue is Up Next's own word), and Sources.
+        /// A tab's name on its folder tab: the View menu's words for the four (Queue is Up Next's own word).
         public static func tab(_ tab: Tab) -> String {
             switch tab {
-            case .sources: return sources
             case .upNext: return UpNextWords.title
             case .lyrics: return LyricsWords.lyrics
             case .info: return InfoWords.title
             case .eq: return EQWords.nowPlaying
             }
         }
-
-        /// The Sources tab (Get.dc.html's): the sources found for the album being got.
-        public static let sources = "Sources"
 
         /// (R16) What VoiceOver calls a page's way back inside the dock (DockBack, "‹ Info"): the page it goes back to,
         /// then "Back", as iOS's own back button is read ("Info, Back").

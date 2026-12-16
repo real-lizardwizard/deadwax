@@ -279,7 +279,6 @@ Get/SourcesSheet.swift | SourcesWords.clearFilters | table: SourcesWords.clearFi
 Get/SourcesSheet.swift | SourcesWords.search | table: SourcesWords.search
 Get/SourcesSheet.swift | SourcesWords.searchAgain | table: SourcesWords.searchAgain
 Get/SourcesSheet.swift | SourcesWords.searchAgain | table: SourcesWords.searchAgain
-Get/SourcesSheet.swift | SourcesWords.searchAgain | table: SourcesWords.searchAgain
 Get/SourcesSheet.swift | SourcesWords.title | table: SourcesWords.title
 Get/SourcesSheet.swift | SourcesWords.tryAgain | table: SourcesWords.tryAgain
 Get/SourcesSheet.swift | chip.label | table: GetSettings.Chip.label

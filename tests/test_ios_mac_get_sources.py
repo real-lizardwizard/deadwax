@@ -20,7 +20,7 @@ REPO = Path(__file__).resolve().parent.parent
 APP = REPO / "ios" / "App"
 GET_PAGE = APP / "Mac" / "Search" / "MacGetPage.swift"
 GET_SOURCES = APP / "Mac" / "Search" / "MacGetSources.swift"
-SOURCES_TAB = APP / "Mac" / "Search" / "MacSourcesTab.swift"
+REQUESTS = APP / "Mac" / "Requests" / "MacRequestsPage.swift"
 SHEET = APP / "Get" / "SourcesSheet.swift"
 ROUTES = APP / "Shared" / "Routes.swift"
 FOLDER_TABS = APP / "Mac" / "Components" / "MacFolderTabs.swift"
@@ -65,10 +65,10 @@ def test_the_tab_row_and_the_sources_only_while_the_pages_get_is_open():
             "MacGetSources(get: get) .modifier(DockLayer(shown: get.tab == .sources)) } } "
             ".padding(.top, get == nil ? Drawn.boxAbove : Drawn.underTabs)") in body
     assert page.count("MacGetSources(") == 1 and page.count("MacGetTabs(") == 1
-    # drawn nowhere else
+    # drawn nowhere else - ((Mac Sources on the page, S3) but Requests, for your own search: the same row and layer)
     users = sorted(path.relative_to(APP).as_posix() for path in APP.rglob("*.swift")
                    if re.search(r"\bMacGet(Sources|Tabs)\(", code(path)) and path != GET_SOURCES)
-    assert users == ["Mac/Search/MacGetPage.swift"], users
+    assert users == ["Mac/Requests/MacRequestsPage.swift", "Mac/Search/MacGetPage.swift"], users
 
 
 def test_the_tab_row_is_the_gets_own_with_sources_number_and_search_again():
@@ -76,9 +76,10 @@ def test_the_tab_row_is_the_gets_own_with_sources_number_and_search_again():
     row = flat(member(tabs, "struct MacGetTabs: View {"))
     # the page's .tabs.onbg: the tab shown the Get's, chosen through AppNavigation; Sources' number; Search Again at the
     # row's right while Sources shows and folders found are shown
-    assert ("MacFolderTabs(tabs: MacGet.Tab.allCases, words: MacGet.Words.tab, chosen: Binding(get: { get.tab }, "
-            "set: { (tab: MacGet.Tab) -> Void in navigation.showGetTab(tab) }), spoken: MacGet.Words.spoken, "
-            "ground: DWPalette.bg, count: { (tab: MacGet.Tab) -> Int? in tab == .sources ? found : nil }, inset: inset, "
+    # ((Mac Sources on the page, S3) in Requests' words for your own search's: Downloads | Sources)
+    assert ("MacFolderTabs(tabs: MacGet.Tab.allCases, words: mine ? MacGet.Words.requestsTab : MacGet.Words.tab, "
+            "chosen: Binding(get: { get.tab }, set: { (tab: MacGet.Tab) -> Void in navigation.showGetTab(tab) }), "
+            "spoken: mine ? MacGet.Words.spokenRequests : MacGet.Words.spoken, ground: DWPalette.bg, count: { (tab: MacGet.Tab) -> Int? in tab == .sources ? found : nil }, inset: inset, "
             "trailing: get.tab == .sources && MacGet.searchesAgain(found) ? AnyView(searchAgain) : nil)") in row
     # the number from the search alone, the store's box as SourcesPage draws it
     number = flat(member(row, "private var number: Int? {"))
@@ -107,8 +108,9 @@ def test_the_page_draws_sources_with_no_stack_title_bar_or_second_search_again()
     # ((S2) and the Mac's table handed in as its `list` - test_the_page_hands_its_parts_to_the_macs_drawing_...)
     assert ("SourcesPage(request: get.request, pushed: false, kept: get.choices, onPage: true, onJoined: { "
             "navigation.sourcesQueued(get.request.id) }, list: { (parts: SourcesOnPage) -> AnyView in "
-            "AnyView(MacSourcesOnPage(parts: parts)) }) { guard navigation.sourcesQueued(get.request.id) else "
-            "{ return } player.say(RequestWords.gotten(get.request.release.album)) } .id(get.request.id)") in sources
+            "AnyView(MacSourcesOnPage(parts: parts, aside: aside)) }) { guard navigation.sourcesQueued(get.request.id) "
+            "else { return } player.say(RequestWords.gotten(get.request.release.album)) } "
+            ".id(get.request.id)") in sources
     # no stack of its own nested in the page (the album's stack is the page's), and no hold on Escape: the panel's, then
     # the page's
     for gone in ("NavigationStack", "dockHoldsEscape", "endSources", ".onDisappear"):
@@ -117,7 +119,8 @@ def test_the_page_draws_sources_with_no_stack_title_bar_or_second_search_again()
     page = flat(member(sheet, "struct SourcesPage: View {"))
     # the title and bar only off the page path; no dock header, no Search again of its own, top or bottom
     assert ".modifier(SourcesBar(drawn: !onPage, hidden: docked) {" in page
-    assert "if !onPage, !request.subtitle.isEmpty || foundFolders { dockHeader }" in page
+    # ((S3) the dock header gone with the dock's Sources: the subtitle off the Mac's pages alone, the phone's as it was)
+    assert "if !onPage, !request.subtitle.isEmpty {" in page and "dockHeader" not in sheet
     assert page.count("if !onPage { searchAgain }") == 2
     assert "if (onPage ? choices.againOpen : again == .top) && foundFolders {" in page
     bar = flat(member(sheet, "private struct SourcesBar<Items: ToolbarContent>: ViewModifier {"))
@@ -132,19 +135,25 @@ def test_a_get_leaves_the_side_panel_alone_and_the_dock_keeps_a_manual_search():
     # no panel opened for it; a drawer lying over the page put away, by the rule an album opened goes by
     get = flat(member(code(ROUTES), "func getSources(_ request: GetRequest, from page: GroupRoute) {"))
     assert "showPanel" not in get and "if MacDock.liesOver(macPanelStyle, macPanel) { macPanel = nil }" in get
-    assert routes.count("MacDock.liesOver(macPanelStyle, macPanel)") >= 2  # and openAlbum's own
-    # the dock's Sources a manual search's alone
-    assert "didSet { macGetOpen = macSources?.from == .requests }" in routes
-    assert "if let get = navigation.macSources, get.from == .requests {" in flat(code(SOURCES_TAB))
+    # (Mac Sources on the page, S3) and Requests' Search the same: no Sources tab opened in the dock (there is none), a
+    # drawer over Requests put away (App Design: as Get the Album does) - with openAlbum's own, three
+    manual = flat(member(code(ROUTES), "func getManual(_ request: GetRequest) {"))
+    assert "showPanel" not in manual and "if MacDock.liesOver(macPanelStyle, macPanel) { macPanel = nil }" in manual
+    assert routes.count("MacDock.liesOver(macPanelStyle, macPanel)") == 3
+    # the dock's Sources was a manual search's alone after S1: gone with it, and what told the dock a Get was open
+    assert "macGetOpen" not in routes and not SOURCES_TAB_GONE.exists()
 
 
 # ---------------------------------------------------------------------------- Speed B: a letter typed redraws the field
 
+SOURCES_TAB_GONE = APP / "Mac" / "Search" / "MacSourcesTab.swift"
+
+
 def test_no_body_on_the_page_reads_the_words_being_typed():
-    """No body in MacGetPage, MacGetSources or (S2) the table reads the search's `.query` or `.edited`; in
-    SourcesSheet.swift the query is read only by the field's own view (and SourcesSearch.requery, on a click), its
+    """No body in MacGetPage, MacGetSources, (S2) the table or (S3) Requests reads the search's `.query` or `.edited`;
+    in SourcesSheet.swift the query is read only by the field's own view (and SourcesSearch.requery, on a click), its
     binding handed once; `edited` only by the bar's Close, which the page path never draws."""
-    for path in (GET_PAGE, GET_SOURCES, APP / "Mac" / "Search" / "MacSourcesTable.swift"):
+    for path in (GET_PAGE, GET_SOURCES, APP / "Mac" / "Search" / "MacSourcesTable.swift", REQUESTS):
         assert not re.search(r"\.(query|edited)\b", code(path)), path.name
     sheet = code(SHEET)
     field = member(sheet, "private struct SourcesQueryField: View {")
@@ -167,8 +176,10 @@ CARD = APP / "Get" / "SourceCardView.swift"
 
 def test_the_page_hands_its_parts_to_the_macs_drawing_and_draws_no_card():
     sources = flat(member(code(GET_SOURCES), "struct MacGetSources: View {"))
-    assert "list: { (parts: SourcesOnPage) -> AnyView in AnyView(MacSourcesOnPage(parts: parts)) }" in sources
-    # the Mac's drawing handed in from the album page alone: the phone's sheet and the dock hand none, their list as it was
+    assert ("list: { (parts: SourcesOnPage) -> AnyView in AnyView(MacSourcesOnPage(parts: parts, aside: aside)) }"
+            in sources)
+    # the Mac's drawing handed in from MacGetSources alone - (S3) the album's page's and Requests' both: the phone's
+    # sheet hands none, its list as it was
     users = sorted(path.relative_to(APP).as_posix() for path in APP.rglob("*.swift")
                    if "MacSourcesOnPage(" in code(path) and path != TABLE)
     assert users == ["Mac/Search/MacGetSources.swift"], users
@@ -292,3 +303,77 @@ def test_what_is_said_over_the_table_leaves_it_room():
             ".frame(height: CGFloat(min(restTall, Double(room.size.height) * Drawn.notesMost))) "
             ".padding(.bottom, Drawn.notesBelow) } MacSourcesTable(table: table, wide: wide) foot(table, wide: wide) "
             "} else if let rest = parts.rest { ScrollView { rest") in drawing
+
+
+# ---------------------------------------------------------------------------- S3: your own search on Requests
+
+def test_requests_draws_downloads_and_sources_under_its_toolbar_while_your_own_search_is_open():
+    """(Mac Sources on the page, S3 - MacSourcesRequests.dc.html) Requests' Search opens Sources on Requests itself, under
+    the toolbar: Downloads | Sources, the album page's row in Requests' words, the one not shown kept installed and
+    hidden - the table keeps its selection, Sources its search - and none of it with no search of yours open."""
+    page = code(REQUESTS)
+    page = page[:page.index("private struct RequestSearchFields: View {")]  # its own `body` aside
+    assert flat(member(page, "private var manualGet: MacSourcesGet? {")) == (
+        "private var manualGet: MacSourcesGet? { guard let get = navigation.macSources, get.from == .requests "
+        "else { return nil } return get }")
+    body = flat(member(page, "var body: some View {"))
+    assert ("let mine = manualGet MacPage { tools(board, downloads: mine?.tab != .sources) } content: { "
+            "VStack(alignment: .leading, spacing: 0) { if let mine { MacGetTabs(get: mine, inset: Drawn.tabsInset) } "
+            "ZStack(alignment: .topLeading) { content(board) .frame(maxWidth: .infinity, maxHeight: .infinity, "
+            "alignment: .topLeading) .modifier(DockLayer(shown: mine?.tab != .sources)) if let mine { "
+            "MacGetSources(get: mine) .padding(Drawn.list) .modifier(DockLayer(shown: mine.tab == .sources)) } } } }"
+            ) in body
+    # App Design's ruling 4: words changed in Search Again and not yet searched outlast Downloads and back - Sources
+    # installed whichever tab shows (never under a test of the tab), the words on the Get's own search
+    # (SourcesQueryField's `$model.query`), so nothing is drawn afresh and nothing let go
+    assert body.count("MacGetSources(") == 1 and "if mine.tab == .sources" not in body
+    assert "if let mine { MacGetSources(get: mine)" in body
+    assert "TextField(SourcesWords.searchFor, text: $model.query)" in flat(code(SHEET))
+    # the drawing's numbers: the row 10 in, the list 12 in with its filters 12 under the row
+    assert re.search(r"static let tabsInset: CGFloat = 10\b", page) and re.search(r"static let list: CGFloat = 12\b", page)
+    # the status bar the downloads' counts and speed, whichever tab shows
+    assert ".macStatus(MacStatusItems.Items(leading: reachability.online ? RequestFilter.status(board)" in flat(page)
+    # Requests' words for the row, and VoiceOver's; the album's page's as before
+    tabs = flat(member(code(GET_SOURCES), "struct MacGetTabs: View {"))
+    assert ("let mine = get.from == .requests MacFolderTabs(tabs: MacGet.Tab.allCases, words: mine ? "
+            "MacGet.Words.requestsTab : MacGet.Words.tab,") in tabs
+    assert "spoken: mine ? MacGet.Words.spokenRequests : MacGet.Words.spoken," in tabs
+
+
+def test_requests_toolbar_keeps_its_fields_and_search_and_leaves_the_downloads_parts_to_downloads():
+    """(S3) While Sources shows, All | Active | Done and Clear Done aren't there - they are the downloads' - and the
+    fields and Search stay, at every fit."""
+    page = code(REQUESTS)
+    tools = flat(member(page, "private func tools(_ board: RequestsView, downloads: Bool) -> some View {"))
+    for fit in (".full", ".compact", ".folded"):
+        assert f"toolbar(board, {fit}, downloads: downloads)" in tools, fit
+    bar = flat(member(page, "private func toolbar(_ board: RequestsView, _ fit: RequestTools.Fit, downloads: Bool)"))
+    assert bar.startswith("private func toolbar(_ board: RequestsView, _ fit: RequestTools.Fit, downloads: Bool) -> "
+                          "some View { HStack(spacing: 6) { if server.access.can(.request) { RequestSearchFields(")
+    assert "if downloads && !RequestTools.folds(fit) { MacGroove() }" in bar
+    assert ("if !downloads { Spacer(minLength: 0) } else if RequestTools.folds(fit) { Spacer(minLength: 0) "
+            "shownMenu(board) } else {") in bar
+    assert bar.index("RequestSearchFields(") < bar.index("if !downloads {")
+
+
+def test_your_own_search_says_what_it_is_at_the_filters_right_and_its_speeds_under_the_list():
+    """(S3, App Design's ruling 3) Requests' Sources says ManualSearch.subtitle - "Your own search · filed by its own
+    tags" - at the filters' right, where the album page's nine columns put the speeds; its speeds go under the list,
+    at nine columns and at five. The album page's as S2 drew it."""
+    sources = flat(member(code(GET_SOURCES), "struct MacGetSources: View {"))
+    assert "let aside = get.from == .requests ? get.request.subtitle : nil" in sources
+    assert "subtitle: ManualSearch.subtitle, search: SourcesSearch()" in flat(code(REQUESTS))
+    table = code(TABLE)
+    filters = flat(member(table, "private func filters(_ wide: Bool) -> some View {"))
+    assert ("if let aside { speedsLine(aside) } else if wide, let speeds = parts.speeds { speedsLine(speeds) }"
+            in filters)
+    foot = flat(member(table, "private func foot("))
+    assert "if !wide || aside != nil, let speeds = parts.speeds { speedsLine(speeds) }" in foot
+    assert "var aside: String? = nil" in table
+
+
+def test_requests_search_puts_away_a_panel_lying_over_requests():
+    """(S3) Requests' Search no longer opens a tab in the side panel: a drawer over Requests is put away, as Get the
+    Album does on its page, and a docked panel stays as it is."""
+    manual = flat(member(code(ROUTES), "func getManual(_ request: GetRequest) {"))
+    assert manual.endswith("if MacDock.liesOver(macPanelStyle, macPanel) { macPanel = nil } getMoved() }"), manual[-160:]

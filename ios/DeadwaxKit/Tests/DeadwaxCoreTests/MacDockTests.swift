@@ -3,16 +3,18 @@ import Testing
 @testable import DeadwaxCore
 
 /// (R3) The Mac's side panel as a dock of tabs (MacDock.swift; notes/ios.md "The redesign, slice R3: the side panel's
-/// tabs; the Now Playing sheet"): Queue, Lyrics, Info and EQ - Sources only with a Get page open - one at a time, a
-/// tab's key closing the panel when that tab shows, Escape closing it, Info about the selection or else the song playing.
+/// tabs; the Now Playing sheet"): Queue, Lyrics, Info and EQ - (Mac Sources on the page, S3) Sources no tab since its
+/// Get went on its page - one at a time, a tab's key closing the panel when that tab shows, Escape closing it, Info
+/// about the selection or else the song playing.
 @Suite struct MacDockTests {
     private static let every: [MacDock.Tab?] = [nil] + MacDock.Tab.allCases
 
     @Test func theTabsAndTheirWords() {
-        #expect(MacDock.tabs(getOpen: false) == [.upNext, .lyrics, .info, .eq])
-        #expect(MacDock.tabs(getOpen: true) == [.sources, .upNext, .lyrics, .info, .eq])
-        #expect(MacDock.tabs(getOpen: false).map(MacDock.Words.tab) == ["Queue", "Lyrics", "Info", "EQ"])
-        #expect(MacDock.Words.tab(.sources) == "Sources")
+        // (S3) four, in the View menu's order: Sources left the dock, its Get drawn on the page it was asked from
+        #expect(MacDock.Tab.allCases == [.upNext, .lyrics, .info, .eq])
+        #expect(MacDock.Tab.allCases.map(MacDock.Words.tab) == ["Queue", "Lyrics", "Info", "EQ"])
+        // (S3) its word MacGet's own now
+        #expect(MacGet.Words.sources == "Sources")
         // each the app's own word for it, never retyped
         #expect(MacDock.Words.tab(.upNext) == UpNextWords.title && MacDock.Words.tab(.lyrics) == LyricsWords.lyrics)
         #expect(MacDock.Words.tab(.info) == InfoWords.title && MacDock.Words.tab(.eq) == EQWords.nowPlaying)
@@ -32,7 +34,7 @@ import Testing
 
     @Test func theWebsThreePanelsAreThreeOfTheTabs() {
         #expect(MacDock.Tab.allCases.compactMap(\.panel) == [.upNext, .lyrics, .info])
-        #expect(MacDock.Tab.eq.panel == nil && MacDock.Tab.sources.panel == nil, "the Mac's own two")
+        #expect(MacDock.Tab.eq.panel == nil, "the Mac's own")
         for tab in MacDock.Tab.allCases {
             if let panel = tab.panel { #expect(panel != MacFrame.Panel.none) }
         }
@@ -41,20 +43,16 @@ import Testing
     /// A tab's key, its View item, the bar's buttons: the panel closed when that tab is showing, switched to it
     /// otherwise - and only ever one tab.
     @Test func aTabsKeyClosesItsOwnAndSwitchesFromAnother() {
-        for getOpen in [false, true] {
-            for shown in Self.every {
-                for asked in MacDock.Tab.allCases {
-                    let after = MacDock.toggled(shown, asked, getOpen: getOpen)
-                    if asked == shown {
-                        #expect(after == nil, "\(String(describing: shown)) asked again: closed")
-                    } else if asked == .sources && !getOpen {
-                        #expect(after == shown, "Sources with no Get page: nothing changes")
-                    } else {
-                        #expect(after == asked, "\(String(describing: shown)) -> \(asked)")
-                    }
-                    // pressed again it closes - Sources' with none open aside
-                    if after == asked { #expect(MacDock.toggled(after, asked, getOpen: getOpen) == nil) }
+        for shown in Self.every {
+            for asked in MacDock.Tab.allCases {
+                let after = MacDock.toggled(shown, asked)
+                if asked == shown {
+                    #expect(after == nil, "\(String(describing: shown)) asked again: closed")
+                } else {
+                    #expect(after == asked, "\(String(describing: shown)) -> \(asked)")
                 }
+                // pressed again it closes
+                if after == asked { #expect(MacDock.toggled(after, asked) == nil) }
             }
         }
         // the web's own rule for its three, to the letter
@@ -62,61 +60,15 @@ import Testing
             for asked in MacFrame.Panel.allCases where asked != MacFrame.Panel.none {
                 let tab = MacDock.Tab.allCases.first { $0.panel == shown }
                 let askedTab = MacDock.Tab.allCases.first { $0.panel == asked }!
-                #expect(MacDock.toggled(tab, askedTab, getOpen: false)?.panel ?? MacFrame.Panel.none == MacFrame.toggled(shown, asked))
+                #expect(MacDock.toggled(tab, askedTab)?.panel ?? MacFrame.Panel.none == MacFrame.toggled(shown, asked))
             }
         }
     }
 
-    /// (R19 - James's decision 1, 26 Nov) A folder tab clicked is a tab's key: the open one closes the panel, another is
-    /// switched to - save Sources' open tab while its words are edited, which stays, as Escape leaves it then.
-    @Test func aFolderTabClickedClosesTheOpenTabAndSwitchesFromAnother() {
-        for getOpen in [false, true] {
-            for shown in Self.every {
-                for asked in MacDock.Tab.allCases {
-                    let key = MacDock.toggled(shown, asked, getOpen: getOpen)
-                    #expect(MacDock.clicked(shown, asked, getOpen: getOpen, sourcesEdited: false) == key)
-                    let held = MacDock.clicked(shown, asked, getOpen: getOpen, sourcesEdited: true)
-                    if asked == .sources && shown == .sources {
-                        #expect(held == .sources, "Sources' edited words: its open tab's click does nothing")
-                    } else {
-                        #expect(held == key, "\(String(describing: shown)) -> \(asked): edited words hold no other")
-                    }
-                }
-            }
-        }
-        #expect(MacDock.clicked(.sources, .sources, getOpen: true, sourcesEdited: false) == nil)
-        #expect(MacDock.clicked(.upNext, .upNext, getOpen: true, sourcesEdited: true) == nil)
-        #expect(MacDock.clicked(.sources, .upNext, getOpen: true, sourcesEdited: true) == .upNext)
-    }
-
-    /// The bar's ••• Info and EQ, Settings' Open the EQ: the tab, whatever was showing.
-    @Test func aTabShownWhateverWasShowing() {
-        for getOpen in [false, true] {
-            for shown in Self.every {
-                for asked in MacDock.Tab.allCases {
-                    let after = MacDock.shown(shown, asked: asked, getOpen: getOpen)
-                    #expect(after == (asked == .sources && !getOpen ? shown : asked))
-                }
-            }
-        }
-    }
-
-    @Test func sourcesOnlyWithAGetPageOpen() {
-        #expect(!MacDock.tabs(getOpen: false).contains(.sources))
-        #expect(MacDock.tabs(getOpen: true).first == .sources)
-        #expect(!MacDock.opens(.sources, getOpen: false) && MacDock.opens(.sources, getOpen: true))
-        for tab in MacDock.Tab.allCases where tab != .sources {
-            #expect(MacDock.opens(tab, getOpen: false) && MacDock.opens(tab, getOpen: true))
-        }
-        #expect(MacDock.toggled(nil, .sources, getOpen: false) == nil)
-        #expect(MacDock.shown(.lyrics, asked: .sources, getOpen: false) == .lyrics)
-        // the Get page gone: Sources goes with it, any other tab stays
-        #expect(MacDock.kept(.sources, getOpen: false) == nil)
-        #expect(MacDock.kept(.sources, getOpen: true) == .sources)
-        for tab in Self.every where tab != .sources {
-            #expect(MacDock.kept(tab, getOpen: false) == tab && MacDock.kept(tab, getOpen: true) == tab)
-        }
-    }
+    // (Mac Sources on the page, S3) A folder tab clicked is a tab's key (`toggled`, above): `clicked` and its hold for
+    // Sources' edited words went with Sources' tab - the words now stay with the Get on its page, whichever tab shows.
+    // The bar's ••• Info and EQ show their tab whatever was showing (AppNavigation.showPanel): `shown` went with
+    // Sources too, a tab never refused; and `opens` and `kept`, which only Sources needed.
 
     /// (R7) The dock's Get lasts only while its page is the one in front: another page, another tab's, or none ends it.
     @Test func theDocksGetLastsOnlyWhileItsPageIsInFront() {
@@ -124,8 +76,6 @@ import Testing
         #expect(!MacDock.getLasts("group:a", front: "artist:b"))
         #expect(!MacDock.getLasts("group:a", front: "group:b"))
         #expect(!MacDock.getLasts("group:a", front: nil))
-        // and the tab goes with it: Sources isn't kept once no Get is open, whichever tab was showing
-        #expect(MacDock.kept(.sources, getOpen: false) == nil && MacDock.kept(.upNext, getOpen: false) == .upNext)
     }
 
     /// (U8d) A manual search's Get, asked from Requests' root, lasts while Requests' root is in front: Requests the tab
@@ -220,7 +170,7 @@ import Testing
         #expect(MacDock.afterQueueEnds(.upNext, selected: true) == nil)
         #expect(MacDock.afterQueueEnds(.info, selected: false) == nil)
         #expect(MacDock.afterQueueEnds(.info, selected: true) == .info, "about the row selected, it stays")
-        for tab: MacDock.Tab? in [.lyrics, .eq, .sources, nil] {
+        for tab: MacDock.Tab? in [.lyrics, .eq, nil] {
             for selected in [false, true] {
                 #expect(MacDock.afterQueueEnds(tab, selected: selected) == tab)
             }
@@ -293,7 +243,7 @@ import Testing
                         #expect((empty == nil) == (MacDock.infoSubject(selected: selected ? .artist : nil,
                                                                        playing: playing) != .nothing))
                         #expect(empty == (playing || selected ? nil : "Nothing playing"), "Info, \(playing) \(selected)")
-                    case .lyrics, .eq, .sources:
+                    case .lyrics, .eq:
                         #expect(empty == nil, "\(tab): its own page")
                     }
                 }

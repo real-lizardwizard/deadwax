@@ -60,11 +60,13 @@ import Testing
     }
 
     @Test func theTabLastShownOpensAgainNeverSources() {
-        // answer 17: the Queue, Lyrics, Info or the EQ as it was left; Sources never - it needs its Get page
+        // answer 17: the Queue, Lyrics, Info or the EQ as it was left
         for tab in MacDock.Tab.allCases {
-            let opened = MacFrameSizes.tab(saved: MacFrameSizes.saved(tab))
-            #expect(opened == (tab == .sources ? nil : tab), "\(tab)")
+            #expect(MacFrameSizes.tab(saved: MacFrameSizes.saved(tab)) == tab, "\(tab)")
         }
+        // (Mac Sources on the page, S3 - App Design: an upgrade is the one time it matters) "sources", kept by an
+        // older build that had the tab, names none now: the panel opens closed
+        #expect(MacDock.Tab(rawValue: "sources") == nil && MacFrameSizes.tab(saved: "sources") == nil)
         #expect(MacFrameSizes.saved(nil) == "" && MacFrameSizes.tab(saved: "") == nil)
         #expect(MacFrameSizes.tab(saved: nil) == nil)
         // a name this build doesn't know - or the words on the tab, not its name - opens nothing

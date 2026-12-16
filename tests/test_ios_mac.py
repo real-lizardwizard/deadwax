@@ -833,8 +833,9 @@ GUARDED_ESCAPES = {
     "Artist/ArtistMoveSheet.swift": ["model.map { (model: ArtistWhoModel) -> Bool in model.query == name } ?? true)"],
     "Artist/ArtistImagesSheet.swift": ["model.map { (model: ArtistImagesModel) -> Bool in"],
     #? (R7) and in the Mac's dock only as the main window's Escape owner says it is the panel's
-    #? (the panel review's R19) its Close only where there is a bar: in the Mac's dock the tab holds Escape while the
-    #? words are edited (MacSourcesTab's `.dockHoldsEscape(get.request.search.edited)`, tests/test_ios_get_look.py)
+    #? (the panel review's R19) its Close only where there is a bar: in the Mac's dock the tab held Escape while the
+    #? words were edited - (Mac Sources on the page, S3) no dock tab now: a Get on its page holds none
+    #? (tests/test_ios_get_look.py)
     "Get/SourcesSheet.swift": ["!model.edited)"],
     #? (manual search, slice A1) Search Soulseek's Cancel threw the typed artist and album away - (U8c) gone with its
     #? form: the boxes are on Requests itself, and Choose a Source's Close leaves their words
@@ -1330,17 +1331,18 @@ def test_the_panels_are_one_at_a_time_and_never_modal():
     app = app_sources()
     panels = bare(app["Player/MacPanels.swift"])
     panel = panels[panels.index("struct MacPanel: View {"):panels.index("extension EnvironmentValues")]
-    #? the strip: MacFolderTabs over MacDock's tabs (Sources only with a Get page) - (R19's review) a click a tab's key,
-    #? MacDock.clicked: the open tab put away, another shown
-    assert ("MacFolderTabs(tabs: MacDock.tabs(getOpen: navigation.macGetOpen), words: MacDock.Words.tab," in panel
-            and "-> Void in clicked(chosen) }" in panel and "MacDock.clicked(tab, chosen," in panel
-            and "spoken: MacDock.Words.spoken)" in panel)
+    #? the strip: MacFolderTabs over MacDock's tabs - (R19's review) a click a tab's key: the open tab put away, another
+    #? shown - (Mac Sources on the page, S3) every tab, the key itself: Sources and `clicked`'s hold for its words gone
+    assert ("MacFolderTabs(tabs: MacDock.Tab.allCases, words: MacDock.Words.tab," in panel
+            and "-> Void in\n                              navigation.togglePanel(chosen)" in panel
+            and "clicked" not in panel and "spoken: MacDock.Words.spoken)" in panel)
     #? one tab's page, the tab chosen's: a switch on it, each page once
     assert panel.count("switch tab {") == 1
     for page in ("case .upNext:\n            UpNextScreen()", "case .lyrics:\n            LyricsPanel()",
-                 "case .info:\n            DockInfo()", "case .eq:\n            DockEQ()",
-                 "case .sources:"):
+                 "case .info:\n            DockInfo()", "case .eq:\n            DockEQ()"):
         assert page in panel, page
+    #? (S3) Sources no tab: its Get on its page (tests/test_ios_mac_get_sources.py)
+    assert "case .sources" not in panel
     for page in ("UpNextScreen()", "LyricsPanel()", "DockInfo()", "DockEQ()"):
         assert panels.count(page) == 1, f"{page}: one tab at a time, drawn once"
     #? (U5b) as wide as the frame hands it, 400 to 520 (test_ios_mac_frame_sizes.py)
@@ -1388,11 +1390,13 @@ def test_the_panels_are_one_at_a_time_and_never_modal():
     assert "if inSidePanel { navigation.closePanel() } else { dismiss() }" in bare(app["UpNext/UpNextScreen.swift"])
     routes = bare(app["Shared/Routes.swift"])
     assert "private(set) var macPanel: MacDock.Tab?" in routes
-    for rule in ("macPanel = MacDock.toggled(macPanel, tab, getOpen: macGetOpen)",
-                 "macPanel = MacDock.shown(macPanel, asked: tab, getOpen: macGetOpen)",
-                 "macPanel = MacDock.afterQueueEnds(macPanel, selected: macSelected)",
-                 "didSet { macPanel = MacDock.kept(macPanel, getOpen: macGetOpen) }"):
+    #? (Mac Sources on the page, S3) no tab is refused or let go with a Get now: `shown` and `kept` went with Sources'
+    #? tab, showPanel the tab itself and macSources moving the panel no more
+    for rule in ("macPanel = MacDock.toggled(macPanel, tab)",
+                 "func showPanel(_ tab: MacDock.Tab) {\n        macPanel = tab\n    }",
+                 "macPanel = MacDock.afterQueueEnds(macPanel, selected: macSelected)"):
         assert rule in routes, rule
+    assert "macGetOpen" not in routes and "MacDock.kept(" not in routes and "MacDock.shown(" not in routes
     album = routes[routes.index("func openAlbum(_ album: AlbumRoute) {"):]
     assert "if MacDock.liesOver(macPanelStyle, macPanel) { macPanel = nil }" in album[:album.index("\n    }\n")]
     reset = routes[routes.index("func reset() {"):]

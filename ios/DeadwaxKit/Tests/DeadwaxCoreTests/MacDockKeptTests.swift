@@ -2,9 +2,9 @@ import Foundation
 import Testing
 @testable import DeadwaxCore
 
-/// (Speed B, fix 8) The side panel keeps Lyrics, Info and Sources hidden while another tab shows (MacDockKept.swift;
-/// notes/ios.md "Speed B: what's redrawn (4 Dec)") - and only while each is about what it was as it last showed: a
-/// hidden tab whose song, selection or search has moved on is let go, and made afresh when it shows again.
+/// (Speed B, fix 8) The side panel keeps Lyrics and Info (Sources too, until S3) hidden while another tab shows
+/// (MacDockKept.swift; notes/ios.md "Speed B: what's redrawn (4 Dec)") - and only while each is about what it was as it
+/// last showed: a hidden tab whose song or selection has moved on is let go, and made afresh when it shows again.
 @Suite struct MacDockKeptTests {
     private typealias Moment = MacDock.Kept.Moment
 
@@ -25,8 +25,9 @@ import Testing
         kept.moved(from: was, to: moment, typing: typing)
     }
 
-    @Test func lyricsInfoAndSourcesAreKeptTheQueueAndTheEQAreNot() {
-        #expect(MacDock.Tab.allCases.filter(MacDock.keeps) == [.sources, .lyrics, .info])
+    /// (Mac Sources on the page, S3) Sources no tab of the panel's now: its Get is kept on its page (DockLayer there).
+    @Test func lyricsAndInfoAreKeptTheQueueAndTheEQAreNot() {
+        #expect(MacDock.Tab.allCases.filter(MacDock.keeps) == [.lyrics, .info])
         // the Queue shown then hidden: never drawn hidden, made again as it is shown, as before
         var kept = MacDock.Kept()
         let queue = Moment(showing: .upNext, about: Self.about("a"))
@@ -144,63 +145,20 @@ import Testing
         #expect(MacDock.About.lyrics(song: nil) == "song|" && MacDock.About.lyrics(song: "a") == "song|a")
     }
 
-    /// Sources is its Get and how its search stands: every part its page says or does something by - an answer landing,
-    /// a failure, the Format, why no pick, deadwax back, the floor's word, who asks - lets a hidden Sources go, so
-    /// nothing hidden speaks or searches again. No Get, nothing kept.
-    @Test func aKeptSourcesIsLetGoAsItsSearchMoves() {
-        func sources(get: Int? = 7, pending: Bool = false, landed: Int = 1, failed: Bool = false,
-                     format: String? = "lossless", notPicked: String? = nil, online: Bool = true,
-                     floor: String? = "cd", person: Int = 1, seesDetail: Bool = true, joins: Bool = true) -> String? {
-            MacDock.About.sources(get: get, pending: pending, landed: landed, failed: failed, format: format,
-                                  notPicked: notPicked, online: online, floor: floor, person: person,
-                                  seesDetail: seesDetail, joins: joins)
-        }
-        let first = sources()
-        #expect(first != nil && sources(get: nil) == nil)
-        let others = [sources(get: 8), sources(pending: true), sources(landed: 2), sources(failed: true),
-                      sources(format: nil), sources(notPicked: "No source - choose a source yourself."),
-                      sources(online: false), sources(floor: "hiRes"), sources(person: 2), sources(seesDetail: false),
-                      sources(joins: false)]
-        for other in others {
-            #expect(other != first)
-        }
-        #expect(Set(others.compactMap { $0 }).count == others.count)
-        var kept = MacDock.Kept()
-        let shown = Moment(showing: .sources, about: [.sources: first!])
-        Self.move(&kept, shown, shown)
-        let info = Moment(showing: .info, about: [.sources: first!])
-        Self.move(&kept, shown, info)
-        #expect(kept.drawn(info) == [.sources, .info])
-        let landed = Moment(showing: .info, about: [.sources: sources(landed: 2)!])
-        #expect(kept.drawn(landed) == [.info])
-        Self.move(&kept, info, landed)
-        #expect(kept.about[.sources] == nil)
-        // the Get over while hidden: nothing to be about, let go
-        var ended = MacDock.Kept()
-        Self.move(&ended, shown, shown)
-        Self.move(&ended, shown, info)
-        let over = Moment(showing: .info, about: [:])
-        #expect(ended.drawn(over) == [.info])
-        Self.move(&ended, info, over)
-        #expect(ended.about[.sources] == nil)
-    }
-
-    /// A field with the cursor as its tab is hidden (Sources' Search again): the tab is let go, so no hidden page holds
-    /// the cursor or hears the keys typed. Without one, it is kept.
+    /// A field with the cursor as its tab is hidden (Sources' Search again was the first; (S3) any page's now): the tab
+    /// is let go, so no hidden page holds the cursor or hears the keys typed. Without one, it is kept.
     @Test func aTabHiddenWithAFieldTypedInIsLetGo() {
-        let get = MacDock.About.sources(get: 1, pending: false, landed: 1, failed: false, format: nil, notPicked: nil,
-                                        online: true, floor: nil, person: 1, seesDetail: false, joins: false)!
         var kept = MacDock.Kept()
-        let sources = Moment(showing: .sources, about: [.sources: get])
-        Self.move(&kept, sources, sources)
-        let info = Moment(showing: .info, about: [.sources: get])
-        Self.move(&kept, sources, info, typing: true)
-        #expect(kept.drawn(info) == [.info] && kept.about[.sources] == nil)
+        let info = Moment(showing: .info, about: Self.about("a"))
+        Self.move(&kept, info, info)
+        let lyrics = Moment(showing: .lyrics, about: Self.about("a"))
+        Self.move(&kept, info, lyrics, typing: true)
+        #expect(kept.drawn(lyrics) == [.lyrics] && kept.about[.info] == nil)
         // typing with no tab changing lets nothing go
         var still = MacDock.Kept()
-        Self.move(&still, sources, sources)
-        Self.move(&still, sources, sources, typing: true)
-        Self.move(&still, sources, info)
-        #expect(still.drawn(info) == [.sources, .info])
+        Self.move(&still, info, info)
+        Self.move(&still, info, info, typing: true)
+        Self.move(&still, info, lyrics)
+        #expect(still.drawn(lyrics) == [.lyrics, .info])
     }
 }

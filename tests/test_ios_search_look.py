@@ -86,7 +86,9 @@ CARD = "Get/SourceCardView.swift"
 STORE = "Get/StoreLineView.swift"
 MAC_SEARCH = "Mac/Search/MacSearchPage.swift"
 MAC_GET = "Mac/Search/MacGetPage.swift"
-MAC_TAB = "Mac/Search/MacSourcesTab.swift"
+#? (Mac Sources on the page, S3) the Mac's Get drawn on its page - the album's and Requests' - where the dock's
+#? Sources tab (MacSourcesTab) drew it: held to the same look
+MAC_TAB = "Mac/Search/MacGetSources.swift"
 ROUTER = "Mac/Search/MacSearch.swift"
 ROUTES = "Shared/Routes.swift"
 PHONE_FILES = (SCREEN, GROUP, PICKER, SHEET, CARD, STORE)
@@ -156,14 +158,15 @@ def test_get_opens_the_side_panels_sources_on_the_mac_and_the_sheet_on_the_phone
     # the sheet stays the phone's: Choose a source over the page, its search let go with it
     # ((U8e's fix round) a Join's hand-over its own: tests/test_ios_stay_after_get.py)
     assert "if next == nil { getting?.search.close() }" in view and "SourcesSheet(request: request, onJoined: {" in view
-    # the dock's Sources tab is the Get's - SourcesPage, its chips and sort kept with the Get - (Mac Sources on the page,
-    # S1) a manual search's alone: the album page's is drawn on its page (MacGetSources, test_ios_mac_get_sources.py)
+    # the dock's Sources tab was the Get's - SourcesPage, its chips and sort kept with the Get - (Mac Sources on the
+    # page, S1) a manual search's alone: the album page's is drawn on its page (MacGetSources,
+    # test_ios_mac_get_sources.py) - (S3) and a manual search's on Requests, through the same view: no Sources tab
     tab = flat(bare(source(MAC_TAB)))
-    assert "if let get = navigation.macSources, get.from == .requests {" in tab
-    assert ("SourcesPage(request: get.request, pushed: false, kept: get.choices, onJoined: { "
-            "navigation.sourcesQueued(get.request.id) }) { guard navigation.sourcesQueued(get.request.id)") in tab
+    assert ("SourcesPage(request: get.request, pushed: false, kept: get.choices, onPage: true, onJoined: { "
+            "navigation.sourcesQueued(get.request.id) }, list:") in tab
+    assert "{ guard navigation.sourcesQueued(get.request.id)" in tab
     assert ".id(get.request.id)" in tab
-    assert "case .sources: MacSourcesTab()" in flat(bare(source("Player/MacPanels.swift")))
+    assert "MacSourcesTab" not in flat(bare(source("Player/MacPanels.swift")))
     # (R7's review) a number no Get has had in this run: never a page's own count, which starts again on every page
     assert "let request = GetRequest(id: GetRequest.numbered(), release: release," in get
     assert "gets" not in view
@@ -231,7 +234,7 @@ def test_the_tab_goes_when_its_get_page_is_left():
     assert "case .page(let page): return getLasts(page, front: front)" in lasts
     # a download asked for from it ends the Get, as the sheet's closes - (U8e) the page staying in front, (the fix round)
     # the notice said by MacSourcesTab once it has (tests/test_ios_stay_after_get.py; until U8e it showed Requests'
-    # root); the dock's Close ends the Get
+    # root) - (S3) MacGetSources' now; the dock's Close ended the Get
     # (U8d) a manual search's ends the same way, its words emptied, and says nothing more (tests/test_ios_manual_search.py)
     queued = body(routes, "func sourcesQueued(_ id: Int) -> Bool {")
     assert ("guard let get = macSources, get.request.id == id else { return false } endSources(got: true) "
@@ -241,8 +244,8 @@ def test_the_tab_goes_when_its_get_page_is_left():
     # Close's endSources() and closePanel() were (tests/test_ios_get_look.py)
     assert "closeDock" not in sheet and "endSources" not in sheet
     # (Speed B) as the tab showing - kept hidden under another, the panel put away from there keeps it (test_ios_speed_b)
-    assert (".onDisappear { if shown && navigation.macPanel == nil { navigation.endSources() } }"
-            in flat(bare(source(MAC_TAB))))
+    # - (Mac Sources on the page, S3) no dock tab now, nothing done to the panel ends a Get: its page's going does
+    assert "endSources" not in flat(bare(source(MAC_TAB))) and ".onDisappear" not in flat(bare(source(MAC_TAB)))
     # the dock's page is let go with the Get, never as the tab is switched away from (its search outlives the tab)
     assert ".onDisappear { if !docked { model.close() } }" in sheet
     # (R7's review) and drawn again as its tab comes back, its Get as it was - never searched afresh

@@ -13,7 +13,10 @@ APP = REPO / "ios" / "App"
 CORE = REPO / "ios" / "DeadwaxKit" / "Sources" / "DeadwaxCore"
 COLUMN_LIST = APP / "Mac" / "Components" / "MacColumnList.swift"
 PANELS = APP / "Player" / "MacPanels.swift"
-SOURCES_TAB = APP / "Mac" / "Search" / "MacSourcesTab.swift"
+#? (Mac Sources on the page, S3) where the dock's Sources tab (MacSourcesTab) went: the Get on its page, the album's and
+#? Requests'
+GET_SOURCES = APP / "Mac" / "Search" / "MacGetSources.swift"
+REQUESTS = APP / "Mac" / "Requests" / "MacRequestsPage.swift"
 
 
 def code(path: Path) -> str:
@@ -232,7 +235,7 @@ def panel_code() -> str:
     return panels[panels.index("struct MacPanel: View {"):panels.index("private struct DockEscapeKey: View {")]
 
 
-def test_the_side_panel_keeps_lyrics_info_and_sources_under_the_tab_showing():
+def test_the_side_panel_keeps_lyrics_and_info_under_the_tab_showing():
     panel = panel_code()
     body = flat(member(panel, "var body: some View {"))
     # the kept tabs are the panel's own state - let go with the panel - and Core's rule says which are drawn
@@ -245,10 +248,12 @@ def test_the_side_panel_keeps_lyrics_info_and_sources_under_the_tab_showing():
     # a tab switched, a song changed, a row selected, a search answered: Core's rule, with a field's cursor heard
     assert (".onChange(of: moment, initial: true) { (was: MacDock.Kept.Moment, now: MacDock.Kept.Moment) -> Void in "
             "kept.moved(from: was, to: now, typing: TextEditing.shared.typing) }") in body
-    # nothing drawn but through a layer: each tab's page made in one place, once
-    for page in ("UpNextScreen()", "LyricsPanel()", "DockInfo()", "DockEQ()", "MacSourcesTab()"):
+    # nothing drawn but through a layer: each tab's page made in one place, once - ((Mac Sources on the page, S3)
+    # Sources no tab now: its Get on its page, kept under Tracklist or Downloads by the same DockLayer)
+    for page in ("UpNextScreen()", "LyricsPanel()", "DockInfo()", "DockEQ()"):
         assert code(PANELS).count(page) == 1, page
         assert page in member(panel, "@ViewBuilder private func page(_ tab: MacDock.Tab) -> some View {"), page
+    assert "MacSourcesTab" not in code(PANELS)
     # a kept tab is never seen, clicked, focused, keyed or read by VoiceOver, and knows it is hidden
     # ((Mac Sources on the page, S1) no longer private: the album page's Tracklist and Sources are layered by it too)
     layer = flat(member(code(PANELS), "struct DockLayer: ViewModifier {"))
@@ -278,8 +283,8 @@ def test_a_kept_info_is_never_the_last_songs():
     assert about == flat("""
         var about: [MacDock.Tab: String] = [.lyrics: MacDock.About.lyrics(song: player.current?.track.id)]
         about[.info] = infoAbout
-        about[.sources] = sourcesAbout
         return about""")
+    # ((S3) Sources' key gone with its tab: its Get kept on its page while the Get is open, whichever tab shows)
     info = flat(member(panel, "private var infoAbout: String? {"))
     # the very subject DockInfo draws, by the same rule and the same reads
     subject = ("MacDock.infoSubject(selected: selected.map(Self.kind), playing: player.current != nil, "
@@ -336,24 +341,16 @@ def test_a_kept_sources_holds_nothing_and_ends_nothing_while_hidden():
     assert ("let holding = held && shown content .onAppear { holds?.hold(holder, holding) } "
             ".onChange(of: holding) { (_: Bool, now: Bool) -> Void in holds?.hold(holder, now) } "
             ".onDisappear { holds?.hold(holder, false) }") in holds
-    tab = flat(code(SOURCES_TAB))
-    assert "@Environment(\\.dockTabShown) private var shown" in tab
-    assert ".onDisappear { if shown && navigation.macPanel == nil { navigation.endSources() } }" in tab
-    assert tab.count("endSources") == 1
-    # kept only while the search stands as it was: everything its page says or does as it changes is in the key
-    # ((Mac Sources on the page, S1) a manual search's Get alone: the album page's is drawn on its page)
-    sources = flat(member(panel_code(), "private var sourcesAbout: String? {"))
-    assert sources == flat("""
-        let get = navigation.macSources.flatMap { (each: MacSourcesGet) -> GetRequest? in
-            each.from == .requests ? each.request : nil
-        }
-        let search = get?.search.search
-        return MacDock.About.sources(get: get?.id, pending: search?.pending ?? true, landed: get?.search.landed ?? 0,
-                                     failed: search?.error != nil, format: search?.format?.rawValue,
-                                     notPicked: get?.search.notPicked, online: reachability.online,
-                                     floor: settings.settings?.floor.rawValue, person: server.person,
-                                     seesDetail: server.access.seesDetail, joins: server.access.can(.request))""")
-    # ... which are these three: the floor's word, VoiceOver's announcement and deadwax back - any other would need adding
+    # (Mac Sources on the page, S3) the dock's Sources tab gone, with its `sourcesAbout` key and its end of the Get as
+    # the panel was put away: the Get on its page (the album's, Requests') holds no Escape and ends nothing, hidden or
+    # shown - its end is AppNavigation's (getMoved, sourcesQueued, a new Get) - and the page is never let go for its
+    # search moving on, so nothing hidden needs a key to be let go by: what it says is held back while hidden below
+    for path in (GET_SOURCES, REQUESTS):
+        text = flat(code(path))
+        assert "endSources" not in text and "dockHoldsEscape" not in text and ".onDisappear" not in text, path.name
+    assert not (APP / "Mac" / "Search" / "MacSourcesTab.swift").exists()
+    assert "sourcesAbout" not in code(PANELS) and "About.sources" not in code(CORE / "MacDockKept.swift")
+    # what its page says or does as the search changes ... which are these three: the floor's word, VoiceOver's announcement and deadwax back - any other would need adding
     # ((Mac Sources on the page, S2's review) and `tabShown`, which needs none: it is the tab's own hiding, not the
     # search changing, and it only lets Search Again's cursor go - nothing said, nothing asked)
     page = (APP / "Get" / "SourcesSheet.swift").read_text(encoding="utf-8")
@@ -403,14 +400,15 @@ def test_only_a_tab_the_side_panel_keeps_hidden_is_told_so():
     assert ".environment(\\.dockTabShown, shown)" in member(files["Player/MacPanels.swift"],
                                                            "struct DockLayer: ViewModifier {")
     assert files["Player/MacPanels.swift"].count(".modifier(DockLayer(") == 1
+    #? ((Mac Sources on the page, S3) and Requests' Downloads and Sources while your own search is open)
     assert {name: text.count(".modifier(DockLayer(") for name, text in files.items() if ".modifier(DockLayer(" in text} == {
-        "Player/MacPanels.swift": 1, "Mac/Search/MacGetPage.swift": 2}
+        "Player/MacPanels.swift": 1, "Mac/Search/MacGetPage.swift": 2, "Mac/Requests/MacRequestsPage.swift": 2}
     assert "struct MacPanel: View {" in files["Player/MacPanels.swift"]
     readers = sorted(name for name, text in files.items() if "@Environment(\\.dockTabShown)" in text)
     # (S2) and MacColumnList: a list kept hidden holds no Escape (the album page's sources under Tracklist)
+    # ((S3) MacSourcesTab, which read it to end its Get as the panel went, gone)
     assert readers == ["Album/AlbumInfoView.swift", "Get/SourcesSheet.swift", "Info/InfoView.swift",
-                       "Mac/Components/MacColumnList.swift", "Mac/Search/MacSourcesTab.swift",
-                       "Player/MacPanels.swift"], readers
+                       "Mac/Components/MacColumnList.swift", "Player/MacPanels.swift"], readers
 
 
 def test_a_hidden_lyrics_reads_no_clock_and_lights_the_sung_line_as_it_shows():

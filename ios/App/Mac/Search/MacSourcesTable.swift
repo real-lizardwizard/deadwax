@@ -11,6 +11,9 @@ import SwiftUI
 /// words, scrolling under the filters as it did.
 struct MacSourcesOnPage: View {
     let parts: SourcesOnPage
+    /// (S3) What is searched at the filters' right, where the speeds go with nine columns: Requests' "Your own search ·
+    /// filed by its own tags" (MacSourcesRequests.dc.html) - its speeds then under the list, as with five.
+    var aside: String? = nil
 
     /// What is said over the table (`rest` beside it), as tall as it is drawn.
     @State private var restTall: Double = 0
@@ -76,7 +79,9 @@ struct MacSourcesOnPage: View {
             }
             parts.sorting
             Spacer(minLength: 0)
-            if wide, let speeds = parts.speeds {
+            if let aside {
+                speedsLine(aside)
+            } else if wide, let speeds = parts.speeds {
                 speedsLine(speeds)
             }
         }
@@ -92,7 +97,7 @@ struct MacSourcesOnPage: View {
                     .font(Typeface.Mac.text(.small))
                     .foregroundStyle(DWPalette.t2)
                     .fixedSize(horizontal: false, vertical: true)
-                if !wide, let speeds = parts.speeds {
+                if !wide || aside != nil, let speeds = parts.speeds {
                     speedsLine(speeds)
                 }
             }

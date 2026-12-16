@@ -19,6 +19,10 @@ the system's text styles in corners no drawing showed. This holds what R19 drew:
 - The desktop frame's hairline is DWPalette's and its drawer shadow black at 0.2, as it always was, named in the
   frame; it hands View > Row Size into Add to a playlist's sheet, whose Mac rows read it.
 - Every word each file draws is as it was: pinned here as the set of word expressions each draws.
+
+(Mac Sources on the page, S3 - notes/ios.md "Sources on Requests, and the dock's Sources gone (S3)") The dock's Sources
+went with its last Get: no dock header, no Escape held by edited words (the words stay with the Get on its page,
+whichever tab shows), no folder tab's own rule. The pins below hold what replaced each.
 """
 import importlib.util
 import re
@@ -42,7 +46,8 @@ phone_look = _load("test_ios_phone_look")
 settings_look = _load("test_ios_settings_look")
 
 SOURCES = "Get/SourcesSheet.swift"
-SOURCES_TAB = "Mac/Search/MacSourcesTab.swift"
+GET_SOURCES = "Mac/Search/MacGetSources.swift"
+REQUESTS = "Mac/Requests/MacRequestsPage.swift"
 PANELS = "Player/MacPanels.swift"
 STORE = "Get/StoreLineView.swift"
 MB_ARTIST = "Search/MBArtistView.swift"
@@ -90,10 +95,10 @@ def member(text: str, declaration: str) -> str:
 def test_the_macs_sources_has_no_bar_and_one_search_again_in_the_dock_header():
     page = code(SOURCES)
     body = flat(member(member(page, "struct SourcesPage: View"), "var body: some View"))
-    # the dock's header in the bar's place: the subtitle, and Search again at its right - (Mac Sources on the page, S1)
-    # none on the album's page, whose tab row holds Search Again (test_ios_mac_get_sources.py)
-    assert ("if kept != nil, Platform.mac { if !onPage, !request.subtitle.isEmpty || foundFolders { dockHeader } } "
-            "else if !request.subtitle.isEmpty {") in body
+    # (Mac Sources on the page, S3) no dock header: the dock's Sources is gone, and the Mac's pages - the album's and
+    # Requests' - say what is searched themselves, Search Again in their tab row (test_ios_mac_get_sources.py)
+    assert "if !onPage, !request.subtitle.isEmpty {" in body
+    assert "dockHeader" not in page
     # (S1) the bar through SourcesBar: drawn off the album's page alone, hidden in the dock
     assert ".modifier(SourcesBar(drawn: !onPage, hidden: docked) {" in body
     bar = flat(member(page, "private struct SourcesBar<Items: ToolbarContent>: ViewModifier"))
@@ -104,31 +109,19 @@ def test_the_macs_sources_has_no_bar_and_one_search_again_in_the_dock_header():
     assert "if foundFolders && !docked { ToolbarItem(placement: .topBarTrailing) { againInBar } }" in body
     assert "private var docked: Bool { kept != nil }" in flat(page)
     assert "closeDock" not in page
-    header = flat(member(page, "private var dockHeader: some View"))
-    assert header.startswith("private var dockHeader: some View { DockHeader { if !request.subtitle.isEmpty {")
-    assert ("} trailing: { if foundFolders { Button(SourcesWords.searchAgain.titled) { toggleAgain(.top) } "
-            ".buttonStyle(DWButtonStyle(kind: again == .top ? .on : .normal, size: .small)) .fixedSize() "
-            ".accessibilityValue(again == .top ? SourcesWords.expanded : SourcesWords.collapsed) } } }") in header
-    # one button, one toggle: Search again sent once, and only from here or its own two places
-    assert header.count("Button(") == 1 and header.count("toggleAgain(") == 1
-    assert flat(page).count("toggleAgain(.top)") == 2  # the bar's (phone, and a sheet's) and the dock header's
-    assert "Text(request.subtitle) .font(Typeface.Look.text(.smallButton)) .foregroundStyle(DWPalette.t2)" in header
+    # one toggle at the top: the bar's (the phone's, a sheet's) - ((S3) the dock header's went with it)
+    assert flat(page).count("toggleAgain(.top)") == 1
 
 
 def test_the_docks_close_is_the_docks_own_and_a_field_gets_escape_first():
-    tab = flat(code(SOURCES_TAB))
-    # ((U8e's fix round) a Join's hand-over its own, a Get's or a pick's said by the notice: test_ios_stay_after_get.py)
-    assert ("SourcesPage(request: get.request, pushed: false, kept: get.choices, onJoined: { "
-            "navigation.sourcesQueued(get.request.id) }) { guard navigation.sourcesQueued(get.request.id) else { return } "
-            "player.say(RequestWords.gotten(get.request.release.album)) }") in tab
-    # edited words hold Escape, as Close's `.escapeCloses(!model.edited)` did; the panel put away ends the Get
-    # (Speed B) only as the tab showing: kept hidden under another, the panel put away from there keeps the Get
-    assert (".id(get.request.id) .dockHoldsEscape(get.request.search.edited) .onDisappear { if shown && "
-            "navigation.macPanel == nil { navigation.endSources() } }") in tab
-    assert tab.count("dockHoldsEscape") == 1 and tab.count("endSources") == 1
-    # R16's hold on the whole tab is gone: Sources holds Escape only while its words are edited
+    # (Mac Sources on the page, S3) the dock's Sources tab is gone, and with it its hold on Escape while its words were
+    # edited: a Get is on its page now (the album's, Requests'), holding no Escape at all - Escape is the panel's, then
+    # the page's, and nothing done to the panel ends the Get (test_ios_mac_get_sources.py)
+    assert not (APP / "Mac" / "Search" / "MacSourcesTab.swift").exists()
+    for path in (GET_SOURCES, REQUESTS):
+        assert "dockHoldsEscape" not in code(path) and "endSources" not in code(path), path
     page = flat(member(code(PANELS), "func page(_ tab: MacDock.Tab) -> some View"))
-    assert "case .sources: MacSourcesTab() }" in page and "MacSourcesTab() .dockHoldsEscape" not in page
+    assert "case .sources" not in page and "MacSourcesTab" not in page
     # the panel's one key, through the one owner - which answers a field with the cursor first
     key = flat(member(code(PANELS), "struct DockEscapeKey: View"))
     #? (U6a) - and then a selection the page in front lets go, before the panel
@@ -143,21 +136,15 @@ def test_the_docks_close_is_the_docks_own_and_a_field_gets_escape_first():
 
 
 def test_a_click_on_the_open_folder_tab_closes_the_dock_and_never_loses_edited_words():
-    # (R19's review - James's decision 1, 26 Nov: "a click on the open tab") the folder tab's click is a tab's key
+    # (R19's review - James's decision 1, 26 Nov: "a click on the open tab") the folder tab's click is a tab's key -
+    # (Mac Sources on the page, S3) exactly: `clicked`'s one difference, Sources' edited words, went with Sources' tab
     panel = flat(member(code(PANELS), "struct MacPanel: View"))
-    assert "chosen: Binding(get: { tab }, set: { (chosen: MacDock.Tab) -> Void in clicked(chosen) })," in panel
-    assert ("private func clicked(_ chosen: MacDock.Tab) { let edited = navigation.macSources?.request.search.edited "
-            "?? false if let now = MacDock.clicked(tab, chosen, getOpen: navigation.macGetOpen, sourcesEdited: edited) "
-            "{ navigation.showPanel(now) } else { navigation.closePanel() } }") in panel
-    # the click never shows the asked tab outright: that is `shown`'s, kept for the bar's ••• and Settings' EQ
-    assert "showPanel(chosen)" not in panel and "MacDock.shown(" not in panel
+    assert ("chosen: Binding(get: { tab }, set: { (chosen: MacDock.Tab) -> Void in navigation.togglePanel(chosen) }),"
+            in panel)
+    assert "func clicked" not in panel and "macSources" not in panel
     dock = flat((CORE / "MacDock.swift").read_text(encoding="utf-8"))
-    assert ("public static func clicked(_ shown: Tab?, _ asked: Tab, getOpen: Bool, sourcesEdited: Bool) -> Tab? { "
-            "if asked == shown && asked == .sources && sourcesEdited { return shown } "
-            "return toggled(shown, asked, getOpen: getOpen) }") in dock
-    # the Get's own `edited` - the very one the tab holds Escape by
-    assert "navigation.macSources?.request.search.edited" in panel
-    assert ".dockHoldsEscape(get.request.search.edited)" in flat(code(SOURCES_TAB))
+    assert "func clicked(" not in dock and "sourcesEdited" not in dock and "getOpen" not in dock
+    assert "public static func toggled(_ shown: Tab?, _ asked: Tab) -> Tab? { asked == shown ? nil : asked }" in dock
 
 
 def test_the_sources_states_and_query_field_are_in_the_looks_type():
@@ -230,7 +217,7 @@ OLD_LOOK = re.compile(r"(?<![\w.])Palette\.|(?<![\w.])Corners\.|Typeface\.(?:hea
 #? drawings set them (an album's and a playlist's title 22 bold or 20, the artist 20; iArtist's name 28; the Storage
 #? bar's amount 22), counted
 WHOLE_FILES = {
-    SOURCES: {}, SOURCES_TAB: {}, STORE: {}, ERROR: {}, SETTINGS: {}, FRAME: {}, ROOT: {}, PRESSINGS: {},
+    SOURCES: {}, STORE: {}, ERROR: {}, SETTINGS: {}, FRAME: {}, ROOT: {}, PRESSINGS: {},
     MB_ARTIST: {"Typeface.title": 1},
     DOWNLOADS: {"Typeface.title2": 2},
     HERO: {"Typeface.title3": 2, "Typeface.title2": 1},

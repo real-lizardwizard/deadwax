@@ -62,11 +62,10 @@ public enum MacFrameSizes {
     }
 
     /// (Answer 17) The panel's tab as the app opens: the tab last shown - the Queue, Lyrics, Info or the EQ - as a column
-    /// or a drawer, whichever the window gives. Closed with nothing kept, a tab this build doesn't know, or Sources: it
-    /// needs its Get page (MacDock.opens), and no Get is open as the app opens.
+    /// or a drawer, whichever the window gives. Closed with nothing kept, or a tab this build doesn't know - (S3) as
+    /// Sources is, kept by an older build: no tab since its Get went on the page.
     public static func tab(saved: String?) -> MacDock.Tab? {
-        guard let saved, let tab = MacDock.Tab(rawValue: saved), MacDock.opens(tab, getOpen: false) else { return nil }
-        return tab
+        saved.flatMap { (name: String) -> MacDock.Tab? in MacDock.Tab(rawValue: name) }
     }
 
     /// What's kept for the panel's tab: its name - nothing while the panel is closed.

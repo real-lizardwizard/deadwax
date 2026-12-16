@@ -300,7 +300,6 @@ Not in it: server settings' choices and group names, which arrive from the serve
 | MacAlbumFacts.playlistTitle | On this Mac | On This Mac |
 | MacDock.Words.goToArtist | Go to artist | Go to Artist |
 | MacDock.Words.playing | Playing | Playing |
-| MacDock.Words.tab | Sources | Sources |
 | MacDock.Words.tab | Queue | Queue |
 | MacDock.Words.tab | Lyrics | Lyrics |
 | MacDock.Words.tab | Info | Info |
@@ -321,8 +320,11 @@ Not in it: server settings' choices and group names, which arrive from the serve
 | MacGet.Words.heading | Size | Size |
 | MacGet.Words.heading | Speed | Speed |
 | MacGet.Words.heading | Starts | Starts |
+| MacGet.Words.requestsTab | Downloads | Downloads |
+| MacGet.Words.requestsTab | Sources | Sources |
 | MacGet.Words.showAll | Show all 14 | Show All 14 |
 | MacGet.Words.showAll | Show all 1200 | Show All 1200 |
+| MacGet.Words.sources | Sources | Sources |
 | MacMenu.Words.columns | Columns | Columns |
 | MacMenu.Words.controls | Controls | Controls |
 | MacMenu.Words.defaultOrder | Default Order | Default Order |

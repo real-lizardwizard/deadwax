@@ -48,7 +48,9 @@ reader = _load("test_ios_no_web_app")
 GROUP = "Search/GroupView.swift"
 ROUTES = "Shared/Routes.swift"
 MODEL = "Models/RequestsModel.swift"
-MAC_TAB = "Mac/Search/MacSourcesTab.swift"
+#? (Mac Sources on the page, S3) the Mac's Get on its page - the album's and Requests' - where the dock's Sources tab
+#? (MacSourcesTab) had it: its hand-overs, its notice and what it never holds moved here with it
+MAC_TAB = "Mac/Search/MacGetSources.swift"
 SHEET = "Get/SourcesSheet.swift"
 PLAYER = "Models/PlayerModel.swift"
 APP_ROOT = "DeadwaxApp.swift"
@@ -107,8 +109,9 @@ def test_the_notice_says_the_webs_words_from_core():
         "manual || watching == .requests ? nil : didntStart(album) }")
     # the Mac says "on its way" with Core's word, a refusal only RequestsModel says, and nothing else in the app says
     # either - (the second fix round) the phone's sheet's line is Core's SheetHold.gone, which says both
-    # ((Mac Sources on the page, S1) the album page's Get's own page, and the dock's, a manual search's)
-    assert using("RequestWords.gotten(") == ["Mac/Search/MacGetSources.swift", MAC_TAB]
+    # ((Mac Sources on the page, S1) the album page's Get's own page, and the dock's, a manual search's - (S3) one
+    # page for both since)
+    assert using("RequestWords.gotten(") == [MAC_TAB]
     assert using("RequestWords.refusalSaid(") == [MODEL]
     assert using("RequestWords.didntStart(") == []
     hold = worded("RequestOverlays.swift", CORE)
@@ -212,11 +215,12 @@ def test_the_macs_dock_get_ends_and_the_page_stays_in_front():
     assert queued == ("func sourcesQueued(_ id: Int) -> Bool { guard let get = macSources, get.request.id == id else "
                       "{ return false } endSources(got: true) return get.from != .requests }")
     # the dock's Sources tab hands over to it alone, as before - a Join saying nothing more, a Get or a pick the notice,
-    # only when it ended the dock's Get
-    assert ("SourcesPage(request: get.request, pushed: false, kept: get.choices, onJoined: { "
-            "navigation.sourcesQueued(get.request.id) }) { guard navigation.sourcesQueued(get.request.id) else { return } "
+    # only when it ended the dock's Get - ((S3) the page's Sources, the album's and Requests', since)
+    assert ("SourcesPage(request: get.request, pushed: false, kept: get.choices, onPage: true, onJoined: { "
+            "navigation.sourcesQueued(get.request.id) }, list:") in code(MAC_TAB)
+    assert ("{ guard navigation.sourcesQueued(get.request.id) else { return } "
             "player.say(RequestWords.gotten(get.request.release.album)) }") in code(MAC_TAB)
-    # the Get's end is the dock's own as before: its search let go, Sources gone with it (MacDock.kept) - no tab jumped to
+    # the Get's end is the dock's own as before: its search let go - ((S3) its tabs with it) - no tab jumped to
     #? (U8d) and a manual search's end said to Requests' toolbar (`manualOver`) - a page's says nothing
     assert body(routes, "func endSources() {") == "func endSources() { endSources(got: false) }"
     assert body(routes, "private func endSources(got: Bool) {") == (
@@ -248,7 +252,7 @@ def test_a_join_from_choose_a_source_says_no_on_its_way():
     assert "func holdJoin() { held.hold(.joined) }" in code(MODEL)
     assert 'public static let joined = "Joined - it\'s in your Requests."' in worded("StoreLine.swift", CORE)
     tab = code(MAC_TAB)
-    joined = after(tab, "kept: get.choices, onJoined: {")
+    joined = after(tab, "onPage: true, onJoined: {")
     assert joined == "{ navigation.sourcesQueued(get.request.id) }"
 
 

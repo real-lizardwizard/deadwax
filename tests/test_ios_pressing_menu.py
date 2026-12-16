@@ -47,7 +47,6 @@ GROUP = "Search/GroupView.swift"
 ROUTES = "Shared/Routes.swift"
 SHEET = "Get/SourcesSheet.swift"
 MAC_GET = "Mac/Search/MacGetPage.swift"
-MAC_TAB = "Mac/Search/MacSourcesTab.swift"
 PICKER = "Search/PressingPickerSheet.swift"
 POPUP = "Look/DWPopUp.swift"
 
@@ -559,9 +558,8 @@ def test_the_chips_sort_and_floor_are_handed_over_and_the_edited_words_are_not()
         assert field in choices, field
     # Search again's words are the search's own (a new SourcesSearch for the re-run), and its field the page's state,
     # a page afresh with the Get's new id
-    tab = code(MAC_TAB)
-    assert ".id(get.request.id)" in tab
-    # (Mac Sources on the page, S1) the album page's Get's own page, the same way
+    # (Mac Sources on the page, S1) the album page's Get's own page - (S3) and your own search's on Requests, the dock's
+    # Sources tab gone: one view keyed on the Get, as MacSourcesTab was
     assert ".id(get.request.id)" in code("Mac/Search/MacGetSources.swift")
     assert "@State private var again: AgainPlace?" in code(SHEET)
 
@@ -571,14 +569,13 @@ def test_a_cards_get_after_a_pressing_change_is_the_docks_as_u8e_built_it():
     # handed in as `list`, the download the same)
     assert ("SourcesPage(request: get.request, pushed: false, kept: get.choices, onPage: true, onJoined: { "
             "navigation.sourcesQueued(get.request.id) }, list: { (parts: SourcesOnPage) -> AnyView in "
-            "AnyView(MacSourcesOnPage(parts: parts)) }) { guard navigation.sourcesQueued(get.request.id) else "
-            "{ return } player.say(RequestWords.gotten(get.request.release.album)) }") in code("Mac/Search/MacGetSources.swift")
-    tab = code(MAC_TAB)
-    assert ("SourcesPage(request: get.request, pushed: false, kept: get.choices, onJoined: { "
-            "navigation.sourcesQueued(get.request.id) }) { guard navigation.sourcesQueued(get.request.id) else "
-            "{ return } player.say(RequestWords.gotten(get.request.release.album)) }") in tab
-    # the tab swapped for the new Get's page as it shows is no end of the Get: the panel is still out
-    assert ".onDisappear { if shown && navigation.macPanel == nil { navigation.endSources() } }" in tab
+            "AnyView(MacSourcesOnPage(parts: parts, aside: aside)) }) { guard navigation.sourcesQueued(get.request.id) "
+            "else { return } player.say(RequestWords.gotten(get.request.release.album)) }"
+            ) in code("Mac/Search/MacGetSources.swift")
+    # (S3) the dock's tab, which did the same for a manual search, gone: MacGetSources draws that one too, and its
+    # page swapped for the new Get's is no end of the Get (nothing in it ends one)
+    assert not (APP / "Mac" / "Search" / "MacSourcesTab.swift").exists()
+    assert "endSources" not in code("Mac/Search/MacGetSources.swift")
 
 
 def test_no_timer_no_sleep_in_u8bs_lines():

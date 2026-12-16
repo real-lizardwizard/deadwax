@@ -159,17 +159,18 @@ def test_escape_is_the_panels_own_key_through_the_one_owner():
                  ".onDisappear { holds?.hold(holder, false) }"):
         assert part in holds, part
     assert "PreferenceKey" not in panels
-    #? (R19) Sources only while its words are edited, held in MacSourcesTab (tests/test_ios_get_look.py): R16's
-    #? whole-tab hold gone from MacPanel. (U3b) The Queue holds it no more: the Mac's queue has no Edit, so no Done to
-    #? end it - Escape in the Queue is the panel's own key, putting the panel away (tests/test_ios_mac_queue.py)
+    #? (R19) Sources only while its words are edited, held in MacSourcesTab: R16's whole-tab hold gone from MacPanel -
+    #? (Mac Sources on the page, S3) and Sources' gone with its tab, its Get on its page (tests/test_ios_get_look.py);
+    #? the EQ's Rename the one holder left. (U3b) The Queue holds it no more: the Mac's queue has no Edit, so no Done
+    #? to end it - Escape in the Queue is the panel's own key, putting the panel away (tests/test_ios_mac_queue.py)
     queue = code(source(QUEUE))
     assert ".dockHoldsEscape" not in queue and ".escapeCloses" not in queue
     top = flat(member(queue, "private func macTop"))
     assert top.strip().startswith("let clearable = !view.added.isEmpty return DockHeader(leading: {")
     assert top.strip().endswith("}) .background(DWPalette.panel)"), top[-120:]
     page = flat(member(panels, "func page(_ tab: MacDock.Tab) -> some View"))
-    assert "case .sources: MacSourcesTab() }" in page and "MacSourcesTab() .dockHoldsEscape" not in page
-    assert ".dockHoldsEscape(get.request.search.edited)" in flat(code(source("Mac/Search/MacSourcesTab.swift")))
+    assert "case .sources" not in page and "MacSourcesTab" not in panels
+    assert not (APP / "Mac" / "Search" / "MacSourcesTab.swift").exists()
     #? MacFrame.escape is the one owner still, and Routes.swift's is untouched
     #? - (U6a) reading the selection the page in front lets go too
     assert "MacDock.escape(typing: typing, selected: selected, shown: panel)" in flat(

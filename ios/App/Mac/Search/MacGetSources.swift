@@ -3,9 +3,10 @@ import SwiftUI
 
 /// (Mac Sources on the page, slice A's S1 - notes/ios.md "Sources on the album's page (S1, S2)"; App Design's brief of
 /// 15 Dec, MacSourcesPage.dc.html) The Get on the album you don't have's own page, where it was the side panel's Sources
-/// tab (MacSourcesTab, now a manual search's alone): MacGetPage draws its tab row under the hero (`MacGetTabs`) and its
+/// tab: MacGetPage draws its tab row under the hero (`MacGetTabs`) and its
 /// sources under that (`MacGetSources`) while the page's Get is open (AppNavigation.macSources) - with none, the page is
-/// as it was, with no tab row.
+/// as it was, with no tab row. (S3 - MacSourcesRequests.dc.html) And your own search's on Requests, under its toolbar:
+/// Downloads | Sources, the downloads kept under Sources as the tracklist is, what it is at the filters' right.
 ///
 /// - Tracklist | Sources, the page's `.tabs.onbg` (MacFolderTabs over the page's ground, in 22 as the page's words are):
 ///   the tab shown is the Get's (MacSourcesGet's `tab`, AppNavigation.showGetTab) - it begins on Sources, and another
@@ -31,9 +32,10 @@ struct MacGetTabs: View {
 
     var body: some View {
         let found = number
-        MacFolderTabs(tabs: MacGet.Tab.allCases, words: MacGet.Words.tab,
+        let mine = get.from == .requests
+        MacFolderTabs(tabs: MacGet.Tab.allCases, words: mine ? MacGet.Words.requestsTab : MacGet.Words.tab,
                       chosen: Binding(get: { get.tab }, set: { (tab: MacGet.Tab) -> Void in navigation.showGetTab(tab) }),
-                      spoken: MacGet.Words.spoken, ground: DWPalette.bg,
+                      spoken: mine ? MacGet.Words.spokenRequests : MacGet.Words.spoken, ground: DWPalette.bg,
                       count: { (tab: MacGet.Tab) -> Int? in tab == .sources ? found : nil }, inset: inset,
                       trailing: get.tab == .sources && MacGet.searchesAgain(found) ? AnyView(searchAgain) : nil)
     }
@@ -70,9 +72,12 @@ struct MacGetSources: View {
     @Environment(PlayerModel.self) private var player
 
     var body: some View {
+        let aside = get.from == .requests ? get.request.subtitle : nil
         SourcesPage(request: get.request, pushed: false, kept: get.choices, onPage: true,
                     onJoined: { navigation.sourcesQueued(get.request.id) },
-                    list: { (parts: SourcesOnPage) -> AnyView in AnyView(MacSourcesOnPage(parts: parts)) }) {
+                    list: { (parts: SourcesOnPage) -> AnyView in
+                        AnyView(MacSourcesOnPage(parts: parts, aside: aside))
+                    }) {
             guard navigation.sourcesQueued(get.request.id) else { return }
             player.say(RequestWords.gotten(get.request.release.album))
         }

@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The desktop frame's side panel (the Mac app, slice 3 - the Mac app's plan 1.2; the web's app/SidePanel.tsx) - since
 /// the Mac redesign's R3 (notes/ios.md "The redesign, slice R3: the side panel's tabs; the Now Playing sheet") a dock
-/// of folder tabs (MacFolderTabs, dw.css's .tabs): Queue, Lyrics, Info and EQ, and Sources while a Get page is open,
+/// of folder tabs (MacFolderTabs, dw.css's .tabs): Queue, Lyrics, Info and EQ,
 /// one at a time (AppNavigation.macPanel, MacDock.toggled) - the bar's Lyrics and Queue, the •••'s Info and EQ, View's
 /// four (⌥⌘U, ⌥⌘L, ⌘I, ⌥⌘E) and a tab clicked open and switch it. As wide as the frame hands it (`width`: 400 to 520, kept
 /// on this Mac - U5b, notes/ios.md "The sidebar and the panel drag (U5b)"): a column of its own beside the page in a
@@ -12,7 +12,7 @@ import SwiftUI
 ///
 /// Each tab's page: the Queue (UpNextScreen), Lyrics (LyricsPanel), Info about the row selected on the page in front,
 /// else the song playing (DockInfo), the EQ the EQ page of the output now on the dock's own stack (DockEQ), a shared
-/// file's preview over it, and Sources (R7's) the Get the album you don't have asked for (MacSourcesTab). (R3's review) A
+/// file's preview over it. (Mac Sources on the page, S3) Sources is no tab: its Get is on its page. (R3's review) A
 /// tab with nothing to be about - the Queue with nothing queued, Info with nothing selected and nothing playing - says
 /// "Nothing playing" in its page's place (MacDock.empty, DockEmpty).
 ///
@@ -23,14 +23,14 @@ import SwiftUI
 /// panel review's R17) its root drew its own header - its ••• (Rename…, Back to AutoEq's) beside Output and EQ on - and
 /// its pages DockBack. The panel closes with Escape - this view's own key (DockEscapeKey), through MacFrame.escape, the
 /// main window's one owner, as the dock's old Done's key had it - with
-/// the tab's View key, or (R19) a click on the open tab (MacDock.clicked). A page that has an Escape of its own for now
-/// says so (`dockHoldsEscape`), and the panel's key stands aside while it does: (R19) Sources while its words are
-/// edited - its open tab's click doing nothing then too. (U3b, 3 Dec) The Queue held it while in Edit, for its Done;
+/// the tab's View key, or (R19) a click on the open tab (MacDock.toggled). A page that has an Escape of its own for now
+/// says so (`dockHoldsEscape`), and the panel's key stands aside while it does: (S3) the EQ's Rename alone now. (U3b,
+/// 3 Dec) The Queue held it while in Edit, for its Done;
 /// the Mac's Queue has no Edit now, so Escape there is the panel's, as on every other tab.
 ///
-/// (Speed B, fix 8 - notes/ios.md "Speed B: what's redrawn (4 Dec)") Lyrics, Info and Sources are kept when another tab
+/// (Speed B, fix 8 - notes/ios.md "Speed B: what's redrawn (4 Dec)") Lyrics and Info are kept when another tab
 /// is switched to, hidden under it (DockLayer), so switching back finds each as it was - nothing made or asked again -
-/// for as long as it is about what it was as it last showed: the song playing, the row selected, its Get's search
+/// for as long as it is about what it was as it last showed: the song playing, the row selected
 /// (MacDock.Kept, MacDock.About). The moment that changes a hidden tab is let go, and made afresh - asking as it always
 /// did - when it shows again: a kept tab is never the last song's or the last row's. The Queue and the EQ are made as
 /// they are shown, as before.
@@ -44,7 +44,6 @@ struct MacPanel: View {
     @Environment(MacSelection.self) private var selection: MacSelection?
     @Environment(ServerModel.self) private var server
     @Environment(Reachability.self) private var reachability
-    @Environment(GetSettingsModel.self) private var settings
     /// (R16) The pages in it holding Escape for now.
     @State private var holds = DockEscapeHolds()
     /// (Speed B) The tabs kept hidden while another shows, each with what it was about as it last showed.
@@ -53,8 +52,10 @@ struct MacPanel: View {
     var body: some View {
         let moment = MacDock.Kept.Moment(showing: tab, about: about)
         VStack(spacing: 0) {
-            MacFolderTabs(tabs: MacDock.tabs(getOpen: navigation.macGetOpen), words: MacDock.Words.tab,
-                          chosen: Binding(get: { tab }, set: { (chosen: MacDock.Tab) -> Void in clicked(chosen) }),
+            MacFolderTabs(tabs: MacDock.Tab.allCases, words: MacDock.Words.tab,
+                          chosen: Binding(get: { tab }, set: { (chosen: MacDock.Tab) -> Void in
+                              navigation.togglePanel(chosen)
+                          }),
                           spoken: MacDock.Words.spoken)
             //? the tab chosen is the page shown - or its words, with nothing for it to be about - and (Speed B) under it
             //? each kept tab still about what it was, drawn but never seen, read or keyed (DockLayer): one tab's page
@@ -86,18 +87,6 @@ struct MacPanel: View {
         .onDisappear { MacDeselect.shared.dockHolds = false }
     }
 
-    /// (R19 - James's decision 1, 26 Nov: "a click on the open tab") A folder tab clicked: the open one puts the panel
-    /// away, another is switched to (MacDock.clicked, a tab's key's rule) - but Sources' open tab does nothing while its
-    /// words are edited, as Escape does nothing then: the Get's own `edited`, the very one MacSourcesTab holds Escape by.
-    private func clicked(_ chosen: MacDock.Tab) {
-        let edited = navigation.macSources?.request.search.edited ?? false
-        if let now = MacDock.clicked(tab, chosen, getOpen: navigation.macGetOpen, sourcesEdited: edited) {
-            navigation.showPanel(now)
-        } else {
-            navigation.closePanel()
-        }
-    }
-
     /// A tab's layer: its page, or its words with nothing for it to be about (MacDock.empty) - `tab` the layer's own, the
     /// one showing or one kept under it.
     @ViewBuilder private func layer(_ tab: MacDock.Tab) -> some View {
@@ -112,7 +101,6 @@ struct MacPanel: View {
     private var about: [MacDock.Tab: String] {
         var about: [MacDock.Tab: String] = [.lyrics: MacDock.About.lyrics(song: player.current?.track.id)]
         about[.info] = infoAbout
-        about[.sources] = sourcesAbout
         return about
     }
 
@@ -144,21 +132,6 @@ struct MacPanel: View {
         return MacDock.About.info(subject, id: id, person: server.person, online: reachability.online, written: written)
     }
 
-    /// Sources' Get and how its search stands - everything SourcesPage says (VoiceOver's announcement) or does (deadwax
-    /// back, the floor's word) as it changes - and who asks.
-    private var sourcesAbout: String? {
-        // (Mac Sources on the page, S1) a manual search's Get alone is the dock's: a page's is drawn on its page
-        let get = navigation.macSources.flatMap { (each: MacSourcesGet) -> GetRequest? in
-            each.from == .requests ? each.request : nil
-        }
-        let search = get?.search.search
-        return MacDock.About.sources(get: get?.id, pending: search?.pending ?? true, landed: get?.search.landed ?? 0,
-                                     failed: search?.error != nil, format: search?.format?.rawValue,
-                                     notPicked: get?.search.notPicked, online: reachability.online,
-                                     floor: settings.settings?.floor.rawValue, person: server.person,
-                                     seesDetail: server.access.seesDetail, joins: server.access.can(.request))
-    }
-
     @ViewBuilder private func page(_ tab: MacDock.Tab) -> some View {
         switch tab {
         case .upNext:
@@ -169,10 +142,6 @@ struct MacPanel: View {
             DockInfo()
         case .eq:
             DockEQ()
-        case .sources:
-            //? (R7) the Get the album you don't have asked for on the Mac, beside its page - (R19) no Close of its own:
-            //? the dock's, holding Escape only while its words are edited (MacSourcesTab)
-            MacSourcesTab()
         }
     }
 }
@@ -183,9 +152,9 @@ struct MacPanel: View {
 /// work isn't stopped by any of that: each part that would go on stops by reading `dockTabShown` - it holds no Escape
 /// (DockHoldsEscape), its lyrics are off and LyricsView draws no LitClock, so the clock isn't read (LyricsPanel,
 /// LyricsView), Info's Debug second hand and Album info's download progress stand (InfoView, AlbumInfoList), Sources
-/// says nothing to VoiceOver (SourcesPage) and closing the panel from another tab doesn't end its Get (MacSourcesTab).
+/// says nothing to VoiceOver (SourcesPage).
 /// What it reads from the models still redraws it as they change. (Mac Sources on the page, S1) The album page's
-/// Tracklist and Sources are layered the same way (MacGetPage): the one not shown hidden under the other.
+/// Tracklist and Sources are layered the same way (MacGetPage), and (S3) Requests' Downloads and Sources.
 struct DockLayer: ViewModifier {
     let shown: Bool
 
