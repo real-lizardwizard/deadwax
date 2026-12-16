@@ -354,8 +354,13 @@ def test_a_kept_sources_holds_nothing_and_ends_nothing_while_hidden():
                                      floor: settings.settings?.floor.rawValue, person: server.person,
                                      seesDetail: server.access.seesDetail, joins: server.access.can(.request))""")
     # ... which are these three: the floor's word, VoiceOver's announcement and deadwax back - any other would need adding
+    # ((Mac Sources on the page, S2's review) and `tabShown`, which needs none: it is the tab's own hiding, not the
+    # search changing, and it only lets Search Again's cursor go - nothing said, nothing asked)
     page = (APP / "Get" / "SourcesSheet.swift").read_text(encoding="utf-8")
-    assert re.findall(r"\.onChange\(of: ([^)]+?)\)? \{", page) == ["settings.settings?.floor", "announcement", "online"]
+    assert re.findall(r"\.onChange\(of: ([^)]+?)\)? \{", page) == [
+        "settings.settings?.floor", "announcement", "tabShown", "online"]
+    assert (".onChange(of: tabShown) { (_: Bool, shown: Bool) -> Void in if !shown { againFocused = false } }"
+            in flat(page))
 
 
 # ---------------------------------------------------------------------------- fix 8 after review: a hidden tab's work
@@ -532,8 +537,10 @@ def test_a_hidden_sources_says_nothing_to_voiceover():
                        "var body: some View {"))
     assert ".onChange(of: announcement) { _, said in if !said.isEmpty, tabShown { Notice.announce(said) } }" in body
     assert ".onChange(of: online) { _, back in guard back else { if tabShown { Notice.announce(StoreLine.offline) } return }" in body
-    # dropped, not kept for later: nothing else hears the tab showing again
-    assert page.count("tabShown") == 3
+    # dropped, not kept for later: nothing else hears the tab showing again. ((Mac Sources on the page, S2's review) the
+    # fourth hears it hiding alone - Search Again's cursor let go - and says nothing)
+    assert page.count("tabShown") == 4
+    assert "if !shown { againFocused = false }" in flat(page)
 
 
 def test_the_phones_sources_speaks_as_it_was():

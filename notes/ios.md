@@ -43863,13 +43863,14 @@ panel). SourcesPage keeps every word, state and rule; it hands the Mac's drawing
   speeds at its right with nine), the table, then the foot: what was searched at the left (the speeds under it with
   five), Show All N at the right while the filters hide some. `wide` is decided once, from the room's width.
 - **MacSourcesTable** on MacColumnList (the reach rule held: no shared file names a Mac type). Its rows are the
-  candidates; Get is the last column and a control (`controls`). The open row is the list's selection (`selected:
-  $opened`, `letsGo`), so it draws selected, the arrows move it and Escape lets it go. `ticks` takes every click
-  (`clicked` returns true), so the list never sets `selected` itself: `MacGet.Clicks` decides. `open` does nothing, so
-  Return and a double-click download nothing. Under each row (`below`): the reasons when open - the edition's words, then
-  each signal a chip "Label N%" with its meaning in its help - and the missing line, a button where it opens to a list,
-  as the card's. A tap there is taken by the open part (`.onTapGesture {}`), never the row's. `voice` makes the row one
-  element: Core's words, with Get and the missing list as its actions.
+  candidates; Get is the last column (no `controls` since the review round, below). The open row is the list's selection
+  (`selected: $opened`, `letsGo`), so it draws selected, the arrows move it and Escape lets it go. `ticks` takes every
+  click (`clicked` returns true), so the list never sets `selected` itself: `MacGet.Clicks` decides. `open` does
+  nothing, so Return and a double-click download nothing. Under each row (`below`): the reasons when open - the
+  edition's words, then each signal a chip "Label N%" with its meaning in its help - and the missing line, a button
+  where it opens to a list, as the card's. A tap there is taken by the open part while the row is open (since the review
+  round), never the row's. `voice` makes the row one element: Core's words, with Get and the missing list as its
+  actions.
 - **MacColumnList** (the one shared change): `@Environment(\.dockTabShown)`. Hidden under another tab, a list's
   selection holds no Escape (`holding: selected != nil && tabShown`), and it lets the keyboard go (`focused = false` as
   it hides). DockLayer's `disabled` does not take focus: a scratch Catalyst probe's focused view stayed focused under
@@ -43887,10 +43888,10 @@ panel). SourcesPage keeps every word, state and rule; it hands the Mac's drawing
    `aDoubleClickLeavesItOpen` (nil, "a" open and "b" open, both orders); test_the_tables_rulings (the ticks closure,
    the one `opened =`).
 2. **Nothing but Get downloads**: `open` is empty and Return is the list's `open`. Test: test_the_tables_rulings
-   (`open: { (_: Candidate) -> Void in }`, `table.get(row)` twice - the button and VoiceOver's action - and Get the
-   last column, a control).
+   (`open: { (_: Candidate) -> Void in }`, `table.get(row)` twice - the button and VoiceOver's action - and, since the
+   review round, no `controls`).
 3. **A click inside the open part never closes the row.** Test: test_the_tables_rulings (MacSourceBelow's
-   `.contentShape(Rectangle()) .onTapGesture {}`).
+   `.contentShape(Rectangle())`, and since the review round its tap only while open).
 4. **Nine columns only with the folder at 200 or more**, otherwise five. Tests: `nineOnlyWithTheFolderAt200` and
    `everyPageGetsNineOrFiveThatFit`. The second walks every window, sidebar and panel from MacFrameSizesTests, with the
    panel shown and not; the narrowest folder anywhere is 142, over five's 120.
@@ -43934,8 +43935,8 @@ and six more on the whole iOS set.
 - test_ios_mac_get_sources and test_ios_pressing_menu (S1's pins of the SourcesPage call): it gained `list:`.
 - test_ios_artist_look, twice:
   - MacColumnList's box digest is new (its pin before, 1ce8671c1435fd79): its two `tabShown` lines.
-  - The calls' loop has a branch for the table's asks (voice, ticks, Get's column a control, its height, `below`,
-    `dimmed`), as Requests' has.
+  - The calls' loop has a branch for the table's asks (voice, ticks, its height, `below`, `dimmed`), as Requests'
+    has - and, since the review round, no `controls`.
 - test_ios_mac_keys, twice:
   - LETS_GO gained the table: its open row is the selection Escape folds away.
   - U6a's `.macLetsGo` line now reads `&& tabShown`.
@@ -43984,3 +43985,76 @@ Ran on S2's tree:
 - A double-click as the Mac really orders its clicks (Core takes both orders).
 - VoiceOver reading a row: Core's words are tested, but no check asks a person to listen.
 - The phone unchanged in the hand (1231).
+
+### The review round (16 Dec)
+
+A fresh review of Slice A at dc5aade4 found eight things; App Design ruled on each.
+
+- **Type to select (App Design's ruling).** The table names its rows by the folder (`named:
+  { (row: Candidate) -> String in row.directoryName }`). A name typed moves `selected`, the open row, as the arrows
+  do, so it opens that row and scrolls it into view; nothing typed downloads. Typing still goes to a field while one
+  has the cursor, and Space stays Play/Pause (MacColumnList's type-select, unchanged). Pinned by test_ios_mac_keys'
+  NAMED and test_the_tables_rulings; docs/ios.md and check 1228 say it in the same words.
+- **Search Again's cursor (finding 1).** The review read DockLayer (opacity, hits, `disabled`) as leaving the field
+  the cursor, and the album page has no equivalent of the side panel's `kept.moved(... typing:)`, which lets go a tab
+  hidden while typing. SourcesPage now drops `againFocused` as `tabShown` turns false, as MacColumnList drops its
+  keyboard. A scratch Catalyst probe (a TextField under DockLayer's modifiers, macOS 27.2) found `disabled` alone
+  takes a TextField's cursor - FocusState false, no text first responder - unlike a focusable list's focus (S2's
+  probe). So the drop is insurance here, kept as ruled. On the phone `tabShown` never changes; in the side panel a tab
+  hidden while typing is let go anyway. Pinned by test_search_agains_words_let_the_cursor_go_hidden_under_tracklist.
+- **Scrolling before the open part has its height (finding 2).** Ruled: measure first. A scratch Catalyst probe built
+  MacColumnList's box (ScrollViewReader, ScrollView, LazyVStack, rows `.id`'d, `scrollTo(now)` with no anchor in
+  `onChange(of: selected)`), each row 46 with its open part inside it laid by a Wrap of 3, 8 or 14 chips - so the open
+  rows were 106, 130 and 178 tall, a missing line under every third - in a 300-point box. ↓ from row 0 to 40 and ↑
+  back, then jumps to 59, 0, 30, 5, 55, 1 and 58: all 88 rows arrived at were wholly in view with their open part, 0
+  cut, the last row in view at the box's foot included. So the code is left as it was: no second scroll.
+- **Get's column (finding 3).** `controls: [columns.count - 1]` is gone. `controls` only told two things: the row's
+  double-click (`MacTable.opens`) and `span`, the width `below` is laid over. Nothing else read it here: Get's column
+  has no title (never sizeable), and the list has no `key` (nothing kept or dragged) and isn't `hideable`. So now:
+  - `span` is every column: the open part and the missing line run the row's whole width, 72 in from the left and 10
+    from the right, as MacSourcesPage.dc.html draws them (MacSourceBelow's `inset` and `side`, pinned).
+  - `MacTable.opens` answers yes everywhere: a double-click beside Get leaves the row open, and rulings 1 and 3 hold
+    at that edge. A single click beside the button was already the row's.
+  - The button's own clicks never went through `controls`. The row's count-2 gesture was attached either way; only
+    its guard read `controls`, and its path (`ticks`, then MacGet.Clicks) only opens. `table.get(row)` is still
+    called from two places, the button and VoiceOver's action. So a double-click on Get asks for no more downloads
+    than before; it now also opens the row.
+- **A closed row's missing line (finding 4).** The open part's swallowing tap ate a closed row's clicks on its missing
+  line, so clicking there opened nothing. It is now `.gesture(TapGesture(), including: open ? .all : .subviews)`:
+  open, a click there is nobody's but its own buttons'; closed, it is the row's and opens it.
+- **A double-click below the open row (finding 5)** can land its second click on the next row. Accepted as a known
+  edge; no change.
+- **A note over the table sat centred (finding 6).** `rest` in the table's branch now has `.frame(maxWidth: .infinity,
+  alignment: .leading)`, as the branch with no table has.
+- **`MacGet.Words.row`'s list (finding 8)** is typed `[String]`, as insurance for Xcode 26.6's type-checker.
+- **Accepted:** a list's keyboard doesn't come back by itself when its tab shows again. A click gives it back, and
+  the selection stays drawn.
+
+Lines, by the slice's own diff against its base (cbf0d393; the count that rules, as V3a's and V3b's): Core 225 of
+235, App 863 of 870. The round's own: App +12 -4, Core +1 -1.
+
+Pins moved, each saying why:
+- test_the_tables_rulings: no `controls`, the tap only while open, `named:`, and the insets.
+- test_what_is_said_over_the_table_leaves_it_room: the frame.
+- test_ios_artist_look's branch for the table: no `controls`.
+- test_ios_mac_keys' NAMED: the table added.
+- test_ios_speed_b, twice:
+  - test_a_kept_sources_holds_nothing_and_ends_nothing_while_hidden: SourcesPage's `onChange`s are four. `tabShown`
+    needs no place in the side panel's key, because it is the tab's own hiding, not the search changing.
+  - test_a_hidden_sources_says_nothing_to_voiceover: `tabShown` read four times. The fourth hears the tab hiding and
+    says nothing.
+
+One pin added: test_search_agains_words_let_the_cursor_go_hidden_under_tracklist.
+
+Run on dc5aade4 with the round in the tree:
+- swift test, debug and release: 3125 + 182 + 12 tests; the 6 known issues are DamagedCopyTests' own.
+- The Mac app (Release) and the iPhone app (Debug) built, with no warnings in the touched files.
+- The iOS pytest set: 1,985 passed, 1 skipped, 2 failed. The two failures were test_ios_speed_b's above; once they
+  were moved, the round's four test files were rerun and passed.
+- check_project, pyflakes and vocabulary.sim passed.
+
+Not verified, each in check 1228:
+- type to select in deadwax's window;
+- the arrows' scroll in the app itself (the probe is a stand-in);
+- the field's cursor on the macOS James runs;
+- how many times a real double-click on Get fires the button. The round doesn't change it, and it wasn't counted.

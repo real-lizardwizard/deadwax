@@ -290,6 +290,10 @@ struct SourcesPage: View {
         .onChange(of: announcement) { _, said in
             if !said.isEmpty, tabShown { Notice.announce(said) }
         }
+        // (Mac Sources on the page, S2's review) hidden under Tracklist, Search Again's words let the cursor go, as a
+        // list there lets the keyboard go (MacColumnList) - DockLayer's `disabled` took it in a scratch probe, and this
+        // holds it whatever a release does: the album page has no side panel's let-go of a tab hidden while typing
+        .onChange(of: tabShown) { (_: Bool, shown: Bool) -> Void in if !shown { againFocused = false } }
         // deadwax back: a search that failed for want of it searches again; a Get that couldn't be asked may be again
         .onChange(of: online) { _, back in
             guard back else {

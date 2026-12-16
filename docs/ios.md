@@ -2964,7 +2964,8 @@ nine columns while the folder keeps 200 points beside them; on a narrower page -
 window - five, the peer under the folder, the size under the quality and when it starts under the speed. Click a row
 to see why it scored what it did under it: the edition words, then each part with its percentage (point at one for
 what it measures). Click another row and it moves there; click the open one, or press Escape, to fold it away; the
-arrows move it. A double-click or Return never gets anything: only **Get** does. A source missing tracks has the amber
+arrows move it. Type the start of a folder's name and its row opens. A double-click or Return never gets anything:
+only **Get** does. A source missing tracks has the amber
 line under its row, and where it ends in "and 7 more" a click shows every missing track, as on a card; a click inside
 what's open never folds the row. The chips, **Sort** and **Sample Rate** are one row over the table, with what the
 speeds are at its right (under the table with five columns); under the table, what was searched at the left and, while
@@ -12280,7 +12281,9 @@ anywhere yet**: built and run in tests only, never opened in deadwax's window.
   Double-click a row: nothing downloads, and it stays open; Return does nothing either. A source missing tracks has the
   amber line under its row, and "and N more" opens them all; a click inside what's open never folds the row. Turn on a
   filter that hides some: **Show All 14** appears under the table at the right and clears it. With a row open, press
-  ↓ and ↑ a few times: each row opens in turn, wholly in view with what's under it. Press Escape: it folds away. Open
+  ↓ and ↑ a few times: each row opens in turn, wholly in view with what's under it - and with the last row in view open
+  at the box's foot, ↓ brings the next one up whole, what's under it too. Type the start of a folder's name
+  and its row opens. Press Escape: it folds away. Open
   a row, click **Tracklist**, press ↓ twice, then click **Sources**: the same row is still the open one. Get a source:
   the tabs go and the notice says it. Then make the window narrower than 1280, open the Queue and click **Get the
   Album**: the Queue is put away.

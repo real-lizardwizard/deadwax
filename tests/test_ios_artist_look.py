@@ -775,11 +775,12 @@ def test_every_other_list_draws_as_before():
                     assert hook in call, hook
                 continue
             # (Mac Sources on the page, S2) the album page's sources: its row read as one (MacGet.Words.row, Get and
-            # the missing list its actions), its own clicks (the open row's toggle - App Design's ruling 1), Get's
-            # column a control, and Requests' hooks but the cover's growth and the sideways scroll: its own height,
-            # what's open under a row, a row dimmed while no Get can be asked - test_ios_mac_get_sources.py
+            # the missing list its actions), its own clicks (the open row's toggle - App Design's ruling 1), and
+            # Requests' hooks but the cover's growth and the sideways scroll: its own height, what's open under a row,
+            # a row dimmed while no Get can be asked - test_ios_mac_get_sources.py. (The review's finding 3) and no
+            # `controls`: Get's column the row's beside its button, what's under a row spanning it whole
             if name == "Mac/Search/MacSourcesTable.swift":
-                assert "voice:" in call and "ticks:" in call and "controls: [columns.count - 1]," in call, name
+                assert "voice:" in call and "ticks:" in call and "controls:" not in call, name
                 assert "flow:" not in call, name
                 for hook in ("rowHeight:", "below:", "dimmed:"):
                     assert hook in call, hook

@@ -38,6 +38,7 @@ struct MacSourcesOnPage: View {
                         // window the table keeps room to scroll
                         ScrollView {
                             rest
+                                .frame(maxWidth: .infinity, alignment: .leading)
                                 .onGeometryChange(for: Double.self) { (frame: GeometryProxy) -> Double in
                                     Double(frame.size.height)
                                 } action: { (now: Double) -> Void in restTall = now }
@@ -157,13 +158,15 @@ struct MacSourcesTable: View {
                               key: column.rawValue)
             },
             rows: table.shown,
-            // a double-click on Get is Get's
-            controls: [columns.count - 1],
+            // (App Design, the review) no `controls`: Get's column the row's beside its button, so a double-click
+            // there leaves the row open (rulings 1, 3), and what's under a row spans it whole (MacSourcesPage.dc.html)
             voice: { (row: Candidate) -> MacRowVoice in voice(row, open: open == row.id, listOpen: lists.contains(row.id)) },
             ticks: MacListTicks(clicked: { (row: Candidate, click: MacListClick) -> Bool in
                 clicked(row, count: click.count)
                 return true
             }, ticked: { (row: Candidate) -> Bool in row.id == open }),
+            // (App Design) a folder's name typed opens its row, as the arrows do - nothing typed downloads
+            named: { (row: Candidate) -> String in row.directoryName },
             letsGo: true,
             rowHeight: MacGet.Table.rowHeight(wide: wide, size: rowSize),
             below: { (row: Candidate, _: Bool) -> AnyView? in below(row, open: open == row.id, listOpen: lists.contains(row.id)) },
@@ -343,9 +346,10 @@ private struct MacSourceBelow: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        // (App Design's ruling 3) a click in here, but on a button of its own, is nobody's: never the row's
+        // (App Design's ruling 3) open, a click in here, but on a button of its own, is nobody's: never the row's -
+        // closed, the missing line's click the row's, opening it (the review); its button's its own either way
         .contentShape(Rectangle())
-        .onTapGesture {}
+        .gesture(TapGesture(), including: open ? GestureMask.all : GestureMask.subviews)
     }
 
     private var reasons: some View {

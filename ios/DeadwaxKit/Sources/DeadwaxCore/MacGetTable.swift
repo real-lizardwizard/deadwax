@@ -155,7 +155,7 @@ extension MacGet.Words {
         let percent = Sources.percent(candidate)
         let speed = Sources.speedFact(candidate)
         let size = Sources.size(candidate.totalSize)
-        var said = [candidate.directoryName, SourcesWords.from(candidate), SourcesWords.match(percent),
+        var said: [String] = [candidate.directoryName, SourcesWords.from(candidate), SourcesWords.match(percent),
                     "\(SourcesWords.tracks) \(Sources.tracksText(candidate))",
                     "\(SourcesWords.quality) \(Sources.qualityText(candidate))",
                     "\(SourcesWords.size) \(size.isEmpty ? SourcesWords.noSize : size)",

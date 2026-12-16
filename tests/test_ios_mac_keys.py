@@ -90,7 +90,10 @@ NAMED = {"Mac/Library/MacAlbumsPage.swift": ["(album: IndexAlbum) -> String in a
          "Mac/Manage/MacPeoplePage.swift": ["(person: PeoplePerson) -> String in person.name"],
          "Mac/Search/MacGetPage.swift": ["(line: Line) -> String in line.title"],
          #? (U6c-1) Requests' on the album's title, as its own type to select read it
-         "Mac/Requests/MacRequestsPage.swift": ["(row: RequestRow) -> String in row.title"]}
+         "Mac/Requests/MacRequestsPage.swift": ["(row: RequestRow) -> String in row.title"],
+         # (Mac Sources on the page, S2's review, App Design) the album page's sources on the folder's name: a name
+         # typed opens its row, as the arrows do - through the open row, the list's selection
+         "Mac/Search/MacSourcesTable.swift": ["(row: Candidate) -> String in row.directoryName"]}
 
 
 def test_only_a_selection_picked_to_act_on_lets_go():

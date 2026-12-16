@@ -209,13 +209,27 @@ def test_the_tables_rulings():
     assert ("opened = clicks.clicked(row.id, count: count, open: opened, now: ProcessInfo.processInfo.systemUptime)"
             in rows)
     assert "selected: $opened" in rows and "letsGo: true" in rows
+    # (the review, App Design) type to select on the folder's name: it moves `selected`, the open row, as the arrows
+    # do - so a name typed opens its row and brings it into view, and nothing typed downloads (`open` is empty)
+    assert ("}, ticked: { (row: Candidate) -> Bool in row.id == open }), named: { (row: Candidate) -> String in "
+            "row.directoryName }, letsGo: true,") in rows
     # (ruling 2) nothing but Get downloads: Return and a double-click open nothing; Get, and VoiceOver's Get, alone
     assert "open: { (_: Candidate) -> Void in }," in rows
     assert rows.count("table.get(row)") == 2
-    assert "controls: [columns.count - 1]" in rows and get_is_the_last_column()
-    # (ruling 3) a click inside what's under the row is nobody's but its own buttons'
+    # (the review's finding 3, App Design) no `controls`: Get's column is the row's beside its button - a single click
+    # there toggles and a double-click leaves the row open (rulings 1 and 3 at that edge too: MacTable.opens is yes
+    # everywhere), and what's under a row spans it whole, 72 in and 10 from the right (MacSourcesPage.dc.html). The
+    # button's own clicks never went through `controls` (it only told the row's double-click and `span`): a
+    # double-click on Get asks for no more downloads than before, and opens the row too
+    assert "controls:" not in rows
+    # (ruling 3) open, a click inside what's under the row is nobody's but its own buttons' - (the review's finding 4)
+    # closed, the missing line's click is the row's, opening it: the swallowing tap only while open
     below = flat(member(table, "private struct MacSourceBelow: View {"))
-    assert (".frame(maxWidth: .infinity, alignment: .leading) .contentShape(Rectangle()) .onTapGesture {} }") in below
+    assert (".frame(maxWidth: .infinity, alignment: .leading) .contentShape(Rectangle()) "
+            ".gesture(TapGesture(), including: open ? GestureMask.all : GestureMask.subviews) }") in below
+    assert ".onTapGesture" not in below
+    assert re.search(r"static let inset: CGFloat = 72\b", table)
+    assert re.search(r"static let side: CGFloat = 10\b", table)
     # (rulings 4, 5) the columns and the rows' height Core's, by the page's width, decided once
     assert "let columns = MacGet.Table.columns(wide: wide)" in rows
     assert "rowHeight: MacGet.Table.rowHeight(wide: wide, size: rowSize)" in rows
@@ -242,13 +256,6 @@ def test_the_tables_rulings():
         < foot.index("if let all = table.showAll { Button(MacGet.Words.showAll(all).titled, action: table.clearFilters)")
 
 
-def get_is_the_last_column() -> bool:
-    """Get is the last column both ways (Core's Table.columns): `controls` names it by place."""
-    core = (REPO / "ios" / "DeadwaxKit" / "Sources" / "DeadwaxCore" / "MacGetTable.swift").read_text(encoding="utf-8")
-    return ("wide ? Column.allCases : [.match, .folder, .tracks, .quality, .speed, .get]" in core
-            and "case match, folder, from, tracks, quality, size, speed, starts, get" in core)
-
-
 def test_a_list_kept_hidden_holds_no_escape_and_no_keys():
     """(S2) The sources under Tracklist with a row open: Escape is the panel's or the page's, never the hidden list's -
     and a list hidden lets the keyboard go, so the arrows don't move what can't be seen (DockLayer's `disabled` doesn't:
@@ -261,13 +268,26 @@ def test_a_list_kept_hidden_holds_no_escape_and_no_keys():
     assert ".onChange(of: tabShown) { (_: Bool, shown: Bool) -> Void in if !shown { focused = false } }" in lst
 
 
+def test_search_agains_words_let_the_cursor_go_hidden_under_tracklist():
+    """(The review's finding 1) Search Again's words open with the cursor in them, then Tracklist clicked: the field let
+    go, as a list there lets the keyboard go. DockLayer's `disabled` took a TextField's cursor in a scratch Catalyst
+    probe (macOS 27.2), unlike a focusable list's focus; this holds it whatever a release does, as the album page has
+    no side panel's let-go of a tab hidden while typing (MacPanel's `kept.moved(... typing:)`). The phone's
+    `tabShown` never changes, so nothing there; in the side panel a tab hidden while typing is let go anyway."""
+    page = flat(member(code(SHEET), "struct SourcesPage: View {"))
+    assert "@FocusState private var againFocused: Bool" in page
+    assert ".onChange(of: tabShown) { (_: Bool, shown: Bool) -> Void in if !shown { againFocused = false } }" in page
+
+
 def test_what_is_said_over_the_table_leaves_it_room():
     """(S2, the review's ask) Out of reach, a Get refused, the store's notes or why nothing was picked, over the table:
     at most a quarter of the room, scrolling past it - so in the shortest window (600 tall) the table keeps the rest,
     its header and a row and more, to scroll in. Without a table, those words alone, scrolling, as before."""
     drawing = flat(member(code(TABLE), "struct MacSourcesOnPage: View {"))
     assert re.search(r"static let notesMost: Double = 0\.25\b", code(TABLE))
-    assert ("if let rest = parts.rest { ScrollView { rest .onGeometryChange(for: Double.self) { (frame: GeometryProxy) "
+    # ((the review's finding 6) at the left, as without a table: a short note never sits centred)
+    assert ("if let rest = parts.rest { ScrollView { rest .frame(maxWidth: .infinity, alignment: .leading) "
+            ".onGeometryChange(for: Double.self) { (frame: GeometryProxy) "
             "-> Double in Double(frame.size.height) } action: { (now: Double) -> Void in restTall = now } } "
             ".frame(height: CGFloat(min(restTall, Double(room.size.height) * Drawn.notesMost))) "
             ".padding(.bottom, Drawn.notesBelow) } MacSourcesTable(table: table, wide: wide) foot(table, wide: wide) "
