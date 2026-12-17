@@ -770,8 +770,9 @@ menus and keys, and these differences.
   and **Speed** (Slow, Normal or Fast). The **Mandala**: **Colour**, and **Morph Now** for its next shape at once
   (dimmed while nothing plays). The **Burst**: **Colour**. The Spectrum's, the Mandala's and the Burst's Colour is
   **Cover** (the song's cover's colours, purple when it has none), **Purple**, **Rainbow** or **Ember**. Each drawing
-  keeps its own, and a change shows at once, paused too: the Mandala's rings already drawn keep their colour as they
-  fade, the Burst changes colour whole. The options and whether the row is open are kept on this Mac; Debug's Show
+  keeps its own, and a change shows at once, paused too - but the Mandala's Colour: its rings already drawn keep their
+  colour as they fade, so the new colour comes in as the music plays again, and in a pause nothing changes. The Burst
+  changes colour whole, paused too. The options and whether the row is open are kept on this Mac; Debug's Show
   Visualizer… draws with them, and has no Options.
 - **The side panel**: one of **Queue**, **Lyrics**, **Info** and **EQ** at a time, its name along the panel's top
   and its page under it, 400 to 520 points wide: drag its left edge (it starts at 400). Since 1230 the top is just
@@ -12584,8 +12585,8 @@ measured in a SwiftUI copy of it on this Mac, never in deadwax's window. The pro
 deadwax-plans/visualizers/index.html in a browser, its own options in its own row.
 
 - **1272 The button and the row.** (Mac only.) **Not done yet.** Open the visualizer: **Options** left of Done, not lit,
-  no row. Press it: lit, and a row under the names with the Spectrum's options and **Reset** at the right end, the
-  picture a little shorter to make room. Press 1 to 5: the row follows, each drawing's own. Press Options again: the
+  no row. Press it: lit, and a row under the names with the options of the drawing showing (the one it opened on, the
+  last shown) and **Reset** at the right end, the picture a little shorter to make room. Press 1 to 5: the row follows, each drawing's own. Press Options again: the
   row goes. With the row open, Esc closes the visualizer. Debug's Show Visualizer… has no Options.
 - **1273 The Spectrum's.** (Mac only.) **Not done yet.** Play a song, the prototype beside it set the same way. Shape
   Bars: bars as bright as they are loud, a white cap over each; back to Smooth. Detail from 8 to 256: the number beside
@@ -12602,22 +12603,26 @@ deadwax-plans/visualizers/index.html in a browser, its own options in its own ro
   Normal's speed.
 - **1276 The Mandala's and the Burst's.** (Mac only.) **Not done yet.** On the Mandala, Colour Rainbow: new rings come in
   the new colours while the ones already there keep theirs and fade out; Purple, Ember, Cover the same. Morph Now: the
-  next shape at once, and it goes on changing by itself every four bars as before - never two changes together;
-  paused, Morph Now is dimmed. On the Burst, Colour: the whole picture changes colour at once.
+  next shape at once, and it goes on changing by itself on the four-bar marks as before - so a press just before one
+  gives two changes close together, as the prototype does; paused, Morph Now is dimmed. On the Burst, Colour: the whole picture changes colour at once.
 - **1277 Reset.** (Mac only.) **Not done yet.** At a drawing's defaults its Reset is dimmed. Change every option of the
   Spectrum and one of the Wave, then press 1 and Reset: the Spectrum's back as they start (Smooth, 112, 0.16 s, Cover,
   Peaks on), Reset dimmed, the row still open; press 2: the Wave's change is still there.
 - **1278 Kept.** (Mac only.) **Not done yet.** Change an option on each of the five, leave the row open and quit
   deadwax. Open it again and the visualizer: the row open, every option as you left it. Close the row and do the same:
-  it opens closed.
+  it opens closed. Then on the Spectrum, start dragging Detail and, still holding it, press 2; let go, change the
+  Wave's Colour, quit and open deadwax again: both are kept - the Detail you dragged to and the Wave's Colour.
 - **1279 The smallest window.** (Mac only.) **Not done yet.** The window as small as it goes (880 wide), the row open:
   on each of the five, every option and Reset whole, nothing cut or overlapping, and Reset at the right. Drag Detail to
-  256 and the Decays to their ends: nothing moves along the row as the numbers change. If anything is cut, say which -
-  the next step is the sliders made narrower (90 points from 100).
-- **1280 A pause.** (Mac only.) **Not done yet.** Pause a song with the Spectrum showing: drag Detail - the curve keeps
-  its shape at each new Detail, never dropping flat. Change its Colour and Peaks: at once. Press 2: Lines Left and
-  Right - two lines of the sound where it stopped, not flat; Colour at once. Press 5: Colour - the Burst changes at
-  once.
+  256 and the Decays to their ends: nothing moves along the row as the numbers change. Go through every Colour on each
+  drawing: nothing along the row moves, and no name in the pop-up is cut. No row of tick marks under any slider (if
+  there is one, say so: the fix is to drop the slider's step, as the value is rounded anyway). If anything is cut, say
+  which - the next step is the sliders made narrower (90 points from 100).
+- **1280 A pause.** (Mac only.) **Not done yet.** Play a song and show the Wave and the Burst for a few seconds each
+  (press 2, then 5), then press 1 and pause. Drag Detail - the curve keeps its shape at each new Detail, never dropping
+  flat. Change its Colour and Peaks: at once. Press 2: Lines One, then Left and Right, then One again - each time the
+  sound where it stopped, as high as before, not flat; Colour at once. Press 5: Colour - the Burst changes at once. (A
+  drawing never shown before the pause is flat or dark until the music plays again: that's for later.)
 - **1281 Scale starts again.** (Mac only.) **Not done yet.** Playing, then paused: on the Spectrograph, Scale Linear -
   the picture clears at once and starts again from the right in Linear (2 to 20 kHz evenly up the side), the side's
   marks changing with it; back to Log the same. Paused it stays clear until the music plays. This is meant: the
@@ -12630,7 +12635,8 @@ deadwax-plans/visualizers/index.html in a browser, its own options in its own ro
   minute each. Both move smoothly, and the sound never catches.
 - **1284 VoiceOver.** (Mac only.) **Not done yet.** With VoiceOver on, move through the row: each control says its
   name (Shape, Detail, Decay, Colour, Peaks; Lines, Scale, Speed, Morph Now, Reset) and what it's set to - a slider in
-  words, "112 points" or "0.16 seconds". The names written beside them aren't read twice.
+  words, "112 points" or "0.16 seconds". The names written beside them aren't read twice. Options says it is
+  selected while the row shows, and not when it's closed.
 
 ## What it can't do yet
 

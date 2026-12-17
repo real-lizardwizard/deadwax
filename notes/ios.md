@@ -44981,7 +44981,7 @@ of temp files unread for 3 days can't take a file mid-run.
   reading's rings (in a pause too, toward the rings as left), Purple and Cover held where By Sound would start from;
   `sound` the Wave's one colour (nil for Cover); the Spectrograph fed at Speed; the Spectrum fed and stepped at `fall`;
   the Mandala's and the Burst's `paint` handed on.
-- **WaveTrace**: `decay` a var; room made once for 1.5 s (92 frames), so a Decay change never makes a new trace; the
+- **WaveTrace**: `decay` a var; room made once for 1.5 s (92 shapes), so a Decay change never makes a new trace; the
   trail skipped at 0.004 s or under.
 - **CoverColours.palRGB** (index.html:667-670): Purple, Rainbow and Ember the cosine palettes unrounded and clamped to 0-1
   (not the Spectrum's triples), Cover the cover's blend over 255 as before; `palette` shares the one cosine.
@@ -45064,3 +45064,51 @@ read). The exporter's `--check` passes on the approved page. DeadwaxAudio byte f
 - **Performance at full size in Catalyst** (1283): only the probe's figures above exist.
 - **V4c**: a drawing pressed in a pause, opened with nothing playing, an output with no sound to read, full screen, the
   display kept on, Reduce Motion.
+
+### The fix round (App Design's rulings on the review, 17 Dec)
+
+New commits on 153c47d3. Stops: Core 163 (for the held peak and the palettes), App 190.
+
+- **A slider's hold could stick.** The slider set `holding` on its press and let go only on onEditingChanged(false),
+  which never comes if the slider goes while held - 1 to 5, Esc or ⌥⌘V during a drag, the visualizer closed - and
+  VisualAsks.shared outlives the cover, so no option was kept again until another drag ended, and a quit lost them
+  all. Each slider's own onDisappear now sets `holding` false, whose didSet keeps the options (EQFilterEditor's way).
+  Check 1278 drags Detail, presses 2 while holding it, changes the Wave's Colour and quits.
+- **The Wave made again in a pause kept its peak at 0.2.** `settle` started from the new trace's peakHeld, so a song
+  quieter than that came back smaller when Lines changed in a pause (a settled peak of 0.05 drew at a quarter of its
+  height). The prototype's wPeak is one, never reset: `settle(_:after:)` takes the old trace's held peak (`again` is
+  the old trace now, not a Bool). While playing, a new trace starts at 0.2 as before. Core's
+  linesMadeAgainInAPauseKeepTheHeldPeak plays noise at 0.05 and changes Lines both ways in the pause: within 5% each
+  time.
+- **The App's Bars pinned** as they stand (tests/test_ios_visual_options.py's test_the_spectrums_bars_as_drawn):
+  height max(1, v x tall), opacity 0.6 + 0.4 v, the cap's top on a whole pixel 2 pt over its place, 2 pt at white 0.85,
+  behind `peaks && cap > 0.012`. App Design compared them with index.html:416-422.
+- **Allocations.** aFrameAllocatesNothingAfterTheFirst runs each drawing at its defaults and again with its options
+  away from them - Bars at 256 with Decay 0 and Rainbow, Smooth at 8 with Decay 100 and Ember, the Wave in By Sound at
+  1.5 s and in Purple at 0, Linear and Fast in Ice, the Mandala and the Burst in each of the three palettes - over a
+  tone with a click each half second (so the beat moves the Mandala's stamps). `CoverColours.palettes`, a lazy static
+  first reached through palRGB, is made in VisualFrame's init: the reviewer's probe saw the first Mandala or Burst frame
+  in a palette's colour make 8 allocations and 4 frees, once a process.
+- **VoiceOver**: Options carries `.isSelected` while the row shows (check 1284).
+- **The Colour pop-ups' width.** Each no longer follows the chosen name: DWPopUp's `most` holds its words to the widest
+  name's width in the button's face (M PLUS 1 Medium 12.5), rounded up to a whole point - the Spectrum's, the Mandala's
+  and the Burst's 52 (Rainbow), the Wave's 57 (By Sound), the Spectrograph's 44 (Magma). Measured from the bundled
+  face by tests/ios_fonts.py: Cover 35.213, Purple 38.962, Rainbow 51.362, Ember 39.062, By Sound 56.612, Magma 43.388,
+  Ice 17.488, Grey 28.5; in step 1's AppKit probe, laid out by SwiftUI on this Mac's 2x screen: 35.5, 39.0, 51.5, 39.5,
+  57.0, 43.5, 17.5, 28.5. So By Sound fits its 57 with nothing to spare (the test asks every name's half-point width to
+  fit); check 1279 asks that no name is cut in Catalyst. The probe again with the row as built (sliders 100,
+  Spacer(minLength: 12), the pop-ups at `most`): the Spectrum's needs **824.5 of 856** (the Colour option 133.5 at
+  every choice, 0.5 over the "Rainbow" it was measured at), its options at 12, 170.5, 347.5, 543.5 and 689 at 880,
+  Reset 811.5-868; the Wave's 593 (Colour 138.5 at each), the Spectrograph's 532.5 (Colour 125.5 at each) - and at
+  every Colour, every option's place the same.
+- **Two `?? ` lines split** into a `let` and an `if let`, the same values: the Wave's glows and its trail's shading,
+  for Xcode 26.6's type-checker.
+- **The Spectrograph's axis and Scale**: the axis reads Scale from VisualAsks at once, the picture's columns are made
+  again at the host's next draw, so for one frame after Scale changes the axis may be the new scale's over the old
+  picture. Left as it is (ruled).
+- **The trace's room** stays 92 shapes (ruled).
+- **Docs**: the Mandala's Colour comes in as the music plays again (in a pause nothing changes); 1272 opens on the
+  drawing last shown; 1276's Morph Now near a four-bar mark gives two changes close together, as the prototype does;
+  1278 the held drag; 1279 every Colour, no name cut, no tick marks under a slider (if seen, drop `step: 1` - the
+  binding rounds); 1280 the drawings shown before pausing, Lines One, Left and Right and One again; 1284 Options'
+  selected.
