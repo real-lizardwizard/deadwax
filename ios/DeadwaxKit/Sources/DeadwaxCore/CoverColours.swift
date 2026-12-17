@@ -22,8 +22,8 @@ public enum CoverColours {
     /// (V4b) `palRGB(t, which)` (index.html:667-670), the Mandala's and the Burst's: Cover's blend, else the palette
     /// unrounded - 0 to 1.
     public static func palRGB(_ t: Double, _ which: VisualOptions.Colour, _ three: [RGB]) -> RGB {
-        guard let i = [VisualOptions.Colour.purple, .rainbow, .ember].firstIndex(of: which) else { return mix(t, three) / 255 }
-        let v = cosine(t, i)
+        guard which != .cover else { return mix(t, three) / 255 }   // and no array made a frame (VisualReaderAllocationTests)
+        let v = cosine(t, which == .purple ? 0 : which == .rainbow ? 1 : 2)
         return RGB(unit(v.x), unit(v.y), unit(v.z))
     }
 

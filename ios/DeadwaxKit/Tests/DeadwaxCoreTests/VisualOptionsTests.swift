@@ -149,7 +149,8 @@ import Testing
                 f += 1
             }
             if i < 4 { bars = SpectrumBars(count: to, rate: 48_000, long: 8_192, short: 2_048, carrying: bars) }
-            #expect(bars.now.count == to && (i == 4 || bars.now.max()! > 0.05), "\(to): \(bars.now.max()!)")   // carried, never flat
+            // carried, never flat - the prototype's own by place: 112 to 37 takes every third slice, past the peak's two
+            #expect(bars.now.count == to && bars.now.max()! > 0.02, "\(to): \(bars.now.max()!)")
             for (mine, want) in [(bars.now, row["now"]), (bars.cap, row["cap"])] {
                 worst = zip(mine, VisualVectorTests.numbers(want)).reduce(worst) { Swift.max($0, abs(Double($1.0) - $1.1)) }
             }
