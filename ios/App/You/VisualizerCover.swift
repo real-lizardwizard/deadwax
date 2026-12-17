@@ -78,6 +78,7 @@ struct VisualizerCover: View {
                 }
                 if !debug {   // (V4b) no key, no menu item
                     Button("Options") { asks.options.open.toggle() }.buttonStyle(DWButtonStyle(kind: asks.options.open ? .on : .normal)).fixedSize()
+                        .accessibilityAddTraits(asks.options.open ? .isSelected : [])   // VoiceOver: lit while the row shows
                 }
                 Button("Done") { if debug { dismiss() } else { navigation.macVisualizer = false } }.buttonStyle(DWButtonStyle()).fixedSize()
                     .escapeCloses(keys && (debug || MacFrame.escape(typing: TextEditing.shared.typing, visualizer: true,
@@ -252,15 +253,21 @@ struct VisualizerCover: View {
                 var path = Path()
                 path.move(to: CGPoint(x: 0, y: y0 - Double(shape[0]) * amp))
                 for k in stride(from: 2, through: p, by: 2) { path.addLine(to: CGPoint(x: x(k), y: y0 - Double(shape[k]) * amp)) }
-                lit.stroke(path, with: one.map { plain($0, alpha) } ?? across(0, w, alpha), style: StrokeStyle(lineWidth: 2.6, lineJoin: .round))
+                let shading: GraphicsContext.Shading
+                if let one { shading = plain(one, alpha) } else { shading = across(0, w, alpha) }
+                lit.stroke(path, with: shading, style: StrokeStyle(lineWidth: 2.6, lineJoin: .round))
             }
             let d = trace.line(line), y = { (k: Int) in y0 - Double(d[k]) * amp }
             var path = Path()
             path.move(to: CGPoint(x: 0, y: y(0)))
             for k in 1..<p { path.addQuadCurve(to: CGPoint(x: (x(k) + x(k + 1)) / 2, y: (y(k) + y(k + 1)) / 2), control: CGPoint(x: x(k), y: y(k))) }
             path.addLine(to: CGPoint(x: w, y: y(p)))
-            let glows: [(Double, GraphicsContext.Shading)] = one.map { [(14.0, plain($0, 0.16)), (6, plain($0, 0.34)), (2.2, plain(pointwiseMin($0 + [60, 70, 20], [255, 255, 255]), 0.95))] }
-                ?? [(14.0, across(0, w, 0.16)), (6, across(0, w, 0.36)), (2.2, across(0, w, 1)), (0.9, .color(.white.opacity(0.35)))]
+            let glows: [(Double, GraphicsContext.Shading)]
+            if let one {
+                glows = [(14.0, plain(one, 0.16)), (6, plain(one, 0.34)), (2.2, plain(pointwiseMin(one + [60, 70, 20], [255, 255, 255]), 0.95))]
+            } else {
+                glows = [(14.0, across(0, w, 0.16)), (6, across(0, w, 0.36)), (2.2, across(0, w, 1)), (0.9, .color(.white.opacity(0.35)))]
+            }
             for (width, shading) in glows {
                 lit.stroke(path, with: shading, style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
             }

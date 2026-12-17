@@ -10,6 +10,7 @@ Core's VisualOptionsTests hold the sums and the pictures against the prototype."
 import hashlib
 import importlib.util
 import json
+import math
 import re
 from pathlib import Path
 
@@ -32,6 +33,9 @@ def _load(name: str):
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+fonts = _load("ios_fonts")
 
 
 def _words(path: Path) -> str:
@@ -59,6 +63,13 @@ def test_one_kept_value_under_one_key():
     assert 'static let kept = "macVisualizerDrawing"' in cover and cover.count("Self.kept") == 2
     row = _words(ROW)
     assert "onEditingChanged: { (held: Bool) -> Void in asks.holding = held })" in row
+    #? (the fix round, ruled) a slider gone mid-drag - 1 to 5, Esc, ⌥⌘V, the visualizer closed - never hears its
+    #? onEditingChanged(false): its own onDisappear lets go, and `holding`'s didSet keeps the options (VisualAsks.shared
+    #? outlives the cover, so a stuck hold would keep nothing until another drag, and a quit would lose them all)
+    slider = row[row.index("private func slider("):row.index("/// Colour's pop-up")]
+    assert (".accessibilityLabel(name) .accessibilityValue(spoken) .onDisappear { asks.holding = false } "
+            "// (the fix round) gone mid-drag (1-5, Esc, ⌥⌘V): let go, and keep") in slider
+    assert row.count("asks.holding") == 2
     # the stored value's fields, each tolerant on its own (Core's eachFieldIsTolerantOnItsOwn): a range where one holds
     for take in ("take(.detail, &detail) { (8...256).contains($0) }", "take(.spectrumDecay, &spectrumDecay) { (0...100).contains($0) }",
                  "take(.waveDecay, &waveDecay) { (0...100).contains($0) }", "take(.speed, &speed) { Self.speeds.contains($0) }"):
@@ -111,7 +122,8 @@ def test_the_row_and_its_button_are_the_frames_alone():
     while open, the frame's alone - so drawn only on the Mac (DesktopFrame; tests/test_ios_visualizer_button.py)."""
     cover = _words(COVER)
     assert ('if !debug { // (V4b) no key, no menu item Button("Options") { asks.options.open.toggle() }'
-            ".buttonStyle(DWButtonStyle(kind: asks.options.open ? .on : .normal)).fixedSize() } "
+            ".buttonStyle(DWButtonStyle(kind: asks.options.open ? .on : .normal)).fixedSize() "
+            ".accessibilityAddTraits(asks.options.open ? .isSelected : []) // VoiceOver: lit while the row shows } "
             'Button("Done") { if debug { dismiss() } else { navigation.macVisualizer = false } }.buttonStyle(DWButtonStyle()).fixedSize() '
             ".escapeCloses(keys && (debug || MacFrame.escape(") in cover
     assert ("if !debug && asks.options.open { VisualizerOptionsRow(tab: tab, playing: player.isPlaying, "
@@ -156,7 +168,7 @@ def test_the_rows_controls():
     assert ("Text(widest).hidden().overlay(alignment: .trailing) { Text(words) }.font(Typeface.readout(.caption))"
             ".foregroundStyle(DWPalette.t2) .accessibilityHidden(true)") in row
     assert "Text(name).font(Typeface.Look.text(.fieldLabel)).foregroundStyle(DWPalette.t2).accessibilityHidden(true)" in row
-    assert "DWPopUp(words: chosen.wrappedValue.rawValue) {" in row and ".accessibilityLabel(name) .accessibilityValue(chosen.wrappedValue.rawValue)" in row
+    assert "DWPopUp(words: chosen.wrappedValue.rawValue, most: most) {" in row and ".accessibilityLabel(name) .accessibilityValue(chosen.wrappedValue.rawValue)" in row
     # each DWSegmented names itself to VoiceOver
     assert re.findall(r'spoken: "(\w+)"\)', row) == ["Shape", "Lines", "Scale", "Speed"]
 
@@ -190,14 +202,70 @@ def test_the_waves_one_colour():
     """(Ruled) Purple and By Sound one colour across the line, the plain line's glows (index.html:583-585): 0.16 and 0.34
     of the colour, then 0.95 of it lightened, and no white core; Cover's four as before. Its trail the same colour."""
     cover = _words(COVER)
-    assert ("let glows: [(Double, GraphicsContext.Shading)] = one.map { [(14.0, plain($0, 0.16)), (6, plain($0, 0.34)), "
-            "(2.2, plain(pointwiseMin($0 + [60, 70, 20], [255, 255, 255]), 0.95))] } ?? [(14.0, across(0, w, 0.16)), "
-            "(6, across(0, w, 0.36)), (2.2, across(0, w, 1)), (0.9, .color(.white.opacity(0.35)))]") in cover
-    assert "with: one.map { plain($0, alpha) } ?? across(0, w, alpha)" in cover
+    #? (the fix round) a `let` and an `if let` each, the same values, for Xcode 26.6's type-checker
+    assert ("let glows: [(Double, GraphicsContext.Shading)] if let one { glows = [(14.0, plain(one, 0.16)), (6, plain(one, 0.34)), "
+            "(2.2, plain(pointwiseMin(one + [60, 70, 20], [255, 255, 255]), 0.95))] } else { glows = [(14.0, across(0, w, 0.16)), "
+            "(6, across(0, w, 0.36)), (2.2, across(0, w, 1)), (0.9, .color(.white.opacity(0.35)))] }") in cover
+    assert ("let shading: GraphicsContext.Shading if let one { shading = plain(one, alpha) } else { shading = across(0, w, alpha) } "
+            "lit.stroke(path, with: shading, style: StrokeStyle(lineWidth: 2.6, lineJoin: .round))") in cover
+    assert "one.map" not in cover and "?? across(" not in cover
     frame = _words(CORE / "VisualFrame.swift")
     assert "sound = o.waveColour == .cover ? nil : eased" in frame
     assert "VisualOptions.bySound(eased, reader.last.rings, dt: dt)" in frame   # each frame's time, paused too
     assert "guard decay > 0.004 else { return }" in _words(CORE / "WaveTrace.swift")   # Off: no trail (index.html:570)
+
+
+def test_the_spectrums_bars_as_drawn():
+    """(The fix round) The App's Bars as they stand (index.html:416-422, compared by App Design): each bar's left and
+    width Core's (VisualOptions.bar, held to the prototype's pixels in VisualOptionsTests), one gradient across them all,
+    its opacity 0.6 + 0.4 of its level, its height its level's but a point at least; its cap - with Peaks, over 0.012 -
+    2 points tall at white 0.85, its top on a whole pixel 2 points over the cap's place."""
+    cover = _words(COVER)
+    assert ("if o.bars { // index.html:416-422: each as bright as it is loud, its cap 2 pt over it "
+            "let full = across(padX, w - padX, 1, paint) for b in 0..<n { "
+            "let (x, width) = VisualOptions.bar(b, of: n, across: w, scale: d), v = Double(bars.now[b]), high = max(1, v * tall) "
+            "var bar = g bar.opacity = 0.6 + 0.4 * v "
+            "bar.fill(Path(CGRect(x: x, y: base - high, width: width, height: high)), with: full) "
+            "guard o.peaks && bars.cap[b] > 0.012 else { continue } "
+            "g.fill(Path(CGRect(x: x, y: ((base - Double(bars.cap[b]) * tall) * d).rounded() / d - 2, width: width, height: 2)), "
+            "with: .color(.white.opacity(0.85))) } } else { smooth(&g, size, bars, o.peaks, paint, padX: padX, room: room, tall: tall, slot: slot) }") in cover
+    assert "let (o, d) = (feeds.options, g.environment.displayScale), paint = VisualOptions.across(o.spectrumColour, cover: colours)" in cover
+
+
+def test_each_colour_pop_up_is_held_to_its_widest_name():
+    """(The fix round) Each Colour pop-up's words are held to `most` (DWPopUp's own, cut past it), its widest name's
+    width in the button's face - M PLUS 1 Medium at the Mac's .button size, 12.5 (Typeface.Look) - rounded up to a whole
+    point: so nothing after it moves as the name changes, and every name fits, measured from the bundled face
+    (tests/ios_fonts.py) and at the half point SwiftUI lays a line out to on a 2x screen."""
+    row = _words(ROW)
+    assert "private func popUp<Choice: RawRepresentable & CaseIterable & Hashable>(_ name: String, _ chosen: Binding<Choice>, most: CGFloat)" in row
+    held = dict(re.findall(r"popUp\(\"Colour\", \$asks\.options\.(\w+), most: (\d+)\)", row))
+    choices = {"spectrumColour": ["Cover", "Purple", "Rainbow", "Ember"], "waveColour": ["Cover", "Purple", "By Sound"],
+               "ramp": ["Magma", "Cover", "Purple", "Ice", "Grey"], "mandalaColour": ["Cover", "Purple", "Rainbow", "Ember"],
+               "burstColour": ["Cover", "Purple", "Rainbow", "Ember"]}
+    assert set(held) == set(choices), held
+    for field, names in choices.items():
+        widths = {name: fonts.words(name, 12.5, "medium") for name in names}
+        assert int(held[field]) == math.ceil(max(widths.values())), (field, widths)
+        for name, width in widths.items():
+            assert math.ceil(width * 2) / 2 <= int(held[field]), (field, name, width)
+    # the choices are Core's names, as the pop-up lists them
+    options = _words(OPTIONS)
+    assert 'case cover = "Cover", purple = "Purple", rainbow = "Rainbow", ember = "Ember"' in options
+    assert 'case cover = "Cover", purple = "Purple", bySound = "By Sound"' in options
+    assert re.search(r"case \.button: return \.control\s", (APP / "Shared" / "Typeface.swift").read_text(encoding="utf-8"))
+    assert "case control = 12.5" in (APP / "Shared" / "Typeface.swift").read_text(encoding="utf-8")
+
+
+def test_the_wave_made_again_in_a_pause_keeps_its_peak():
+    """(The fix round) Lines changed in a pause: the new trace settles on the last sound with the old trace's held peak
+    (the prototype's one wPeak, never reset) - VisualOptionsTests' linesMadeAgainInAPauseKeepTheHeldPeak; while playing,
+    a new trace starts as it did."""
+    frame = _words(CORE / "VisualFrame.swift")
+    assert "let again = traceFor?.1 == w.rate ? trace : nil" in frame
+    assert "if let again, !fresh, let heard { trace?.settle(heard, after: again) }" in frame
+    assert "public func settle(_ w: SoundWindow, after old: WaveTrace) { guard take(w) else { return } peakHeld = Swift.max(peak, old.peakHeld)" in _words(CORE / "WaveTrace.swift")
+    assert "public init() { _ = CoverColours.palettes.count }" in frame   # (the fix round) the palettes made before any frame
 
 
 def test_the_exporters_options_beside_what_it_made():
