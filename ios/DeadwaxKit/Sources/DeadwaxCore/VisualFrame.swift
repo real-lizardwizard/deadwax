@@ -26,7 +26,7 @@ public final class VisualFrame {
     public private(set) var held = 0.0   // (V3c) the picture held back at the last cut, in seconds: the cover's readout
     private var barsRate = 0.0, columnsRate = 0.0, rowsRate = 0.0, lineRate = 0.0, traceFor: (Shown, Double)?, idle = 0.0
 
-    public init() {}
+    public init() { _ = CoverColours.palettes.count }   // (the fix round) made now, never in a frame (palRGB's)
 
     /// One frame, `dt` s after the last: the tap's window shown at host time `shows` - nil, none yet. A frame with nothing
     /// new counts its time in the drawing shown (its levels, ease and trail) up to `still`, keeping nothing new.
@@ -40,10 +40,10 @@ public final class VisualFrame {
             let cut = place.cut(w, shows: shows, latency: latency, secondsPerTick: secondsPerTick, keep: sizes.long)
             (heard, fresh, held) = (cut, reader.read(cut).fresh, Double(place.hold) / w.rate)
             if case .wave(let span, let two) = shown, traceFor?.0 != shown || traceFor?.1 != w.rate {
-                let again = traceFor?.1 == w.rate   // (V4b) made again by Lines: in a pause, the last sound at once
+                let again = traceFor?.1 == w.rate ? trace : nil   // (V4b) made again by Lines: in a pause, the last sound at once
                 (trace, traceFor) = (WaveTrace(rate: w.rate, lines: two ? 2 : 1, span: span ? WaveTrace.prototypeSpan : nil),
                                      (shown, w.rate))
-                if again, !fresh, let heard { trace?.settle(heard) }
+                if let again, !fresh, let heard { trace?.settle(heard, after: again) }
             } else if shown == .spectrum, fresh, barsRate != w.rate {
                 (bars, barsRate) = (SpectrumBars(count: detail, rate: w.rate, long: sizes.long, short: sizes.short), w.rate)
             } else if shown == .spectrograph, fresh, columnsRate != w.rate {   // (review) its first column the new rate's own sound

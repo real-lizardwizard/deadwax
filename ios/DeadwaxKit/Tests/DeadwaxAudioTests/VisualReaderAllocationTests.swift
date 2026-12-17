@@ -46,13 +46,29 @@ import Testing
 
     /// (V3a, notes/ios.md "Mac visualizers, V3a: the first drawings (15 Dec)") A drawing's frame - the heard placement,
     /// the reader, the Spectrum's FFTs and levels, the Wave's line and trail, (V3b) the Spectrograph's column, (V3c) the
-    /// Mandala's rows and motion or (V3d) the Burst's line and motion - allocates nothing after its first.
+    /// Mandala's rows and motion or (V3d) the Burst's line and motion - allocates nothing after its first. (V4b's fix
+    /// round) Each drawing at its defaults and again with its options away from them, every Colour but Cover's among
+    /// them - Bars at 256 and Smooth at 8, By Sound, Linear and Fast, the Mandala's and the Burst's three palettes - over
+    /// a click each half second beside the tone, so the beat moves the Mandala's stamps (palRGB's colours) and the Burst.
     @Test(arguments: [48_000.0, 192_000])
     func aFrameAllocatesNothingAfterTheFirst(rate: Double) {
-        let frames = Int(rate * 6), step = Int(rate / 60)
-        let sound = (0..<frames).map { (i: Int) -> Float in Float(0.4 * sin(2 * Double.pi * 110 * Double(i) / rate)) }
-        for shown in [VisualFrame.Shown.spectrum, .wave(prototypeSpan: false, twoLines: true), .spectrograph, .mandala, .burst] {
-            let frame = VisualFrame()
+        let frames = Int(rate * 6), step = Int(rate / 60), half = Int(rate / 2), click = Int(rate / 200)
+        let sound = (0..<frames).map { (i: Int) -> Float in
+            Float(0.4 * sin(2 * Double.pi * 110 * Double(i) / rate) + (i % half < click ? 0.5 * sin(Double(i) * 1.7) : 0))
+        }
+        var o: [VisualOptions] = Array(repeating: VisualOptions(), count: 9)
+        (o[1].bars, o[1].detail, o[1].spectrumDecay, o[1].spectrumColour, o[1].peaks) = (true, 256, 0, .rainbow, false)
+        (o[2].detail, o[2].spectrumDecay, o[2].spectrumColour) = (8, 100, .ember)
+        (o[3].waveColour, o[3].waveDecay, o[4].waveColour, o[4].waveDecay) = (.bySound, 100, .purple, 0)
+        (o[5].linear, o[5].speed, o[5].ramp, o[6].mandalaColour, o[6].burstColour) = (true, 180, .ice, .rainbow, .ember)
+        (o[7].mandalaColour, o[7].burstColour, o[8].mandalaColour, o[8].burstColour) = (.purple, .rainbow, .ember, .purple)
+        let wave = VisualFrame.Shown.wave(prototypeSpan: false, twoLines: true)
+        let cases: [(VisualFrame.Shown, VisualOptions)] = [(.spectrum, o[0]), (wave, o[0]), (.spectrograph, o[0]), (.mandala, o[0]),
+            (.burst, o[0]), (.spectrum, o[1]), (.spectrum, o[2]), (wave, o[3]), (.wave(prototypeSpan: false, twoLines: false), o[4]),
+            (.spectrograph, o[5]), (.mandala, o[6]), (.mandala, o[7]), (.mandala, o[8]), (.burst, o[6]), (.burst, o[7]), (.burst, o[8])]
+        for each in cases {
+            let shown = each.0, frame = VisualFrame()
+            frame.options = each.1
             func read(to end: Int) {
                 sound.withUnsafeBufferPointer { (all: UnsafeBufferPointer<Float>) -> Void in
                     let n = min(end, 65_536), w = UnsafeBufferPointer(rebasing: all[end - n..<end])
@@ -65,11 +81,12 @@ import Testing
             let counted = allocations { (_: (() -> Void) -> Void) -> Void in
                 for end in stride(from: Int(rate) + step, through: frames, by: step) { read(to: end) }
             }
-            print("Visual frame allocations at \(Int(rate)) Hz, \(shown): "
+            let asked = each.1 == VisualOptions() ? "the defaults" : "options \(String(decoding: each.1.data, as: UTF8.self))"
+            print("Visual frame allocations at \(Int(rate)) Hz, \(shown), \(asked): "
                   + "\(counted.map { "\($0.made) allocations and \($0.freed) frees" } ?? "not counted")")
             #if !DEBUG
             if let counted {
-                #expect(counted.made == 0 && counted.freed == 0, "the frames allocated \(counted.made), freed \(counted.freed)")
+                #expect(counted.made == 0 && counted.freed == 0, "\(shown), \(asked): the frames allocated \(counted.made), freed \(counted.freed)")
             }
             #endif
         }

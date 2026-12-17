@@ -54,10 +54,11 @@ public final class WaveTrace {
         }
     }
 
-    /// (V4b) Made again in a pause (Lines): the window's last sound at once, at full ease, keeping no shape.
-    public func settle(_ w: SoundWindow) {
+    /// (V4b) Made again in a pause (Lines): the window's last sound at once, at full ease, keeping no shape - and (the
+    /// fix round) `old`'s held peak, as the prototype's one wPeak is never reset: a quiet song isn't drawn smaller.
+    public func settle(_ w: SoundWindow, after old: WaveTrace) {
         guard take(w) else { return }
-        peakHeld = Swift.max(peak, peakHeld)
+        peakHeld = Swift.max(peak, old.peakHeld)
         for at in 0..<lines * (Self.points + 1) { shown[at] = Float(Double(raw[at]) / peakHeld * quiet) }
     }
 

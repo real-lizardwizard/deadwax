@@ -271,8 +271,8 @@ import Testing
 
     /// `seconds` of noise at 48 kHz (1 s of silence after it) read in 800-frame blocks, `shown` shown; then `hold` frames
     /// of the same window (a pause).
-    static func play(_ frame: VisualFrame, _ shown: VisualFrame.Shown, hold: Int = 0, seconds: Int = 1) -> MadeTap {
-        let tap = MadeTap(MadeSignals.noise(48_000 * seconds, seed: 11, amplitude: 0.5) + [Float](repeating: 0, count: 48_000), rate: 48_000)
+    static func play(_ frame: VisualFrame, _ shown: VisualFrame.Shown, hold: Int = 0, seconds: Int = 1, amplitude: Float = 0.5) -> MadeTap {
+        let tap = MadeTap(MadeSignals.noise(48_000 * seconds, seed: 11, amplitude: amplitude) + [Float](repeating: 0, count: 48_000), rate: 48_000)
         for end in stride(from: 800, through: 48_000 * seconds, by: 800) { tap.window(to: end) { frame.read($0, shows: 0, dt: 1.0 / 60, shown: shown) } }
         for _ in 0..<hold { tap.window(to: 48_000 * seconds) { frame.read($0, shows: 0, dt: 1.0 / 60, shown: shown) } }
         return tap
@@ -341,6 +341,21 @@ import Testing
         tap.window(to: 48_000) { frame.read($0, shows: 0, dt: 1.0 / 60, shown: .wave(prototypeSpan: false, twoLines: true)) }
         let trace = try #require(frame.trace)
         #expect(trace.lines == 2 && trace.line(0).map(abs).max()! > 0.2 && trace.line(1).map(abs).max()! > 0.2)
+    }
+
+    /// (The fix round) A quiet song, its peak 0.05 - under a new trace's 0.2 - made again by Lines in a pause, both ways:
+    /// drawn as high as before, the old trace's held peak carried (the prototype's one wPeak), not at a quarter of it.
+    @Test func linesMadeAgainInAPauseKeepTheHeldPeak() throws {
+        let frame = VisualFrame(), one = VisualFrame.Shown.wave(prototypeSpan: false, twoLines: false)
+        let tap = Self.play(frame, one, hold: 30, seconds: 3, amplitude: 0.05)
+        var high = try #require(frame.trace).line(0).map(abs).max()!
+        #expect(high > 0.5, "the quiet song's line, settled: \(high)")
+        for lines in [2, 1] {
+            tap.window(to: 3 * 48_000) { frame.read($0, shows: 0, dt: 1.0 / 60, shown: .wave(prototypeSpan: false, twoLines: lines == 2)) }
+            let trace = try #require(frame.trace), now = trace.line(lines - 1).map(abs).max()!
+            #expect(trace.lines == lines && abs(now / high - 1) < 0.05, "Lines \(lines): \(now) against \(high)")
+            high = now
+        }
     }
 
     /// Scale changed in a pause: the picture begins again at once on the new scale; Speed's columns a second; Fast at 60
