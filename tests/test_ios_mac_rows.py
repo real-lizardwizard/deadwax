@@ -540,7 +540,7 @@ def test_command_equals_is_make_biggers_second_key():
     # on the main window's frame alone: it answers while that window is the key one
     sources = {path.relative_to(APP).as_posix(): bare(path.read_text(encoding="utf-8"))
                for path in sorted(APP.rglob("*.swift"))}
-    worn = [name for name, code_ in sources.items() if "RowSizeAlternateKey(" in code_ and name != COMMANDS]
+    worn = [name for name, code_ in sources.items() if "RowSizeAlternateKey(" in code_]
     assert worn == [FRAME], worn
     assert bare(source(FRAME)).count("RowSizeAlternateKey(visualizer: navigation.macVisualizer)") == 1
     # the menus' two keys and this one: MacCommands' three, and no other key of its own

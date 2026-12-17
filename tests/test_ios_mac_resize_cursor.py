@@ -75,10 +75,11 @@ def test_the_cursor_is_in_platforms_mac_half_alone():
     for name in ("NSCursor", "columnResizeCursor", "resizeLeftRightCursor", "arrowCursor", "NSSelectorFromString"):
         assert name not in PHONE_HALF, name
         assert PLATFORM.count(name) == MAC_HALF.count(name), name
-    # the iPhone's half: the three calls, as nothing
+    # the iPhone's half: the three calls, as nothing - (V4a's review) and letGoAll, the visualizer's as it opens
     phone = body(PHONE_HALF, "enum MacResizeCursor {")
     assert phone == ("static func hover(_ key: AnyHashable, _ phase: HoverPhase, dragging: Bool) {} "
-                     "static func hold(_ key: AnyHashable) {} static func letGo(_ key: AnyHashable) {}"), phone
+                     "static func hold(_ key: AnyHashable) {} static func letGo(_ key: AnyHashable) {} "
+                     "static func letGoAll() {}"), phone
 
 
 def test_one_owner_and_resign_active_lets_go():
@@ -131,7 +132,10 @@ def test_a_frame_edge_holds_and_lets_go_with_its_light():
     assert (body(edge, "private func letGo()") ==
             "if over == part { over = nil } MacResizeCursor.letGo(part) cancelled()")
     assert "if released { letGo() }" in edge and ".onDisappear { letGo() }" in edge
-    assert edge.count("MacResizeCursor.") == 3 and FRAME.count("MacResizeCursor.") == 3
+    #? (V4a's review) and the frame's fourth: the visualizer, as it opens, lets go whoever holds it
+    #? (tests/test_ios_visualizer_button.py)
+    assert edge.count("MacResizeCursor.") == 3 and FRAME.count("MacResizeCursor.") == 4
+    assert FRAME.count("MacResizeCursor.letGoAll()") == 1
     # the drags as they were
     assert ".onChanged { (drag: DragGesture.Value) -> Void in dragged(Double(drag.translation.width)) }" in edge
 

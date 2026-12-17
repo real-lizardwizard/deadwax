@@ -633,10 +633,11 @@ extension View {
 
     /// (The Mac redesign, R1) ← and → on a control the Mac draws for itself while it has the keyboard's focus (a
     /// segmented control, DWSegmented): `move` with -1 or 1, which says whether it took the key.
+    /// (V4a's review) Ignored while disabled, isEnabled read at the press: enabled again, it answers at once.
     func arrowKeys(_ move: @escaping (Int) -> KeyPress.Result) -> some View {
-        onKeyPress(keys: [.leftArrow, .rightArrow]) { (press: KeyPress) -> KeyPress.Result in
+        modifier(EnabledKeys(keys: [.leftArrow, .rightArrow]) { (press: KeyPress) -> KeyPress.Result in
             move(press.key == .leftArrow ? -1 : 1)
-        }
+        })
     }
 
     /// (The redesign, R8's review) ↑ and ↓, Home and End, and Return on a list the Mac draws for itself while it has the
@@ -644,8 +645,9 @@ extension View {
     /// (R2's review, for R2's column lists too) ⌘↑ and ⌘↓ are the list's ends, Home and End, as the Finder's are; any
     /// other press with a modifier held - ⇧, ⌥, ⌃, or ⌘ on another key - isn't the list's, so ⌘↓ is never ↓. An arrow
     /// key's own flags (the numeric pad's, the function key's) are not a modifier held.
+    /// (V4a's review) Ignored while disabled, isEnabled read at the press: enabled again, it answers at once.
     func listKeys(_ press: @escaping (ListKey) -> KeyPress.Result) -> some View {
-        onKeyPress(keys: [.upArrow, .downArrow, .home, .end, .return]) { (key: KeyPress) -> KeyPress.Result in
+        modifier(EnabledKeys(keys: [.upArrow, .downArrow, .home, .end, .return]) { (key: KeyPress) -> KeyPress.Result in
             let held = key.modifiers.intersection([.command, .shift, .option, .control])
             if !held.isEmpty {
                 guard held == .command else { return .ignored }
@@ -662,17 +664,18 @@ extension View {
             case .end: return press(.end)
             default: return press(.open)
             }
-        }
+        })
     }
 
     /// (U3b) Delete on a list the Mac draws for itself while it has the keyboard's focus (the Queue's songs to come,
     /// MacQueue): `press`, which says whether it took it. The Delete key (⌫) and forward delete (⌦) alone - a press
     /// with a modifier held (⌘⌫, ⌥⌫...) isn't the list's.
+    /// (V4a's review) Ignored while disabled, isEnabled read at the press: enabled again, it answers at once.
     func deleteKey(_ press: @escaping () -> KeyPress.Result) -> some View {
-        onKeyPress(keys: [.delete, .deleteForward]) { (key: KeyPress) -> KeyPress.Result in
+        modifier(EnabledKeys(keys: [.delete, .deleteForward]) { (key: KeyPress) -> KeyPress.Result in
             guard key.modifiers.intersection([.command, .shift, .option, .control]).isEmpty else { return .ignored }
             return press()
-        }
+        })
     }
 
     /// (Slice 7) The rows selected in a SelectingList: Edit > Copy (⌘C) copies them and Select All (⌘A) selects every
@@ -690,15 +693,16 @@ extension View {
     /// has the keyboard's focus: each press handed to `typed` with what it types and the keys held (Core's MacTypeSelect
     /// says which presses type a word: never Space, nor a press with ⌘, ⌃ or ⌥), which says whether it took it. A press
     /// that isn't taken goes on as before - ↑ ↓ Home End and Return to `listKeys`, Space to Play/Pause, a ⌘ key to its menu.
+    /// (V4a's review) Ignored while disabled, isEnabled read at the press: enabled again, it answers at once.
     func typeSelects(_ typed: @escaping (String, MacMenu.Modifiers) -> KeyPress.Result) -> some View {
-        onKeyPress(phases: .down) { (press: KeyPress) -> KeyPress.Result in
+        modifier(EnabledKeys(keys: nil) { (press: KeyPress) -> KeyPress.Result in
             var held: MacMenu.Modifiers = []
             if press.modifiers.contains(.command) { held.insert(.command) }
             if press.modifiers.contains(.shift) { held.insert(.shift) }
             if press.modifiers.contains(.option) { held.insert(.option) }
             if press.modifiers.contains(.control) { held.insert(.control) }
             return typed(press.characters, held)
-        }
+        })
     }
 
     /// (U6a) A page's Find (DWField's `find`): Return, and ↓ where SwiftUI hands it over, give the page's list the keyboard
@@ -765,7 +769,7 @@ extension Platform {
 /// push and pop, which a pop unbalanced would leave wrong. One owner: the strip that set it, and only that strip lets it
 /// go - so a leave heard after the next strip's enter never puts the arrow over a live strip, and a strip that never set
 /// it never clobbers another's cursor (a field's I-beam). Set again at every move and drag change: UIKit may put its own
-/// back between. The iPhone's half names the three calls as nothing.
+/// back between. The iPhone's half names the four calls as nothing - (V4a's review) letGoAll the visualizer's too.
 @MainActor
 enum MacResizeCursor {
     /// The strip holding it, nil while none is.
@@ -841,6 +845,23 @@ private struct WindowSheetSizing: PresentationSizing {
     }
 }
 
+/// (V4a's review) The four key helpers' presses, `.ignored` while disabled (a kept layer, a list a write holds, the
+/// page under the visualizer) whether or not its focus went: on to the window's keys. nil `keys`: every key.
+private struct EnabledKeys: ViewModifier {
+    let keys: Set<KeyEquivalent>?
+    let press: (KeyPress) -> KeyPress.Result
+    @Environment(\.isEnabled) private var isEnabled
+
+    @ViewBuilder func body(content: Content) -> some View {
+        let gated = { (key: KeyPress) -> KeyPress.Result in isEnabled ? press(key) : .ignored }
+        if let keys {
+            content.onKeyPress(keys: keys, action: gated)
+        } else {
+            content.onKeyPress(phases: .down, action: gated)
+        }
+    }
+}
+
 /// copiesSelection's: the copier behind the list, told when to take the keyboard's focus - each time a selection is made,
 /// and (slice 7's review) each time a text field lets the cursor go while rows are selected: a click on a row can land
 /// while the sidebar's search still has the cursor, and the same row clicked again changes no selection.
@@ -887,6 +908,7 @@ private struct SelectionCopier: UIViewRepresentable {
         copier.copied = copied
         copier.copies = copies
         copier.selectingAll = selectAll
+        copier.enabled = context.environment.isEnabled   // (V4a's review) off while the list is disabled
         guard copier.asked != asked else { return }
         copier.asked = asked
         // after this update, not inside it; and never from a text field with the cursor (the sidebar's search)
@@ -901,10 +923,12 @@ private struct SelectionCopier: UIViewRepresentable {
         var copies: () -> Bool = { false }
         var selectingAll: (() -> Void)?
         var asked = 0
+        var enabled = true
 
-        override var canBecomeFirstResponder: Bool { true }
+        override var canBecomeFirstResponder: Bool { enabled }
 
         override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
+            guard enabled else { return false }   // (V4a's review) disabled: neither Copy nor Select All is its
             if action == #selector(UIResponderStandardEditActions.copy(_:)) { return copies() }
             if action == #selector(UIResponderStandardEditActions.selectAll(_:)) { return selectingAll != nil }
             return super.canPerformAction(action, withSender: sender)
@@ -1245,6 +1269,7 @@ extension Platform {
     static func hover(_ key: AnyHashable, _ phase: HoverPhase, dragging: Bool) {}
     static func hold(_ key: AnyHashable) {}
     static func letGo(_ key: AnyHashable) {}
+    static func letGoAll() {}
 }
 
 /// The iPhone's list exactly as before: no selection, `selection` never read.

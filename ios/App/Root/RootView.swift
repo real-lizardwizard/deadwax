@@ -79,8 +79,12 @@ struct RootView: View {
             }
         }
         .onChange(of: server.signInOver) { _, over in
-            // the sign-in comes over everything: Now Playing closes under it (the web's leaveFullScreen)
-            if over != nil { navigation.nowPlayingShown = false }
+            // the sign-in comes over everything: Now Playing closes under it (the web's leaveFullScreen) - (V4a's
+            // review) and the Mac's visualizer, which a layer (not a sheet) would leave listening, drawing and keyed
+            if over != nil {
+                navigation.nowPlayingShown = false
+                navigation.macVisualizer = false
+            }
             // (Phase 8, slice 8) gone: a Server settings page showing asks again what failed under it - told once
             // here, as the root, a group page and Set up Navidrome's sheet may all be up at once
             if over == nil { serverSettings.sessionBack() }

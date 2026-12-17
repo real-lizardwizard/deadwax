@@ -262,9 +262,18 @@ struct MacCommands: Commands {
         // (U6a, App Design's answer 5) the page in front's own Find, its words selected - else the sidebar's search, as
         // before (Requests' too: its Artist and Album are a search by hand, not a Find)
         case .find:
+            let up = navigation.macVisualizer
             navigation.macVisualizer = false
             if let find = MacRefresh.shared.findInFront {
-                find()
+                // (V4a's review) from the visualizer its field is still disabled: asked after FindFocus's wait
+                if up {
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .milliseconds(150))
+                        MacRefresh.shared.findInFront?()
+                    }
+                } else {
+                    find()
+                }
             } else {
                 navigation.find()
             }

@@ -575,7 +575,8 @@ def test_the_macs_keys_move_through_the_rows_and_return_opens_one_done():
     # Platform's: the Mac's keys, nothing on the iPhone
     platform = (APP / "Shared" / "Platform.swift").read_text(encoding="utf-8")
     mac, phone = platform.split("\n#else\n")
-    assert "onKeyPress(keys: [.upArrow, .downArrow, .home, .end, .return])" in mac
+    #? (V4a's review) through EnabledKeys, ignored while disabled (tests/test_ios_visualizer_button.py)
+    assert "modifier(EnabledKeys(keys: [.upArrow, .downArrow, .home, .end, .return])" in mac
     assert re.search(r"func listKeys\(_ press: @escaping \(ListKey\) -> KeyPress\.Result\) -> some View \{\s*self\s*\}",
                      phone)
     assert "enum ListKey: Sendable, Hashable {\n    case up, down, home, end, open\n}" in platform

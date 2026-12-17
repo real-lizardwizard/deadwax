@@ -172,8 +172,10 @@ struct DesktopFrame: View {
             height = now
         }
         .onChange(of: navigation.macVisualizer) { (_: Bool, up: Bool) -> Void in
-            let letGo = #selector(UIResponder.resignFirstResponder)
-            if up { UIApplication.shared.sendAction(letGo, to: nil, from: nil, for: nil) }
+            guard up else { return }
+            MacResizeCursor.letGoAll()   // (V4a's review) a pointer resting on an edge or a column rule: the arrow back
+            let letGo = #selector(UIResponder.resignFirstResponder)   // a field's cursor alone: lists' keys are gated
+            if TextEditing.shared.typing { UIApplication.shared.sendAction(letGo, to: nil, from: nil, for: nil) }
         }
         .onChange(of: style, initial: true) { (_: MacFrame.PanelStyle, now: MacFrame.PanelStyle) -> Void in
             navigation.macPanelStyle = now

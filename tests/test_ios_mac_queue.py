@@ -186,10 +186,12 @@ def test_the_keys_are_heard_only_while_the_queue_has_the_keyboard():
         assert not re.search(own, bare), own
     #? Platform's Delete: the Mac's alone, the two Delete keys with no modifier held (⌘⌫ isn't the queue's)
     mac, phone = reach.halves()
+    #? (V4a's review) through EnabledKeys: ignored while the Queue is disabled - a kept tab under another (DockLayer), the
+    #? page under the visualizer (tests/test_ios_visualizer_button.py)
     assert re.search(r"func deleteKey\(_ press: @escaping \(\) -> KeyPress\.Result\) -> some View \{\s*"
-                     r"onKeyPress\(keys: \[\.delete, \.deleteForward\]\) \{ \(key: KeyPress\) -> KeyPress\.Result in\s*"
+                     r"modifier\(EnabledKeys\(keys: \[\.delete, \.deleteForward\]\) \{ \(key: KeyPress\) -> KeyPress\.Result in\s*"
                      r"guard key\.modifiers\.intersection\(\[\.command, \.shift, \.option, \.control\]\)\.isEmpty else "
-                     r"\{ return \.ignored \}\s*return press\(\)\s*\}\s*\}", mac)
+                     r"\{ return \.ignored \}\s*return press\(\)\s*\}\)\s*\}", mac)
     assert re.search(r"func deleteKey\(_ press: @escaping \(\) -> KeyPress\.Result\) -> some View \{\s*self\s*\}", phone)
 
 

@@ -237,7 +237,8 @@ def test_type_to_select_moves_the_selection_as_the_arrows_do():
     mac, phone = platform.split("\n#else\n")
     helper = flat(member(mac, "func typeSelects(_ typed: @escaping (String, MacMenu.Modifiers) -> KeyPress.Result) "
                               "-> some View {"))
-    assert helper.startswith("onKeyPress(phases: .down) { (press: KeyPress) -> KeyPress.Result in")
+    #? (V4a's review) every key as it goes down (EnabledKeys' nil `keys`), ignored while disabled
+    assert helper.startswith("modifier(EnabledKeys(keys: nil) { (press: KeyPress) -> KeyPress.Result in")
     assert "return typed(press.characters, held)" in helper
     # the list's: a word typed, through MacListKeys - the same `.moved` the arrows answer, the selection set as theirs is
     columns = flat(code(COLUMN_LIST))
@@ -331,9 +332,11 @@ def test_the_seven_finds_and_no_other_field():
 
 def test_command_f_goes_to_the_pages_own_find_else_the_sidebars_search():
     commands = flat(code(APP / "Shared/MacCommands.swift"))
-    #? (V4a) the visualizer put away first
-    assert ("case .find: navigation.macVisualizer = false if let find = MacRefresh.shared.findInFront { find() } else { "
-            "navigation.find() }" in commands)
+    #? (V4a) the visualizer put away first - (V4a's review) and from it, the page's Find asked again after FindFocus's
+    #? 150 ms, as its field comes out from under `.disabled`; with it not up, at once as before
+    assert ("case .find: let up = navigation.macVisualizer navigation.macVisualizer = false if let find = "
+            "MacRefresh.shared.findInFront { if up { Task { @MainActor in try? await Task.sleep(for: .milliseconds(150)) "
+            "MacRefresh.shared.findInFront?() } } else { find() } } else { navigation.find() }" in commands)
     assert ("var findInFront: (@MainActor () -> Void)? { let deepest = self.deepest return pages.last { (page: Page) "
             "-> Bool in !page.sheet && page.find != nil && page.level == deepest }?.find }") in commands
     # the page's own: the cursor in it, its words selected; a page's Find registers as it shows and goes as it goes

@@ -44706,7 +44706,8 @@ James, 16 Dec, told the Burst was on his Mac behind Debug: "and give me a button
 note (deadwax-plans/mac-visualizer-v4-start-note.md, with "Step 1's rulings" of 17 Dec): the five drawings over the
 desktop frame from the player bar's **Visualizer**, **View > Visualizer** and ⌥⌘V, the player bar working under it, Esc
 back. Mac only: the iPhone draws nothing new (DesktopFrame is the Mac's alone, the button is in the Mac's PlayerBar, and
-MacMenu's items are drawn only by the Mac's MacCommands). On mac-visual-button from ios's 90da42c7; checks 1258-1270.
+MacMenu's items are drawn only by the Mac's MacCommands). On mac-visual-button from ios's 90da42c7; checks 1258-1271
+(1271 from the review round).
 Stops: Core 50, App 150 (numstat added lines), tests, docs and notes not counted.
 
 ### Step 1: the bar's widths (measured, then ruled)
@@ -44806,15 +44807,16 @@ the output's name:
 
 ### Measured
 
-On this Mac (Xcode 27.3, 27C47; the runner's 26.6 not run here), the tree as committed: both apps built from clean (Mac Catalyst Release, iPhone
-Debug), no Swift warning - appintentsmetadataprocessor's line alone; `swift test` whole, 3,143 tests in 314 suites
+On this Mac (Xcode 27.3, 27C47; the runner's 26.6 not run here), the tree as committed: both apps built from clean
+(Mac Catalyst Release, iPhone Debug), no Swift warning - appintentsmetadataprocessor's line alone; `swift test` whole,
+3,143 tests in 314 suites
 passed (and the 12 and 191 of its other runs); tests/test_ios_*.py with test_source_bytes.py, 1,909 passed, 1 skipped;
 check_project, pyflakes (src, tests, ios/scripts) and the vocabulary sim clean. DeadwaxAudio's sources byte for byte as
 at 90da42c7 (the digest test).
 
 ### Owed
 
-- **The real Catalyst window** (checks 1258-1270): the widths above are an AppKit probe's; whether the glyph, the word
+- **The real Catalyst window** (checks 1258-1271): the widths above are an AppKit probe's; whether the glyph, the word
   and the output's name come where the probe says, and nothing but the title and byline is cut at 880 with an hour-long
   song (1259, 1260); the strip and Done on the visualizer's dark ground; the title strip and the window's name.
 - **What a builder can't see**: that ⌥⌘V reaches View's item from a focused text field (Catalyst gives a field Format's
@@ -44824,3 +44826,65 @@ at 90da42c7 (the digest test).
   and the bar; that the page under comes back where it was.
 - **V4b**: the options, a drawing opened in a pause staying flat, Reduce Motion, an output with no EQ, the bar hidden
   in full screen.
+
+### The review round, ruled 17 Dec
+
+App Design's read of 123beae7, built as new commits on it. Stops: Core 50 (untouched this round, 45), App 170 for the
+round (159 against 90da42c7: 54 more, 35 of them Platform's gate).
+
+- **Check 1260's words.** "Never jumps narrower" was wrong by the design: at 1,051 the display goes 439.5 to 312.5, at
+  1,095 355.5 to 312.0. Now: it steps narrower as each comes, never below what it is at 923 (about 312).
+- **A list out of reach takes no key (2, ruled with its six sites).** The resign as it opens is sent only while a field
+  has the cursor (`TextEditing.shared.typing`). A list that had the keyboard may keep it under the visualizer, and
+  `.disabled` dropping a `.focusable()` view's focus was never relied on: SwiftUI hears a list's onKeyPress before a
+  keyboardShortcut, so 1 to 5 could have gone to a hidden list's type to select, Return opened a row out of sight, and
+  Delete taken a song out of the Queue (its guard is `over`, which `allowsHitTesting(false)` may leave true). So
+  Platform's four key helpers - listKeys, deleteKey, typeSelects, arrowKeys - now answer through one modifier,
+  EnabledKeys, which returns `.ignored` while the view's isEnabled is false, read at the press (the modifier's
+  environment, as last drawn), so the press goes on to 1 to 5 and the menus and a list enabled again answers at once.
+  The copier behind a SelectingList (the event log's) takes its isEnabled in updateUIView before the `asked` check, so a
+  change of it alone reaches it: while false it can't become first responder and answers neither Copy nor Select All
+  (`guard enabled else { return false }` heads canPerformAction). The call sites and the iPhone's stubs are as they
+  were.
+- **Outside the visualizer.** The grep before building found six places a list or control of those helpers was
+  already drawn disabled: the side panel's kept tabs (DockLayer's `.disabled(!shown)`, MacPanels.swift - the Queue's
+  listKeys and deleteKey, Info's segmented control), Requests' Downloads and Sources layers and its filter, the album
+  page's tracklist and Sources layers (MacGetPage, DockLayer), Needs a look's list (`.disabled(...)` on it while a
+  session ends, offline or writing), the album editor's folder list (`.disabled(writing)`) and the artist page's
+  Studio/Everything switch (`.disabled(switchesOff)`). The gate rests on all of them now. Whether keys reached them
+  before is not known - nothing here was seen to; DockLayer's comment already said a kept tab is never keyed - and
+  check 1271 asks for the Queue under Lyrics and Needs a look during an Apply.
+- **The sign-in.** RootView's `onChange(of: server.signInOver)` closes the visualizer as it closes Now Playing: the
+  sign-in is a layer, not a sheet, so the button's and the keys' sheet rule never saw it, and the hidden visualizer
+  would have gone on listening, drawing and taking Esc and 1 to 5 under it.
+- **The resize cursor.** As it opens, `MacResizeCursor.letGoAll()`: a pointer resting on the sidebar's or the panel's
+  edge, or a column rule (which holds the same cursor under its own key), gets the arrow back. The iPhone's half names
+  it as nothing, its fourth call.
+- **VoiceOver's lit drawing.** The strip's names carry `.isSelected` on the one shown, as the bar's strip does.
+- **⌘F from the visualizer.** MacCommands put it away and asked the page's Find in the same breath, while the field was
+  still under `.disabled`, so FindKeys' `focused = true` may have been refused. With the visualizer up, the page's Find
+  is now asked after FindFocus's 150 ms (the sidebar's own wait), `findInFront` read again then; with it not up, at
+  once, as before. Check 1265 asks for both kinds of page.
+- **Tests.** test_ios_mac_rows' RowSizeAlternateKey look no longer excludes MacCommands (which has no
+  `RowSizeAlternateKey(` - the exclusion did nothing); the Beat offset count is over code alone. New pins in
+  tests/test_ios_visualizer_button.py: the gate in the four helpers and the copier (and DockLayer, Needs a look's list
+  and the folder list still disabling), the resign behind typing, letGoAll, the sign-in, the trait, ⌘F's wait; the
+  helpers' own pins moved (test_ios_library_look, _requests_look, _mac_queue, _mac_keys, _mac, _mac_resize_cursor).
+  test_ios_settings' rule that no file of You's draws ticks (`.isSelected`) names VisualizerCover.swift as its one
+  exception: the strip's trait, in a file that is You's only because Debug opens it too.
+- **Docs.** "Save Changes" as the menu draws it, "Show Sidebar or Hide Sidebar"; the Spectrograph in Magma's colours,
+  not the cover's; check 1270's Beat offset on the Mandala and the Burst alone; 1261 says a relaunch outright and opens
+  with 1 to 5 and Esc pressed at once; 1262 the Queue's keys under it and the resize cursor; 1265 ⌘F; 1271 new.
+  "Nothing under it takes a click or a key" holds as written by the code now - clicks by the hit test, a list's keys by
+  the gate, a field's by its resign and `.disabled`, the page's menu items dimmed - but no one has pressed them yet.
+
+Measured, on this Mac (Xcode 27.3): both apps built from clean (Mac Catalyst Release, iPhone Debug), no Swift warning
+but appintentsmetadataprocessor's; the Core suites of MacMenu, MacSidebar, MacDock and V4a's (64) passed - Core has no
+diff this round, and the whole swift run is the coord gate's; tests/test_ios_*.py with test_source_bytes 1,909 passed,
+1 skipped and 1 failed - test_ios_settings' rule above, then named - and that file with the visualizer's and the
+notes-readers re-run, 55 passed; check_project, pyflakes and the vocabulary sim clean.
+
+Assumed, not seen: that EnabledKeys' isEnabled reads false under the frame's `.disabled` and each of the six sites'
+(an ancestor's `.disabled` sets it for the views under it, as documented); that updateUIView runs on an isEnabled
+change alone; that 150 ms on, the page's Find field is out from under `.disabled` - the same wait the sidebar's
+FindFocus takes.

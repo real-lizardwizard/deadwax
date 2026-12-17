@@ -953,7 +953,8 @@ def test_the_macs_albums_and_artists_are_its_own_column_lists():
     assert "let layout = built.layouts.layout(rows, lines: lines)" in columns
     platform = source("Shared/Platform.swift")
     mac, phone = platform.split("\n#else\n", 1) if "\n#else\n" in platform else (platform, "")
-    assert "onKeyPress(keys: [.upArrow, .downArrow, .home, .end, .return])" in mac
+    #? (V4a's review) through EnabledKeys, ignored while disabled (tests/test_ios_visualizer_button.py)
+    assert "modifier(EnabledKeys(keys: [.upArrow, .downArrow, .home, .end, .return])" in mac
     assert re.search(r"func listKeys\(_ press: @escaping \(ListKey\) -> KeyPress\.Result\) -> some View \{\s*self\s*\}",
                      phone)
     # the list's colours: dw.css's, each commented with its rule

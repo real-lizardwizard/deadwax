@@ -58,6 +58,7 @@ struct VisualizerCover: View {
                     ForEach(Array(["Spectrum", "Wave", "Spectrograph", "Mandala", "Burst"].enumerated()), id: \.offset) { (i: Int, name: String) in
                         Button(name) { tab = i }.pressedBy(Character("\(i + 1)"), keys).zIndex(tab == i ? 1 : 0)
                             .buttonStyle(MacStripButtonStyle(place: i == 0 ? .first : i == 4 ? .last : .middle, on: tab == i))
+                            .accessibilityAddTraits(tab == i ? .isSelected : [])   // (V4a's review) as the bar's strip
                     }
                 }.fixedSize()
                 Spacer()

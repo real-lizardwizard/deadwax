@@ -461,10 +461,12 @@ def test_the_menus_are_mac_menus_and_nothing_else():
                  #? (U6c-1, App Design's answer 5) and Default Order under it, the list in front's own - Requests'
                  "case .defaultOrder:\n            MacRefresh.shared.columnsInFront?.defaultOrder()",
                  # (U6a) Find to the page's own Find, else the sidebar's search, as before
-                 #? (V4a) the visualizer put away first
-                 "case .find:\n            navigation.macVisualizer = false\n            if let find = "
-                 "MacRefresh.shared.findInFront {\n                find()\n            } else {\n                "
-                 "navigation.find()\n            }",
+                 #? (V4a) the visualizer put away first - (V4a's review) and from it the page's Find asked after
+                 #? FindFocus's wait, read again then (tests/test_ios_mac_keys.py)
+                 "case .find:\n            let up = navigation.macVisualizer\n            navigation.macVisualizer = false\n"
+                 "            if let find = MacRefresh.shared.findInFront {",
+                 "                } else {\n                    find()\n                }\n            } else {\n"
+                 "                navigation.find()\n            }",
                  #? (V4a) View > Visualizer, and its key
                  "case .visualizer:\n            navigation.macVisualizer.toggle()",
                  # (U6a) a section as it was left - chosen only when it isn't the one showing, so never popped - and
@@ -2163,7 +2165,8 @@ def test_the_event_logs_lines_are_selected_and_copied_with_the_systems_copy():
     assert "List(content: content)" in phone_list and "selection:" not in phone_list.split("var body")[1]
     # the system's Copy and Select All, through the responder chain - never a key of deadwax's
     copier = _body(mac, "private struct SelectionCopier: UIViewRepresentable {")
-    assert "override var canBecomeFirstResponder: Bool { true }" in copier
+    #? (V4a's review) neither the focus, Copy nor Select All while the list is disabled (tests/test_ios_visualizer_button.py)
+    assert "override var canBecomeFirstResponder: Bool { enabled }" in copier
     # asked cheaply - a selected row still listed - the text made only for the copy itself (slice 7's review)
     assert "if action == #selector(UIResponderStandardEditActions.copy(_:)) { return copies() }" in copier
     assert "if action == #selector(UIResponderStandardEditActions.selectAll(_:)) { return selectingAll != nil }" in copier

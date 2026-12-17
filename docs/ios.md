@@ -747,12 +747,14 @@ menus and keys, and these differences.
 - **The visualizer**: the player bar's **Visualizer** button, **View > Visualizer** or ⌥⌘V puts the five drawings over
   the sidebar, the page, the side panel and the status bar - the **Spectrum**, **Wave**, **Spectrograph**, **Mandala**
   and **Burst** along its top, pressed or by 1 to 5, the one you last chose (kept on this Mac) as it opens - in the
-  song's cover's colours, from the sound you hear (see Show Visualizer… under [Debug](#debug) for how each draws). The
+  song's cover's colours (the Spectrograph in Magma's), from the sound you hear (see Show Visualizer… under
+  [Debug](#debug) for how each draws). The
   title bar says **Visualizer**, and the player bar stays under it, working: play, pause, the scrubber, Next. The
   button is lit and the menu item ticked while it shows; the button is dimmed with nothing queued, unless the
   visualizer is already up. **Done**, Esc, the button, the menu item or ⌥⌘V again closes it, and what was under it is
-  as you left it. While it's up nothing under it takes a click or a key - **Refresh**, **Columns**, **Save changes**,
-  **Back** and **Forward**, **Show Sidebar**, **Row Size** and ⌘5 are dimmed - and the four tabs' buttons and menu
+  as you left it. While it's up nothing under it takes a click or a key - **Refresh**, **Columns**, **Save Changes**,
+  **Back** and **Forward**, **Show Sidebar** or **Hide Sidebar**, **Row Size** and ⌘5 are dimmed - and the four tabs'
+  buttons and menu
   items read off: **Queue**, **Lyrics**, **Info** or **EQ** (the bar's, the •••'s or a key) closes it and shows that
   tab, even one that was open under it. Anything that goes somewhere closes it and goes there: the album's name in
   the bar, Go to album, ⌘1 to ⌘4, Find, Settings…, Go to Current Song, and Import EQ File… once a file is chosen. A
@@ -12493,7 +12495,7 @@ deadwax's window, at 120 Hz or with music playing.
   them cut, Done in reach. "Latency N ms · Held N ms" may be gone; widen the window and it comes back. Drag the
   window's width slowly through the point where it goes: it should go once, not flicker.
 
-#### The Mac's Visualizer button (1258-1270)
+#### The Mac's Visualizer button (1258-1271)
 
 The five drawings over the window from the player bar's **Visualizer** (described under [The Mac app](#the-mac-app)),
 View > Visualizer or ⌥⌘V. App 0.13 (a build after 17 Dec), any deadwax. **Not verified anywhere yet**: built on James's
@@ -12507,17 +12509,21 @@ Mac and run in its tests, the bar's widths measured in a SwiftUI copy of it on t
   cut, except the title and the Artist — Album line, which end in "…". The times either side of the scrubber show
   whole ("1:02:03" and "-1:02:03").
 - **1260 The output's name.** (Mac only.) **Not done yet.** Widen the window slowly from as small as it goes: the
-  output's name beside AirPlay's button comes at 1,051 points, the word Visualizer at 1,095, and the display (the
-  title's lines) never jumps narrower as either comes - say if it does, and where.
+  output's name beside AirPlay's button comes at 1,051 points, the word Visualizer at 1,095. The display (the title's
+  lines) steps narrower as each comes, but never below what it is at 923 (about 312) - say if it ever looks narrower
+  than there.
 - **1261 Opening and closing.** (Mac only.) **Not done yet.** Open it with the button, with View > Visualizer (ticked
-  while it shows) and with ⌥⌘V; close it with Done, Esc, the button, the menu item and ⌥⌘V. Press 3, close it, quit
-  deadwax and open it again: the visualizer opens on the Spectrograph.
+  while it shows) and with ⌥⌘V; close it with Done, Esc, the button, the menu item and ⌥⌘V. Open it from the button
+  with nothing typed, then press 1 to 5 and Esc at once: each answers, with no click first. Press 3 and close it, then
+  quit deadwax, open deadwax again and open the visualizer: it opens on the Spectrograph.
 - **1262 What's under it.** (Mac only.) **Not done yet.** Scroll a long list a little and select a row, open the Queue,
   then the visualizer: it covers the sidebar, the page, the Queue and the status bar; the title bar says Visualizer,
   and the Window menu names the window Visualizer. Play, pause, scrub and Next from the player bar under it. Clicks and
-  scrolling where the page was do nothing; ⌘R, ⌘[, ⌘S, Row Size and Show Sidebar are dimmed. Close it: the list where
+  scrolling where the page was do nothing; ⌘R, ⌘[, ⌘S, Row Size and Hide Sidebar are dimmed. Close it: the list where
   you left it, the row still selected, the Queue still open. With VoiceOver on, while it's up: nothing of the page or
-  the sidebar is read.
+  the sidebar is read. Select a song in the Queue with the pointer left over it, press ⌥⌘V, then press Delete, Return,
+  the arrows and 1 to 5: only the drawing changes; close it and the Queue is as it was, the same song playing. Rest
+  the pointer on the sidebar's edge (the left-right arrows), press ⌥⌘V: the arrow comes back.
 - **1263 Typing and keys.** (Mac only.) **Not done yet.** Click into the sidebar's search and type a word, then ⌥⌘V:
   the cursor leaves the search, and 1 to 5 change the drawing. Esc closes the visualizer, and the search's word is
   still there.
@@ -12528,7 +12534,8 @@ Mac and run in its tests, the bar's widths measured in a SwiftUI copy of it on t
 - **1265 Going somewhere.** (Mac only.) **Not done yet.** Each with the visualizer up, then open it again: the album's
   name in the bar, the •••'s Go to album, ⌘1 to ⌘4, ⌘F, ⌘, (Settings…) and ⌘L (Go to Current Song) - each closes it
   and goes there. ⌘O (Import EQ File…): cancel the panel and the visualizer stays; choose a file and it closes, the EQ
-  showing the file.
+  showing the file. ⌘F on a page with its own Find (Albums) and on one without: the cursor is in the field, its words
+  selected.
 - **1266 Over it.** (Mac only.) **Not done yet.** With the visualizer up: click the bar's cover (it opens full size,
   over the visualizer; close it - the visualizer is still up). The •••'s Add to a playlist…: the sheet opens over it;
   while it's up the button, ⌥⌘V and 1 to 5 do nothing and Esc closes the sheet alone - then the visualizer is still
@@ -12545,7 +12552,15 @@ Mac and run in its tests, the bar's widths measured in a SwiftUI copy of it on t
   carries on drawing.
 - **1270 The strip in a small window.** (Mac only.) **Not done yet.** The window as small as it goes, the button's
   visualizer up: Spectrum, Wave, Spectrograph, Mandala and Burst as one joined strip, the one shown lit, and Done at
-  the right, none of them cut; the same in Debug's Show Visualizer…, with Beat offset between them.
+  the right, none of them cut; the same in Debug's Show Visualizer…, with Beat offset between them on the Mandala and
+  the Burst.
+
+Not the visualizer's, but changed with it: a list or a tab's page that's out of reach takes no key.
+
+- **1271 A list out of reach.** (Mac only.) **Not done yet.** Select a song to come in the Queue, the pointer over it,
+  ⌥⌘L to Lyrics, then Delete and Return: nothing leaves the Queue and the song playing doesn't change. Back to the
+  Queue and click the song: ↓ and Delete work as before. In Needs a look, while Apply writes, ↓ does nothing; once
+  it's done, click a row and ↓ moves.
 
 ## What it can't do yet
 
