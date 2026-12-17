@@ -63,7 +63,7 @@ struct SpectrographPage: View {
 struct VisualMetal<Host: VisualMetalHost>: UIViewRepresentable {
     let host: Host
     let tap: () -> VisualTap?
-    /// (V3c) The drawable's longer side at most, in pixels - the Mandala's (MandalaHost.longest); none, the view's own.
+    /// (V3c) The drawable's longer side at most, in pixels - the Mandala's (FeedbackHost.longest); none, the view's own.
     var longest: CGFloat? = nil
 
     func makeCoordinator() -> Host { host }

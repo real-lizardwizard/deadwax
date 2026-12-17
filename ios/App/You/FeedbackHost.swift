@@ -9,7 +9,7 @@ import MetalKit
 /// until then the show stretches the old. The cover's, as long as it is open: a return to key 4 finds the picture as it
 /// was left. Three frames in flight, as the Spectrograph's; per frame it makes nothing of its own (Metal's command
 /// buffer and the completion handler's context, one each, as the Spectrograph's).
-@MainActor final class MandalaHost: NSObject, VisualMetalHost {
+@MainActor final class FeedbackHost: NSObject, VisualMetalHost {
     /// (Ruled) the show's drawable at most 2,880 pixels on its longer side: this Mac's panel at full screen, where a scaled
     /// mode's backing (3,840 x 2,486) made the show draw 9.5 Mpx for 5.4 on the screen. The pictures stay at 2,048.
     static let longest: CGFloat = 2_880

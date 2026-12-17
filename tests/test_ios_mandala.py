@@ -21,7 +21,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 IOS = REPO / "ios"
 APP = IOS / "App"
-HOST = APP / "You" / "MandalaHost.swift"
+HOST = APP / "You" / "FeedbackHost.swift"
 COVER = APP / "You" / "VisualizerCover.swift"
 CORE = IOS / "DeadwaxKit" / "Sources" / "DeadwaxCore"
 FIXTURE = IOS / "DeadwaxKit" / "Tests" / "DeadwaxCoreTests" / "Fixtures" / "visualizer" / "visualizer-vectors.json"
@@ -116,7 +116,7 @@ def test_the_shows_drawable_is_capped_at_2880_in_one_place():
     assert "let view = CappedMetalView(frame: .zero, device: context.coordinator.device) view.longest = longest" in page
     sources = {path.relative_to(APP).as_posix(): _words(path) for path in APP.rglob("*.swift")}
     assert [name for name, text in sources.items() if "drawableSize =" in text or "autoResizeDrawable" in text] == ["You/SpectrographPage.swift"]
-    assert [name for name, text in sources.items() if "longest: MandalaHost.longest" in text] == ["You/VisualizerCover.swift"]
+    assert [name for name, text in sources.items() if "longest: FeedbackHost.longest" in text] == ["You/VisualizerCover.swift"]
     assert "VisualMetal(host: host, tap: tap) //" in page   # the Spectrograph's: uncapped
     # the made worst frame is timed at the cap's own size, as the app draws it
     tests = _words(IOS / "DeadwaxKit" / "Tests" / "DeadwaxAudioTests" / "MandalaShaderTests.swift")
@@ -126,10 +126,10 @@ def test_the_shows_drawable_is_capped_at_2880_in_one_place():
 def test_the_mandala_is_the_covers_key_4_and_its_host_the_covers():
     cover = _words(COVER)
     assert 'ForEach(Array(["Spectrum", "Wave", "Spectrograph", "Mandala"].enumerated()), id: \\.offset)' in cover
-    assert "} else if tab == 3, let mandala { VisualMetal(host: mandala, tap: { player.visualTap }, longest: MandalaHost.longest)" in cover
-    made = "if mandala == nil { mandala = MandalaHost(drawn: drawn, tap: { player.visualTap }) }"
-    assert cover.count("MandalaHost(") == 1 and cover.index(made) > cover.index(".onAppear {")
-    shown = [path.relative_to(APP).as_posix() for path in APP.rglob("*.swift") if "MandalaHost(" in path.read_text(encoding="utf-8")]
+    assert "} else if tab == 3, let mandala { VisualMetal(host: mandala, tap: { player.visualTap }, longest: FeedbackHost.longest)" in cover
+    made = "if mandala == nil { mandala = FeedbackHost(drawn: drawn, tap: { player.visualTap }) }"
+    assert cover.count("FeedbackHost(") == 1 and cover.index(made) > cover.index(".onAppear {")
+    shown = [path.relative_to(APP).as_posix() for path in APP.rglob("*.swift") if "FeedbackHost(" in path.read_text(encoding="utf-8")]
     assert shown == ["You/VisualizerCover.swift"]
 
 

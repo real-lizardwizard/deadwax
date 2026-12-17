@@ -193,14 +193,14 @@ import Testing
     }
 
     /// The made worst frame (V3c's measure): three remakes at the capped 2,048 x 1,280 and the show mid-fade (two looks)
-    /// at 2,880 x 1,864 (the show's drawable capped, the App's MandalaHost.longest), 240 frames: the GPU's time a frame,
+    /// at 2,880 x 1,864 (the show's drawable capped, the App's FeedbackHost.longest), 240 frames: the GPU's time a frame,
     /// mean, 99th and worst printed, and the encoding's CPU time; held to 4 ms (mean) in a release build on this Mac (not
     /// on GitHub's virtual one).
     @Test func theWorstFramesTime() throws {
         guard let device, let queue else { return SpectrographShaderTests.skipped("The Mandala's GPU time a frame") }
         let pipelines = try Self.made(device), clock = ContinuousClock()
         var pair = [try Self.picture(device, 2_048, 1_280), try Self.picture(device, 2_048, 1_280)]
-        let target = try Self.picture(device, 2_880, 1_864)   // (V3c) MandalaHost.longest at full screen, as the app draws
+        let target = try Self.picture(device, 2_880, 1_864)   // (V3c) FeedbackHost.longest at full screen, as the app draws
         var feed = Feed(), show = Show(), gpu: [Double] = [], cpu: [Double] = []
         let made: [Float] = [0.967, 0.012, 0.35, 0.15, 0.8, 0.12, 1, 0.2, 0.6]   // a remake that stamps all three
         (feed.res, feed.decay, feed.thin, feed.waveR, feed.waveAmp) = (SIMD2<Float>(2_048, 1_280), made[0], made[1], made[2], made[3])

@@ -42,7 +42,7 @@ def test_the_shader_is_cores_compiled_at_run_time_off_the_main_thread():
     sources = {name: (REPO / name).read_text(encoding="utf-8") for name in tracked
                if name.endswith(".swift") and (REPO / name).is_file() and "/Tests/" not in name}
     #? (V3c) and the Mandala's host's (tests/test_ios_mandala.py): both compile Core's strings the same way
-    assert [name for name, text in sources.items() if ".makeLibrary(" in text] == ["ios/App/You/MandalaHost.swift",
+    assert [name for name, text in sources.items() if ".makeLibrary(" in text] == ["ios/App/You/FeedbackHost.swift",
                                                                                    "ios/App/You/SpectrographPage.swift"]
     assert not [name for name, text in sources.items() if "makeDefaultLibrary" in text]
     page = _words(PAGE)

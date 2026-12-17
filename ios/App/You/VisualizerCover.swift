@@ -33,7 +33,7 @@ struct VisualizerCover: View {
     /// main thread), handed to each page of key 3 - so a return to 3 finds the picture as it was left.
     @State private var metal: SpectrographHost?
     /// (V3c) The Mandala's Metal, the same way; and its bar's readout of the latency and the hold, on the 0.25 s loop.
-    @State private var mandala: MandalaHost?
+    @State private var mandala: FeedbackHost?
     @State private var heard = ""
 
     var body: some View {
@@ -56,7 +56,7 @@ struct VisualizerCover: View {
             if tab == 2, let metal {
                 SpectrographPage(drawn: drawn, host: metal, tap: { player.visualTap })   // Metal's, drawn at the display's rate by its own view
             } else if tab == 3, let mandala {
-                VisualMetal(host: mandala, tap: { player.visualTap }, longest: MandalaHost.longest)   // (V3c) Metal's too, capped
+                VisualMetal(host: mandala, tap: { player.visualTap }, longest: FeedbackHost.longest)   // (V3c) Metal's too, capped
             } else {
                 TimelineView(.animation) { (time: TimelineViewDefaultContext) in
                     Canvas { (g: inout GraphicsContext, size: CGSize) in
@@ -70,7 +70,7 @@ struct VisualizerCover: View {
         .onAppear {
             asks.cover = true
             if metal == nil { metal = SpectrographHost(drawn: drawn, tap: { player.visualTap }) }
-            if mandala == nil { mandala = MandalaHost(drawn: drawn, tap: { player.visualTap }) }
+            if mandala == nil { mandala = FeedbackHost(drawn: drawn, tap: { player.visualTap }) }
         }
         .onDisappear { asks.cover = false; asks.apply(player.visualTap, active: phase == .active) }
         .task(id: phase) {

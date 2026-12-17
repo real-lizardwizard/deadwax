@@ -44316,6 +44316,9 @@ diff in DeadwaxAudio's sources (its tests gain the Mandala's shader tests and th
 engine, .github, the .xcodeproj (MandalaHost.swift joins the synchronized folder), Config or Package.swift; no .metal
 file.
 
+(V3d renamed MandalaHost.swift to FeedbackHost.swift, and the class with it, in a commit of its own: MandalaHost below is
+that file as V3c left it.)
+
 ### What was built
 
 - **Core, `MandalaMotion`**: index's `drawMand` less its WebGL. Each frame with time in it: the clock and the spin
