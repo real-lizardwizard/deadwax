@@ -8,7 +8,7 @@ import SwiftUI
 /// And (V2a, checks 1212-1219) the reading's Tempo, Brightness, Noisiness and Bass, of what Listen brings - "Nothing yet"
 /// until it brings some - its reader started again on each song heard (the engine's key: a queue's own start again at 0).
 /// And (V3a, checks 1220-1225) Show Visualizer… and the Wave's comparisons; Listen asked through VisualAsks, its owner.
-/// And (V3b, check 1235) the Spectrograph's GPU time a frame, and (V3c, check 1245) the Mandala's.
+/// And (V3b, check 1235) the Spectrograph's GPU time a frame, (V3c, check 1245) the Mandala's and (V3d) the Burst's.
 struct VisualizerDebugSection: View {
     @Environment(PlayerModel.self) private var player
     @Environment(\.scenePhase) private var phase
@@ -21,6 +21,7 @@ struct VisualizerDebugSection: View {
     @State private var showing = false
     @State private var gpu = GPUFrameTimes.shared.words
     @State private var mandalaGPU = GPUFrameTimes.mandala.words
+    @State private var burstGPU = GPUFrameTimes.burst.words   // (V3d)
 
     var body: some View {
         HoldoutGroup(legend: "Visualizer", note: "Listen copies what plays from inside the EQ, for the visualizers to come.") {
@@ -33,6 +34,7 @@ struct VisualizerDebugSection: View {
             HoldoutFact("Level", level)
             HoldoutFact("Spectrograph's GPU a frame", gpu)
             HoldoutFact("Mandala's GPU a frame", mandalaGPU)
+            HoldoutFact("Burst's GPU a frame", burstGPU)
             ForEach(Array(VisualReadingWords.rows(reading).enumerated()), id: \.offset) { (_: Int, row: InfoRow) in
                 HoldoutFact(row.label, row.value, note: row.note)
             }
@@ -58,7 +60,7 @@ struct VisualizerDebugSection: View {
                     level = VisualTapWords.level(peak, fresh: fresh)
                 }
                 if tick % 10 == 0 { (status, gpu) = (player.visualStatus(), GPUFrameTimes.shared.words) }
-                if tick % 10 == 0 { mandalaGPU = GPUFrameTimes.mandala.words }
+                if tick % 10 == 0 { (mandalaGPU, burstGPU) = (GPUFrameTimes.mandala.words, GPUFrameTimes.burst.words) }
                 tick += 1
                 try? await Task.sleep(for: .seconds(0.1))
             }

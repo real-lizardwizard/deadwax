@@ -44353,7 +44353,10 @@ that file as V3c left it.)
 - **A new size keeps the picture** (ruled; index makes both pictures afresh and black). App Design's rules, each
   pinned (test_ios_mandala.py `test_a_new_size_keeps_the_picture`):
   1. The new pair is made in the first REMAKE after the size changed, never in the show pass: a window being dragged
-     makes at most 20 pairs a second, not one a frame, and a resize during a pause makes none.
+     makes at most 20 pairs a second, not one a frame, and a resize during a pause makes none. (Corrected in V3d: the
+     20 a second was the Mandala's 1/20 s clock, free; since V3d it is the host's own bound, `pairEvery`, 0.05 s since
+     the last pair made, the first at once - the Burst's 1/60 s clock would make one a frame, each another resample of
+     the picture.)
   2. That remake reads the old picture, whatever its size, into the new pair; then the old pair is let go (the last
      reference to it, `shown`, moves to the new pair).
   3. Until then the show draws the old picture at the window's new size, stretched if the shape changed. Accepted:
@@ -44557,3 +44560,72 @@ in its own commit.
 - The made worst frame (four remakes at 1,024 x 663, the show with its line at 2,880 x 1,864), release, run beside the
   Mandala's (sharing the GPU): GPU mean 2.59 ms, 99th 3.85, worst 8.54; encoding 0.03 ms. The Mandala's beside it: mean
   2.57, 99th 3.86, worst 5.97. The bar is the probe's, at full screen (the App half).
+
+### App (what was built)
+
+- **The rename** (App Design's), a commit of its own before the App half (6c4ff0b2, counted in neither stop):
+  MandalaHost.swift is FeedbackHost.swift, the class FeedbackHost, the pins and test docstrings with it.
+- **FeedbackHost**, by `kind` (.mandala or .burst): the frame read for its own drawing; the picture capped at the
+  drawing's own size (`(burst ? 1_024 : 2_048)`); its own rows (the Mandala's `rows`, the Burst's `line`) bound at
+  index 1 for the remakes and (ruled) the show; either drawing's uniforms through one helper, `uniforms` - all their
+  bytes, `res` set by a key path (each struct its shader's size, padding made real); its own GPU times
+  (`GPUFrameTimes.mandala` or `.burst`). V3c's review rules hold for both: `storeAction` set on the first clear, the
+  pair and its size (and now `madeAt`) set together behind the count, `res` from the pair's own size, the 16 px floor.
+- **The pair bound** (ruled): a new pair only when `pairEvery` (0.05 s, the system's uptime) has passed since the last
+  one made; the first at once. Until then the remakes go on in the old pair at its own size, as the review round
+  allows. Rule 1 above is corrected to say so.
+- **Key 5**: the Burst's own FeedbackHost, made once as the cover opens, its view capped at 2,880 as the Mandala's; the
+  cover's colours handed to both motions.
+- **The bar** (ruled): Beat offset on keys 4 and 5 (`tab >= 3`); the five names and Done at their own width
+  (`.fixedSize()`, never cut); the stepper (`beat`) and the readout in a ViewThatFits, the two together first and the
+  stepper alone after - so where the bar is short the readout goes, never Done or a name. Measured in a macOS SwiftUI
+  probe with the app's two faces registered (not Catalyst, whose buttons may differ - check 1257 is the real one):
+  - at 880 wide (Window.smallest) with the body at 17 pt, the readout goes and Done ends at 868, 12 from the edge;
+  - at 1,000 the readout is back;
+  - with the body at 13 pt, all of it fits at 880.
+  A `.layoutPriority` on the ViewThatFits made no difference there, so there is none.
+- **Debug**: "Burst's GPU a frame", its own row, read with the Mandala's.
+- **@State takes one name a declaration**: `burst` and `burstGPU` each have a line of their own. The first build failed
+  on the two declared together.
+- **Docs**: Debug's paragraph (five drawings, the Burst, its GPU row, the readout going first in a narrow window) and
+  checks 1249-1257.
+
+### Measured (App; Xcode 27.3, 27C47, this Mac's M2)
+
+- **The bar** (ruled): every probe's worst under 8 ms, and at least 3 of 4 means under 4. Met. The probe is a scratch
+  AppKit MTKView app (never in the repo) running FeedbackHost's draw(in:) as committed, for the Burst. It draws the
+  made song, 48 kHz, by the wall clock as the tap would, full screen with the drawable capped at 2,880 (2,880 x 1,865),
+  for 10 s after 3 s warm. Its display ran at 60 fps. Four runs:
+
+  | run | GPU mean | GPU 99th | GPU worst | draw(in:) CPU mean | draw(in:) CPU worst |
+  | --- | --- | --- | --- | --- | --- |
+  | 1 | 1.77 ms | 2.51 | 2.79 | 0.56 | 2.19 |
+  | 2 | 1.69 | 1.88 | 2.02 | 0.53 | 2.38 |
+  | 3 | 2.20 | 2.96 | 2.97 | 0.42 | 2.08 |
+  | 4 | 1.83 | 2.79 | 2.97 | 0.43 | 2.10 |
+
+  No pair was made while measured.
+- **The made worst frame alone** (asked for, beside the probe's runs): BurstShaderTests' theWorstFramesTime in release,
+  with nothing else running, three times. Four remakes at 1,024 x 663 and the show at 2,880 x 1,864:
+
+  | run | GPU mean | GPU 99th | GPU worst |
+  | --- | --- | --- | --- |
+  | 1 | 1.06 ms | 1.64 | 1.72 |
+  | 2 | 0.79 | 2.16 | 2.35 |
+  | 3 | 0.77 | 2.15 | 2.29 |
+
+  The 8.54 ms in Core's run was the GPU shared with the Mandala's test beside it. The release suites' two whole runs
+  on the App half's tip gave a worst of 4.68 and 2.66.
+- **The pair bound**: the probe's window resized every 60th of a second for 5 s.
+  - Playing: 83 and 84 pairs made, under the bound's 100. GPU mean 4.18 and 2.97 ms, worst 6.80 and 4.49.
+  - Paused: one or two pairs. The one timed came 0.06 s after the probe stopped taking sound, while the 20 ms it holds
+    back and the frame's showing time were still being heard. After that, none.
+- **The release suite** on the App half's tip ran whole twice. The first run failed one timing case:
+  theCostOfAFrame's Spectrum, untouched here, at 192 kHz had a 99th of 2.10 ms against 2, under the suite's parallel
+  load. Alone it passed with a 99th of 0.75. The second whole run passed.
+
+### Owed
+
+- `VisualShaders.mandala` holds the Burst's shaders too; App Design asked for it to be renamed `VisualShaders.feedback`
+  in the rename commit, which was already made when the word came. Owed: the string renamed, with its pins, in the
+  next slice that touches VisualShaders.swift for its own reasons (the shader functions' names stay).

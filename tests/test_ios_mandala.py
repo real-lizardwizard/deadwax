@@ -40,9 +40,12 @@ def test_the_shaders_are_cores_compiled_at_run_time_off_the_main_thread():
     host = _words(HOST)
     assert host.count(".makeLibrary(") == 1
     assert "library = try? device.makeLibrary(source: VisualShaders.mandala, options: nil)" in host
-    assert "nonisolated static func compile(_ device: MTLDevice) -> (MTLRenderPipelineState?, MTLRenderPipelineState?) {" in host
-    assert "Task.detached(priority: .userInitiated) { let made = Self.compile(device) await MainActor.run { (self.feed, self.show) = made } }" in host
-    assert 'pipeline("mandalaFeed", .rgba8Unorm), show = pipeline("mandalaShow", .bgra8Unorm)' in host
+    #? (V3d) the host compiles either drawing's two (FeedbackHost, by `kind`); its GPU times its own
+    assert ("nonisolated static func compile(_ device: MTLDevice, burst: Bool, _ times: GPUFrameTimes) -> "
+            "(MTLRenderPipelineState?, MTLRenderPipelineState?) {") in host
+    assert ("Task.detached(priority: .userInitiated) { [times] in let made = Self.compile(device, burst: kind == .burst, times) "
+            "await MainActor.run { (self.feed, self.show) = made } }") in host
+    assert 'pipeline(burst ? "burstFeed" : "mandalaFeed", .rgba8Unorm), show = pipeline(burst ? "burstShow" : "mandalaShow", .bgra8Unorm)' in host
     assert "public static let mandala = \"\"\"" in (CORE / "VisualShaders.swift").read_text(encoding="utf-8")
     # (the review round) a row's two reads from one clamped index; the angle 0 at exactly (0, 0), atan2 nowhere else
     shaders = _words(CORE / "VisualShaders.swift")
@@ -56,24 +59,33 @@ def test_the_shaders_are_cores_compiled_at_run_time_off_the_main_thread():
 
 def test_each_remake_reads_the_last_picture_and_the_show_draws_every_frame():
     draw = _draw()
-    assert draw.count("drawn.frame(at: Date(), tap: tap(), shown: .mandala)") == 1
-    assert "for i in 0..<m.remakes where pair.count == 2 { // each read from the last into the other of the pair" in draw
+    #? (V3d) the frame read for the host's own drawing, the Mandala or the Burst, and its remakes counted
+    assert draw.count("drawn.frame(at: Date(), tap: tap(), shown: kind)") == 1 and "let remakes = burst ? b.remakes : m.remakes" in draw
+    assert "for i in 0..<remakes where pair.count == 2 { // each read from the last into the other of the pair" in draw
     assert "let into = pair[shown === pair[0] ? 1 : 0]" in draw
     assert "encoder.setFragmentTexture(shown, index: 0)" in draw and draw.count("shown = into") == 1
     # the uniforms and the sound's rows handed as bytes (ruled: setFragmentBytes, the rows read in the shader)
-    assert "encoder.setFragmentBytes(&u, length: MemoryLayout<MandalaMotion.Feed>.stride, index: 0)" in draw
-    assert "encoder.setFragmentBytes(rows.bytes.baseAddress!, length: rows.bytes.count, index: 1)" in draw
-    assert "encoder.setFragmentBytes(&u, length: MemoryLayout<MandalaMotion.Show>.stride, index: 0)" in draw
+    #? (V3d) either drawing's uniforms through one helper, all their bytes (each struct its shader's size, padding made
+    #? real - MandalaTests and BurstTests hold the sizes); the rows to the show too (ruled: the Burst's line drawn there)
+    assert "if burst { uniforms(encoder, b.feeds[i], \\.res, res) } else { uniforms(encoder, m.feeds[i], \\.res, res) }" in draw
+    assert "if burst { uniforms(encoder, b.show, \\.res, res) } else { uniforms(encoder, m.show, \\.res, res) }" in draw
+    assert ("var u = made u[keyPath: res] = at withUnsafeBytes(of: u) { (bytes: UnsafeRawBufferPointer) -> Void in "
+            "encoder.setFragmentBytes(bytes.baseAddress!, length: bytes.count, index: 0) }") in draw
+    assert draw.count("encoder.setFragmentBytes(rows.bytes.baseAddress!, length: rows.bytes.count, index: 1)") == 2
     # three frames in flight, waited before anything is encoded, every frame committed
     assert "inFlight = DispatchSemaphore(value: 3)" in _words(HOST)
     assert draw.count("inFlight.wait()") == 1 and draw.count("commands.commit()") == 1 and "return" not in draw[draw.index("inFlight.wait()"):]
-    assert "if drew { GPUFrameTimes.mandala.add(done.gpuEndTime - done.gpuStartTime) } inFlight.signal() }" in draw
+    #? (V3d) the drawing's own times: GPUFrameTimes.mandala or .burst, chosen at init
+    assert "if drew { times.add(done.gpuEndTime - done.gpuStartTime) } inFlight.signal() }" in draw
+    assert "times = kind == .burst ? GPUFrameTimes.burst : GPUFrameTimes.mandala" in _words(HOST)
 
 
 def test_a_new_size_keeps_the_picture():
     """(Ruled) index makes both pictures afresh and black at any new size. Here (App Design's rules for the resize):
-    1. the new pair is made in the first REMAKE after the size changed, never in the show pass - a window's drag makes 20
-       pairs a second at most, not one a frame, and a resize during a pause makes none;
+    1. the new pair is made in a REMAKE after the size changed, never in the show pass - and (V3d, ruled) no sooner than
+       0.05 s after the last (`pairEvery`), the first at once: a window's drag makes 20 pairs a second at most, not one
+       a frame (the Mandala's 1/20 s clock gave that free; the Burst's 1/60 s would make one a frame, each another
+       resample of the picture), and a resize during a pause makes none;
     2. that remake reads the old picture, whatever its size, into the new pair, and the old pair is let go;
     3. until then the show draws the old picture at the window's new size, stretched if the shape changed;
     4. at the same size no texture is made: the one place a pair is made, behind its size test, pinned.
@@ -83,19 +95,24 @@ def test_a_new_size_keeps_the_picture():
     Black only the first time, before there is any picture - the clear stored (a pass's default is to drop it)."""
     host, draw = _words(HOST), _draw()
     assert host.count("makeTexture(") == 2 and host.count("texture2DDescriptor(") == 1
-    resize = draw[draw.index("if m.remakes > 0, size != (bw, bh), min(bw, bh) >= 16 {"):draw.index("for i in 0..<m.remakes where pair.count == 2 {")]
+    #? (V3d) the remakes either drawing's, and the pair bound (ruled): 0.05 s since the last made, the first at once
+    resize = draw[draw.index("if remakes > 0, size != (bw, bh), min(bw, bh) >= 16, now - madeAt >= Self.pairEvery {"):
+                  draw.index("for i in 0..<remakes where pair.count == 2 {")]
+    assert "static let pairEvery = 0.05" in host and "madeAt = -Double.infinity" in host
+    assert "let now = ProcessInfo.processInfo.systemUptime, burst = kind == .burst" in draw
     assert "let two = [device.makeTexture(descriptor: made), device.makeTexture(descriptor: made)].compactMap { $0 }" in resize
-    assert "if two.count == 2 { (pair, size) = (two, (bw, bh)) }" in resize
-    assert host.count("(pair, size) =") == 1 and "pair = " not in host and host.count("size = (") == 1   # the last, its declaration
-    assert "u.res = SIMD2(Float(size.0), Float(size.1))" in draw and "Float(bw)" not in draw
+    assert "if two.count == 2 { (pair, size, madeAt) = (two, (bw, bh), now) }" in resize
+    assert host.count("(pair, size, madeAt) =") == 1 and "pair = " not in host and host.count("size = (") == 1   # the last, its declaration
+    assert host.count("madeAt") == 4   # declared, tested, set, and named in pairEvery's comment
+    assert "res = SIMD2(Float(size.0), Float(size.1)) // the pair's own size" in draw and "Float(bw)" not in draw
     assert "loadAction) = (pair[0], .clear)" in resize and "alpha: 1), .store)" in resize
-    assert draw.index("let m = drawn.feeds.mandala, rows = drawn.feeds.rows") < draw.index("if m.remakes > 0, size != (bw, bh)")
+    assert draw.index("let (m, b) = (drawn.feeds.mandala, drawn.feeds.burst)") < draw.index("if remakes > 0, size != (bw, bh)")
     # the first remake reads whatever is shown - the old size's picture too - into the pair; the show reads only `shown`
     assert "let into = pair[shown === pair[0] ? 1 : 0]" in draw and draw.count("pair[") == 4
     assert resize.count(", .clear)") == 1 and resize.index("if shown == nil, pair.count == 2 {") < resize.index(", .clear)")
     assert "shown = nil" not in host and "(remake.colorAttachments[0].loadAction, remake.colorAttachments[0].storeAction) = (.dontCare, .store)" in host
-    # capped at 2,048 a side, as index's
-    assert "k = min(1, 2_048 / max(w, h, 1))" in draw
+    #? (V3d, ruled) capped at each drawing's own size, as index's: the Mandala's 2,048 a side, the Burst's 1,024
+    assert "k = min(1, (burst ? 1_024 : 2_048) / max(w, h, 1))" in draw
     assert "let (bw, bh) = (max(2, Int((w * k).rounded())), max(2, Int((h * k).rounded())))" in draw
 
 
@@ -116,7 +133,9 @@ def test_the_shows_drawable_is_capped_at_2880_in_one_place():
     assert "let view = CappedMetalView(frame: .zero, device: context.coordinator.device) view.longest = longest" in page
     sources = {path.relative_to(APP).as_posix(): _words(path) for path in APP.rglob("*.swift")}
     assert [name for name, text in sources.items() if "drawableSize =" in text or "autoResizeDrawable" in text] == ["You/SpectrographPage.swift"]
+    #? (V3d) the Burst's view capped the same, in the same file
     assert [name for name, text in sources.items() if "longest: FeedbackHost.longest" in text] == ["You/VisualizerCover.swift"]
+    assert _words(COVER).count("longest: FeedbackHost.longest") == 2
     assert "VisualMetal(host: host, tap: tap) //" in page   # the Spectrograph's: uncapped
     # the made worst frame is timed at the cap's own size, as the app draws it
     tests = _words(IOS / "DeadwaxKit" / "Tests" / "DeadwaxAudioTests" / "MandalaShaderTests.swift")
@@ -125,10 +144,11 @@ def test_the_shows_drawable_is_capped_at_2880_in_one_place():
 
 def test_the_mandala_is_the_covers_key_4_and_its_host_the_covers():
     cover = _words(COVER)
-    assert 'ForEach(Array(["Spectrum", "Wave", "Spectrograph", "Mandala"].enumerated()), id: \\.offset)' in cover
+    #? (V3d) the Burst's key 5 after it, and each host made for its own drawing (tests/test_ios_burst.py)
+    assert 'ForEach(Array(["Spectrum", "Wave", "Spectrograph", "Mandala", "Burst"].enumerated()), id: \\.offset)' in cover
     assert "} else if tab == 3, let mandala { VisualMetal(host: mandala, tap: { player.visualTap }, longest: FeedbackHost.longest)" in cover
-    made = "if mandala == nil { mandala = FeedbackHost(drawn: drawn, tap: { player.visualTap }) }"
-    assert cover.count("FeedbackHost(") == 1 and cover.index(made) > cover.index(".onAppear {")
+    made = "if mandala == nil { mandala = FeedbackHost(drawn: drawn, tap: { player.visualTap }, kind: .mandala) }"
+    assert cover.count("FeedbackHost(") == 2 and cover.index(made) > cover.index(".onAppear {")
     shown = [path.relative_to(APP).as_posix() for path in APP.rglob("*.swift") if "FeedbackHost(" in path.read_text(encoding="utf-8")]
     assert shown == ["You/VisualizerCover.swift"]
 
@@ -150,10 +170,14 @@ def test_beat_offset_is_one_number_added_in_one_place():
 def test_the_stepper_and_the_readout_are_on_key_4s_bar():
     cover = _words(COVER)
     # (the review round) the whole block, to its closing brace and Done after it
-    assert ("Spacer() if tab == 3 { // (V3c) on the beat's tab alone; V4 takes it off before the cover opens anywhere but "
-            "Debug HStack(alignment: .firstTextBaseline) { // the readout on the stepper's words' baseline "
-            'Stepper("Beat offset \\(asks.offset) ms", value: $asks.offset, in: -120...120, step: 10).fixedSize() '
-            'Text(heard).font(Typeface.readout(.caption)) } } Button("Done")') in cover
+    #? (V3d) on keys 4 and 5, the stepper its own `beat`, the readout first to go where the bar is short (ruled; its
+    #? fit pinned in tests/test_ios_burst.py)
+    assert ("Spacer() if tab >= 3 { // (V3c) on the beat's tabs alone (V3d: 4 and 5); V4 takes it off before the cover opens "
+            "anywhere but Debug ViewThatFits(in: .horizontal) { // (V3d, ruled) where the bar is short the readout goes first, "
+            "never Done or a name HStack(alignment: .firstTextBaseline) { // the readout on the stepper's words' baseline beat "
+            'Text(heard).font(Typeface.readout(.caption)) } beat } } Button("Done")') in cover
+    assert ('private var beat: some View { Stepper("Beat offset \\(asks.offset) ms", value: $asks.offset, in: -120...120, step: 10)'
+            ".fixedSize() }") in cover
     assert cover.count('heard = "Latency') == 1 and cover.count("heard = ") == 2   # and its ""
     place = cover[cover.index("private func place() {"):]
     assert ('heard = "Latency \\(Int((out * 1_000).rounded())) ms \\u{00B7} Held \\(Int((drawn.feeds.held * 1_000).rounded())) ms"'
@@ -167,14 +191,16 @@ def test_the_stepper_and_the_readout_are_on_key_4s_bar():
 def test_the_covers_reader_starts_again_with_each_song():
     cover = _words(COVER)
     assert ".onChange(of: player.engineState.key) { drawn.feeds.reader.reset() }" in cover
-    assert "colours = CoverColours.purple { didSet { feeds.mandala.colours = colours } }" in cover
+    #? (V3d) the Burst's colours too, the cover's three (Cover, index's default)
+    assert "colours = CoverColours.purple { didSet { (feeds.mandala.colours, feeds.burst.colours) = (colours, colours) } }" in cover
 
 
 def test_debug_says_the_mandalas_gpu_time():
     section = _words(APP / "You" / "VisualizerDebugSection.swift")
     assert "HoldoutFact(\"Mandala's GPU a frame\", mandalaGPU)" in section
-    assert "if tick % 10 == 0 { mandalaGPU = GPUFrameTimes.mandala.words }" in section
-    assert "static let shared = GPUFrameTimes(), mandala = GPUFrameTimes()" in _words(APP / "You" / "SpectrographPage.swift")
+    #? (V3d) read with the Burst's, its own row (tests/test_ios_burst.py)
+    assert "if tick % 10 == 0 { (mandalaGPU, burstGPU) = (GPUFrameTimes.mandala.words, GPUFrameTimes.burst.words) }" in section
+    assert "static let shared = GPUFrameTimes(), mandala = GPUFrameTimes(), burst = GPUFrameTimes()" in _words(APP / "You" / "SpectrographPage.swift")
 
 
 def test_the_mandalas_shader_tests_say_when_they_skip():

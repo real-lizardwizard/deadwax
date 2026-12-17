@@ -4490,27 +4490,30 @@ Debug, under Settings > This Phone for an admin, is where Phase 0's test screen 
   (what the copy held from before isn't read). Tempo starts again for each song you hear (back to "Finding the beat"),
   whether the queue moved on or you played something else, and all four hold while nothing plays or Listen is off. These
   are for [the checks](#the-mac-visualizers-reading-1212-1219).
-  **Show Visualizer…** covers the window with the first four drawings, the approved prototype's: the **Spectrum** (press
+  **Show Visualizer…** covers the window with the first five drawings, the approved prototype's: the **Spectrum** (press
   1) and the **Wave** (press 2), in the colours of the song's cover (purple when it has none), and the **Spectrograph**
-  (press 3), the sound's frequencies scrolling from right to left in Magma's colours, low notes at the foot, with the
-  Hz marks at its left - point at it for the frequency there, its note and how loud it is - and the **Mandala** (press
-  4), the sound's wave in rings flowing out from the middle, a polygon on each beat and sparks between, mirrored into
-  petals whose shape changes every four bars - all at the prototype's settings. The Spectrograph and the Mandala are
-  drawn by the Mac's graphics chip: the first time after the app opens each can take half a second to appear, the page
-  staying dark until then. Under Level, **Spectrograph's GPU a frame** and **Mandala's GPU a frame** say how long the
-  graphics chip took to draw each of their last 240 frames, on average and nearly at worst ("99th"), for the checks
-  ([the Spectrograph's](#the-mac-visualizers-spectrograph-1232-1238), [the
-  Mandala's](#the-mac-visualizers-mandala-1239-1248)). On the Mandala's bar, **Beat offset** moves the whole picture -
-  every drawing's, not only the Mandala's - later or earlier, 10 ms a step from -120 to +120 ms, 0 each time deadwax
-  opens; beside it, "Latency N ms · Held N ms", the output's delay and how long the picture is held back. A step later
-  holds the picture still for that step; earlier lets it go sooner until Held reads 0 ms, and from there does nothing
-  more. **Done**, or Esc, closes it; play and pause still work over it, from Controls in the menu bar or the media
-  keys. All four are drawn from the sound you hear: held back by the output's own delay - a few hundredths of a second on
-  the Mac's speakers, about a fifth of a second on AirPods - so the picture lands with the sound. It can hold back at
-  most about 1.2 s (0.17 s at 192 kHz): over AirPlay, about 2 s behind, the picture leads the sound by the rest. While
-  it's up, Listen stays on whatever its switch says, and the rows under Level rest. Two switches are for comparing the
-  Wave in [the checks](#the-mac-visualizers-first-drawings-1220-1225): **The Wave searches as the prototype does** draws
-  it from older sound, as the prototype does, and **The Wave in Left and Right** draws each channel on its own line.
+  (press 3), the sound's frequencies scrolling from right to left in Magma's colours, low notes at the foot, with the Hz
+  marks at its left - point at it for the frequency there, its note and how loud it is - and the **Mandala** (press 4),
+  the sound's wave in rings flowing out from the middle, a polygon on each beat and sparks between, mirrored into petals
+  whose shape changes every four bars - and the **Burst** (press 5), the sound's waveform as a bright line through the
+  middle, thrown outward into a fan of its own trail, faster on each hit - all at the prototype's settings. The
+  Spectrograph, the Mandala and the Burst are drawn by the Mac's graphics chip: the first time after the app opens each
+  can take half a second to appear, the page staying dark until then. Under Level, **Spectrograph's GPU a frame**,
+  **Mandala's GPU a frame** and **Burst's GPU a frame** say how long the graphics chip took to draw each of their last
+  240 frames, on average and nearly at worst ("99th"), for the checks ([the
+  Spectrograph's](#the-mac-visualizers-spectrograph-1232-1238), [the Mandala's](#the-mac-visualizers-mandala-1239-1248),
+  [the Burst's](#the-mac-visualizers-burst-1249-1257)). On the Mandala's and the Burst's bar, **Beat offset** moves the
+  whole picture - every drawing's, not only the one shown - later or earlier, 10 ms a step from -120 to +120 ms, 0 each
+  time deadwax opens; beside it, "Latency N ms · Held N ms", the output's delay and how long the picture is held back. A
+  step later holds the picture still for that step; earlier lets it go sooner until Held reads 0 ms, and from there does
+  nothing more. In a narrow window the readout goes from the bar first; the names, Beat offset and Done stay. **Done**,
+  or Esc, closes it; play and pause still work over it, from Controls in the menu bar or the media keys. All five are
+  drawn from the sound you hear: held back by the output's own delay - a few hundredths of a second on the Mac's
+  speakers, about a fifth of a second on AirPods - so the picture lands with the sound. It can hold back at most about
+  1.2 s (0.17 s at 192 kHz): over AirPlay, about 2 s behind, the picture leads the sound by the rest. While it's up,
+  Listen stays on whatever its switch says, and the rows under Level rest. Two switches are for comparing the Wave in
+  [the checks](#the-mac-visualizers-first-drawings-1220-1225): **The Wave searches as the prototype does** draws it from
+  older sound, as the prototype does, and **The Wave in Left and Right** draws each channel on its own line.
 - **Engine Log**: the app's audio engine says what it does, line by line - each song's lane starting,
   joins, a buffer played, a stream that ran dry, an edit held for the next song, a failure - and Debug
   keeps its last 500 lines, the newest last. While a song plays it writes about two lines a second, so
@@ -12431,13 +12434,51 @@ the prototype's own numbers, its drawing checked on this Mac's graphics chip off
   have, and from Search in Requests: the title, Close at the left, and once folders are found Search Again at the
   right, as before.
 
+#### The Mac visualizers' Burst (1249-1257)
+
+The fifth drawing, the approved prototype's Burst, on the Mac: press 5 in Show Visualizer… (under [Debug](#debug)), with
+**Beat offset** on its bar as on the Mandala's. Compare it with the prototype's (its Burst at Cover - its default). App
+0.13 (a build after 16 Dec), any deadwax. **Not verified anywhere yet**: built on James's Mac and run in its tests on
+made sound and the prototype's own numbers, its drawing checked on this Mac's graphics chip off screen - never in
+deadwax's window, at 120 Hz or with music playing.
+
+- **1249 The Burst against the prototype.** (Mac only.) **Not done yet.** The same song in the prototype's Burst and in
+  Show Visualizer…'s (press 5): the same picture - the sound's waveform as a jagged bright line right across through
+  the middle, turning slowly with the tempo, and the whole field that line's own trail thrown outward, light beside the
+  line and deep in the wedges it hasn't reached, in the cover's colours, swirling one way and then the other. Say what
+  differs, if anything.
+- **1250 The line at full screen.** (Mac only.) **Not done yet.** Make deadwax's window full screen, Show Visualizer…,
+  press 5 and play a song: is the bright line sharp, or soft?
+- **1251 The hits.** (Mac only.) **Not done yet.** A song with a clear, hard beat (drums up front): on each hit the
+  field is thrown outward faster and the line thickens for a moment, then settles. A quiet passage: the line flattens
+  and the trail slows. Say whether you saw both.
+- **1252 Pause holds it.** (Mac only.) **Not done yet.** Pause: within a tenth of a second of the sound stopping the
+  picture stops and holds still, as it was - the line where it was, nothing fading or turning on; play: it carries on
+  from there.
+- **1253 Keys 4 and 5.** (Mac only.) **Not done yet.** Playing, press 4, then 5, then 4, then 5: each picture as you left
+  it, then carrying on. Then pause and do the same: each still, as it was, the Burst's line its own waveform and not
+  the Mandala's rings; play again: both carry on.
+- **1254 Resizing.** (Mac only.) **Not done yet.** Drag the window's corner while the Burst plays, then again while
+  paused: no black, and no stutter that stays after you let go. The picture may look stretched while the window's
+  shape changes: playing, that fades within a second; paused, it stays until the sound comes back. Then full screen
+  and back, playing and paused, the same.
+- **1255 Its graphics chip's time.** (Mac only.) **Not done yet.** A minute on the Burst with a song playing, then Done:
+  Debug's **Burst's GPU a frame**. Say both numbers. **Expected:** the first under 4 ms and the second under 8 (on this
+  Mac, measured at full screen with a made song: about 1.9 and 2.5 ms).
+- **1256 Beat offset on the Burst.** (Mac only.) **Not done yet.** With the Beat offset you found on the Mandala (1244)
+  and the same songs, press 5: do the Burst's hits land on the beat too, or does it want another offset? Say which,
+  with the Latency and Held beside it, and what plays the sound.
+- **1257 The bar in a small window.** (Mac only.) **Not done yet.** Make deadwax's window as small as it goes, Show
+  Visualizer…, press 5: Spectrum, Wave, Spectrograph, Mandala, Burst, Beat offset and Done all on one line, none of
+  them cut, Done in reach. "Latency N ms · Held N ms" may be gone; widen the window and it comes back.
+
 ## What it can't do yet
 
 These are the web app's for now - open deadwax's address in a browser for them, since nothing in the app takes you
 there. Looking after deadwax is the app's own (see [Manage](#manage)), all but one run:
 
 - **Check for fake FLACs**, in Library care, and what it found under a row of Needs a look (since 3.0.10, 15 Dec).
-- **The visualizer**: it stays the web app's, on a desktop. The Mac's Debug shows its first four drawings, for the
+- **The visualizer**: it stays the web app's, on a desktop. The Mac's Debug shows its first five drawings, for the
   checks.
 - **The page following an artist** whose albums [Move albums](#managing-an-artist) moved to their name now.
 - In **Search**, an artist you don't have's page lists their albums, without their description or links, on the

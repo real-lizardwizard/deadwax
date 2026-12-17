@@ -1,12 +1,17 @@
 """The Mac visualizers' Burst, V3d (notes/ios.md "Mac visualizers, V3d: the Burst (16 Dec)"): the approved prototype's
-Burst (index.html:755-866) on the Mandala's host. Its Core: the motion (BurstMotion), its own line (VisualFrame's `line`,
-WaveRows as index's burstAudio), the shaders in Core's one string, and the prototype's vectors in the fixture."""
+Burst (index.html:755-866) on the Mandala's host, FeedbackHost. Its Core: the motion (BurstMotion), its own line
+(VisualFrame's `line`, WaveRows as index's burstAudio), the shaders in Core's one string, and the prototype's vectors in
+the fixture. Its App: key 5, the host's own picture cap and sound, the pair bound (tests/test_ios_mandala.py), the bar's
+fit at the smallest window, and Debug's row."""
 
 import json
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 IOS = REPO / "ios"
+APP = IOS / "App"
+HOST = APP / "You" / "FeedbackHost.swift"
+COVER = APP / "You" / "VisualizerCover.swift"
 CORE = IOS / "DeadwaxKit" / "Sources" / "DeadwaxCore"
 FIXTURE = IOS / "DeadwaxKit" / "Tests" / "DeadwaxCoreTests" / "Fixtures" / "visualizer" / "visualizer-vectors.json"
 
@@ -64,3 +69,50 @@ def test_the_bursts_vectors_are_in_the_fixture():
         assert piece in made["made_from"]["pieces"]
     exporter = _words(IOS / "scripts" / "export-visualizer-vectors.cjs")
     assert "if (input.dt) Object.assign(F, input.F)" in exporter
+
+
+def test_the_burst_is_the_covers_key_5_on_the_feedback_host():
+    """Key 5: the Burst's own FeedbackHost, made once as the cover opens and kept while it is open (a return to 5 finds
+    the picture as it was left), its view capped at 2,880 as the Mandala's."""
+    cover = _words(COVER)
+    assert "@State private var mandala: FeedbackHost? @State private var burst: FeedbackHost?" in cover
+    assert "} else if tab == 4, let burst { VisualMetal(host: burst, tap: { player.visualTap }, longest: FeedbackHost.longest)" in cover
+    made = "if burst == nil { burst = FeedbackHost(drawn: drawn, tap: { player.visualTap }, kind: .burst) }"
+    assert cover.count(made) == 1 and cover.index(made) > cover.index(".onAppear {")
+
+
+def test_the_host_draws_the_bursts_own():
+    """The host by its `kind`: the frame read for it, its picture capped at its own size (ruled: the Burst's 1,024, the
+    Mandala's 2,048), its own rows (the Burst's `line`), handed to the remakes and (ruled) to the show, where the Burst's
+    line is drawn; `quiet`, the middle until a window brings sound, 512 bytes as either's rows."""
+    host = _words(HOST)
+    draw = host[host.index("func draw(in view: MTKView) {"):]
+    assert "drawn.frame(at: Date(), tap: tap(), shown: kind)" in draw
+    assert "k = min(1, (burst ? 1_024 : 2_048) / max(w, h, 1))" in draw
+    assert "rows = burst ? drawn.feeds.line : drawn.feeds.rows" in draw
+    sound = "if let rows { encoder.setFragmentBytes(rows.bytes.baseAddress!, length: rows.bytes.count, index: 1) } else { encoder.setFragmentBytes(quiet, length: quiet.count, index: 1) }"
+    show = draw[draw.index("if let shown, let pass = view.currentRenderPassDescriptor"):draw.index("commands.present(drawable)")]
+    assert draw.count(sound) == 2 and show.count(sound) == 1
+    assert "private let quiet = [UInt8](repeating: 128, count: 512)" in host
+    assert "let drawn: VisualDrawn, device: MTLDevice?, kind: VisualFrame.Shown" in host
+
+
+def test_the_bar_fits_the_smallest_window():
+    """(Ruled) Five names, Beat offset's stepper, its readout and Done on one line at Window.smallest (880 wide), Done in
+    reach: the names and Done at their own width (never cut), the beat's controls in a ViewThatFits - the stepper and
+    the readout first, the stepper alone where they don't fit - so where the bar is short the readout goes, never Done
+    or a name. Measured in a macOS SwiftUI probe with the app's faces (notes): at 880 with the body at 17 pt the readout
+    goes, at 1,000 it is back; at 13 pt all of it fits at 880."""
+    cover = _words(COVER)
+    bar = cover[cover.index("ForEach(Array([\"Spectrum\""):cover.index('Button("Done") { dismiss() }.escapeCloses().fixedSize()')]
+    assert 'Button(name) { tab = i }.pressedBy(Character("\\(i + 1)")).opacity(tab == i ? 1 : 0.5).fixedSize()' in bar
+    fits = bar[bar.index("ViewThatFits(in: .horizontal) {"):]
+    both, alone = fits.index("HStack(alignment: .firstTextBaseline) { // the readout on the stepper's words' baseline beat Text(heard)"), fits.index("} beat }")
+    assert both < alone and fits.count("Text(heard)") == 1 and "layoutPriority" not in bar
+    assert "public static let smallestWidth: Double = 880" in _words(CORE / "MacFrame.swift")
+
+
+def test_debug_says_the_bursts_gpu_time():
+    section = _words(APP / "You" / "VisualizerDebugSection.swift")
+    assert "HoldoutFact(\"Burst's GPU a frame\", burstGPU)" in section
+    assert "@State private var burstGPU = GPUFrameTimes.burst.words" in section

@@ -19,8 +19,9 @@ import UIKit
 }
 
 /// Settings > This Mac > Debug > Visualizer > Show Visualizer… (V3a, checks 1220-1225): the window covered by Spectrum,
-/// Wave and (V3b, checks 1232-1238) the Spectrograph (keys 1, 2 and 3, Esc back) at the prototype's defaults, and (V3c,
-/// checks 1239-1247) the Mandala on key 4, Beat Offset on its bar. Play and pause work over it (the menus'). Mac only.
+/// Wave and (V3b, checks 1232-1238) the Spectrograph (keys 1, 2 and 3, Esc back) at the prototype's defaults, (V3c,
+/// checks 1239-1247) the Mandala on key 4 and (V3d, checks from 1249) the Burst on key 5, Beat Offset on their bar. Play
+/// and pause work over it (the menus'). Mac only.
 struct VisualizerCover: View {
     @Environment(PlayerModel.self) private var player
     @Environment(ServerModel.self) private var server
@@ -34,22 +35,26 @@ struct VisualizerCover: View {
     @State private var metal: SpectrographHost?
     /// (V3c) The Mandala's Metal, the same way; and its bar's readout of the latency and the hold, on the 0.25 s loop.
     @State private var mandala: FeedbackHost?
+    @State private var burst: FeedbackHost?   // (V3d) the Burst's, its own (@State takes one name a line)
     @State private var heard = ""
 
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                ForEach(Array(["Spectrum", "Wave", "Spectrograph", "Mandala"].enumerated()), id: \.offset) { (i: Int, name: String) in
-                    Button(name) { tab = i }.pressedBy(Character("\(i + 1)")).opacity(tab == i ? 1 : 0.5)
+                ForEach(Array(["Spectrum", "Wave", "Spectrograph", "Mandala", "Burst"].enumerated()), id: \.offset) { (i: Int, name: String) in
+                    Button(name) { tab = i }.pressedBy(Character("\(i + 1)")).opacity(tab == i ? 1 : 0.5).fixedSize()
                 }
                 Spacer()
-                if tab == 3 {   // (V3c) on the beat's tab alone; V4 takes it off before the cover opens anywhere but Debug
-                    HStack(alignment: .firstTextBaseline) {   // the readout on the stepper's words' baseline
-                        Stepper("Beat offset \(asks.offset) ms", value: $asks.offset, in: -120...120, step: 10).fixedSize()
-                        Text(heard).font(Typeface.readout(.caption))
+                if tab >= 3 {   // (V3c) on the beat's tabs alone (V3d: 4 and 5); V4 takes it off before the cover opens anywhere but Debug
+                    ViewThatFits(in: .horizontal) {   // (V3d, ruled) where the bar is short the readout goes first, never Done or a name
+                        HStack(alignment: .firstTextBaseline) {   // the readout on the stepper's words' baseline
+                            beat
+                            Text(heard).font(Typeface.readout(.caption))
+                        }
+                        beat
                     }
                 }
-                Button("Done") { dismiss() }.escapeCloses()
+                Button("Done") { dismiss() }.escapeCloses().fixedSize()
             }
             .foregroundStyle(.white)
             .padding(12)
@@ -57,6 +62,8 @@ struct VisualizerCover: View {
                 SpectrographPage(drawn: drawn, host: metal, tap: { player.visualTap })   // Metal's, drawn at the display's rate by its own view
             } else if tab == 3, let mandala {
                 VisualMetal(host: mandala, tap: { player.visualTap }, longest: FeedbackHost.longest)   // (V3c) Metal's too, capped
+            } else if tab == 4, let burst {
+                VisualMetal(host: burst, tap: { player.visualTap }, longest: FeedbackHost.longest)   // (V3d) the same cap
             } else {
                 TimelineView(.animation) { (time: TimelineViewDefaultContext) in
                     Canvas { (g: inout GraphicsContext, size: CGSize) in
@@ -70,7 +77,8 @@ struct VisualizerCover: View {
         .onAppear {
             asks.cover = true
             if metal == nil { metal = SpectrographHost(drawn: drawn, tap: { player.visualTap }) }
-            if mandala == nil { mandala = FeedbackHost(drawn: drawn, tap: { player.visualTap }) }
+            if mandala == nil { mandala = FeedbackHost(drawn: drawn, tap: { player.visualTap }, kind: .mandala) }
+            if burst == nil { burst = FeedbackHost(drawn: drawn, tap: { player.visualTap }, kind: .burst) }
         }
         .onDisappear { asks.cover = false; asks.apply(player.visualTap, active: phase == .active) }
         .task(id: phase) {
@@ -84,6 +92,9 @@ struct VisualizerCover: View {
         .onChange(of: player.engineState.key) { drawn.feeds.reader.reset() }   // (V3c) each song read afresh, as Debug's
         .task(id: player.current?.track.coverArt) { let colours = await coverColours(); if !Task.isCancelled { drawn.colours = colours } }
     }
+
+    /// Beat Offset's stepper: -120 to +120 ms, 10 ms a step.
+    private var beat: some View { Stepper("Beat offset \(asks.offset) ms", value: $asks.offset, in: -120...120, step: 10).fixedSize() }
 
     /// The ear behind the window's renderHost - the output's own latency (renderHost is past the IO buffer) and (V3c) Beat
     /// Offset, one number for every drawing - set here alone; and the bar's readout of the latency and the hold.
@@ -116,7 +127,7 @@ struct VisualizerCover: View {
     /// Made at the first frame: each redraw of Debug makes a VisualDrawn that SwiftUI throws away (it keeps the first).
     lazy var feeds: VisualFrame = { let made = VisualFrame(); made.secondsPerTick = Self.tick; return made }()
     static let tick: Double = { var base = mach_timebase_info_data_t(); mach_timebase_info(&base); return Double(base.numer) / Double(base.denom) / 1e9 }()
-    var colours = CoverColours.purple { didSet { feeds.mandala.colours = colours } }
+    var colours = CoverColours.purple { didSet { (feeds.mandala.colours, feeds.burst.colours) = (colours, colours) } }
     private var last: Date?
 
     func frame(at date: Date, tap: VisualTap?, shown: VisualFrame.Shown) {

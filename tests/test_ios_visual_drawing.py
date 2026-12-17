@@ -83,9 +83,10 @@ def test_the_covers_keys_live_on_its_own_buttons():
     cover = _words(COVER)
     # (V3b) the Spectrograph's key 3, beside them
     #? (V3c) and the Mandala's key 4 (tests/test_ios_mandala.py)
-    assert 'ForEach(Array(["Spectrum", "Wave", "Spectrograph", "Mandala"].enumerated()), id: \\.offset)' in cover
-    assert 'Button(name) { tab = i }.pressedBy(Character("\\(i + 1)"))' in cover
-    assert 'Button("Done") { dismiss() }.escapeCloses()' in cover
+    #? (V3d) and the Burst's key 5 (tests/test_ios_burst.py); each name and Done at their own width (the bar's fit, ruled)
+    assert 'ForEach(Array(["Spectrum", "Wave", "Spectrograph", "Mandala", "Burst"].enumerated()), id: \\.offset)' in cover
+    assert 'Button(name) { tab = i }.pressedBy(Character("\\(i + 1)")).opacity(tab == i ? 1 : 0.5).fixedSize()' in cover
+    assert 'Button("Done") { dismiss() }.escapeCloses().fixedSize()' in cover
     platform = _words(APP / "Shared" / "Platform.swift")
     assert "func pressedBy(_ key: Character) -> some View { keyboardShortcut(KeyEquivalent(key), modifiers: []) }" in platform
     assert "func pressedBy(_ key: Character) -> some View { self }" in platform

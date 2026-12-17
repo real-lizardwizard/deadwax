@@ -75,7 +75,8 @@ def test_three_frames_in_flight_and_eight_columns_a_frame():
 def test_the_spectrograph_is_the_covers_key_3_and_the_macs_alone():
     cover = _words(COVER)
     #? (V3c) the Mandala's key 4 after it (tests/test_ios_mandala.py)
-    assert 'ForEach(Array(["Spectrum", "Wave", "Spectrograph", "Mandala"].enumerated()), id: \\.offset)' in cover
+    #? (V3d) and the Burst's key 5 (tests/test_ios_burst.py)
+    assert 'ForEach(Array(["Spectrum", "Wave", "Spectrograph", "Mandala", "Burst"].enumerated()), id: \\.offset)' in cover
     assert "if tab == 2, let metal { SpectrographPage(drawn: drawn, host: metal, tap: { player.visualTap })" in cover
     shown = [path.relative_to(APP).as_posix() for path in APP.rglob("*.swift") if "SpectrographPage(" in path.read_text(encoding="utf-8")]
     assert shown == ["You/VisualizerCover.swift"]

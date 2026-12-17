@@ -51,7 +51,7 @@ struct SpectrographPage: View {
     }
 }
 
-/// What draws a picture's view (V3c): the Spectrograph's host or the Mandala's, each the cover's.
+/// What draws a picture's view (V3c): the Spectrograph's host or a feedback drawing's (the Mandala's, V3d's Burst), each the cover's.
 @MainActor protocol VisualMetalHost: MTKViewDelegate {
     var device: MTLDevice? { get }
     var tap: () -> VisualTap? { get set }
@@ -181,9 +181,9 @@ final class CappedMetalView: MTKView {
 }
 
 /// The Spectrograph's GPU time a frame, for Debug (check 1235): the last 240 frames', written by Metal's completion
-/// handlers, read by Debug ten times a second. (V3c) The Mandala's, `mandala`, its own row.
+/// handlers, read by Debug ten times a second. (V3c) The Mandala's, `mandala`, and (V3d) the Burst's, `burst`, each its own row.
 final class GPUFrameTimes: @unchecked Sendable {
-    static let shared = GPUFrameTimes(), mandala = GPUFrameTimes()
+    static let shared = GPUFrameTimes(), mandala = GPUFrameTimes(), burst = GPUFrameTimes()
     private let lock = NSLock()
     private var last = [Double](), next = 0, why: String?
 
