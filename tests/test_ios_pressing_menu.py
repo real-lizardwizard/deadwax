@@ -153,11 +153,14 @@ def popups() -> dict[str, list[str]]:
 
 def test_no_other_pop_up_passes_a_most_width():
     # (U8b's fix round) Sort, Sample Rate, Edit's Folder, the outputs pop-up and every other: their words whole, as
-    # before - the album you don't have's Pressing ▾ the one pop-up given a `most`, and given it only as `most`
+    # before - the album you don't have's Pressing ▾ the one pop-up given a `most`, and given it only as `most`; and
+    # (V4b's fix round, ruled) the visualizer's Colour pop-ups, each held to its widest name, which fits it whole
+    # (tests/test_ios_visual_options.py's test_each_colour_pop_up_is_held_to_its_widest_name)
     found = popups()
     given = {name: [call for call in calls if "most:" in call] for name, calls in found.items()}
     given = {name: calls for name, calls in given.items() if calls}
-    assert given == {MAC_GET: ['DWPopUp(words: view.chosen?.label ?? "", most: most)']}, given
+    assert given == {MAC_GET: ['DWPopUp(words: view.chosen?.label ?? "", most: most)'],
+                     "You/VisualizerOptionsRow.swift": ["DWPopUp(words: chosen.wrappedValue.rawValue, most: most)"]}, given
     # the ones the ruling names, among those left alone
     for name, start in (("Get/SourcesSheet.swift", "DWPopUp(words: sort.label.titled, size: .small)"),
                         ("Get/SourcesSheet.swift", "DWPopUp(words: SourcesLook.sampleRate(minSampleRate).chip.titled, "
