@@ -7,7 +7,8 @@ import SwiftUI
 /// peak, read ten times a second. Listen goes off as Debug closes and while the app isn't in front (checks 1205-1211).
 /// And (V2a, checks 1212-1219) the reading's Tempo, Brightness, Noisiness and Bass, of what Listen brings - "Nothing yet"
 /// until it brings some - its reader started again on each song heard (the engine's key: a queue's own start again at 0).
-/// And (V3a, checks 1220-1225) Show Visualizer… and the Wave's comparisons; Listen asked through VisualAsks, its owner.
+/// And (V3a, checks 1220-1225) Show Visualizer… and the Wave's comparison (V4b: Left and Right is the Lines option now);
+/// Listen asked through VisualAsks, its owner.
 /// And (V3b, check 1235) the Spectrograph's GPU time a frame, (V3c, check 1245) the Mandala's and (V3d) the Burst's.
 struct VisualizerDebugSection: View {
     @Environment(PlayerModel.self) private var player
@@ -40,7 +41,6 @@ struct VisualizerDebugSection: View {
             }
             HoldoutSwitch(words: "Listen", on: $listen)
             HoldoutSwitch(words: "The Wave searches as the prototype does", on: $asks.prototypeSpan)
-            HoldoutSwitch(words: "The Wave in Left and Right", on: $asks.twoLines)
             HoldoutButtons { Button { showing = true } label: { HoldoutWords("Show visualizer\u{2026}") } }
         }
         .appCover(isPresented: $showing) { VisualizerCover(debug: true).macSheet() }

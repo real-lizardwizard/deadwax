@@ -759,8 +759,20 @@ menus and keys, and these differences.
   tab, even one that was open under it. Anything that goes somewhere closes it and goes there: the album's name in
   the bar, Go to album, ⌘1 to ⌘4, Find, Settings…, Go to Current Song, and Import EQ File… once a file is chosen. A
   cover opened full size, Add to a playlist… and other sheets open over it and leave it up; while one's up, the
-  button, ⌥⌘V, the keys 1 to 5 and Esc are the sheet's. Its options - colours, detail, decay, speed, scale and
-  peaks - aren't built yet.
+  button, ⌥⌘V, the keys 1 to 5 and Esc are the sheet's. **Options**, left of Done, opens a row under the names with
+  the drawing shown's options - the prototype's own - and **Reset** at its right end, which puts that drawing's back as
+  they start (dimmed while they are); Options is lit while the row shows, and has no key. The **Spectrum**: **Shape**
+  (Smooth or Bars), **Detail** (8 to 256 points, 112 to start), **Decay** (how slowly it falls back as the sound does,
+  0.03 to 1 s, 0.16 s to start), **Colour** and **Peaks**. The **Wave**: **Decay** (how long its trail lasts, up to 1.5 s, 0.26 s
+  to start, Off at the lowest), **Lines** (One, or Left and Right: each channel on its own line) and **Colour** (Cover,
+  Purple or By Sound, which follows the sound - the bass violet, the middle pink, the top pale blue). The **Spectrograph**:
+  **Scale** (Log or Linear - the picture starts again as it changes), **Colour** (Magma, Cover, Purple, Ice or Grey)
+  and **Speed** (Slow, Normal or Fast). The **Mandala**: **Colour**, and **Morph Now** for its next shape at once
+  (dimmed while nothing plays). The **Burst**: **Colour**. The Spectrum's, the Mandala's and the Burst's Colour is
+  **Cover** (the song's cover's colours, purple when it has none), **Purple**, **Rainbow** or **Ember**. Each drawing
+  keeps its own, and a change shows at once, paused too: the Mandala's rings already drawn keep their colour as they
+  fade, the Burst changes colour whole. The options and whether the row is open are kept on this Mac; Debug's Show
+  Visualizer… draws with them, and has no Options.
 - **The side panel**: one of **Queue**, **Lyrics**, **Info** and **EQ** at a time, its name along the panel's top
   and its page under it, 400 to 520 points wide: drag its left edge (it starts at 400). Since 1230 the top is just
   the name, with no tabs to click (Sources isn't one of them since 1229: an album you don't have's Get is on its own
@@ -4517,7 +4529,8 @@ Debug, under Settings > This Phone for an admin, is where Phase 0's test screen 
   marks at its left - point at it for the frequency there, its note and how loud it is - and the **Mandala** (press 4),
   the sound's wave in rings flowing out from the middle, a polygon on each beat and sparks between, mirrored into petals
   whose shape changes every four bars - and the **Burst** (press 5), the sound's waveform as a bright line through the
-  middle, thrown outward into a fan of its own trail, faster on each hit - all at the prototype's settings. The
+  middle, thrown outward into a fan of its own trail, faster on each hit - each with the options the player bar's
+  Visualizer sets (see [The Mac app](#the-mac-app)); Debug's has no Options. The
   Spectrograph, the Mandala and the Burst are drawn by the Mac's graphics chip: the first time after the app opens each
   can take half a second to appear, the page staying dark until then. Under Level, **Spectrograph's GPU a frame**,
   **Mandala's GPU a frame** and **Burst's GPU a frame** say how long the graphics chip took to draw each of their last
@@ -4532,9 +4545,9 @@ Debug, under Settings > This Phone for an admin, is where Phase 0's test screen 
   drawn from the sound you hear: held back by the output's own delay - a few hundredths of a second on the Mac's
   speakers, about a fifth of a second on AirPods - so the picture lands with the sound. It can hold back at most about
   1.2 s (0.17 s at 192 kHz): over AirPlay, about 2 s behind, the picture leads the sound by the rest. While it's up,
-  Listen stays on whatever its switch says, and the rows under Level rest. Two switches are for comparing the Wave in
+  Listen stays on whatever its switch says, and the rows under Level rest. One switch is for comparing the Wave in
   [the checks](#the-mac-visualizers-first-drawings-1220-1225): **The Wave searches as the prototype does** draws it from
-  older sound, as the prototype does, and **The Wave in Left and Right** draws each channel on its own line.
+  older sound, as the prototype does. (Each channel on its own line is the Wave's Lines option now: Left and Right.)
 - **Engine Log**: the app's audio engine says what it does, line by line - each song's lane starting,
   joins, a buffer played, a stream that ran dry, an edit held for the next song, a failure - and Debug
   keeps its last 500 lines, the newest last. While a song plays it writes about two lines a second, so
@@ -12292,8 +12305,8 @@ prototype's own numbers, never drawn on a screen with music playing.
   line stands still, and a kick or a snare is drawn as it sounds; older shapes fade behind it within about a quarter of
   a second. Then switch **The Wave searches as the prototype does** on and back off while the same song plays: with it
   on, the line is drawn from older sound (about 0.15 s old, against about 0.05 s) and may look steadier but later.
-  **The Wave in Left and Right** draws the two channels apart, marked L and R at their top left. Say which span looks
-  better with the music.
+  The Wave's **Lines** option (since 1272: Options, left of Done, in the player bar's Visualizer) at Left and Right
+  draws the two channels apart, marked L and R at their top left. Say which span looks better with the music.
 - **1223 Colours.** (Mac only.) **Not done yet.** Play songs from three albums with colourful covers and one whose
   cover is grey or black and white: the drawings take each cover's colours as its song starts, and the grey cover
   gives greys and white, not a colour of its own. A song with no cover: purple. Say each album and what you saw.
@@ -12562,15 +12575,71 @@ Not the visualizer's, but changed with it: a list or a tab's page that's out of 
   Queue and click the song: ↓ and Delete work as before. In Needs a look, while Apply writes, ↓ does nothing; once
   it's done, click a row and ↓ moves.
 
+#### The Mac visualizer's options (1272-1284)
+
+The row of options under the visualizer's names, from its **Options** button (described under [The Mac
+app](#the-mac-app)). App 0.13 (a build after 17 Dec), any deadwax. **Not verified anywhere yet**: built on James's Mac
+and run in its tests - the options' sums and pictures against the prototype's own, frame by frame - and the row's width
+measured in a SwiftUI copy of it on this Mac, never in deadwax's window. The prototype for comparing is
+deadwax-plans/visualizers/index.html in a browser, its own options in its own row.
+
+- **1272 The button and the row.** (Mac only.) **Not done yet.** Open the visualizer: **Options** left of Done, not lit,
+  no row. Press it: lit, and a row under the names with the Spectrum's options and **Reset** at the right end, the
+  picture a little shorter to make room. Press 1 to 5: the row follows, each drawing's own. Press Options again: the
+  row goes. With the row open, Esc closes the visualizer. Debug's Show Visualizer… has no Options.
+- **1273 The Spectrum's.** (Mac only.) **Not done yet.** Play a song, the prototype beside it set the same way. Shape
+  Bars: bars as bright as they are loud, a white cap over each; back to Smooth. Detail from 8 to 256: the number beside
+  it follows, the curve (or bars) finer as it goes up, the same as the prototype's at 8, 112 and 256. Decay at the
+  left: "0.03 s", the curve drops at once as the sound does; at the right "1.0 s", it falls slowly. Colour: Purple,
+  Rainbow (green at the left through blue and purple to red), Ember (red to yellow), then Cover. Peaks off: no thin
+  line (or caps).
+- **1274 The Wave's.** (Mac only.) **Not done yet.** Decay at the left: "Off", no trail; a little right, "0.01 s"; at
+  the right "1.5 s", a long trail. Lines Left and Right: two lines, the left channel above. Colour Purple: one purple
+  line with its glow, no white middle; By Sound: one colour that changes with the music, smoothly; Cover: the cover's
+  colours across it, the white middle back. Each as the prototype draws it.
+- **1275 The Spectrograph's.** (Mac only.) **Not done yet.** Colour through Magma, Cover, Purple, Ice and Grey: the whole
+  picture changes at once, each as the prototype's. Speed Slow, then Fast: it scrolls at about half, then twice,
+  Normal's speed.
+- **1276 The Mandala's and the Burst's.** (Mac only.) **Not done yet.** On the Mandala, Colour Rainbow: new rings come in
+  the new colours while the ones already there keep theirs and fade out; Purple, Ember, Cover the same. Morph Now: the
+  next shape at once, and it goes on changing by itself every four bars as before - never two changes together;
+  paused, Morph Now is dimmed. On the Burst, Colour: the whole picture changes colour at once.
+- **1277 Reset.** (Mac only.) **Not done yet.** At a drawing's defaults its Reset is dimmed. Change every option of the
+  Spectrum and one of the Wave, then press 1 and Reset: the Spectrum's back as they start (Smooth, 112, 0.16 s, Cover,
+  Peaks on), Reset dimmed, the row still open; press 2: the Wave's change is still there.
+- **1278 Kept.** (Mac only.) **Not done yet.** Change an option on each of the five, leave the row open and quit
+  deadwax. Open it again and the visualizer: the row open, every option as you left it. Close the row and do the same:
+  it opens closed.
+- **1279 The smallest window.** (Mac only.) **Not done yet.** The window as small as it goes (880 wide), the row open:
+  on each of the five, every option and Reset whole, nothing cut or overlapping, and Reset at the right. Drag Detail to
+  256 and the Decays to their ends: nothing moves along the row as the numbers change. If anything is cut, say which -
+  the next step is the sliders made narrower (90 points from 100).
+- **1280 A pause.** (Mac only.) **Not done yet.** Pause a song with the Spectrum showing: drag Detail - the curve keeps
+  its shape at each new Detail, never dropping flat. Change its Colour and Peaks: at once. Press 2: Lines Left and
+  Right - two lines of the sound where it stopped, not flat; Colour at once. Press 5: Colour - the Burst changes at
+  once.
+- **1281 Scale starts again.** (Mac only.) **Not done yet.** Playing, then paused: on the Spectrograph, Scale Linear -
+  the picture clears at once and starts again from the right in Linear (2 to 20 kHz evenly up the side), the side's
+  marks changing with it; back to Log the same. Paused it stays clear until the music plays. This is meant: the
+  prototype keeps the old picture under the new marks, where they would disagree.
+- **1282 Dragging while a song plays.** (Mac only.) **Not done yet.** Drag the Spectrum's Detail end to end and back,
+  slowly and then quickly, then its Decay, then the Wave's Decay: the picture follows the slider, and the sound never
+  catches - no click, gap or stutter.
+- **1283 At full size.** (Mac only.) **Not done yet.** The window at full size (zoomed to the whole display), a song
+  playing: the Spectrum in Bars at Detail 256, then the Wave in Left and Right with Decay at the right (1.5 s), a
+  minute each. Both move smoothly, and the sound never catches.
+- **1284 VoiceOver.** (Mac only.) **Not done yet.** With VoiceOver on, move through the row: each control says its
+  name (Shape, Detail, Decay, Colour, Peaks; Lines, Scale, Speed, Morph Now, Reset) and what it's set to - a slider in
+  words, "112 points" or "0.16 seconds". The names written beside them aren't read twice.
+
 ## What it can't do yet
 
 These are the web app's for now - open deadwax's address in a browser for them, since nothing in the app takes you
 there. Looking after deadwax is the app's own (see [Manage](#manage)), all but one run:
 
 - **Check for fake FLACs**, in Library care, and what it found under a row of Needs a look (since 3.0.10, 15 Dec).
-- **The visualizer on the iPhone**, and the Mac's visualizer's options (its colours, detail, decay, speed, scale and
-  peaks): the web app's, on a desktop. On the Mac the player bar's **Visualizer** shows the five drawings (see [The
-  Mac app](#the-mac-app)).
+- **The visualizer on the iPhone**: the web app's, on a desktop. On the Mac the player bar's **Visualizer** shows the
+  five drawings, with their options (see [The Mac app](#the-mac-app)).
 - **The page following an artist** whose albums [Move albums](#managing-an-artist) moved to their name now.
 - In **Search**, an artist you don't have's page lists their albums, without their description or links, on the
   phone (on the Mac it's an artist's page, About included, still without the links). A search

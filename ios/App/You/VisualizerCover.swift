@@ -4,18 +4,22 @@ import SwiftUI
 import UIKit
 
 /// Listen's one owner (notes/ios.md "Mac visualizers, V3a"): Debug's switch or the cover keeps it on, written to the tap
-/// only here, while the app is in front. With Debug's two comparisons for the Wave (check 1222).
+/// only here, while the app is in front. With Debug's comparison for the Wave (check 1222).
 @MainActor @Observable final class VisualAsks {
     static let shared = VisualAsks()
     var debug = false
     var cover = false
     var prototypeSpan = false
-    var twoLines = false
     /// (V3c) Beat Offset, in ms: added to the latency every drawing is placed by (the cover's `place`); 0 at each start.
     var offset = 0
-    var wave: VisualFrame.Shown { .wave(prototypeSpan: prototypeSpan, twoLines: twoLines) }
+    /// (V4b, notes/ios.md "Mac visualizers, V4b: the options (17 Dec)") The options and the row's open, kept on this Mac
+    /// as each changes - while a slider is held, as it is let go: the drawings read them here, Debug's too.
+    var options = VisualOptions.read(UserDefaults.standard.data(forKey: VisualOptions.key)) { didSet { keep() } }
+    var holding = false { didSet { keep() } }
+    var wave: VisualFrame.Shown { .wave(prototypeSpan: prototypeSpan, twoLines: options.twoLines) }
 
     func apply(_ tap: VisualTap?, active: Bool) { tap?.listening = active && (debug || cover) }
+    private func keep() { if !holding { UserDefaults.standard.set(options.data, forKey: VisualOptions.key) } }
 }
 
 /// Settings > This Mac > Debug > Visualizer > Show Visualizer… (V3a, checks 1220-1225): the window covered by Spectrum,
@@ -25,6 +29,7 @@ import UIKit
 /// 1258) And the frame's (`debug` false): the same drawings and hosts over DesktopFrame's page, from the bar's button or
 /// ⌥⌘V, opening on the drawing last shown there (kept on this Mac), its keys aside while typing or under a sheet, Escape
 /// through MacFrame.escape. Beat offset and opening on Spectrum are Debug's alone. The names a strip, Done a button.
+/// (V4b, checks from 1272) The frame's has Options left of Done: the shown drawing's options in a row under the strip.
 struct VisualizerCover: View {
     let debug: Bool
     @Environment(PlayerModel.self) private var player
@@ -71,12 +76,18 @@ struct VisualizerCover: View {
                         beat
                     }
                 }
+                if !debug {   // (V4b) no key, no menu item
+                    Button("Options") { asks.options.open.toggle() }.buttonStyle(DWButtonStyle(kind: asks.options.open ? .on : .normal)).fixedSize()
+                }
                 Button("Done") { if debug { dismiss() } else { navigation.macVisualizer = false } }.buttonStyle(DWButtonStyle()).fixedSize()
                     .escapeCloses(keys && (debug || MacFrame.escape(typing: TextEditing.shared.typing, visualizer: true,
                                                                     selected: Platform.selectionLetsGo, panel: navigation.macPanel) == .visualizer))
             }
             .foregroundStyle(.white)
             .padding(12)
+            if !debug && asks.options.open {
+                VisualizerOptionsRow(tab: tab, playing: player.isPlaying, morph: { drawn.feeds.mandala.morphNow() }, asks: asks)
+            }
             if tab == 2, let metal {
                 SpectrographPage(drawn: drawn, host: metal, tap: { player.visualTap })   // Metal's, drawn at the display's rate by its own view
             } else if tab == 3, let mandala {
@@ -152,7 +163,7 @@ struct VisualizerCover: View {
 
     func frame(at date: Date, tap: VisualTap?, shown: VisualFrame.Shown) {
         let dt = last.map { min(0.1, max(0.001, date.timeIntervalSince($0))) } ?? 1.0 / 60
-        last = date
+        (last, feeds.options) = (date, VisualAsks.shared.options)
         var read = false
         _ = tap?.latest { (w: SoundWindow) -> Void in
             read = true
@@ -162,18 +173,41 @@ struct VisualizerCover: View {
         if !read { feeds.read(nil, shows: 0, dt: dt, shown: shown) }
     }
 
-    /// Across a drawing, left to right: the three colours at `alpha`.
-    private func across(_ x0: Double, _ x1: Double, _ alpha: Double) -> GraphicsContext.Shading {
-        .linearGradient(Gradient(colors: colours.map { Color(red: $0.x / 255, green: $0.y / 255, blue: $0.z / 255).opacity(alpha) }),
+    /// Across a drawing, left to right: `stops` (the cover's three unless given) at `alpha`.
+    private func across(_ x0: Double, _ x1: Double, _ alpha: Double, _ stops: [CoverColours.RGB]? = nil) -> GraphicsContext.Shading {
+        .linearGradient(Gradient(colors: (stops ?? colours).map { Color(red: $0.x / 255, green: $0.y / 255, blue: $0.z / 255).opacity(alpha) }),
                         startPoint: CGPoint(x: x0, y: 0), endPoint: CGPoint(x: x1, y: 0))
     }
 
-    /// The Spectrum, Smooth, peaks on (index.html:403-440): one line through the levels, its corners a little rounded.
+    /// The Spectrum (index.html:403-440): Smooth, one line through the levels, its corners a little rounded - or (V4b)
+    /// Bars, each a slot's rectangle on whole pixels - in its Colour, with or without its Peaks.
     func spectrum(_ g: inout GraphicsContext, _ size: CGSize) {
         guard let bars = feeds.bars else { return }
         let (w, h, n, padX, foot, room) = (size.width, size.height, bars.now.count, 18.0, 26.0, 16.0)
         let tall = h - foot - room, base = room + tall, slot = (w - 2 * padX) / Double(n)
+        let (o, d) = (feeds.options, g.environment.displayScale), paint = VisualOptions.across(o.spectrumColour, cover: colours)
         for k in 1...4 { g.fill(Path(CGRect(x: padX, y: (room + tall * Double(4 - k) / 4).rounded(), width: w - 2 * padX, height: 1)), with: .color(.white.opacity(0.055))) }
+        if o.bars {   // index.html:416-422: each as bright as it is loud, its cap 2 pt over it
+            let full = across(padX, w - padX, 1, paint)
+            for b in 0..<n {
+                let (x, width) = VisualOptions.bar(b, of: n, across: w, scale: d), v = Double(bars.now[b]), high = max(1, v * tall)
+                var bar = g
+                bar.opacity = 0.6 + 0.4 * v
+                bar.fill(Path(CGRect(x: x, y: base - high, width: width, height: high)), with: full)
+                guard o.peaks && bars.cap[b] > 0.012 else { continue }
+                g.fill(Path(CGRect(x: x, y: ((base - Double(bars.cap[b]) * tall) * d).rounded() / d - 2, width: width, height: 2)), with: .color(.white.opacity(0.85)))
+            }
+        } else { smooth(&g, size, bars, o.peaks, paint, padX: padX, room: room, tall: tall, slot: slot) }
+        g.fill(Path(CGRect(x: padX, y: base, width: w - 2 * padX, height: 1)), with: .color(.white.opacity(0.14)))
+        for f in [50.0, 100, 200, 500, 1_000, 2_000, 5_000, 10_000] where f < (bars.slices.last?.f ?? 0) * 1.02 {
+            g.draw(Self.mark(f >= 1_000 ? "\(Int(f / 1_000)) kHz" : "\(Int(f)) Hz"),
+                   at: CGPoint(x: padX + (w - 2 * padX) * log(f / 32) / log(bars.top / 32), y: h - foot / 2))
+        }
+    }
+
+    private func smooth(_ g: inout GraphicsContext, _ size: CGSize, _ bars: SpectrumBars, _ peaks: Bool, _ paint: [CoverColours.RGB],
+                        padX: Double, room: Double, tall: Double, slot: Double) {
+        let (w, n, base) = (size.width, bars.now.count, room + tall)
         func curve(_ v: [Float], closed: Bool) -> Path {
             let y = { (b: Int) in base - max(0.004, Double(0.14 * v[max(0, b - 1)] + 0.72 * v[b] + 0.14 * v[min(n - 1, b + 1)])) * tall }
             let x = { (b: Int) in padX + (Double(b) + 0.5) * slot }, t = 0.26
@@ -189,26 +223,23 @@ struct VisualizerCover: View {
         }
         let body = curve(bars.now, closed: true), top = curve(bars.now, closed: false)
         let round = { (width: Double) in StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round) }
-        g.fill(body, with: across(padX, w - padX, 0.62))
+        g.fill(body, with: across(padX, w - padX, 0.62, paint))
         g.drawLayer { (layer: inout GraphicsContext) -> Void in
             layer.clip(to: body)
             layer.fill(Path(CGRect(origin: .zero, size: size)), with: .linearGradient(Gradient(colors: [Self.ground.opacity(0), Self.ground.opacity(0.82)]), startPoint: CGPoint(x: 0, y: room), endPoint: CGPoint(x: 0, y: base)))
         }
         var lit = g
         lit.blendMode = .plusLighter
-        lit.stroke(top, with: across(padX, w - padX, 0.22), style: round(10))
-        lit.stroke(top, with: across(padX, w - padX, 1), style: round(2.4))
-        g.stroke(curve(bars.cap, closed: false), with: .color(.white.opacity(0.38)), style: round(1))
-        g.fill(Path(CGRect(x: padX, y: base, width: w - 2 * padX, height: 1)), with: .color(.white.opacity(0.14)))
-        for f in [50.0, 100, 200, 500, 1_000, 2_000, 5_000, 10_000] where f < (bars.slices.last?.f ?? 0) * 1.02 {
-            g.draw(Self.mark(f >= 1_000 ? "\(Int(f / 1_000)) kHz" : "\(Int(f)) Hz"),
-                   at: CGPoint(x: padX + (w - 2 * padX) * log(f / 32) / log(bars.top / 32), y: h - foot / 2))
-        }
+        lit.stroke(top, with: across(padX, w - padX, 0.22, paint), style: round(10))
+        lit.stroke(top, with: across(padX, w - padX, 1, paint), style: round(2.4))
+        if peaks { g.stroke(curve(bars.cap, closed: false), with: .color(.white.opacity(0.38)), style: round(1)) }
     }
 
-    /// The Wave (index.html:541-590): its trail, then the line in three widening glows and a thin white core.
+    /// The Wave (index.html:541-590): its trail, then the line in three widening glows and a thin white core - (V4b)
+    /// Purple and By Sound one colour across, their glows the plain line's (:583-585), no core.
     func wave(_ g: inout GraphicsContext, _ size: CGSize) {
-        let (w, h) = (size.width, size.height), p = WaveTrace.points
+        let (w, h) = (size.width, size.height), p = WaveTrace.points, one = feeds.sound
+        let plain = { (c: CoverColours.RGB, a: Double) in GraphicsContext.Shading.color(Color(red: c.x.rounded(.down) / 255, green: c.y.rounded(.down) / 255, blue: c.z.rounded(.down) / 255).opacity(a)) }
         g.fill(Path(CGRect(x: 0, y: (h / 2).rounded(), width: w, height: 1)), with: .color(.white.opacity(0.05)))
         guard let trace = feeds.trace else { return }
         var lit = g
@@ -221,14 +252,15 @@ struct VisualizerCover: View {
                 var path = Path()
                 path.move(to: CGPoint(x: 0, y: y0 - Double(shape[0]) * amp))
                 for k in stride(from: 2, through: p, by: 2) { path.addLine(to: CGPoint(x: x(k), y: y0 - Double(shape[k]) * amp)) }
-                lit.stroke(path, with: across(0, w, alpha), style: StrokeStyle(lineWidth: 2.6, lineJoin: .round))
+                lit.stroke(path, with: one.map { plain($0, alpha) } ?? across(0, w, alpha), style: StrokeStyle(lineWidth: 2.6, lineJoin: .round))
             }
             let d = trace.line(line), y = { (k: Int) in y0 - Double(d[k]) * amp }
             var path = Path()
             path.move(to: CGPoint(x: 0, y: y(0)))
             for k in 1..<p { path.addQuadCurve(to: CGPoint(x: (x(k) + x(k + 1)) / 2, y: (y(k) + y(k + 1)) / 2), control: CGPoint(x: x(k), y: y(k))) }
             path.addLine(to: CGPoint(x: w, y: y(p)))
-            let glows: [(Double, GraphicsContext.Shading)] = [(14.0, across(0, w, 0.16)), (6, across(0, w, 0.36)), (2.2, across(0, w, 1)), (0.9, .color(.white.opacity(0.35)))]
+            let glows: [(Double, GraphicsContext.Shading)] = one.map { [(14.0, plain($0, 0.16)), (6, plain($0, 0.34)), (2.2, plain(pointwiseMin($0 + [60, 70, 20], [255, 255, 255]), 0.95))] }
+                ?? [(14.0, across(0, w, 0.16)), (6, across(0, w, 0.36)), (2.2, across(0, w, 1)), (0.9, .color(.white.opacity(0.35)))]
             for (width, shading) in glows {
                 lit.stroke(path, with: shading, style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
             }

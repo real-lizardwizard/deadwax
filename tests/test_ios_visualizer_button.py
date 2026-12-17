@@ -227,8 +227,9 @@ def test_the_engine_deadwaxaudio_and_the_tap_have_no_diff():
 def test_the_docs_line_is_rewritten():
     docs = _words(REPO / "docs" / "ios.md")
     assert "**The visualizer**: it stays the web app's, on a desktop." not in docs
-    assert ("**The visualizer on the iPhone**, and the Mac's visualizer's options (its colours, detail, decay, speed, "
-            "scale and peaks): the web app's, on a desktop.") in docs
+    #? (V4b) the Mac's options built: the iPhone's visualizer alone stays the web app's (tests/test_ios_visual_options.py)
+    assert ("**The visualizer on the iPhone**: the web app's, on a desktop. On the Mac the player bar's **Visualizer** "
+            "shows the five drawings, with their options") in docs
     #? (V4a's review) and 1271, a list out of reach - not the visualizer's alone
     assert "#### The Mac's Visualizer button (1258-1271)" in docs
     for check in range(1258, 1272):

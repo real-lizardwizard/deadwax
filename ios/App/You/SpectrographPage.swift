@@ -5,7 +5,8 @@ import SwiftUI
 
 /// The Spectrograph (notes/ios.md "Mac visualizers, V3b: the Metal host and the Spectrograph (16 Dec)", checks 1232-1238):
 /// the Metal picture under the frequency axis and the pointer's readout, drawn in Canvas as index's 2D canvas over its
-/// WebGL one (index.html:510-528) - Log, Magma, Normal speed, the prototype's defaults.
+/// WebGL one (index.html:510-528) - Log, Magma, Normal speed, the prototype's defaults; (V4b) its Scale, Colour and Speed
+/// the options', the axis drawn by Scale at once, as the picture begins again.
 struct SpectrographPage: View {
     let drawn: VisualDrawn
     let host: SpectrographHost
@@ -17,8 +18,9 @@ struct SpectrographPage: View {
         GeometryReader { (box: GeometryProxy) in
             ZStack(alignment: .topLeading) {
                 VisualMetal(host: host, tap: tap)
-                // the axis follows the song's rate and the scale, so it is looked at again twice a second
-                TimelineView(.periodic(from: .now, by: 0.5)) { (_: TimelineViewDefaultContext) in Canvas { axis(&$0, $1) } }
+                // the axis follows the song's rate, so it is looked at again twice a second - and Scale at once
+                let log = !VisualAsks.shared.options.linear
+                TimelineView(.periodic(from: .now, by: 0.5)) { (_: TimelineViewDefaultContext) in Canvas { axis(&$0, $1, log: log) } }
                 if let tip {
                     Text(tip.words).font(Typeface.readout(.caption)).foregroundStyle(Color(red: 228 / 255, green: 228 / 255, blue: 236 / 255))
                         .padding(.vertical, 3).padding(.horizontal, 7).background(VisualDrawn.ground.opacity(0.85))
@@ -37,12 +39,12 @@ struct SpectrographPage: View {
     }
 
     /// index's drawAxis: a strip 54 pt wide, a faint line a pixel high across at each tick, its label at the strip's left.
-    private func axis(_ g: inout GraphicsContext, _ size: CGSize) {
+    private func axis(_ g: inout GraphicsContext, _ size: CGSize, log: Bool) {
         guard let c = drawn.feeds.columns else { return }
         g.fill(Path(CGRect(x: 0, y: 0, width: 54, height: size.height)), with: .color(VisualDrawn.ground.opacity(0.62)))
-        let ticks: [Double] = c.log ? [50, 100, 200, 500, 1_000, 2_000, 5_000, 10_000, 20_000] : (1...10).map { Double($0) * 2_000 }
+        let ticks: [Double] = log ? [50, 100, 200, 500, 1_000, 2_000, 5_000, 10_000, 20_000] : (1...10).map { Double($0) * 2_000 }
         for f in ticks where f <= c.top {
-            let y = (((1 - SpectrographColumn.place(f, log: c.log, top: c.top)) * size.height * scale).rounded() + 0.5) / scale
+            let y = (((1 - SpectrographColumn.place(f, log: log, top: c.top)) * size.height * scale).rounded() + 0.5) / scale
             g.stroke(Path { $0.addLines([CGPoint(x: 54, y: y), CGPoint(x: size.width, y: y)]) }, with: .color(.white.opacity(0.1)), lineWidth: 1 / scale)
             g.draw(Text(verbatim: f >= 1_000 ? "\(Int(f / 1_000)) kHz" : "\(Int(f)) Hz").font(Typeface.readout(.caption2))
                     .foregroundStyle(Color(red: 188 / 255, green: 188 / 255, blue: 207 / 255)),
@@ -112,8 +114,11 @@ final class CappedMetalView: MTKView {
 @MainActor final class SpectrographHost: NSObject, VisualMetalHost {
     let drawn: VisualDrawn, device: MTLDevice?
     var tap: () -> VisualTap?
-    private let queue: MTLCommandQueue?, picture: MTLTexture?, ramp: MTLTexture?, inFlight = DispatchSemaphore(value: 3)
+    private let queue: MTLCommandQueue?, picture: MTLTexture?, inFlight = DispatchSemaphore(value: 3)
     private var pipeline: MTLRenderPipelineState?, madeFor: (rate: Double, log: Bool)?
+    /// (V4b) The ramp, and the Colour and the song's colours it was made from: a NEW texture at each change (Cover's
+    /// follows the song) - never `replace` on one a frame in flight may read.
+    private var ramp: MTLTexture?, rampOf: (SpectrographColumn.Ramp, [CoverColours.RGB])?
     private lazy var blank = [UInt8](repeating: 0, count: SpectrographColumn.width * SpectrographColumn.height)
 
     init(drawn: VisualDrawn, tap: @escaping () -> VisualTap?) {
@@ -121,10 +126,8 @@ final class CappedMetalView: MTKView {
             device?.makeTexture(descriptor: .texture2DDescriptor(pixelFormat: format, width: width, height: height, mipmapped: false))
         }
         (self.drawn, self.tap, self.device, queue) = (drawn, tap, device, device?.makeCommandQueue())
-        (picture, ramp) = (texture(.r8Unorm, SpectrographColumn.width, SpectrographColumn.height), texture(.rgba8Unorm, 256, 1))
+        picture = texture(.r8Unorm, SpectrographColumn.width, SpectrographColumn.height)
         super.init()
-        let rgba: [UInt8] = SpectrographColumn.ramp(SpectrographColumn.stops(.magma))
-        ramp?.replace(region: MTLRegionMake2D(0, 0, 256, 1), mipmapLevel: 0, withBytes: rgba, bytesPerRow: 1_024)
         guard let device else { GPUFrameTimes.shared.said("No Metal here"); return }
         Task.detached(priority: .userInitiated) {
             let made = Self.compile(device)
@@ -145,6 +148,12 @@ final class CappedMetalView: MTKView {
 
     func draw(in view: MTKView) {
         drawn.frame(at: Date(), tap: tap(), shown: .spectrograph)
+        let r = drawn.feeds.options.ramp, of = r == .cover ? drawn.colours : []
+        if rampOf?.0 != r || rampOf?.1 != of {
+            ramp = device?.makeTexture(descriptor: .texture2DDescriptor(pixelFormat: .rgba8Unorm, width: 256, height: 1, mipmapped: false))
+            ramp?.replace(region: MTLRegionMake2D(0, 0, 256, 1), mipmapLevel: 0, withBytes: SpectrographColumn.ramp(SpectrographColumn.stops(r, cover: drawn.colours)), bytesPerRow: 1_024)
+            rampOf = (r, of)
+        }
         guard let picture, let ramp, let commands = queue?.makeCommandBuffer() else { return }
         // three frames in flight at most: a frame still on the GPU never samples the columns written below (widest)
         inFlight.wait()

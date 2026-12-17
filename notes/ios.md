@@ -44888,3 +44888,165 @@ Assumed, not seen: that EnabledKeys' isEnabled reads false under the frame's `.d
 (an ancestor's `.disabled` sets it for the views under it, as documented); that updateUIView runs on an isEnabled
 change alone; that 150 ms on, the page's Find field is out from under `.disabled` - the same wait the sidebar's
 FindFocus takes.
+
+## Mac visualizers, V4b: the options (17 Dec)
+
+James, 17 Dec, asked whether to have the options built next or to wait until he'd tried the button: "Yes, options
+next". App Design's start note (deadwax-plans/mac-visualizer-v4b-start-note.md, with "Step 1's rulings" of 17 Dec): the
+prototype's own options for each drawing - its names, ranges and starting values - in a row under the frame's strip,
+from an **Options** button left of Done; Mac only. On mac-visual-options from ios's adde344f; checks 1272-1284. Stops:
+Core 160, App 190 (numstat added lines; tests, docs, notes and the exporter not counted), the owed tidies' first commit
+uncounted.
+
+### Step 1: measured, then ruled
+
+**The row at 880.** A macOS SwiftUI probe in an AppKit window - not Catalyst - with the app's faces registered and the
+controls' Mac sizes copied from ios/App/Look: the window's 880 leaves the row 856 (the visualizer covers the window's
+width; 12 either side). The Spectrum's, the longest, with sliders 120: Shape 146.5, Detail 185, Decay 204, Colour at
+"Rainbow" 133, Peaks 55, Reset 56.5 - 852 with a Spacer of 0, and 864 (not fitting) with one of 12. **Ruled: sliders
+100, Shape segmented, Spacer(minLength: 12) before Reset: 824 of 856.** Check 1279 settles it in Catalyst; if anything
+is cut there, the next step is sliders at 90 (792 with Spacer 0, 804 with 12). The others at sliders 120: the Wave 625,
+the Spectrograph 544, the Mandala 317.
+
+**The Canvas drawings at their dearest**, 2,560 x 1,600 pixels (a 1,280 x 800 pt window on the Retina screen), in a
+scratch macOS SwiftUI package on DeadwaxKit built `-c release` - not Catalyst - a TimelineView(.animation) over a Canvas
+drawing VisualDrawn's code (Bars as built here), fed by Core from V3d's made 120 bpm song at 48 kHz by the wall clock.
+The main thread's CPU by `thread_info` over 10 s after 3 s of warming, per frame drawn; every run drew 600 frames in 10 s,
+**60.0 fps**. Two readings, which differ by the cores' clock:
+
+On a quiet machine (V3a's method as written; the cores clock down):
+
+| case | main thread, ms a frame |
+| --- | --- |
+| Spectrum Smooth 256, Peaks | 3.60-4.11 |
+| Spectrum Bars 256, Peaks | 4.30-4.36 |
+| Wave, Left and Right, Decay 100 (1.5 s) | 5.36-5.38 |
+| today's Smooth 112 | 3.52-3.78 |
+| today's Wave, one line, 0.26 s | 3.83-3.93 |
+| a blank Canvas, the Spectrum read and fed | 1.11-1.13 |
+
+With one busy thread beside it (the clock held up):
+
+| case | main thread, ms a frame |
+| --- | --- |
+| Spectrum Smooth 256, Peaks | 0.643-0.647 |
+| Spectrum Bars 256, Peaks | 0.759-0.763 |
+| Wave, Left and Right, Decay 100 (1.5 s) | 1.496-1.526 |
+| today's Smooth 112 | 0.55 |
+| today's Wave, one line | 0.77 |
+| blank | 0.17 |
+
+V3a's own two-line Wave (1.52-1.54) and blank (0.20) match the second table, so **its 4 ms bar is read with the clock
+held** (ruled): every case passes. Beside it, ruled, **a second bar for the quiet reading: 8 ms (about half a 60 Hz frame)
+at 60.0 fps** - the dearest, the Wave in Left and Right at 1.5 s, is 5.4. Nothing capped, nothing optimised. Catalyst,
+120 Hz, the GPU's own time and the window server were not measured; on the quiet machine 1.6-2.6 ms of each frame fell
+outside the drawing's closure (SwiftUI's and Core Animation's own; 0.46 for a blank Canvas). Check 1283 asks for the two
+dearest at full size with a song playing.
+
+**Rulings on what step 1 found** (where the start note, the prototype and the code disagreed): the Burst recolours whole
+at the next frame, paused too, as the prototype and BurstMotion already do (its picture holds brightness alone) - "keeps
+its colour and fades" holds for the Mandala alone; Scale starting the picture again stands, a departure from the
+prototype (which lets the old columns scroll off under the new axis); a Detail change sets every slice's hold to 0.2, as
+the prototype's buildBars does; the Wave's trail is skipped at 0.004 s or under (index.html:570) while its words say Off
+under 0.005 s (:896) - at whole steps they agree (5 is 0.00375 s, 6 is 0.0054 s); Peaks a DWCheckbox (the prototype's
+is On | Off); By Sound eased by each frame's time (the prototype's `dt || 0.016`); `macVisualizerDrawing` left as V4a
+made it, the options and the row's open in one new key, Reset never closing the row; the Wave's Purple (192, 132, 252),
+its glows 0.16, 0.34 and 0.95 (lightened) and no white core, in Purple and By Sound alike.
+
+### Owed tidies (the first commit, uncounted)
+
+`VisualShaders.mandala` is `.feedback` (FeedbackHost compiles it for both); test_ios_settings' exemption of
+VisualizerCover.swift skips only the `.isSelected` half, the "checkmark" half kept for every file; the iOS tests' copies
+of the repo (test_ios_testflight, _install, _install_mac) copy with `shutil.copy`, fresh times, so macOS's 03:35 sweep
+of temp files unread for 3 days can't take a file mid-run.
+
+### Core (what was built)
+
+- **VisualOptions** (new): one Codable value - the Spectrum's Shape (`bars`), Detail, Decay, Colour, Peaks; the Wave's
+  Decay, Lines (`twoLines`), Colour (Cover, Purple, By Sound); the Spectrograph's Scale (`linear`), Colour (the Ramp)
+  and Speed (40, 90, 180); the Mandala's and the Burst's Colour (Cover, Purple, Rainbow, Ember); and the row's `open`.
+  Its own `init(from:)` takes each field on its own (`try? decodeIfPresent`, a range where one holds), so a field
+  missing, unknown, of the wrong kind or out of range reads as its default and leaves the others; `read(_:)` answers
+  every default for none, garbage or not an object. `reset(tab)` puts one drawing's at their defaults, never `open`.
+  `fall` and `trail` are the two Decays' sums (index.html:128, :540), `words` their words ("Off" under 0.005 s, two
+  places under 1 s, one from 1; " seconds" for VoiceOver), `across` the Spectrum's colours (Cover's three, Purple's and
+  Ember's triples, Rainbow's seven stops of `pal`), `bar` a bar's left and width on whole pixels (index.html:413,
+  :418-419), `bySound` the Wave's By Sound ease (:551-553).
+- **VisualFrame**: `options`, set by the App each frame, read once at the top of `read`. Bars made at `detail`, columns
+  at Scale; a Detail change carries the levels over at once, paused too (SpectrumBars' new `carrying:` init: each new
+  slice takes the old one's level, cap and dB by place, the loudest and the reference, every hold 0.2 - `barWas`); a
+  Scale change starts the Spectrograph's columns again at once (the host's `madeFor` clears the picture); the Wave's
+  decay set each frame on the trace it has; a Wave made again by Lines in a pause takes the window's last sound once, at
+  full ease (`WaveTrace.settle`) - a first trace stays as it was; By Sound eased each frame by its time toward the
+  reading's rings (in a pause too, toward the rings as left), Purple and Cover held where By Sound would start from;
+  `sound` the Wave's one colour (nil for Cover); the Spectrograph fed at Speed; the Spectrum fed and stepped at `fall`;
+  the Mandala's and the Burst's `paint` handed on.
+- **WaveTrace**: `decay` a var; room made once for 1.5 s (92 frames), so a Decay change never makes a new trace; the
+  trail skipped at 0.004 s or under.
+- **CoverColours.palRGB** (index.html:667-670): Purple, Rainbow and Ember the cosine palettes unrounded and clamped to 0-1
+  (not the Spectrum's triples), Cover the cover's blend over 255 as before; `palette` shares the one cosine.
+- **MandalaMotion**: `paint`, stamped into each remake (rings already drawn keep theirs and fade); `morphNow()` -
+  index's `mMorph` (:716-717, :888): the next form at the next frame that moves, the cycle the beat's own then, so the
+  four-bar morph after it isn't doubled. **BurstMotion**: `paint`, its show's colours every frame, a pause's too.
+- **SpectrographColumn.Ramp** takes its names as raw values ("Magma"...), Codable.
+- 160 added lines against 4c0c44fd (the tidies' commit).
+
+### App (what was built)
+
+- **VisualAsks**: `options`, read from UserDefaults "macVisualizerOptions" once, written as each change lands - never
+  while a slider is held (`holding`, the slider's editing), once as it is let go; `twoLines` gone (Lines is the option),
+  `wave` reading it. VisualDrawn.frame hands the value to VisualFrame each frame: one value, never copied.
+- **The bar**: Options before Done, DWButtonStyle `.on` while the row shows, the frame's alone (`!debug`), no key and no
+  menu item; Escape is still Done's, closing the visualizer with the row open. The row under the strip, over the
+  picture, which gives it its height.
+- **VisualizerOptionsRow** (new): the shown drawing's options in the prototype's order (index.html:68-91), then
+  Spacer(minLength: 12) and Reset, dimmed at the defaults. DWSegmented for Shape, Lines, Scale and Speed, DWPopUp for
+  Colour (an inline Picker of the choices' names), DWCheckbox for Peaks, Morph Now in DWButtonStyle, dimmed while
+  nothing plays; the system's Slider 100 wide in whole steps, its value after it in the readout face held to its widest
+  ("256", "0.00 s") so nothing moves. Names in the field label's face, hidden from VoiceOver, which hears each control's
+  own name and each slider's value in words ("112 points", "0.16 seconds").
+- **The Spectrum's drawing**: its Colour across (`across` with stops); Bars (index.html:416-422) each a rectangle on
+  whole pixels at 0.6 + 0.4 x its level of the one gradient, a 2 pt cap at 0.85 white over 0.012 with Peaks; Smooth as it
+  was, moved whole into `smooth`, its peak line behind Peaks. **The Wave's**: Purple and By Sound one colour - the trail
+  and three glows (0.16, 0.34, 0.95 lightened), no core; Cover's four as before.
+- **The Spectrograph**: its axis drawn by Scale straight from VisualAsks' value, so it changes at once with the picture
+  (the axis's own 0.5 s look stays for the rate); the ramp a NEW 256 x 1 texture at each change of Colour (and of the
+  cover's colours under Cover), made in the draw before the frame's encoder takes it - never `replace` on one a frame in
+  flight may read.
+- **Debug**: Show Visualizer… draws with the options and has no Options; "The Wave in Left and Right" gone, "searches
+  as the prototype does" kept.
+- No diff in DeadwaxAudio (the engine, the tap), Package.swift, ios/Config, .github, the project, ui/ or src/; the
+  iPhone gets nothing (the row is drawn only in the frame's cover, which only DesktopFrame and Debug's Mac section draw).
+- 156 added lines against 4c0c44fd.
+
+### Pins
+
+- **Core**: VisualOptionsTests - the defaults as today's constants (VisualFrame.detail and .fall, WaveTrace's 0.2646,
+  SpectrographColumn.speed, the words "0.16 s" and "0.26 s"); each field's tolerance (wrong kind, out of range, unknown,
+  missing, NSNull) and a later field passed over; Reset by drawing; and against the prototype's own vectors: decay's two
+  sums and words at 0-100, the Bars at 8 and 256 at 1 and 2 pixels a point (each bar's and cap's pixels), the levels
+  carried over 112 -> 8 -> 256 -> 112 -> 37 within 2e-5, Colour across's stops, palRGB for all four at k/8, By Sound's
+  ease over 60 frames with Cover and Purple between, Morph Now in Rainbow (forms at 100, 394 - the four-bar morph after
+  it, not doubled - and 530, pressed in the pause at 505) every uniform within 1e-6, and the Burst recoloured at frame
+  510 in the pause. And through VisualFrame: today's Spectrum at the defaults, Detail in a pause, Decay each frame, the
+  Wave's Decay on its trace and Off, Lines in a pause, Scale in a pause, Fast at 60 and 30 fps under `most`, Slow's 40
+  columns a second, the colours. The existing vectors and their tests unchanged.
+- **The exporter**: an "options" section after the ramps, its pieces' digests in its own `made_from`, so the approved
+  page's sha check and every line before are as they were (the fixture's diff is additions only); the Mandala's and
+  the Burst's runs made functions, the same at their defaults; `--check` passes.
+- **Python**: tests/test_ios_visual_options.py - the one key, each option's read sites, the row and its button the
+  frame's alone, the controls and their widths, Debug's switch gone, the ramp a new texture, the Wave's one colour, the
+  exporter's section, DeadwaxAudio's digest (V4a's), nothing on the iPhone, the docs. Pins moved: test_ios_burst (palRGB),
+  _mandala (Options between the beat's block and Done), _visualizer_button (the docs line), _phone_look
+  (VisualizerOptionsRow.swift draws the look's controls, on the Mac alone), _readout_rows (a slider's value centred on
+  its slider, as the prototype's .opt).
+
+### Owed
+
+- **The real Catalyst window**: the row's width at 880 (1279) - the probe's is AppKit's; the controls on the dark ground;
+  DWPopUp's inline Picker opening over the visualizer; Escape with a pop-up open (the system's, the note says); the
+  slider's editing reaching `holding` from a drag, a click and the keyboard (a keyboard or VoiceOver change writes at
+  once, as a pop-up does).
+- **Performance at full size in Catalyst** (1283): only the probe's figures above exist.
+- **V4c**: a drawing pressed in a pause, opened with nothing playing, an output with no sound to read, full screen, the
+  display kept on, Reduce Motion.

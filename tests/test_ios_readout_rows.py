@@ -161,6 +161,12 @@ ALONE = [
      "the Spectrograph's Hz marks, each drawn alone in its Canvas"),
     ("You/SpectrographPage.swift", "Text(tip.words).font(Typeface.readout(.caption))",
      "the Spectrograph's readout, alone in its box beside the pointer"),
+    #? (V4b) a slider's value in the visualizer's options, after its slider: the two centred on each other as the
+    #? prototype's .opt (align-items: center) - the slider has no baseline to sit it on - and the option's name before
+    #? the slider, the slider's 100 points away (tests/test_ios_visual_options.py)
+    ("You/VisualizerOptionsRow.swift",
+     "Text(widest).hidden().overlay(alignment: .trailing) { Text(words) }.font(Typeface.readout(.caption))",
+     "a slider's value after its slider, centred on it as the prototype's options are"),
 ]
 
 

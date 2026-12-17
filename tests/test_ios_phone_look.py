@@ -1835,9 +1835,12 @@ PHONE_PIECES_DRAWN_IN: set[str] = {"Player/NowPlayingSheet.swift", "Player/NowPl
 #? (V4a - the Mac's Visualizer button) the visualizer's Done in the look's button, drawn on the Mac alone (DesktopFrame
 #? and Debug's Mac-only section - tests/test_ios_visualizer_button.py); none of the phone's pieces
 V4A_PAGES = {"You/VisualizerCover.swift"}
+#? (V4b - the visualizer's options) its row of the look's controls - DWSegmented, DWPopUp, DWCheckbox, DWButtonStyle, the
+#? field label's face and DWPalette - drawn only in the frame's cover, on the Mac (tests/test_ios_visual_options.py)
+V4B_PAGES = {"You/VisualizerOptionsRow.swift"}
 LOOK_PIECES_DRAWN_IN = {"Root/MacSidebarView.swift", "Root/DesktopFrame.swift", "Player/PlayerBar.swift",
                         "Player/MacPanels.swift", "Player/NowPlayingView.swift", "Requests/RequestCards.swift",
-                        "Requests/RequestsScreen.swift"} | SLICES | {"Playlists/PlaylistPicker.swift"} | V4A_PAGES
+                        "Requests/RequestsScreen.swift"} | SLICES | {"Playlists/PlaylistPicker.swift"} | V4A_PAGES | V4B_PAGES
 
 
 def test_the_phones_pieces_are_drawn_nowhere_yet():

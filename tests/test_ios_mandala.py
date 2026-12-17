@@ -179,11 +179,13 @@ def test_the_stepper_and_the_readout_are_on_key_4s_bar():
     # (the review round) the whole block, to its closing brace and Done after it
     #? (V3d) on keys 4 and 5, the stepper its own `beat`, the readout first to go where the bar is short (ruled; its
     #? fit pinned in tests/test_ios_burst.py)
-    #? (V4a) and in Debug's alone: the frame's has none (tests/test_ios_visualizer_button.py)
+    #? (V4a) and in Debug's alone: the frame's has none (tests/test_ios_visualizer_button.py) - (V4b) nor Options, the
+    #? frame's alone, between the block and Done (tests/test_ios_visual_options.py)
     assert ("Spacer() if debug && tab >= 3 { // (V3c) on the beat's tabs alone (V3d: 4 and 5) - (V4a) and in Debug's alone "
             "ViewThatFits(in: .horizontal) { // (V3d, ruled) where the bar is short the readout goes first, "
             "never Done or a name HStack(alignment: .firstTextBaseline) { // the readout on the stepper's words' baseline beat "
-            'Text(heard).font(Typeface.readout(.caption)) } beat } } Button("Done")') in cover
+            'Text(heard).font(Typeface.readout(.caption)) } beat } } if !debug { // (V4b) no key, no menu item '
+            'Button("Options")') in cover
     assert ('private var beat: some View { Stepper("Beat offset \\(asks.offset) ms", value: $asks.offset, in: -120...120, step: 10)'
             ".fixedSize() }") in cover
     assert cover.count('heard = "Latency') == 1 and cover.count("heard = ") == 2   # and its ""
