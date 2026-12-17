@@ -11,7 +11,9 @@ import SwiftUI
 /// (U8b's fix round - notes/ios.md "The Mac's pressing pull-down") `most`, none unless a caller passes it: the words
 /// held to that width and cut short at their end, the caret after it - the face's two fixed sizes (this one's and the
 /// button style's) hold it at the words' full width otherwise. Only the album you don't have's Pressing ▾ passes one, in
-/// its toolbar's last fit (MacGetPage); every other pop-up draws its words whole, as before.
+/// its toolbar's last fit (MacGetPage), and (V4b - notes/ios.md "Mac visualizers, V4b: the options (17 Dec)") the Mac
+/// visualizer's Colour pop-ups, each its widest name's width and a point more, so none is cut (VisualizerOptionsRow);
+/// every other pop-up draws its words whole, as before.
 struct DWPopUp<Items: View>: View {
     let words: String
     var size: DWButtonStyle.Size = .standard

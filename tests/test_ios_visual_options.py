@@ -235,8 +235,10 @@ def test_the_spectrums_bars_as_drawn():
 def test_each_colour_pop_up_is_held_to_its_widest_name():
     """(The fix round) Each Colour pop-up's words are held to `most` (DWPopUp's own, cut past it), its widest name's
     width in the button's face - M PLUS 1 Medium at the Mac's .button size, 12.5 (Typeface.Look) - rounded up to a whole
-    point: so nothing after it moves as the name changes, and every name fits, measured from the bundled face
-    (tests/ios_fonts.py) and at the half point SwiftUI lays a line out to on a 2x screen."""
+    point, and (App Design's addition) one point more, spare should Catalyst lay a name out a little wider than the
+    probe's SwiftUI did: so nothing after it moves as the name changes, and every name fits, measured from the bundled
+    face (tests/ios_fonts.py) and at the half point SwiftUI lays a line out to on a 2x screen. The names are Core's own
+    three enums', as each pop-up lists them."""
     row = _words(ROW)
     assert "private func popUp<Choice: RawRepresentable & CaseIterable & Hashable>(_ name: String, _ chosen: Binding<Choice>, most: CGFloat)" in row
     held = dict(re.findall(r"popUp\(\"Colour\", \$asks\.options\.(\w+), most: (\d+)\)", row))
@@ -246,13 +248,15 @@ def test_each_colour_pop_up_is_held_to_its_widest_name():
     assert set(held) == set(choices), held
     for field, names in choices.items():
         widths = {name: fonts.words(name, 12.5, "medium") for name in names}
-        assert int(held[field]) == math.ceil(max(widths.values())), (field, widths)
+        assert int(held[field]) == math.ceil(max(widths.values())) + 1, (field, widths)
         for name, width in widths.items():
             assert math.ceil(width * 2) / 2 <= int(held[field]), (field, name, width)
     # the choices are Core's names, as the pop-up lists them
     options = _words(OPTIONS)
     assert 'case cover = "Cover", purple = "Purple", rainbow = "Rainbow", ember = "Ember"' in options
     assert 'case cover = "Cover", purple = "Purple", bySound = "By Sound"' in options
+    assert ('public enum Ramp: String, Codable, CaseIterable, Sendable { case magma = "Magma", cover = "Cover", '
+            'purple = "Purple", ice = "Ice", grey = "Grey" }') in _words(CORE / "SpectrographColumn.swift")
     assert re.search(r"case \.button: return \.control\s", (APP / "Shared" / "Typeface.swift").read_text(encoding="utf-8"))
     assert "case control = 12.5" in (APP / "Shared" / "Typeface.swift").read_text(encoding="utf-8")
 

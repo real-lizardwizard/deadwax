@@ -12618,11 +12618,13 @@ deadwax-plans/visualizers/index.html in a browser, its own options in its own ro
   drawing: nothing along the row moves, and no name in the pop-up is cut. No row of tick marks under any slider (if
   there is one, say so: the fix is to drop the slider's step, as the value is rounded anyway). If anything is cut, say
   which - the next step is the sliders made narrower (90 points from 100).
-- **1280 A pause.** (Mac only.) **Not done yet.** Play a song and show the Wave and the Burst for a few seconds each
-  (press 2, then 5), then press 1 and pause. Drag Detail - the curve keeps its shape at each new Detail, never dropping
-  flat. Change its Colour and Peaks: at once. Press 2: Lines One, then Left and Right, then One again - each time the
-  sound where it stopped, as high as before, not flat; Colour at once. Press 5: Colour - the Burst changes at once. (A
-  drawing never shown before the pause is flat or dark until the music plays again: that's for later.)
+- **1280 A pause.** (Mac only.) **Not done yet.** Play a song and press 1, then 5, then 2, a few seconds each, and
+  pause on the Wave. Press 1: drag Detail - the curve (as it was when you left it) keeps its shape at each new Detail,
+  never dropping flat. Change its Colour and Peaks: at once. Press 2: the line where it stopped; Lines Left and Right,
+  then One - each time that sound, as high as before, not flat; Colour at once. Press 5: Colour - the Burst, as it was
+  when you left it, changes colour at once. (Only the drawing showing follows the music, so each drawing holds what it
+  showed when you left it, and one never shown before the pause is flat or dark until the music plays again: that's
+  for later.)
 - **1281 Scale starts again.** (Mac only.) **Not done yet.** Playing, then paused: on the Spectrograph, Scale Linear -
   the picture clears at once and starts again from the right in Linear (2 to 20 kHz evenly up the side), the side's
   marks changing with it; back to Log the same. Paused it stays clear until the music plays. This is meant: the

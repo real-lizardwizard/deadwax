@@ -45091,16 +45091,20 @@ New commits on 153c47d3. Stops: Core 163 (for the held peak and the palettes), A
   in a palette's colour make 8 allocations and 4 frees, once a process.
 - **VoiceOver**: Options carries `.isSelected` while the row shows (check 1284).
 - **The Colour pop-ups' width.** Each no longer follows the chosen name: DWPopUp's `most` holds its words to the widest
-  name's width in the button's face (M PLUS 1 Medium 12.5), rounded up to a whole point - the Spectrum's, the Mandala's
-  and the Burst's 52 (Rainbow), the Wave's 57 (By Sound), the Spectrograph's 44 (Magma). Measured from the bundled
-  face by tests/ios_fonts.py: Cover 35.213, Purple 38.962, Rainbow 51.362, Ember 39.062, By Sound 56.612, Magma 43.388,
-  Ice 17.488, Grey 28.5; in step 1's AppKit probe, laid out by SwiftUI on this Mac's 2x screen: 35.5, 39.0, 51.5, 39.5,
-  57.0, 43.5, 17.5, 28.5. So By Sound fits its 57 with nothing to spare (the test asks every name's half-point width to
-  fit); check 1279 asks that no name is cut in Catalyst. The probe again with the row as built (sliders 100,
-  Spacer(minLength: 12), the pop-ups at `most`): the Spectrum's needs **824.5 of 856** (the Colour option 133.5 at
-  every choice, 0.5 over the "Rainbow" it was measured at), its options at 12, 170.5, 347.5, 543.5 and 689 at 880,
-  Reset 811.5-868; the Wave's 593 (Colour 138.5 at each), the Spectrograph's 532.5 (Colour 125.5 at each) - and at
-  every Colour, every option's place the same.
+  name's width in the button's face (M PLUS 1 Medium 12.5), rounded up to a whole point, and (App Design's addition)
+  one point more - the Spectrum's, the Mandala's and the Burst's 53 (Rainbow), the Wave's 58 (By Sound), the
+  Spectrograph's 45 (Magma). Measured from the bundled face by tests/ios_fonts.py: Cover 35.213, Purple 38.962, Rainbow
+  51.362, Ember 39.062, By Sound 56.612, Magma 43.388, Ice 17.488, Grey 28.5; in step 1's AppKit probe, laid out by
+  SwiftUI on this Mac's 2x screen: 35.5, 39.0, 51.5, 39.5, 57.0, 43.5, 17.5, 28.5. By Sound at 57.0 would have fitted a
+  57 with nothing to spare, resting on Catalyst laying it out exactly as the probe did - hence the point spare (the
+  test asks the widest rounded up and one more, and every name's half-point width to fit); check 1279 asks that no name
+  is cut in Catalyst. The probe again with the row as built (sliders 100, Spacer(minLength: 12), the pop-ups at those
+  widths), run at the spare point: the Spectrum's needs **825.5 of 856** (the Colour option 134.5 at every choice),
+  its options at 12, 170.5, 347.5, 543.5 and 690 at 880, Reset 811.5-868; the Wave's 618 (Colour 139.5 at each), the
+  Spectrograph's 557.5 (Colour 126.5 at each) - and at every Colour, every option's place the same. (The figures first
+  written here for the Wave and the Spectrograph, 593 and 532.5, left out the 12 before the Spacer, its own 12 and the 12
+  after it, as the probe's sum did; the Spectrum's had them. Corrected from the probe's places: the last option's end,
+  less the 12 of padding, and 36 and Reset.)
 - **Two `?? ` lines split** into a `let` and an `if let`, the same values: the Wave's glows and its trail's shading,
   for Xcode 26.6's type-checker.
 - **The Spectrograph's axis and Scale**: the axis reads Scale from VisualAsks at once, the picture's columns are made

@@ -54,7 +54,9 @@ import Testing
     func aFrameAllocatesNothingAfterTheFirst(rate: Double) {
         let frames = Int(rate * 6), step = Int(rate / 60), half = Int(rate / 2), click = Int(rate / 200)
         let sound = (0..<frames).map { (i: Int) -> Float in
-            Float(0.4 * sin(2 * Double.pi * 110 * Double(i) / rate) + (i % half < click ? 0.5 * sin(Double(i) * 1.7) : 0))
+            let tone: Double = 0.4 * sin(2 * Double.pi * 110 * Double(i) / rate)
+            let tick: Double = i % half < click ? 0.5 * sin(Double(i) * 1.7) : 0
+            return Float(tone + tick)
         }
         var o: [VisualOptions] = Array(repeating: VisualOptions(), count: 9)
         (o[1].bars, o[1].detail, o[1].spectrumDecay, o[1].spectrumColour, o[1].peaks) = (true, 256, 0, .rainbow, false)

@@ -20,23 +20,23 @@ struct VisualizerOptionsRow: View {
                 option("Detail") { slider("Detail", $asks.options.detail, 8...256, "\(o.detail)", widest: "256", spoken: "\(o.detail) points") }
                 option("Decay") { slider("Decay", $asks.options.spectrumDecay, 0...100, VisualOptions.words(o.fall), widest: "0.00 s",
                                          spoken: VisualOptions.words(o.fall, spoken: true)) }
-                option("Colour") { popUp("Colour", $asks.options.spectrumColour, most: 52) }
+                option("Colour") { popUp("Colour", $asks.options.spectrumColour, most: 53) }
                 DWCheckbox(words: "Peaks", on: $asks.options.peaks)
             case 1:
                 option("Decay") { slider("Decay", $asks.options.waveDecay, 0...100, VisualOptions.words(o.trail), widest: "0.00 s",
                                          spoken: VisualOptions.words(o.trail, spoken: true)) }
                 option("Lines") { DWSegmented(options: [false, true], words: { $0 ? "Left and Right" : "One" }, chosen: $asks.options.twoLines, spoken: "Lines") }
-                option("Colour") { popUp("Colour", $asks.options.waveColour, most: 57) }
+                option("Colour") { popUp("Colour", $asks.options.waveColour, most: 58) }
             case 2:
                 option("Scale") { DWSegmented(options: [false, true], words: { $0 ? "Linear" : "Log" }, chosen: $asks.options.linear, spoken: "Scale") }
-                option("Colour") { popUp("Colour", $asks.options.ramp, most: 44) }
+                option("Colour") { popUp("Colour", $asks.options.ramp, most: 45) }
                 option("Speed") { DWSegmented(options: VisualOptions.speeds, words: { ["Slow", "Normal", "Fast"][VisualOptions.speeds.firstIndex(of: $0) ?? 1] },
                                               chosen: $asks.options.speed, spoken: "Speed") }
             case 3:
-                option("Colour") { popUp("Colour", $asks.options.mandalaColour, most: 52) }
+                option("Colour") { popUp("Colour", $asks.options.mandalaColour, most: 53) }
                 Button("Morph Now", action: morph).buttonStyle(DWButtonStyle()).fixedSize().disabled(!playing)   // the next form
             default:
-                option("Colour") { popUp("Colour", $asks.options.burstColour, most: 52) }
+                option("Colour") { popUp("Colour", $asks.options.burstColour, most: 53) }
             }
             Spacer(minLength: 12)
             Button("Reset") { asks.options = o.reset(tab) }.buttonStyle(DWButtonStyle()).fixedSize().disabled(o.reset(tab) == o)
@@ -68,8 +68,9 @@ struct VisualizerOptionsRow: View {
         }
     }
 
-    /// Colour's pop-up: its choices by name, the chosen one its words - (the fix round) held to `most`, its widest name
-    /// measured in the button's face (Rainbow 51.5, By Sound 57, Magma 43.5), so nothing after it moves as it changes.
+    /// Colour's pop-up: its choices by name, the chosen one its words - (the fix round) held to `most`: its widest name
+    /// measured in the button's face (Rainbow 51.5, By Sound 57, Magma 43.5) rounded up, and a point spare, so nothing
+    /// after it moves as it changes and no name is cut should Catalyst lay a name out a little wider.
     private func popUp<Choice: RawRepresentable & CaseIterable & Hashable>(_ name: String, _ chosen: Binding<Choice>, most: CGFloat) -> some View
     where Choice.RawValue == String, Choice.AllCases: RandomAccessCollection {
         DWPopUp(words: chosen.wrappedValue.rawValue, most: most) {
