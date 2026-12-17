@@ -28,6 +28,17 @@ public struct SpectrumBars: Sendable {
                                 [Float](repeating: 0.2, count: n), [Float](repeating: 0, count: n))
     }
 
+    /// (V4b) Detail changed: `count` slices taking `was`'s levels, caps, dB and reference by place (index.html:381-383,
+    /// `barWas`), each cap held 0.2 s - so a drag never drops the curve to nothing, paused or playing.
+    public init(count n: Int, rate: Double, long: Int, short: Int, carrying was: SpectrumBars) {
+        self.init(count: n, rate: rate, long: long, short: short)
+        for b in 0..<n {
+            let q = Swift.min(was.now.count - 1, Int((Double(b) / Double(n) * Double(was.now.count)).rounded(.down)))
+            (now[b], cap[b], db[b]) = (was.now[q], was.cap[q], was.db[q])
+        }
+        (loudest, ref) = (was.loudest, was.ref)
+    }
+
     /// One frame, `dt` s after the last, from each FFT's power per bin.
     public mutating func feed(short: UnsafeMutableBufferPointer<Float>, long: UnsafeMutableBufferPointer<Float>, dt: Double,
                               fall: Double) {

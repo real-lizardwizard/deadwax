@@ -9,10 +9,12 @@ import Foundation
 /// do. The trail is kept on time - a shape at most each 1/60 s (one a frame at most after a stall), faded by its age
 /// over `decay` s - so 120 Hz draws as 60 Hz. A frame with nothing new counts its time (the ease, the peak's fall, the
 /// trail's due) as the same sound again would, keeping no shape - VisualFrame says how much (`moving`). Nothing before the window's newest break is drawn (it
-/// is another listening's): zeros. Its buffers are made with it.
+/// is another listening's): zeros. Its buffers are made with it - (V4b) room for the longest trail, 1.5 s, so Decay
+/// changes `decay` and keeps the trace; at 0.004 s or under there is no trail.
 public final class WaveTrace {
     public static let points = 640
-    public let width: Int, span: Int, margin: Int, box: Int, decay: Double, lines: Int
+    public let width: Int, span: Int, margin: Int, box: Int, lines: Int
+    public var decay: Double
     private let room: Int, sm: UnsafeMutableBufferPointer<Float>, tmp: UnsafeMutableBufferPointer<Float>
     private let sum: UnsafeMutableBufferPointer<Double>, shown: UnsafeMutableBufferPointer<Float>
     private let kept: UnsafeMutableBufferPointer<Float>, ages: UnsafeMutableBufferPointer<Double>, raw: UnsafeMutableBufferPointer<Float>
@@ -25,7 +27,7 @@ public final class WaveTrace {
     public init(rate: Double, lines: Int = 1, span: Int? = nil, decay: Double = 0.42 * 0.42 * 1.5) {
         let scale = SoundSizes(rate: rate).scale, at = { (n: Int) in Int(Double(n) * scale) }
         (width, self.span, margin, box) = (at(1_280), at(span ?? 1_200), at(300), Int(JSMath.round(rate / 500)))
-        (self.decay, self.lines, room) = (decay, lines, Int((decay * 60).rounded(.up)) + 2)
+        (self.decay, self.lines, room) = (decay, lines, Int((1.5 * 60).rounded(.up)) + 2)
         let n = self.span + width + 2 * margin, made = { (k: Int) in UnsafeMutableBufferPointer<Float>.allocate(capacity: k) }
         (sm, tmp, shown, kept) = (made(n), made(n), made(2 * (Self.points + 1)), made(room * 2 * (Self.points + 1)))
         (sum, ages, raw) = (.allocate(capacity: n + 1), .allocate(capacity: room), made(2 * (Self.points + 1)))
@@ -50,6 +52,13 @@ public final class WaveTrace {
             kept.baseAddress!.advanced(by: next * 2 * (p + 1)).update(from: shown.baseAddress!, count: 2 * (p + 1))
             (ages[next], next, count, pushes) = (clock, (next + 1) % room, Swift.min(room, count + 1), pushes + 1)
         }
+    }
+
+    /// (V4b) Made again in a pause (Lines): the window's last sound at once, at full ease, keeping no shape.
+    public func settle(_ w: SoundWindow) {
+        guard take(w) else { return }
+        peakHeld = Swift.max(peak, peakHeld)
+        for at in 0..<lines * (Self.points + 1) { shown[at] = Float(Double(raw[at]) / peakHeld * quiet) }
     }
 
     /// A window's newest sound: the trigger, the line's samples as they are, their peak - zeros before its newest break.
@@ -89,6 +98,7 @@ public final class WaveTrace {
     /// The trail, oldest first: each shape kept within `decay` but the newest, the prototype's way - 32 drawn at most, each
     /// as faint as its age and their number make it (index.html:571-577), handed with its alpha.
     public func trail(_ line: Int, _ each: (UnsafeMutableBufferPointer<Float>, Double) -> Void) {
+        guard decay > 0.004 else { return }
         let p = Self.points + 1, old = (0..<count).first { clock - ages[(next - count + $0 + room) % room] <= decay } ?? count
         let drawn = count - 1 - old, stride = Swift.max(1, (drawn + 31) / 32)
         let alpha = Swift.min(0.55, 6 / Swift.max(1, Double(drawn) / Double(stride)))

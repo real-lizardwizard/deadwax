@@ -62,7 +62,8 @@ def test_the_bursts_motion_is_draw_bursts():
     assert "remakes = 0 defer { // (the review, ruled) every frame, a pause's too" in motion
     assert motion.index("defer {") < motion.index("guard dt > 0 else { return }") < motion.index("show.go = flight(acc, r)")
     assert "while acc >= Self.step { acc -= Self.step if remakes == 4 { acc = 0; break }" in motion
-    assert "let base = CoverColours.mix(hue, colours) / 255" in motion
+    #? (V4b) in its Colour: palRGB's, Cover's the cover's mix over 255 as before (tests/test_ios_visual_options.py)
+    assert "let base = CoverColours.palRGB(hue, paint, colours)" in motion
     assert "SIMD4(SIMD3<Float>(base * 0.10), 1), SIMD4(SIMD3<Float>(base), 1)" in motion and "base + (1 - base) * 0.85" in motion
 
 

@@ -15,10 +15,19 @@ public enum CoverColours {
 
     /// `pal(t, which)` for Purple (0), Rainbow (1) and Ember (2): each channel rounded, as the prototype's.
     public static func palette(_ t: Double, _ which: Int) -> RGB {
-        let p = palettes[which], v = p[0] + p[1] * RGB(cos(2 * .pi * (p[2].x * t + p[3].x)), cos(2 * .pi * (p[2].y * t + p[3].y)),
-                                                      cos(2 * .pi * (p[2].z * t + p[3].z)))
+        let v = cosine(t, which)
         return RGB(JSMath.round(255 * unit(v.x)), JSMath.round(255 * unit(v.y)), JSMath.round(255 * unit(v.z)))
     }
+
+    /// (V4b) `palRGB(t, which)` (index.html:667-670), the Mandala's and the Burst's: Cover's blend, else the palette
+    /// unrounded - 0 to 1.
+    public static func palRGB(_ t: Double, _ which: VisualOptions.Colour, _ three: [RGB]) -> RGB {
+        guard let i = [VisualOptions.Colour.purple, .rainbow, .ember].firstIndex(of: which) else { return mix(t, three) / 255 }
+        let v = cosine(t, i)
+        return RGB(unit(v.x), unit(v.y), unit(v.z))
+    }
+
+    static func cosine(_ t: Double, _ i: Int) -> RGB { let p = palettes[i]; return p[0] + p[1] * RGB(cos(2 * .pi * (p[2].x * t + p[3].x)), cos(2 * .pi * (p[2].y * t + p[3].y)), cos(2 * .pi * (p[2].z * t + p[3].z))) }
 
     /// `coverMix(t)`: round the three, each eased into the next.
     public static func mix(_ t: Double, _ three: [RGB]) -> RGB {

@@ -3,10 +3,12 @@ import Foundation
 /// One drawing's frame (notes/ios.md "Mac visualizers, V3a: the first drawings (15 Dec)"), read inside
 /// `VisualTap.latest`: the window placed at what the ear hears (HeardPlace), the reader, then the feed of the drawing
 /// shown - only it costs (`VisualWants`). Each feed is made at its first frame and again at a new rate or another Wave:
-/// the only allocations after the first.
+/// the only allocations after the first - and (V4b, notes/ios.md "Mac visualizers, V4b: the options (17 Dec)") at a
+/// new Detail or Scale, paused too: the Spectrum's levels carried over by place, the Spectrograph's picture begun again.
+/// Every option is read here or by the App's drawing, from `options`.
 public final class VisualFrame {
-    /// What is shown: the Spectrum, the Spectrograph (V3b), the Mandala (V3c), the Burst (V3d), or the Wave with Debug's
-    /// two comparisons.
+    /// What is shown: the Spectrum, the Spectrograph (V3b), the Mandala (V3c), the Burst (V3d), or the Wave - its span
+    /// Debug's comparison, its two lines (V4b) the Lines option.
     public enum Shown: Equatable, Sendable { case spectrum, spectrograph, mandala, burst, wave(prototypeSpan: Bool, twoLines: Bool) }
     /// The Spectrum's Detail and Decay: the prototype's defaults (112, and 48 of 100: 0.16 s). Frames with nothing new
     /// count their time up to `still` s after the newest sound (a gap between blocks: 4,096 frames at 44.1 kHz is 93 ms);
@@ -16,6 +18,11 @@ public final class VisualFrame {
     public private(set) var place = HeardPlace(), bars: SpectrumBars?, trace: WaveTrace?, columns: SpectrographColumn?, rows: WaveRows?, line: WaveRows?
     /// How far the ear is behind a window's `renderHost`, in seconds; the host clock's tick, in seconds (the App's).
     public var latency = 0.0, secondsPerTick = 1e-9
+    public var options = VisualOptions()   // (V4b) the App's, set each frame
+    /// (V4b) The Wave's one colour, Purple's or By Sound's (index.html:551-555) - nil, Cover's three across it. By Sound
+    /// eases from the colour last shown (index's `wRgb`).
+    public private(set) var sound: CoverColours.RGB?
+    private var eased: CoverColours.RGB = [192, 132, 252]
     public private(set) var held = 0.0   // (V3c) the picture held back at the last cut, in seconds: the cover's readout
     private var barsRate = 0.0, columnsRate = 0.0, rowsRate = 0.0, lineRate = 0.0, traceFor: (Shown, Double)?, idle = 0.0
 
@@ -25,27 +32,43 @@ public final class VisualFrame {
     /// new counts its time in the drawing shown (its levels, ease and trail) up to `still`, keeping nothing new.
     public func read(_ w: SoundWindow?, shows: UInt64, dt: Double, shown: Shown) {
         reader.wants = shown == .spectrum || shown == .spectrograph ? .spectrum : []
+        let (detail, log, o) = (options.detail, !options.linear, options)
+        (mandala.paint, burst.paint) = (o.mandalaColour, o.burstColour)
         var heard: SoundWindow?, fresh = false
         if let w, w.rate >= 1, w.rate.isFinite {
             let sizes = SoundSizes(rate: w.rate)
             let cut = place.cut(w, shows: shows, latency: latency, secondsPerTick: secondsPerTick, keep: sizes.long)
             (heard, fresh, held) = (cut, reader.read(cut).fresh, Double(place.hold) / w.rate)
             if case .wave(let span, let two) = shown, traceFor?.0 != shown || traceFor?.1 != w.rate {
+                let again = traceFor?.1 == w.rate   // (V4b) made again by Lines: in a pause, the last sound at once
                 (trace, traceFor) = (WaveTrace(rate: w.rate, lines: two ? 2 : 1, span: span ? WaveTrace.prototypeSpan : nil),
                                      (shown, w.rate))
+                if again, !fresh, let heard { trace?.settle(heard) }
             } else if shown == .spectrum, fresh, barsRate != w.rate {
-                (bars, barsRate) = (SpectrumBars(count: Self.detail, rate: w.rate, long: sizes.long, short: sizes.short), w.rate)
+                (bars, barsRate) = (SpectrumBars(count: detail, rate: w.rate, long: sizes.long, short: sizes.short), w.rate)
             } else if shown == .spectrograph, fresh, columnsRate != w.rate {   // (review) its first column the new rate's own sound
-                (columns, columnsRate) = (SpectrographColumn(rate: w.rate, long: sizes.long), w.rate)
+                (columns, columnsRate) = (SpectrographColumn(rate: w.rate, long: sizes.long, log: log), w.rate)
             } else if shown == .mandala, fresh, rowsRate != w.rate {
                 (rows, rowsRate) = (WaveRows(rate: w.rate), w.rate)
             } else if shown == .burst, fresh, lineRate != w.rate {   // (V3d) its own: index's burstAudio, 512 of 2 frames, over the peak + 0.05
                 (line, lineRate) = (WaveRows(rate: w.rate, points: 512, per: 2, floor: 0.05, rings: false), w.rate)
             }
         }
+        if shown == .spectrum, let was = bars, was.now.count != detail {   // (V4b) Detail, carried over (index.html:381-383)
+            let sizes = SoundSizes(rate: barsRate)
+            bars = SpectrumBars(count: detail, rate: barsRate, long: sizes.long, short: sizes.short, carrying: was)
+        } else if shown == .spectrograph, let c = columns, c.log != log {   // (V4b) Scale: the picture again, at once
+            columns = SpectrographColumn(rate: c.rate, long: SoundSizes(rate: c.rate).long, log: log)
+        }
         let moving = fresh ? dt : Swift.max(0, Swift.min(dt, Self.still - idle))
         idle = fresh ? 0 : idle + dt
         if case .wave = shown {
+            trace?.decay = o.trail
+            // By Sound eased by each frame's time; else held where it would start: Cover's first (the cover's, as the
+            // Mandala holds them) or Purple's
+            eased = o.waveColour == .bySound ? VisualOptions.bySound(eased, reader.last.rings, dt: dt)
+                : o.waveColour == .cover ? mandala.colours[0] : [192, 132, 252]
+            sound = o.waveColour == .cover ? nil : eased
             trace?.feed(fresh ? heard : nil, dt: dt, moving: moving)
         } else if shown == .mandala {   // its sound's rows as each new sound comes, its motion every frame (a pause: none)
             if fresh, let heard { rows?.take(heard, rings: reader.last.rings) }
@@ -54,11 +77,11 @@ public final class VisualFrame {
             if fresh, let heard { line?.take(heard) }
             burst.step(reader.last, dt: moving)
         } else if shown == .spectrograph {
-            columns?.feed(reader.spectrum?.long, dt: moving)   // the newest sound's, as index's freqDb; none past `still`
+            columns?.feed(reader.spectrum?.long, dt: moving, speed: Double(o.speed))   // the newest sound's (index's freqDb); none past `still`
         } else if fresh, let s = reader.spectrum {
-            bars?.feed(short: s.short, long: s.long, dt: dt, fall: Self.fall)
+            bars?.feed(short: s.short, long: s.long, dt: dt, fall: o.fall)
         } else if moving > 0 {
-            bars?.step(dt: moving, fall: Self.fall)
+            bars?.step(dt: moving, fall: o.fall)
         }
     }
 }

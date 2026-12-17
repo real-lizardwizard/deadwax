@@ -51,6 +51,20 @@
  *     sound only while playing) - each frame's remakes, then its show, in BURST_FEED's and BURST_SHOW's orders. uSpan
  *     is left out: the App's shaders take it from each pass's `res` (a departure, ruled).
  *
+ * And the options' (V4b, notes/ios.md "Mac visualizers, V4b: the options (17 Dec)"), in "options", its pieces' digests
+ * in its own made_from (so every line above is as it was, and the Mandala's and the Burst's runs, made functions, are
+ * the same at their defaults):
+ *
+ *   - decay: `barDecaySeconds` and `waveDecaySeconds` at 0 to 100, and `secondsWords` for each.
+ *   - bars: `drawBars` at Detail 8 and 256, 1,280 x 700 points at 1 and 2 pixels a point, on a stand-in 2D context that
+ *     keeps each fillRect - each bar's and each cap's, in pixels.
+ *   - carried: `buildBars` with `barWas` as Detail moves 112, 8, 256, 112, 37 between frames fed by `feedBars`.
+ *   - across: `acrossGradient`'s stops for Cover, Purple, Rainbow and Ember; palRGB: `palRGB` at k/8 for all four.
+ *   - bySound: By Sound's ease (index.html:551-555, wrapped as a function) over made rings and frame times, Cover and
+ *     Purple between.
+ *   - mandala: `drawMand` in Rainbow, `mMorph` set before frames 100 (playing) and 505 (paused) - its forms as they
+ *     change; burst: `drawBurst` in Ember, Rainbow from frame 510 (paused).
+ *
  * The page's other pieces aren't read. Never edit the fixture by hand.
  *
  *   node ios/scripts/export-visualizer-vectors.cjs <index.html>           write the fixture
@@ -87,10 +101,10 @@ const page = bytes.toString('utf8')
 /* ===== the pieces, read out by a pattern ===== */
 
 const pieces = {}
-function piece(what, pattern) {
+function piece(what, pattern, into = pieces) {
   const found = pattern.exec(page)
   if (!found) throw new Error(`couldn't read ${what} out of the prototype - change this script with it`)
-  pieces[what] = sha256(found[0])
+  into[what] = sha256(found[0])
   return found[0]
 }
 const SCRIPT = [
@@ -437,7 +451,8 @@ const MAND = [
   piece('mandAudio', /^function mandAudio\(\) \{\n[\s\S]*?\n\}$/m),
   piece('drawMand', /^function drawMand\(dt\) \{\n[\s\S]*?\n\}$/m),
 ].join('\n') + `
-globalThis.mand = { drawMand, get COVER() { return COVER }, set gl(v) { glM = v; mFeed = 'feed'; mShow = 'show'; mAudio = {} } }`
+globalThis.mand = { drawMand, get COVER() { return COVER }, set gl(v) { glM = v; mFeed = 'feed'; mShow = 'show'; mAudio = {} },
+  get formAt() { return mFormAt }, morph() { mMorph = 1 } }`
 
 /** Frame f's input, a recipe MandalaTests makes too (each a Float32 as the reading's are): its dt - 1/60; 1/120 for a
  *  stretch; 0.1 s once and 0.25 s once (the cap of three remakes); 0 s for half a second (a pause) - its tempo, a jump of
@@ -452,31 +467,35 @@ function mandalaInput(f) {
 const MAND_FEED = ['uZoom', 'uRot', 'uSwirl', 'uPetal', 'uRipple', 'uTime', 'uN', 'uDecay', 'uCut', 'uThin', 'uWaveR', 'uWaveAmp',
   'uWaveGain', 'uSpecAmp', 'uPolyR', 'uPolyA', 'uPolyGain', 'uDotR', 'uDotA', 'uDotGain', 'uC0', 'uC1', 'uC2']
 const MAND_SHOW = ['uGain', 'uZoom', 'uRot', 'uSwirl', 'uPetal', 'uRipple', 'uTime', 'uN', 'uNA', 'uNB', 'uMix', 'uFade']
-/** `drawMand` frame by frame until the beat passes 64 at 2,560 x 1,600, WebGL a stand-in that keeps each draw's uniforms:
- *  each frame's draws, a remake's (0) and the show's (1). */
-const mandala = (() => {
+/** `drawMand` frame by frame until the beat passes `until` at 2,560 x 1,600, WebGL a stand-in that keeps each draw's
+ *  uniforms: each frame's draws, a remake's (0) and the show's (1). (V4b) In Colour `which`, Morph Now pressed before
+ *  each of the frames `morphs`, the form after each frame it changes. */
+function mandalaRun(which = 3, until = 64, morphs = [], extra = '') {
   let program = null, set = {}, draws = []
   const keep = (at, ...v) => { set[at] = v.map((x) => Number(Math.fround(x).toPrecision(9))) }
   const gl = new Proxy({ getUniformLocation: (p, name) => name, useProgram: (p) => { program = p }, uniform1f: keep, uniform2f: keep,
     uniform3f: keep, drawArrays: () => { draws.push([program === 'feed' ? 0 : 1, set]); set = {} } },
   { get: (t, k) => (k in t ? t[k] : /^[A-Z0-9_]+$/.test(String(k)) ? 0 : () => ({})) })
   const T = { bpm: 150, beat: 0 }, F = {}
-  const context = vm.createContext({ Math, Float32Array, Uint8Array, Map, T, F, S: { mandColour: 3 }, timeM: new Float32Array(8192),
+  const context = vm.createContext({ Math, Float32Array, Uint8Array, Map, T, F, S: { mandColour: which }, timeM: new Float32Array(8192),
     ring: new Float32Array(8), cMand: { width: 2560, height: 1600 }, fit() {} })
-  vm.runInContext(MAND, context)
+  vm.runInContext(extra + MAND, context)
   context.mand.gl = gl
-  const frames = []
-  for (let f = 0; T.beat < 64; f++) {
-    const input = mandalaInput(f)
+  const frames = [], forms = []
+  for (let f = 0; T.beat < until; f++) {
+    const input = mandalaInput(f), was = context.mand.formAt
+    if (morphs.includes(f)) context.mand.morph()
     Object.assign(F, input.F)
     T.bpm = input.bpm
     T.beat += input.dt * input.bpm / 60 + input.jump
     draws = []
     context.mand.drawMand(input.dt)
     frames.push(draws.map(([kind, u]) => [kind, ...(kind ? MAND_SHOW : MAND_FEED).flatMap((name) => u[name])]))
+    if (context.mand.formAt !== was) forms.push([f, context.mand.formAt])
   }
-  return { cover: context.mand.COVER, frames }
-})()
+  return { cover: context.mand.COVER, frames, forms }
+}
+const mandala = mandalaRun()
 
 /* ===== the Burst's motion (V3d) ===== */
 
@@ -495,21 +514,23 @@ globalThis.burst = { drawBurst, set gl(v) { glB = v; bFeed = 'feed'; bShow = 'sh
 /** Each draw's uniforms as the GPU is handed them (Float32), in these orders (uRes and uSpan are the App's). */
 const BURST_FEED = ['uRate', 'uRot', 'uSwirl', 'uAmp', 'uTurn', 'uDecay', 'uBand']
 const BURST_SHOW = ['uRate', 'uRot', 'uSwirl', 'uAmp', 'uTurn', 'uThin', 'uP0', 'uP1', 'uP2']
-/** `drawBurst` frame by frame over `mandalaInput` until the beat passes 64 at 2,560 x 1,600, as the Mandala's. */
-const burst = (() => {
+/** `drawBurst` frame by frame over `mandalaInput` until the beat passes `until` at 2,560 x 1,600, as the Mandala's -
+ *  (V4b) in Colour `which`, changed to `then` before frame `at`. */
+function burstRun(which = 3, until = 64, at = -1, then = which, extra = '') {
   let program = null, set = {}, draws = []
   const keep = (at, ...v) => { set[at] = v.map((x) => Number(Math.fround(x).toPrecision(9))) }
   const gl = new Proxy({ getUniformLocation: (p, name) => name, useProgram: (p) => { program = p }, uniform1f: keep, uniform2f: keep,
     uniform3f: keep, drawArrays: () => { draws.push([program === 'feed' ? 0 : 1, set]); set = {} } },
   { get: (t, k) => (k in t ? t[k] : /^[A-Z0-9_]+$/.test(String(k)) ? 0 : () => ({})) })
   const T = { bpm: 150, beat: 0 }, F = {}
-  const context = vm.createContext({ Math, Float32Array, Uint8Array, Map, T, F, S: { burstColour: 3 }, timeM: new Float32Array(8192),
+  const context = vm.createContext({ Math, Float32Array, Uint8Array, Map, T, F, S: { burstColour: which }, timeM: new Float32Array(8192),
     cBurst: { width: 2560, height: 1600 }, fit() {} })
-  vm.runInContext(BURST, context)
+  vm.runInContext(extra + BURST, context)
   context.burst.gl = gl
   const frames = []
-  for (let f = 0; T.beat < 64; f++) {
+  for (let f = 0; T.beat < until; f++) {
     const input = mandalaInput(f)
+    if (f === at) context.S.burstColour = then
     if (input.dt) Object.assign(F, input.F)
     T.bpm = input.bpm
     T.beat += input.dt * input.bpm / 60 + input.jump
@@ -518,7 +539,132 @@ const burst = (() => {
     frames.push(draws.map(([kind, u]) => [kind, ...(kind ? BURST_SHOW : BURST_FEED).flatMap((name) => u[name])]))
   }
   return { frames }
+}
+const burst = burstRun()
+
+/* ===== the options (V4b) ===== */
+
+// Their pieces are recorded apart from `pieces` (made_from above), so every line of the vectors before this stays as it
+// was; the Mandala's and the Burst's runs above, made functions, answer as before at their defaults.
+const optionPieces = {}
+const OPTS = [
+  piece('the little maths', /^const clamp = .*\n^const lerp = .*\n^const frac = .*$/m, optionPieces),
+  piece('barDecaySeconds', /^const barDecaySeconds = .*$/m, optionPieces),
+  piece('waveDecaySeconds', /^const waveDecaySeconds = .*$/m, optionPieces),
+  piece('secondsWords', /^const secondsWords = .*$/m, optionPieces),
+  piece('TAU and PALS', /^const TAU = .*\n^const PALS = \[\n[\s\S]*?\n\];$/m, optionPieces),
+  piece('pal', /^function pal\(t, which, alpha\) \{\n[\s\S]*?\n\}$/m, optionPieces),
+  piece('COVER', /^let COVER = .*$/m, optionPieces),
+  piece('coverMix', /^function coverMix\(.*$/m, optionPieces),
+  piece('palRGB', /^function palRGB\(t, which\) \{\n[\s\S]*?\n\}$/m, optionPieces),
+  piece('the bar state', /^let barSpec = .*$/m, optionPieces),
+  piece('buildBars', /^function buildBars\(\) \{\n[\s\S]*?\n\}$/m, optionPieces),
+  piece('barWas', /^let barWas = 0;$/m, optionPieces),
+  piece('feedBars', /^function feedBars\(dt\) \{\n[\s\S]*?\n\}$/m, optionPieces),
+  piece('TRIPLES', /^const TRIPLES = .*$/m, optionPieces),
+  piece('acrossGradient', /^function acrossGradient\(c, x0, x1, which, alpha\) \{\n[\s\S]*?\n\}$/m, optionPieces),
+  piece('drawBars', /^function drawBars\(\) \{\n[\s\S]*?\n\}$/m, optionPieces),
+  piece('the wave state', /^let wSm = .*$/m, optionPieces),
+  `function bySound(dt) {\n${piece("By Sound's ease", /^  if \(S\.waveColour === 'sound'\) \{\n[\s\S]*?\n  \} else wRgb = .*$/m, optionPieces)}\n}`,
+].join('\n') + `
+globalThis.opts = { barDecaySeconds, waveDecaySeconds, secondsWords, acrossGradient, palRGB, buildBars, feedBars, drawBars, bySound,
+  get barNow() { return barNow }, get barCap() { return barCap }, get wRgb() { return wRgb }, set COVER(v) { COVER = v } }`
+
+/** The options' pieces evaluated afresh at 48 kHz (the analysers 8,192 and 2,048), S at the prototype's defaults and
+ *  `settings`; `canvas` drawBars' (its pixels a point, `d`, and its element). */
+function options(settings, canvas = { d: 1, el: {} }) {
+  const context = vm.createContext({
+    Math, Float32Array, Float64Array, Uint8Array, ctx: { sampleRate: 48000 }, anSpec: { fftSize: 8192 }, anFast: { fftSize: 2048 },
+    freqDb: new Float32Array(4096), fastDb: new Float32Array(1024), TN: 8192, ring: new Float32Array(8), MONO: 'mono',
+    S: { barShape: 'smooth', bars: 112, barDecay: 48, barColour: 3, peaks: 1, waveDecay: 42, waveColour: 'cover', ...settings },
+    fit() {}, DPR: () => canvas.d, cBars: canvas.el,
+  })
+  vm.runInContext(OPTS, context)
+  return context
+}
+
+// Decay at each whole step: the Spectrum's fall and the Wave's trail, each in seconds and in words.
+const decay = (() => {
+  const c = options({})
+  return Array.from({ length: 101 }, (_, v) => {
+    c.S.barDecay = c.S.waveDecay = v
+    const bar = c.opts.barDecaySeconds(), wave = c.opts.waveDecaySeconds()
+    return [v, round(bar), c.opts.secondsWords(bar), round(wave), c.opts.secondsWords(wave)]
+  })
 })()
+
+// Bars at Detail 8 and 256, drawn by drawBars at 1,280 x 700 points, 1 and 2 pixels a point, on a stand-in 2D context
+// that keeps each fillRect: each bar's (x, y, width, height and alpha) and each cap's, in pixels.
+const barShapes = [8, 256].flatMap((n) => [1, 2].map((d) => {
+  const drawn = [], g = { globalAlpha: 1, fillStyle: '', createLinearGradient: () => ({ addColorStop() {} }),
+    fillRect: (x, y, w, h) => drawn.push([x, y, w, h, g.globalAlpha, typeof g.fillStyle === 'string' ? g.fillStyle : 'gradient']) }
+  const c = options({ barShape: 'bars', bars: n }, { d, el: { width: 1280 * d, height: 700 * d, getContext: () => new Proxy(g, { get: (t, k) => (k in t ? t[k] : () => {}) }) } })
+  c.opts.buildBars()
+  for (let b = 0; b < n; b++) {
+    c.opts.barNow[b] = ((b * 37) % 101) / 100
+    c.opts.barCap[b] = b % 5 === 0 ? 0.01 : Math.min(1, c.opts.barNow[b] + 0.05)
+  }
+  c.opts.drawBars()
+  return { bars: n, scale: d, width: 1280, height: 700, now: [...c.opts.barNow.slice(0, n)], cap: [...c.opts.barCap.slice(0, n)],
+    rects: drawn.filter((r) => r[5] === 'gradient').map((r) => [...r.slice(0, 4).map(round), round(r[4])]),
+    caps: drawn.filter((r) => r[5] === 'rgba(255,255,255,0.85)').map((r) => r.slice(0, 4).map(round)) }
+}))
+
+// The levels carried over a Detail change: fed `madeBarsDb` at 60 fps, Detail moved after the frames given, each
+// move's levels and caps as they are carried, and the last's after ten frames more.
+const carried = (() => {
+  const c = options({ bars: 112 }), out = [], keep = (n) => (a) => [...a.slice(0, n)].map((x) => Number(x.toPrecision(7)))
+  c.opts.buildBars()
+  let f = 0
+  const feed = (frames) => { for (let k = 0; k < frames; k++, f++) { madeBarsDb(f, 4096, 0, c.freqDb); madeBarsDb(f, 1024, 1, c.fastDb); c.opts.feedBars(1 / 60) } }
+  for (const [frames, to] of [[30, 8], [10, 256], [10, 112], [5, 37]]) {
+    feed(frames)
+    c.S.bars = to
+    c.opts.buildBars()
+    out.push({ frame: f, to, now: keep(to)(c.opts.barNow), cap: keep(to)(c.opts.barCap) })
+  }
+  feed(10)
+  out.push({ frame: f, to: 37, now: keep(37)(c.opts.barNow), cap: keep(37)(c.opts.barCap) })
+  return out
+})()
+
+// Colour across the Spectrum: acrossGradient's stops, Cover (the page's own three), Purple, Rainbow and Ember.
+const across = (() => {
+  const c = options({})
+  return [3, 0, 1, 2].map((which) => {
+    const stops = []
+    c.opts.acrossGradient({ createLinearGradient: () => ({ addColorStop: (k, colour) => stops.push([round(k), colour]) }) }, 0, 100, which, 1)
+    return { which, stops }
+  })
+})()
+
+// palRGB, the Mandala's and the Burst's, at t = k/8 to 10: Purple, Rainbow and Ember unrounded, and Cover's.
+const palRGBs = (() => {
+  const c = options({})
+  return [0, 1, 2, 3].map((which) => ({ which, rgb: Array.from({ length: 81 }, (_, k) => c.opts.palRGB(k / 8, which).map((x) => Number(x.toPrecision(12)))) }))
+})()
+
+// By Sound's ease, frame by frame over made rings (Float32s) and frames of 1/60, 1/120 and 0.1 s - Cover at frame 30
+// (the first sample cover's first colour) and Purple at 45, where it eases on from.
+const bySound = (() => {
+  const c = options({ waveColour: 'sound' }), out = []
+  c.opts.COVER = covers[0].colours
+  for (let f = 0; f < 60; f++) {
+    for (let i = 0; i < 8; i++) c.ring[i] = Math.fround(((f * (i + 3) * 7) % 101) / 100)
+    const dt = f % 7 === 3 ? 0.1 : f % 2 ? 1 / 120 : 1 / 60
+    c.S.waveColour = f === 30 ? 'cover' : f === 45 ? 'plain' : 'sound'
+    c.opts.bySound(dt)
+    out.push([dt, c.S.waveColour, [...c.ring], c.opts.wRgb.map(round)])
+  }
+  return { cover: covers[0].colours, frames: out }
+})()
+
+// Morph Now (index.html:888, :716) in Rainbow: pressed before frame 100 (playing) and 505 (paused: it waits for the
+// frames that move, from 530), until the beat passes 24 - each frame's draws and the forms as they change.
+const PALETTES = piece('TAU and PALS', /^const TAU = .*\n^const PALS = \[\n[\s\S]*?\n\];$/m, optionPieces) + '\n'
+const mandalaNow = mandalaRun(1, 24, [100, 505], PALETTES)
+// The Burst in Ember until the beat passes 24, Rainbow from frame 510 (in the pause): the whole picture's colour at once.
+const burstColours = burstRun(2, 24, 510, 1, PALETTES)
 
 /* ===== the file ===== */
 
@@ -536,6 +682,16 @@ const body = [
   `  "palettes": [\n${palettes.map((row) => `    ${flat(row)}`).join(',\n')}\n  ],`,
   `  "spectrograph": [\n${spectrographs.map(({ frames, ...run }) => `    ${flat(run).slice(0, -1)}, "frames": [\n${frames.map((row) => `      ${flat(row)}`).join(',\n')}\n    ]}`).join(',\n')}\n  ],`,
   `  "ramps": [\n${ramps.map((row) => `    ${flat(row)}`).join(',\n')}\n  ],`,
+  `  "options": {"made_from": ${flat(optionPieces)},`,
+  `    "decay": [\n${decay.map((row) => `      ${flat(row)}`).join(',\n')}\n    ],`,
+  `    "bars": [\n${barShapes.map((row) => `      ${flat(row)}`).join(',\n')}\n    ],`,
+  `    "carried": [\n${carried.map((row) => `      ${flat(row)}`).join(',\n')}\n    ],`,
+  `    "across": ${flat(across)},`,
+  `    "palRGB": [\n${palRGBs.map((row) => `      ${flat(row)}`).join(',\n')}\n    ],`,
+  `    "bySound": {"cover": ${flat(bySound.cover)}, "frames": [\n${bySound.frames.map((row) => `      ${flat(row)}`).join(',\n')}\n    ]},`,
+  `    "mandala": {"forms": ${flat(mandalaNow.forms)}, "frames": [\n${mandalaNow.frames.map((row) => `      ${flat(row)}`).join(',\n')}\n    ]},`,
+  `    "burst": {"frames": [\n${burstColours.frames.map((row) => `      ${flat(row)}`).join(',\n')}\n    ]}`,
+  '  },',
   `  "mandala": {"cover": ${flat(mandala.cover)}, "frames": [\n${mandala.frames.map((row) => `    ${flat(row)}`).join(',\n')}\n  ]},`,
   `  "burst": {"frames": [\n${burst.frames.map((row) => `    ${flat(row)}`).join(',\n')}\n  ]}`,
   '}',

@@ -15,6 +15,7 @@ public final class BurstMotion {
     public struct Show: Equatable, Sendable { public var p0 = SIMD4<Float>(), p1 = SIMD4<Float>(), p2 = SIMD4<Float>(), res = SIMD2<Float>(), go = Go(), thin: Float = 0.007 }
     public static let step = 1.0 / 60   // index's B_STEP: remade every frame, so the trail is a filled fan
     public var colours = CoverColours.purple   // the cover's three (CoverColours.of), Purple with none
+    public var paint = VisualOptions.Colour.cover   // (V4b) its Colour: the whole picture's at the next frame (it holds brightness alone)
     public private(set) var feeds = [Feed](repeating: Feed(), count: 4), remakes = 0, show = Show()
     private var acc = 0.0, hue = 0.0, clock = 0.0, turn = 0.0, go = SIMD3<Double>(1.2, 0, 0)
 
@@ -24,7 +25,7 @@ public final class BurstMotion {
     public func step(_ r: VisualReading, dt: Double) {
         remakes = 0
         defer {   // (the review, ruled) every frame, a pause's too: index works out `base` outside its clock (index.html:860)
-            let base = CoverColours.mix(hue, colours) / 255
+            let base = CoverColours.palRGB(hue, paint, colours)
             (show.p0, show.p1, show.p2) = (SIMD4(SIMD3<Float>(base * 0.10), 1), SIMD4(SIMD3<Float>(base), 1), SIMD4(SIMD3<Float>(base + (1 - base) * 0.85), 1))
         }
         guard dt > 0 else { return }

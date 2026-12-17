@@ -71,8 +71,8 @@ public struct SpectrographColumn: Sendable {
         return "\(hertz) · \(names[(m % 12 + 12) % 12])\(Int((Double(m) / 12).rounded(.down)) - 1) · " + (db > -140 ? "\(Int(JSMath.round(db))) dB" : "silent")
     }
 
-    /// The colour ramps (index.html:457-462, and Cover's from the song's three colours, :467).
-    public enum Ramp: CaseIterable, Sendable { case magma, cover, purple, ice, grey }
+    /// The colour ramps (index.html:457-462, and Cover's from the song's three colours, :467) - (V4b) each its name.
+    public enum Ramp: String, Codable, CaseIterable, Sendable { case magma = "Magma", cover = "Cover", purple = "Purple", ice = "Ice", grey = "Grey" }
     public static func stops(_ ramp: Ramp, cover c: [CoverColours.RGB] = CoverColours.purple) -> [CoverColours.RGB] {
         switch ramp {
         case .magma: [[0, 0, 4], [20, 14, 54], [59, 15, 112], [100, 26, 128], [140, 41, 129], [183, 55, 121], [222, 73, 104], [247, 112, 92],

@@ -20,19 +20,24 @@ public final class MandalaMotion {
         (SIMD8(0.75, 0.16, -1.0, 0.6, 0, 0, 0, 0), 7)]
     public static let step = 1.0 / 20   // index's M_STEP: every remake blurs the picture a little
     public var colours = CoverColours.purple   // the cover's three (CoverColours.of), Purple with none
+    public var paint = VisualOptions.Colour.cover   // (V4b) its Colour: stamps to come take it, those stamped keep theirs
     public private(set) var feeds = [Feed](repeating: Feed(), count: 3), remakes = 0, show = Show()
     private(set) var formAt = 0, cycle: Int?, quarter: Int?, polygons = 0   // the form, the cycle, the newest quarter beat, the stamps
     private var hue = 0.0, spin = 0.0, clock = 0.0, acc = 0.0, foldA = 8, foldB = 8, foldMix = 1.0, wave = false, poly = false
-    private var now = SIMD8<Double>(0.85, 0.1, 0, 0, 0, 0, 0, 0), bend = SIMD8<Double>(0.8, 0, 0, 0, 0, 0, 0, 0), dot = false
+    private var now = SIMD8<Double>(0.85, 0.1, 0, 0, 0, 0, 0, 0), bend = SIMD8<Double>(0.8, 0, 0, 0, 0, 0, 0, 0), dot = false, asked = false
 
     public init() {}
+
+    /// (V4b) Morph Now (index's `mMorph`, :888, :716): the next form at the next frame that moves - the cycle the beat's
+    /// own then, so the four-bar morph after it comes at the next four bars, not doubled.
+    public func morphNow() { asked = true }
 
     /// One frame, `dt` s after the last, from the reading.
     public func step(_ r: VisualReading, dt: Double) {
         remakes = 0
         guard dt > 0 else { return }
-        let ci = Int((r.beat / 16).rounded(.down)), q4 = Int((r.beat * 4).rounded(.down)), morph = ci != (cycle ?? ci), stamp = q4 != (quarter ?? q4)
-        (clock, spin, cycle, quarter) = (clock + dt, spin + dt * r.bpm / 60, ci, q4)
+        let ci = Int((r.beat / 16).rounded(.down)), q4 = Int((r.beat * 4).rounded(.down)), morph = ci != (cycle ?? ci) || asked, stamp = q4 != (quarter ?? q4)
+        (clock, spin, cycle, quarter, asked) = (clock + dt, spin + dt * r.bpm / 60, ci, q4, false)
         if morph {   // the next form: its new shapes stamped with its count at once
             formAt += 1
             let to = Self.forms[formAt % 6].folds
@@ -76,5 +81,5 @@ public final class MandalaMotion {
              ripple: Float(bend[4] * t), time: Float(spin * .pi), n: Float(foldB))
     }
 
-    private func colour(_ t: Double) -> SIMD4<Float> { SIMD4(SIMD3<Float>(CoverColours.mix(t, colours) / 255), 1) }
+    private func colour(_ t: Double) -> SIMD4<Float> { SIMD4(SIMD3<Float>(CoverColours.palRGB(t, paint, colours)), 1) }
 }
