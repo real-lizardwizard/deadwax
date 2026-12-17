@@ -44352,11 +44352,11 @@ that file as V3c left it.)
   `GPUFrameTimes.mandala`, Debug's **Mandala's GPU a frame**.
 - **A new size keeps the picture** (ruled; index makes both pictures afresh and black). App Design's rules, each
   pinned (test_ios_mandala.py `test_a_new_size_keeps_the_picture`):
-  1. The new pair is made in the first REMAKE after the size changed, never in the show pass: a window being dragged
-     makes at most 20 pairs a second, not one a frame, and a resize during a pause makes none. (Corrected in V3d: the
-     20 a second was the Mandala's 1/20 s clock, free; since V3d it is the host's own bound, `pairEvery`, 0.05 s since
-     the last pair made, the first at once - the Burst's 1/60 s clock would make one a frame, each another resample of
-     the picture.)
+  1. The new pair is made in a REMAKE after the size changed - since V3d, the first remake at least `pairEvery` after
+     the last pair made, the first pair at once - never in the show pass: a window being dragged makes about 20 pairs
+     a second, not one a frame, and a resize during a pause makes none. (Corrected in V3d: the 20 a second was the
+     Mandala's 1/20 s clock, free; since V3d it is the host's own bound - the Burst's 1/60 s clock would make one a
+     frame, each another resample of the picture. `pairEvery` is 0.046 s since V3d's review round, see there.)
   2. That remake reads the old picture, whatever its size, into the new pair; then the old pair is let go (the last
      reference to it, `shown`, moves to the new pair).
   3. Until then the show draws the old picture at the window's new size, stretched if the shape changed. Accepted:
@@ -44512,8 +44512,8 @@ the colour, nearly white), carries on the flight since the last remake, and draw
 screen's own size over its soft trail. It fits the Mandala's host - the feedback pair, the remakes on a clock, the
 drawable's cap, `moving` (index never reads the sound while paused, so the line's height, its turn and the flight hold
 as they were), HeardPlace and Beat offset - with four changes, all ruled yes:
-1. The show binds the rows at index 1 too, as index does (:858).
-2. The picture's cap is each drawing's own: 1,024 for the Burst (:836: "a soft picture is the look"), 2,048 for the
+1. The show binds the rows at index 1 too, as index does (:862).
+2. The picture's cap is each drawing's own: 1,024 for the Burst (:835: "a soft picture is the look"), 2,048 for the
    Mandala. The screen's drawable stays capped at 2,880 for both.
 3. The Burst keeps its own rows in VisualFrame (`line`), so a switch of keys 4 and 5 while paused draws each from its own
    sound.
@@ -44521,7 +44521,7 @@ as they were), HeardPlace and Beat offset - with four changes, all ruled yes:
    Index takes hypot(w, h) / min(w, h) from the screen for both passes; the feed's picture is the screen's shape within
    a rounding (under 0.2%), and while an old pair is kept it is the old pair's own shape.
 
-And App Design's own: new pairs 20 a second at most, for both drawings (the App half); the host renamed FeedbackHost,
+And App Design's own: new pairs about 20 a second, for both drawings (the App half); the host renamed FeedbackHost,
 in its own commit.
 
 ### Core (what was built)
@@ -44530,14 +44530,16 @@ in its own commit.
   as it goes), the flight (rate from the level and the punch, a turn, a swirl from the noise), the remakes on a 1/60 s
   clock, four a frame at most and the rest dropped (index's `n === 4`), and the show's: the flight since the last
   remake, the line's height and turn, and Cover's three colours worked out in Core (index's p0 = the colour x 0.10,
-  p1 the colour, p2 85% of the way to white; `CoverColours.mix`, as palRGB's Cover). A frame of 0 s moves nothing, so
-  the show stands. Feed 40 bytes (its padding made real) and Show 80, as the shaders' structs.
+  p1 the colour, p2 85% of the way to white; `CoverColours.mix`, as palRGB's Cover). A frame of 0 s moves nothing but
+  the three colours (since the review round), so the flight stands. Feed 40 bytes (its padding made real) and Show 80,
+  as the shaders' structs.
 - **The line**: WaveRows as index's burstAudio - 512 points, each the mean of 2 frames, over the peak + 0.05, no rings.
   The search and the room are the Mandala's way (a rising crossing searched back from the newest, 1,976 frames). The
   Mandala's row is 256 x 3 = 768 frames, the Burst's 512 x 2 = 1,024; both times the rate's scale (1 at 44.1 and 48
   kHz, 2 at 96, 4 at 192). `theWindowHoldsEveryRow` shows the window each is handed holds `points x per + span + 1` at
-  44.1, 48, 96 and 192 kHz even held back as far as HeardPlace holds (`keep: sizes.long`) - `take` returns without a
-  word when it doesn't.
+  44.1, 48, 96 and 192 kHz even held back as far as HeardPlace holds (`keep: sizes.long`). (`take` returns, leaving the
+  row as it was, only at `points x per + 1` frames or fewer; short of `+ span + 1` it still fills the row, its rising
+  crossing searched over less.)
 - **The shaders**, in Core's one string (VisualShaders.mandala) beside the Mandala's: `Go`, `BurstFeed`, `BurstShow`,
   `waveAt`, `waveLine` (the distance across the line, so a steep stretch is as wide as a flat one; index's smoothstep
   as `ease`), `back`, `burstFeed`, `burstShow`. `row()` takes its length `n` and clamps both texels to n - 1: the
@@ -44571,9 +44573,9 @@ in its own commit.
   bytes, `res` set by a key path (each struct its shader's size, padding made real); its own GPU times
   (`GPUFrameTimes.mandala` or `.burst`). V3c's review rules hold for both: `storeAction` set on the first clear, the
   pair and its size (and now `madeAt`) set together behind the count, `res` from the pair's own size, the 16 px floor.
-- **The pair bound** (ruled): a new pair only when `pairEvery` (0.05 s, the system's uptime) has passed since the last
-  one made; the first at once. Until then the remakes go on in the old pair at its own size, as the review round
-  allows. Rule 1 above is corrected to say so.
+- **The pair bound** (ruled): a new pair only when `pairEvery` (by the system's uptime; 0.05 s here, 0.046 s since the
+  review round below) has passed since the last one made; the first at once - about 20 a second. Until then the
+  remakes go on in the old pair at its own size, as V3c's review round allows. Rule 1 above is corrected to say so.
 - **Key 5**: the Burst's own FeedbackHost, made once as the cover opens, its view capped at 2,880 as the Mandala's; the
   cover's colours handed to both motions.
 - **The bar** (ruled): Beat offset on keys 4 and 5 (`tab >= 3`); the five names and Done at their own width
@@ -44623,6 +44625,74 @@ in its own commit.
 - **The release suite** on the App half's tip ran whole twice. The first run failed one timing case:
   theCostOfAFrame's Spectrum, untouched here, at 192 kHz had a 99th of 2.10 ms against 2, under the suite's parallel
   load. Alone it passed with a 99th of 0.75. The second whole run passed.
+
+### The review round (ruled by App Design, 16 Dec)
+
+Stops: Core 90 and App 78, counted as before. Each finding, and what it came to:
+
+1. **Three compiles at once.** The cover's onAppear makes both FeedbackHosts and the Spectrograph's host, so three
+   compiles start together where V3c had two. Each FeedbackHost compiles the whole `VisualShaders.mandala`. The rule:
+   if the Mandala comes 0.1 s later or less, cold, leave onAppear as it is; else make the Burst's host on key 5's first
+   press. Measured in a scratch probe (never in the repo) that compiles as the hosts do: each host its own
+   `makeLibrary(source:)` and its pipelines, on a detached task. Timed to the Mandala's two pipelines made, three ways:
+   - **Cold, fully** (a comment unique to the run at the end, and each function's code made unique by a branch no
+     pixel takes, so neither the library nor the pipelines can come from Metal's caches): alone 99-101 ms, 12 runs;
+     beside the other two 94-98 ms, nine runs. The Burst's were ready at 88-92 ms and the Spectrograph's at 71-75 ms.
+   - **Cold as ruled** (the comment alone): the library is compiled afresh, but the pipelines come from Metal's cache,
+     whose key the comment doesn't change. Alone 69-71 ms, nine runs; beside the other two 70-72 ms, five runs.
+   - **Warm** (the plain source, compiled before): 1-2 ms either way, nine runs alone and five beside.
+
+   So the Mandala comes no later beside the other two: within 2 ms, cold or warm. onAppear stays as it is. Once, on
+   the probe's very first run after it was built, the Mandala alone took 389 ms (its library 320 ms). That wasn't seen
+   again in over 30 runs, including the first run of fresh copies of the binary and a run after 150 s idle.
+2. **The pair bound** is `pairEvery = 0.046`, 0.05 s less 4 ms. The test stays `now - madeAt >= Self.pairEvery`.
+   Frames land just either side of 0.05 s by uptime, so about half of a 3-frame gap at 60 Hz was refused: 83 and 84
+   pairs in 5 s of drag where 100 were meant. Its wording everywhere is "about 20 a second", never "at most": at 144 Hz
+   seven frames are 48.6 ms.
+3. **A pause takes the cover's colours.** BurstMotion works out p0, p1 and p2 in a `defer` before its pause's guard, as
+   index works out `base` on every frame (index.html:860, outside `if (dt && timeM)`). On a pause the three colours
+   follow `colours`; the hue, the flight and the remakes stand. The prototype's vectors stay exact (0 of 39,846). Two
+   Core tests: a pause after the colours change gives the new colour as p1, with p0 and p2 to match; a pause with them
+   unchanged leaves the show as it was. The Mandala's colours stay the old ones until play, as the prototype's do:
+   they are only in its remakes. Check 1252 asks for it.
+4. **The show's `res`** is pinned as the drawable's size, `SIMD2(Float(w), Float(h))` in the show's block, so a
+   switch to `size` fails test_ios_mandala.py.
+5. **Check 1257** gains: drag the window's width slowly through the point where the readout goes; it should go once,
+   not flicker. `heard` changes width as its digits change, and ViewThatFits checks the fit again each time.
+6. **The wording**:
+   - the reading's line numbers (:862 for the show's binding, :835 for "a soft picture is the look");
+   - what `take` does short of room (Core, above, and BurstTests' docstring);
+   - test_ios_mandala.py's docstrings, which now cover keys 4 and 5;
+   - V3c's rule 1;
+   - VisualMetal's header and `longest`'s doc, which now name the Burst too.
+7. **WaveRows under 22.05 kHz.** SoundSizes.scale is 0.25 at 16, 11.025 and 8 kHz, so `per` was 0 for both rows: a
+   0/0 for every byte, kept out of UInt8() only by the order of `Swift.max`'s arguments (every byte 0). Now
+   `Swift.max(1, Int(Double(per) * scale))`. theWindowHoldsEveryRow runs at 8 and 16 kHz too: per 1, the sine's row not
+   flat, and the Mandala's 751 and the Burst's 1,007 frames within sizes.long's 2,048. 22.05 kHz and up are unchanged
+   (per 1 at 22.05, as before).
+8. **Xcode 26.6's type-checker**: `go = SIMD3<Double>(...)` in BurstMotion. No change in behaviour.
+
+### Measured (the review round; Xcode 27.3, 27C47, this Mac's M2)
+
+- **The Swift suites**, whole, on the round's code: debug 3,137 tests pass (the Metal suites' 191 with the 6 known
+  issues); release with -enable-testing the same, theCostOfAFrame inside its bound this time (the Spectrum at 192 kHz:
+  99th 0.83 ms). The prototype's vectors exact in both: the Burst 0 of 39,846 uniforms unequal, the Mandala 0 of 39,206.
+  The made worst frames in the release run, side by side: the Burst's GPU mean 2.75 ms, worst 6.98; the Mandala's 2.71,
+  worst 6.03.
+- **The probe** (the App half's, its pair bound now 0.046 s), full screen, the drawable capped at 2,880 (2,880 x 1,865),
+  60 fps, four runs - the bar met again:
+
+  | run | GPU mean | GPU 99th | GPU worst | draw(in:) CPU mean | draw(in:) CPU worst |
+  | --- | --- | --- | --- | --- | --- |
+  | 1 | 1.71 ms | 1.73 | 1.74 | 0.46 | 2.11 |
+  | 2 | 1.71 | 1.73 | 1.74 | 0.53 | 2.10 |
+  | 3 | 1.71 | 1.74 | 1.74 | 0.55 | 2.13 |
+  | 4 | 1.71 | 1.73 | 1.74 | 0.57 | 2.14 |
+
+- **The drag**, the window resized every 60th of a second for 5 s, twice: playing, 98 and 93 pairs (83 and 84 before
+  the change; 100 meant), GPU mean 3.94 and 2.67 ms, worst 5.43 and 4.39. Paused, two pairs each time, both within
+  0.08 s of the probe's last sound - inside VisualFrame's `still` (0.1 s), while the motion still counts the held
+  sound's time; after that none.
 
 ### Owed
 

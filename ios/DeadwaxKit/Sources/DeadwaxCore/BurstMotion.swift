@@ -4,7 +4,7 @@ import Foundation
 /// (index.html:832-866): the line turned with the tempo, leaning as it goes; the flight outward (faster with a hit and the
 /// level), turned, swirled more by a noisy sound; the remakes on a 1/60 s clock, four a frame at most (the first `remakes`
 /// of `feeds`), and the show's - the flight since the last remake carried on, the cover's colour three ways (index's
-/// default, Cover). The App sets `res`. A frame of 0 s moves nothing.
+/// default, Cover). The App sets `res`. A frame of 0 s moves nothing but the colours, which follow `colours` (index.html:860).
 public final class BurstMotion {
     /// The flight over a stretch of time and where the line is, laid out as the shaders' `Go` - and `Feed` and `Show` as theirs.
     public struct Go: Equatable, Sendable { public var rate: Float = 0, rot: Float = 0, swirl: Float = 0, amp: Float = 0, turn: Float = 0 }
@@ -23,10 +23,14 @@ public final class BurstMotion {
     /// One frame, `dt` s after the last, from the reading.
     public func step(_ r: VisualReading, dt: Double) {
         remakes = 0
+        defer {   // (the review, ruled) every frame, a pause's too: index works out `base` outside its clock (index.html:860)
+            let base = CoverColours.mix(hue, colours) / 255
+            (show.p0, show.p1, show.p2) = (SIMD4(SIMD3<Float>(base * 0.10), 1), SIMD4(SIMD3<Float>(base), 1), SIMD4(SIMD3<Float>(base + (1 - base) * 0.85), 1))
+        }
         guard dt > 0 else { return }
         (clock, hue) = (clock + dt, hue + dt * 0.02)
         turn += dt * (r.bpm / 110) * (0.10 + 0.22 * sin(clock * 0.19))
-        go = SIMD3(0.9 + 0.7 * Double(r.level) + 2.2 * Double(r.punch), 0.35 * sin(clock * 0.13 + 1), (0.9 + 1.2 * Double(r.noisy)) * sin(clock * 0.17))
+        go = SIMD3<Double>(0.9 + 0.7 * Double(r.level) + 2.2 * Double(r.punch), 0.35 * sin(clock * 0.13 + 1), (0.9 + 1.2 * Double(r.noisy)) * sin(clock * 0.17))
         acc += dt
         while acc >= Self.step {
             acc -= Self.step
@@ -34,9 +38,7 @@ public final class BurstMotion {
             (feeds[remakes].go, feeds[remakes].decay, feeds[remakes].band) = (flight(Self.step, r), Float(exp(-Self.step / 1.1)), Float(0.012 + 0.03 * Double(r.punch)))
             remakes += 1
         }
-        let base = CoverColours.mix(hue, colours) / 255
-        (show.go, show.p0, show.p1) = (flight(acc, r), SIMD4(SIMD3<Float>(base * 0.10), 1), SIMD4(SIMD3<Float>(base), 1))
-        show.p2 = SIMD4(SIMD3<Float>(base + (1 - base) * 0.85), 1)
+        show.go = flight(acc, r)
     }
 
     /// The flight for a stretch of `t` s, the line's height and its turn.

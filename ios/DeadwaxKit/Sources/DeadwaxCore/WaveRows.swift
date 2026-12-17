@@ -10,7 +10,7 @@ public final class WaveRows {
 
     public init(rate: Double, points: Int = 256, per: Int = 3, floor: Double = 0.06, rings: Bool = true) {
         let scale = SoundSizes(rate: rate).scale
-        (self.points, self.per, span, self.floor) = (points, Int(Double(per) * scale), Int(1_976 * scale), floor)
+        (self.points, self.per, span, self.floor) = (points, Swift.max(1, Int(Double(per) * scale)), Int(1_976 * scale), floor)   // (the review) 1 under 22.05 kHz, not 0
         bytes = .allocate(capacity: points * (rings ? 2 : 1))
         bytes.initialize(repeating: 128)
     }

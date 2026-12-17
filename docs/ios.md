@@ -12454,7 +12454,8 @@ deadwax's window, at 120 Hz or with music playing.
   and the trail slows. Say whether you saw both.
 - **1252 Pause holds it.** (Mac only.) **Not done yet.** Pause: within a tenth of a second of the sound stopping the
   picture stops and holds still, as it was - the line where it was, nothing fading or turning on; play: it carries on
-  from there.
+  from there. Then pause again and go to a song with another cover without playing it: the Burst takes the new cover's
+  colours, and nothing else moves.
 - **1253 Keys 4 and 5.** (Mac only.) **Not done yet.** Playing, press 4, then 5, then 4, then 5: each picture as you left
   it, then carrying on. Then pause and do the same: each still, as it was, the Burst's line its own waveform and not
   the Mandala's rings; play again: both carry on.
@@ -12470,7 +12471,8 @@ deadwax's window, at 120 Hz or with music playing.
   with the Latency and Held beside it, and what plays the sound.
 - **1257 The bar in a small window.** (Mac only.) **Not done yet.** Make deadwax's window as small as it goes, Show
   Visualizer…, press 5: Spectrum, Wave, Spectrograph, Mandala, Burst, Beat offset and Done all on one line, none of
-  them cut, Done in reach. "Latency N ms · Held N ms" may be gone; widen the window and it comes back.
+  them cut, Done in reach. "Latency N ms · Held N ms" may be gone; widen the window and it comes back. Drag the
+  window's width slowly through the point where it goes: it should go once, not flicker.
 
 ## What it can't do yet
 

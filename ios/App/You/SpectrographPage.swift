@@ -59,11 +59,11 @@ struct SpectrographPage: View {
 
 /// The picture's view: Catalyst's MTKView, drawn by its host at the display's rate (120 a second at most) - (V3b's
 /// review) the cover's host, never its own, and stopped as it is taken off: a view gone never draws or reads the tap
-/// again (a second reader would take the Spectrum's and the Wave's fresh frames). (V3c) The Mandala's too.
+/// again (a second reader would take the Spectrum's and the Wave's fresh frames). (V3c) The Mandala's too, and (V3d) the Burst's.
 struct VisualMetal<Host: VisualMetalHost>: UIViewRepresentable {
     let host: Host
     let tap: () -> VisualTap?
-    /// (V3c) The drawable's longer side at most, in pixels - the Mandala's (FeedbackHost.longest); none, the view's own.
+    /// (V3c) The drawable's longer side at most, in pixels - the Mandala's and (V3d) the Burst's (FeedbackHost.longest); none, the view's own.
     var longest: CGFloat? = nil
 
     func makeCoordinator() -> Host { host }

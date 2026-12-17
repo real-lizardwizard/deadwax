@@ -8,8 +8,8 @@ reach - the App's feedback host and the cover's Beat Offset - read here as the s
   - a new size keeps the picture: a new pair, the one shown kept until a remake reads it in - black only the first time;
   - the Mandala is the cover's key 4;
   - Beat Offset: one number added where the cover's loop sets `feeds.latency`, at once on a press, 0 at each start; its
-    stepper on the bar of key 4 alone, the latency and the hold beside it, refreshed on the 0.25 s loop; V4's condition
-    written in the notes;
+    stepper on the bars of keys 4 and 5 alone (V3d: the Burst's too), the latency and the hold beside it, refreshed on
+    the 0.25 s loop; V4's condition written in the notes;
   - the cover's reader starts again with each song, as Debug's;
   - Debug says the Mandala's GPU time a frame; its shader tests say when they skip;
   - the prototype's Mandala is in the fixture.
@@ -83,9 +83,11 @@ def test_each_remake_reads_the_last_picture_and_the_show_draws_every_frame():
 def test_a_new_size_keeps_the_picture():
     """(Ruled) index makes both pictures afresh and black at any new size. Here (App Design's rules for the resize):
     1. the new pair is made in a REMAKE after the size changed, never in the show pass - and (V3d, ruled) no sooner than
-       0.05 s after the last (`pairEvery`), the first at once: a window's drag makes 20 pairs a second at most, not one
-       a frame (the Mandala's 1/20 s clock gave that free; the Burst's 1/60 s would make one a frame, each another
-       resample of the picture), and a resize during a pause makes none;
+       `pairEvery` after the last, the first at once: a window's drag makes about 20 pairs a second, not one a frame
+       (the Mandala's 1/20 s clock gave that free; the Burst's 1/60 s would make one a frame, each another resample of
+       the picture), and a resize during a pause makes none. (The review, ruled) `pairEvery` is 0.046 s, 0.05 less 4 ms:
+       frames land just either side of 0.05 s by uptime, so about half of 60 Hz's 3-frame gaps were refused (83 pairs in
+       5 s of drag where 100 were meant); at 144 Hz seven frames are 48.6 ms, so "about", never "at most";
     2. that remake reads the old picture, whatever its size, into the new pair, and the old pair is let go;
     3. until then the show draws the old picture at the window's new size, stretched if the shape changed;
     4. at the same size no texture is made: the one place a pair is made, behind its size test, pinned.
@@ -98,13 +100,17 @@ def test_a_new_size_keeps_the_picture():
     #? (V3d) the remakes either drawing's, and the pair bound (ruled): 0.05 s since the last made, the first at once
     resize = draw[draw.index("if remakes > 0, size != (bw, bh), min(bw, bh) >= 16, now - madeAt >= Self.pairEvery {"):
                   draw.index("for i in 0..<remakes where pair.count == 2 {")]
-    assert "static let pairEvery = 0.05" in host and "madeAt = -Double.infinity" in host
+    #? (the review, ruled) 0.046 s, 0.05 less the 4 ms frames land either side of it by; the test as it was
+    assert "static let pairEvery = 0.046 //" in host and "madeAt = -Double.infinity" in host
     assert "let now = ProcessInfo.processInfo.systemUptime, burst = kind == .burst" in draw
     assert "let two = [device.makeTexture(descriptor: made), device.makeTexture(descriptor: made)].compactMap { $0 }" in resize
     assert "if two.count == 2 { (pair, size, madeAt) = (two, (bw, bh), now) }" in resize
     assert host.count("(pair, size, madeAt) =") == 1 and "pair = " not in host and host.count("size = (") == 1   # the last, its declaration
     assert host.count("madeAt") == 4   # declared, tested, set, and named in pairEvery's comment
     assert "res = SIMD2(Float(size.0), Float(size.1)) // the pair's own size" in draw and "Float(bw)" not in draw
+    #? (the review, ruled) and the show's `res` the drawable's own size, never the pair's: a switch to `size` fails here
+    show = draw[draw.index("if let shown, let pass = view.currentRenderPassDescriptor"):draw.index("commands.present(drawable)")]
+    assert "let res = SIMD2(Float(w), Float(h))" in show and "size." not in show and "Float(size" not in show
     assert "loadAction) = (pair[0], .clear)" in resize and "alpha: 1), .store)" in resize
     assert draw.index("let (m, b) = (drawn.feeds.mandala, drawn.feeds.burst)") < draw.index("if remakes > 0, size != (bw, bh)")
     # the first remake reads whatever is shown - the old size's picture too - into the pair; the show reads only `shown`
@@ -118,9 +124,10 @@ def test_a_new_size_keeps_the_picture():
 
 def test_the_shows_drawable_is_capped_at_2880_in_one_place():
     """(Ruled) A scaled display mode's backing (3,840 x 2,486 on this Mac's 2,880 x 1,864 panel) made the show draw 9.5
-    Mpx for 5.4 on the screen, and the GPU passed 8 ms. The Mandala's view alone is capped at 2,880 pixels on its longer
-    side - both sides by the one factor, a smaller drawable untouched - set where the view's size or the display's scale
-    changes, never a frame. The other drawings' views keep MTKView's own sizing, so a switch of keys leaves each its own."""
+    Mpx for 5.4 on the screen, and the GPU passed 8 ms. The feedback drawings' views alone - the Mandala's and (V3d) the
+    Burst's, keys 4 and 5 - are capped at 2,880 pixels on their longer side - both sides by the one factor, a smaller
+    drawable untouched - set where the view's size or the display's scale changes, never a frame. The other drawings'
+    views keep MTKView's own sizing, so a switch of keys leaves each its own."""
     page = _words(APP / "You" / "SpectrographPage.swift")
     assert "static let longest: CGFloat = 2_880" in _words(HOST) and "drawableSize =" not in _words(HOST)
     capped = page[page.index("final class CappedMetalView: MTKView {"):]

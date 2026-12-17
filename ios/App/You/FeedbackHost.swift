@@ -6,8 +6,8 @@ import MetalKit
 /// 1239-1247) or (V3d, "Mac visualizers, V3d: the Burst (16 Dec)", checks from 1249) the Burst's, by `kind`. Index's two
 /// pictures (index.html:678-753, :804-866), each remade from the other on the motion's clock (its feeds) and shown every
 /// frame (its show), capped at the drawing's own size (the Mandala's 2,048 a side, the Burst's 1,024). A new size keeps
-/// the picture (index's go black): a remake makes the new pair and reads the old picture into it - 20 pairs a second at
-/// most (`pairEvery`, ruled: the Mandala's 1/20 s clock gave that free, the Burst's 1/60 s would make one a frame, each
+/// the picture (index's go black): a remake makes the new pair and reads the old picture into it - about 20 pairs a
+/// second (`pairEvery`, ruled: the Mandala's 1/20 s clock gave that free, the Burst's 1/60 s would make one a frame, each
 /// another resample of the picture), a pause none - and until then the show stretches the old. The cover's, as long as
 /// it is open: a return to its key finds the picture as it was left. Three frames in flight, as the Spectrograph's; per
 /// frame it makes nothing of its own (Metal's command buffer and the completion handler's context, one each).
@@ -16,7 +16,7 @@ import MetalKit
     /// mode's backing (3,840 x 2,486) made the show draw 9.5 Mpx for 5.4 on the screen. The pictures stay at their own.
     static let longest: CGFloat = 2_880
     /// (V3d, ruled) a new pair no sooner than this, in seconds, after the last one made (`madeAt`, the system's uptime); the first at once
-    static let pairEvery = 0.05
+    static let pairEvery = 0.046   // (the review, ruled) 0.05 s less 4 ms: frames land just either side of 0.05 s by uptime, so about half of 60 Hz's 3-frame gaps were refused
     let drawn: VisualDrawn, device: MTLDevice?, kind: VisualFrame.Shown   // .mandala or (V3d) .burst
     var tap: () -> VisualTap?
     private let queue: MTLCommandQueue?, inFlight = DispatchSemaphore(value: 3), remake = MTLRenderPassDescriptor(), times: GPUFrameTimes
@@ -64,7 +64,7 @@ import MetalKit
         inFlight.wait()
         let (m, b) = (drawn.feeds.mandala, drawn.feeds.burst), rows = burst ? drawn.feeds.line : drawn.feeds.rows
         let remakes = burst ? b.remakes : m.remakes
-        if remakes > 0, size != (bw, bh), min(bw, bh) >= 16, now - madeAt >= Self.pairEvery {   // the one place a pair is made: a remake's, at a new size of 16 up, 20 a second at most - never the show's
+        if remakes > 0, size != (bw, bh), min(bw, bh) >= 16, now - madeAt >= Self.pairEvery {   // the one place a pair is made: a remake's, at a new size of 16 up, about 20 a second - never the show's
             let made = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba8Unorm, width: bw, height: bh, mipmapped: false)
             (made.usage, made.storageMode) = ([.renderTarget, .shaderRead], .private)
             let two = [device.makeTexture(descriptor: made), device.makeTexture(descriptor: made)].compactMap { $0 }

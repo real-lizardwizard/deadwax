@@ -47,14 +47,20 @@ def test_the_burst_keeps_its_own_line():
     assert ("} else if shown == .burst { // (V3d) the same, its line alone if fresh, let heard { line?.take(heard) } "
             "burst.step(reader.last, dt: moving) }") in frame
     assert frame.count("line?.take(") == 1 and frame.count("rows?.take(") == 1
+    #? (the review, ruled) a row's frames a point at least 1 - under 22.05 kHz the scale is 0.25, and 3 or 2 of them made
+    #? 0, every byte a 0/0 (BurstTests.theWindowHoldsEveryRow at 8 and 16 kHz)
+    assert "Swift.max(1, Int(Double(per) * scale))" in _words(CORE / "WaveRows.swift")
 
 
 def test_the_bursts_motion_is_draw_bursts():
-    """Index's clock: a remake every 1/60 s, four a frame at most and the rest dropped; a frame of 0 s moves nothing, so
-    the show stands; the cover's colour three ways (index's p0, p1, p2)."""
+    """Index's clock: a remake every 1/60 s, four a frame at most and the rest dropped; a frame of 0 s moves nothing but
+    the colours (the review, ruled: index works out `base` every frame, index.html:860), so the flight stands; the
+    cover's colour three ways (index's p0, p1, p2)."""
     motion = _words(CORE / "BurstMotion.swift")
     assert "public static let step = 1.0 / 60" in motion
-    assert "remakes = 0 guard dt > 0 else { return }" in motion
+    #? (the review, ruled) the colours in a `defer` before the guard, so a pause's frame takes them too
+    assert "remakes = 0 defer { // (the review, ruled) every frame, a pause's too" in motion
+    assert motion.index("defer {") < motion.index("guard dt > 0 else { return }") < motion.index("show.go = flight(acc, r)")
     assert "while acc >= Self.step { acc -= Self.step if remakes == 4 { acc = 0; break }" in motion
     assert "let base = CoverColours.mix(hue, colours) / 255" in motion
     assert "SIMD4(SIMD3<Float>(base * 0.10), 1), SIMD4(SIMD3<Float>(base), 1)" in motion and "base + (1 - base) * 0.85" in motion

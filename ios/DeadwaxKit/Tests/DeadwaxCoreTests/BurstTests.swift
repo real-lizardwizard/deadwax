@@ -4,9 +4,9 @@ import Testing
 
 /// The Mac visualizers' Burst, V3d (notes/ios.md "Mac visualizers, V3d: the Burst (16 Dec)"): its motion held to the
 /// approved prototype's `drawBurst` frame by frame until the beat passes 64 (Fixtures/visualizer/visualizer-vectors.json),
-/// the four-a-frame drop and a pause among them; a pause through VisualFrame; its own line, kept apart from the Mandala's
-/// rows both ways and paused; the line from the newest frames; the window holding every row at every rate; the uniforms'
-/// layout and the shaders' source.
+/// the four-a-frame drop and a pause among them; a pause through VisualFrame, and the cover's colours taken in one; its
+/// own line, kept apart from the Mandala's rows both ways and paused; the line from the newest frames; the window holding
+/// every row at every rate, 8 kHz up; the uniforms' layout and the shaders' source.
 @Suite struct BurstTests {
     let fixture: JSONValue
 
@@ -82,6 +82,26 @@ import Testing
         #expect(after >= 8, "sound again remade \(after)")
     }
 
+    /// (The review, ruled) A pause still takes the cover's colours, as index works out `base` every frame
+    /// (index.html:860): p0, p1 and p2 follow `colours` - p1 the new colour, p0 a tenth of it, p2 85% of the way to
+    /// white - while the flight, the hue and the remakes stand. With the colours as they were, a pause changes nothing.
+    @Test func aPauseTakesTheCoversColours() {
+        let motion = BurstMotion(), r = MandalaTests.input(30).reading
+        for f in 0..<30 { motion.step(MandalaTests.input(f).reading, dt: 1.0 / 60) }
+        let before = motion.show
+        motion.step(r, dt: 0)
+        #expect(motion.show == before && motion.remakes == 0)
+        let blue: CoverColours.RGB = [51, 102, 204], base = blue / 255   // three of one colour: the same at any hue
+        motion.colours = [blue, blue, blue]
+        motion.step(r, dt: 0)
+        #expect(motion.show.p1 == SIMD4(SIMD3<Float>(base), 1) && motion.show.p0 == SIMD4(SIMD3<Float>(base * 0.10), 1))
+        #expect(motion.show.p2 == SIMD4(SIMD3<Float>(base + (1 - base) * 0.85), 1) && motion.show.p1 != before.p1)
+        #expect(motion.show.go == before.go && motion.show.res == before.res && motion.show.thin == before.thin && motion.remakes == 0)
+        motion.colours = CoverColours.purple   // back: the hue stood, so the show is as it was
+        motion.step(r, dt: 0)
+        #expect(motion.show == before)
+    }
+
     /// Keys 4 and 5 back and forth: the Burst's line and the Mandala's rows are each their own (ruled: index's burstAudio
     /// and mandAudio, 512 x 2 frames and 256 x 3), neither touched while the other is shown; paused, a switch draws each
     /// from its own sound, its show as it was left.
@@ -121,9 +141,12 @@ import Testing
     }
 
     /// (Ruled) The window each row is handed always holds its room and its search, `points x per + span + 1` frames, at
-    /// 44.1, 48, 96 and 192 kHz - `take` returns without a word when it doesn't - even held back as far as HeardPlace holds
-    /// (`keep: sizes.long`): the Mandala's 768 + 1,976 and the Burst's 1,024 + 1,976, times the rate's scale.
-    @Test(arguments: [44_100.0, 48_000, 96_000, 192_000]) func theWindowHoldsEveryRow(rate: Double) throws {
+    /// 44.1, 48, 96 and 192 kHz, even held back as far as HeardPlace holds (`keep: sizes.long`): the Mandala's 768 + 1,976
+    /// and the Burst's 1,024 + 1,976, times the rate's scale. (`take` returns, the row as it was, only at `points x per + 1`
+    /// frames or fewer; short of `+ span + 1` it still fills the row, its crossing searched over less.) And (the review)
+    /// at 16 and 8 kHz, where the scale is 0.25: `per` is 1, never 0 (a 0/0 the row's every byte), the row a sine's - not
+    /// flat - and 751 and 1,007 frames of sizes.long's 2,048.
+    @Test(arguments: [8_000.0, 16_000, 44_100, 48_000, 96_000, 192_000]) func theWindowHoldsEveryRow(rate: Double) throws {
         let sizes = SoundSizes(rate: rate), tap = MadeTap(MadeSignals.sine(100, amplitude: 0.5, seconds: 2, rate: rate), rate: rate)
         let rows = [WaveRows(rate: rate), WaveRows(rate: rate, points: 512, per: 2, floor: 0.05, rings: false)]
         var place = HeardPlace()
@@ -134,7 +157,8 @@ import Testing
             return cut.left.count
         }
         for made in rows {
-            #expect(made.points * made.per + made.span + 1 <= count && made.bytes[0..<made.points].contains { $0 != 128 }, "\(rate): \(made.points)")
+            let row = Array(made.bytes[0..<made.points]), wide = Int(row.max() ?? 0) - Int(row.min() ?? 0)
+            #expect(made.points * made.per + made.span + 1 <= count && made.per >= 1 && wide > 200, "\(rate): \(made.points), \(wide) wide")
         }
         #expect(count == sizes.long && place.hold > 0 && sizes.long <= VisualTapWindow.frames)
     }
