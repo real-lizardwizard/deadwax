@@ -45041,6 +45041,20 @@ of temp files unread for 3 days can't take a file mid-run.
   (VisualizerOptionsRow.swift draws the look's controls, on the Mac alone), _readout_rows (a slider's value centred on
   its slider, as the prototype's .opt).
 
+### Measured
+
+On this Mac (Xcode 27.3, 27C47; the runner's 26.6 not run here). The gate on f8eb87e8 found two, fixed in e0cf6bc6:
+VisualReaderAllocationTests (release only) saw the Mandala's frames at 48 kHz allocate once and free once - palRGB's
+`[.purple, .rainbow, .ember].firstIndex(of:)` built an array the optimiser didn't keep on the stack there; it asks
+`which` directly now, the same bits - and theLevelsCarryOverADetailChange's floor of 0.05 was over the prototype's own
+0.0256 at 112 -> 37 (every third slice by place passes the made peak's two), now 0.02. On e0cf6bc6: both apps built from
+clean (Mac Catalyst Release, iPhone Debug), no Swift warning but appintentsmetadataprocessor's; `swift test` whole,
+debug and release (`-enable-testing`), 3,161 tests in 315 suites passed, and the 12 and the 191 of its other runs (the
+191's six known issues as before); every drawing's frame 0 allocations at 48 and 192 kHz; check_project, pyflakes (src,
+tests, ios/scripts) and the vocabulary sim clean. tests/test_ios_*.py with ios_fonts, test_source_bytes,
+test_lastfm_vectors and test_compose_example: 2,032 passed, 1 skipped, on f8eb87e8 (e0cf6bc6 changes no file they
+read). The exporter's `--check` passes on the approved page. DeadwaxAudio byte for byte as at 90da42c7 (V4a's digest).
+
 ### Owed
 
 - **The real Catalyst window**: the row's width at 880 (1279) - the probe's is AppKit's; the controls on the dark ground;
