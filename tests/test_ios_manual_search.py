@@ -391,7 +391,8 @@ def test_escape_in_a_box_lets_the_cursor_go_and_nothing_else():
     frame = _flat(reader.views((CORE / "MacFrame.swift").read_text(encoding="utf-8"))[0])
     assert ("public static func escape(typing: Bool, selected: Bool, panel: Panel) -> Escape { if typing { return .field } "
             "if selected { return .selection } return panel == .none ? .page : .panel }") in frame
-    rule = "MacFrame.escape(typing: TextEditing.shared.typing, selected: MacDeselect.shared.holding, panel: navigation.macPanel)"
+    rule = ("MacFrame.escape(typing: TextEditing.shared.typing, visualizer: navigation.macVisualizer, "
+            "selected: MacDeselect.shared.holding, panel: navigation.macPanel)")
     assert rule + " == .selection)" in _flat(app["Root/DesktopFrame.swift"])
     assert rule + " == .panel)" in _flat(app["Player/MacPanels.swift"])
     # no timer, no AppKit, no availability check

@@ -738,10 +738,27 @@ menus and keys, and these differences.
   16/44.1" at its right - the song's place in what you queued and its format; the third the time played, the scrubber
   and the time left (click or drag on it to move in the song). In a narrow window the first line leaves out Next when
   it has no room for it and the second its readout, each on its own; hold the pointer over a cut-short title or name
-  and it shows whole. Then the tools: **Queue**, **Lyrics** and **Info** as one joined strip, the **EQ**, where the
-  music plays - AirPlay's button and the output's name, the name left out in a window under 1000 points wide (hold the
-  pointer over the button for it) - and **•••**, Now Playing's: Info, Add to a playlist…, Go to album, Start Radio
-  (with a Last.fm key), the song's download items, the EQ. With nothing queued the keys are dimmed and the display says **Nothing playing**.
+  and it shows whole. Then the tools: **Queue**, **Lyrics** and **Info** as one joined strip, the **EQ**, the
+  **Visualizer** (see below) - a waveform in a window under 1,095 points wide, the word from there, its name in its
+  tooltip either way - where the music plays - AirPlay's button and the output's name, the name left out in a window
+  under 1,051 points wide (hold the pointer over the button for it) - and **•••**, Now Playing's: Info, Add to a
+  playlist…, Go to album, Start Radio (with a Last.fm key), the song's download items, the EQ. With nothing queued the
+  keys are dimmed and the display says **Nothing playing**.
+- **The visualizer**: the player bar's **Visualizer** button, **View > Visualizer** or ⌥⌘V puts the five drawings over
+  the sidebar, the page, the side panel and the status bar - the **Spectrum**, **Wave**, **Spectrograph**, **Mandala**
+  and **Burst** along its top, pressed or by 1 to 5, the one you last chose (kept on this Mac) as it opens - in the
+  song's cover's colours, from the sound you hear (see Show Visualizer… under [Debug](#debug) for how each draws). The
+  title bar says **Visualizer**, and the player bar stays under it, working: play, pause, the scrubber, Next. The
+  button is lit and the menu item ticked while it shows; the button is dimmed with nothing queued, unless the
+  visualizer is already up. **Done**, Esc, the button, the menu item or ⌥⌘V again closes it, and what was under it is
+  as you left it. While it's up nothing under it takes a click or a key - **Refresh**, **Columns**, **Save changes**,
+  **Back** and **Forward**, **Show Sidebar**, **Row Size** and ⌘5 are dimmed - and the four tabs' buttons and menu
+  items read off: **Queue**, **Lyrics**, **Info** or **EQ** (the bar's, the •••'s or a key) closes it and shows that
+  tab, even one that was open under it. Anything that goes somewhere closes it and goes there: the album's name in
+  the bar, Go to album, ⌘1 to ⌘4, Find, Settings…, Go to Current Song, and Import EQ File… once a file is chosen. A
+  cover opened full size, Add to a playlist… and other sheets open over it and leave it up; while one's up, the
+  button, ⌥⌘V, the keys 1 to 5 and Esc are the sheet's. Its options - colours, detail, decay, speed, scale and
+  peaks - aren't built yet.
 - **The side panel**: one of **Queue**, **Lyrics**, **Info** and **EQ** at a time, its name along the panel's top
   and its page under it, 400 to 520 points wide: drag its left edge (it starts at 400). Since 1230 the top is just
   the name, with no tabs to click (Sources isn't one of them since 1229: an album you don't have's Get is on its own
@@ -790,7 +807,7 @@ and adds deadwax's:
 | **deadwax** | About deadwax, **Settings…** ⌘, (the Settings tab), Hide deadwax ⌘H, Quit deadwax ⌘Q |
 | **File** | **Import EQ File…** ⌘O: the Mac's Open panel, for an EQ setting's `.txt` (see EQ files below); **Save Changes** ⌘S: Server settings' Save changes, while one of its pages is in front - and in Edit album, its foot's own button, named as it is: **Apply** on Release, **Apply to 3 Tracks** on Tags (see Managing below); Close Window ⌘W - and no New Window: there is only ever one window |
 | **Edit** | **Find** ⌘F: the cursor in the page's own Find, its words selected, on a page that has one - Albums, Artists, Playlists, Downloaded, the Event log, Library care's Narrow to, Edit album's Find folders, and an artist's Search their albums and songs (Search's page for an artist you don't have too); on any other page (Requests too), the sidebar's search field, the sidebar shown if it was hidden. The Mac's own **Copy** ⌘C and **Select All** ⌘A also copy and select the event log's lines (see Managing below) |
-| **View** | **Show Sidebar** or **Hide Sidebar** ⌃⌘S; **Queue** ⌥⌘U, **Lyrics** ⌥⌘L, **Info** ⌘I, **EQ** ⌥⌘E - each shows its tab of the side panel, or closes the panel when its tab is showing, ticked while it shows; **Refresh** ⌘R: the page you're on, asked again (see below); **Row Size** - **Small**, **Medium** or **Large**, the one in use ticked, then **Make Bigger** ⌘+ and **Make Smaller** ⌘−: how tall every list's rows are (see below); **Columns** - the columns of the list on the page in front that can hide, each ticked while it shows, then **Reset Columns** under a line - and on Requests **Default Order** under that (see Sorting from the headings below): dimmed unless that page has a list whose columns hide (see Columns below); then the sections: **Library** ⌘1, **Search** ⌘2, **Requests** ⌘3 and **Settings** ⌘4 - in the tabs' order, the phone's, not the sidebar's - the one showing ticked, each as you left it (a page opened in it is still there: the key never goes back to its top), and Search with the cursor in the sidebar's search, its words selected; then **Back** ⌘[ and **Forward** ⌘]: Back goes back a page within the section showing, as the page's own back does, and Forward opens again the page Back (or the page's back) just left - until you open another page there, or another Library page from the sidebar; each section keeps its own, nothing is kept after you quit, sign out or someone else signs in, and neither ever changes section. Back is dimmed at a section's first page and while a page holds work its back would lose - a playlist's Edit, Edit album with changes, People or Change password while they write - and ⌘[ does nothing then either. With Edit album the page in front - its album shown or still coming - the same items are Edit album's: **Release** ⌘1, **Tags** ⌘2, **Artwork** ⌘3, **Lyrics** ⌘4 and **Delete** ⌘5, its tabs, the one showing ticked, and **Previous Album** ⌘[ and **Next Album** ⌘], its ‹ and Skip › while you work through Needs a look (dimmed otherwise) - so the sections can't be reached by key from there (see Managing below) |
+| **View** | **Show Sidebar** or **Hide Sidebar** ⌃⌘S; **Queue** ⌥⌘U, **Lyrics** ⌥⌘L, **Info** ⌘I, **EQ** ⌥⌘E - each shows its tab of the side panel, or closes the panel when its tab is showing, ticked while it shows - then **Visualizer** ⌥⌘V, ticked while the visualizer shows (see The visualizer above: while it's up the four read off and each shows its tab, and the page's own items are dimmed); **Refresh** ⌘R: the page you're on, asked again (see below); **Row Size** - **Small**, **Medium** or **Large**, the one in use ticked, then **Make Bigger** ⌘+ and **Make Smaller** ⌘−: how tall every list's rows are (see below); **Columns** - the columns of the list on the page in front that can hide, each ticked while it shows, then **Reset Columns** under a line - and on Requests **Default Order** under that (see Sorting from the headings below): dimmed unless that page has a list whose columns hide (see Columns below); then the sections: **Library** ⌘1, **Search** ⌘2, **Requests** ⌘3 and **Settings** ⌘4 - in the tabs' order, the phone's, not the sidebar's - the one showing ticked, each as you left it (a page opened in it is still there: the key never goes back to its top), and Search with the cursor in the sidebar's search, its words selected; then **Back** ⌘[ and **Forward** ⌘]: Back goes back a page within the section showing, as the page's own back does, and Forward opens again the page Back (or the page's back) just left - until you open another page there, or another Library page from the sidebar; each section keeps its own, nothing is kept after you quit, sign out or someone else signs in, and neither ever changes section. Back is dimmed at a section's first page and while a page holds work its back would lose - a playlist's Edit, Edit album with changes, People or Change password while they write - and ⌘[ does nothing then either. With Edit album the page in front - its album shown or still coming - the same items are Edit album's: **Release** ⌘1, **Tags** ⌘2, **Artwork** ⌘3, **Lyrics** ⌘4 and **Delete** ⌘5, its tabs, the one showing ticked, and **Previous Album** ⌘[ and **Next Album** ⌘], its ‹ and Skip › while you work through Needs a look (dimmed otherwise) - so the sections can't be reached by key from there (see Managing below) |
 | **Controls** | **Play** or **Pause** (Space), **Next** ⌘→, **Previous** ⌘←, **Forward 10 Seconds** ⌥⌘→, **Back 10 Seconds** ⌥⌘←, **Shuffle**, **Repeat** (Repeat off, Repeat all, Repeat one - the one that's on is ticked), **Autoplay** (with a Last.fm key on deadwax: ticked while it's on, the Queue's chip - see [Radio and Autoplay](#radio-and-autoplay)), **Go to Current Song** ⌘L (the album of the song playing) |
 
 Format has nothing of deadwax's in it (there's nothing to format), and there's no deadwax Help (no Mac help book:
@@ -4490,7 +4507,9 @@ Debug, under Settings > This Phone for an admin, is where Phase 0's test screen 
   (what the copy held from before isn't read). Tempo starts again for each song you hear (back to "Finding the beat"),
   whether the queue moved on or you played something else, and all four hold while nothing plays or Listen is off. These
   are for [the checks](#the-mac-visualizers-reading-1212-1219).
-  **Show Visualizer…** covers the window with the first five drawings, the approved prototype's: the **Spectrum** (press
+  **Show Visualizer…** covers the window with the first five drawings, the approved prototype's - the player bar's
+  **Visualizer** draws them too (see [The Mac app](#the-mac-app)), and Show Visualizer… is for the checks: it opens on
+  the Spectrum each time and leaves alone which drawing the bar's opens on, and Beat offset is on its bar alone. The **Spectrum** (press
   1) and the **Wave** (press 2), in the colours of the song's cover (purple when it has none), and the **Spectrograph**
   (press 3), the sound's frequencies scrolling from right to left in Magma's colours, low notes at the foot, with the Hz
   marks at its left - point at it for the frequency there, its note and how loud it is - and the **Mandala** (press 4),
@@ -4503,8 +4522,8 @@ Debug, under Settings > This Phone for an admin, is where Phase 0's test screen 
   240 frames, on average and nearly at worst ("99th"), for the checks ([the
   Spectrograph's](#the-mac-visualizers-spectrograph-1232-1238), [the Mandala's](#the-mac-visualizers-mandala-1239-1248),
   [the Burst's](#the-mac-visualizers-burst-1249-1257)). On the Mandala's and the Burst's bar, **Beat offset** moves the
-  whole picture - every drawing's, not only the one shown - later or earlier, 10 ms a step from -120 to +120 ms, 0 each
-  time deadwax opens; beside it, "Latency N ms · Held N ms", the output's delay and how long the picture is held back. A
+  whole picture - every drawing's, not only the one shown, and the player bar's Visualizer's too - later or earlier, 10
+  ms a step from -120 to +120 ms, 0 each time deadwax opens; beside it, "Latency N ms · Held N ms", the output's delay and how long the picture is held back. A
   step later holds the picture still for that step; earlier lets it go sooner until Held reads 0 ms, and from there does
   nothing more. In a narrow window the readout goes from the bar first; the names, Beat offset and Done stay. **Done**,
   or Esc, closes it; play and pause still work over it, from Controls in the menu bar or the media keys. All five are
@@ -12474,14 +12493,69 @@ deadwax's window, at 120 Hz or with music playing.
   them cut, Done in reach. "Latency N ms · Held N ms" may be gone; widen the window and it comes back. Drag the
   window's width slowly through the point where it goes: it should go once, not flicker.
 
+#### The Mac's Visualizer button (1258-1270)
+
+The five drawings over the window from the player bar's **Visualizer** (described under [The Mac app](#the-mac-app)),
+View > Visualizer or ⌥⌘V. App 0.13 (a build after 17 Dec), any deadwax. **Not verified anywhere yet**: built on James's
+Mac and run in its tests, the bar's widths measured in a SwiftUI copy of it on this Mac - never in deadwax's window.
+
+- **1258 The button.** (Mac only.) **Not done yet.** Make deadwax's window as small as it goes: after the EQ, a
+  waveform button; widen the window slowly - at 1,095 points it says **Visualizer**. Point at it either way: its
+  tooltip says Visualizer. Press it: lit while the visualizer shows, plain again when it closes.
+- **1259 The smallest window.** (Mac only.) **Not done yet.** The window as small as it goes, a song with a long title
+  and a long artist and album playing, then a song over an hour long: nothing in the player bar overlaps anything or is
+  cut, except the title and the Artist — Album line, which end in "…". The times either side of the scrubber show
+  whole ("1:02:03" and "-1:02:03").
+- **1260 The output's name.** (Mac only.) **Not done yet.** Widen the window slowly from as small as it goes: the
+  output's name beside AirPlay's button comes at 1,051 points, the word Visualizer at 1,095, and the display (the
+  title's lines) never jumps narrower as either comes - say if it does, and where.
+- **1261 Opening and closing.** (Mac only.) **Not done yet.** Open it with the button, with View > Visualizer (ticked
+  while it shows) and with ⌥⌘V; close it with Done, Esc, the button, the menu item and ⌥⌘V. Press 3, close it, quit
+  deadwax and open it again: the visualizer opens on the Spectrograph.
+- **1262 What's under it.** (Mac only.) **Not done yet.** Scroll a long list a little and select a row, open the Queue,
+  then the visualizer: it covers the sidebar, the page, the Queue and the status bar; the title bar says Visualizer,
+  and the Window menu names the window Visualizer. Play, pause, scrub and Next from the player bar under it. Clicks and
+  scrolling where the page was do nothing; ⌘R, ⌘[, ⌘S, Row Size and Show Sidebar are dimmed. Close it: the list where
+  you left it, the row still selected, the Queue still open. With VoiceOver on, while it's up: nothing of the page or
+  the sidebar is read.
+- **1263 Typing and keys.** (Mac only.) **Not done yet.** Click into the sidebar's search and type a word, then ⌥⌘V:
+  the cursor leaves the search, and 1 to 5 change the drawing. Esc closes the visualizer, and the search's word is
+  still there.
+- **1264 The four tabs.** (Mac only.) **Not done yet.** Open the Queue, then the visualizer: the bar's Queue button and
+  View > Queue read off. Press Queue: the visualizer closes and the Queue shows - it doesn't close. Again with Lyrics,
+  Info and EQ from the bar, from their keys (⌥⌘L, ⌘I, ⌥⌘E), and Info and EQ from the bar's •••: each closes the
+  visualizer and shows its tab.
+- **1265 Going somewhere.** (Mac only.) **Not done yet.** Each with the visualizer up, then open it again: the album's
+  name in the bar, the •••'s Go to album, ⌘1 to ⌘4, ⌘F, ⌘, (Settings…) and ⌘L (Go to Current Song) - each closes it
+  and goes there. ⌘O (Import EQ File…): cancel the panel and the visualizer stays; choose a file and it closes, the EQ
+  showing the file.
+- **1266 Over it.** (Mac only.) **Not done yet.** With the visualizer up: click the bar's cover (it opens full size,
+  over the visualizer; close it - the visualizer is still up). The •••'s Add to a playlist…: the sheet opens over it;
+  while it's up the button, ⌥⌘V and 1 to 5 do nothing and Esc closes the sheet alone - then the visualizer is still
+  up.
+- **1267 Nothing queued.** (Mac only.) **Not done yet.** With nothing queued the button and View > Visualizer are
+  dimmed. Queue one short song, open the visualizer and let the song end: the visualizer stays up, and closes from
+  the button and ⌥⌘V.
+- **1268 Debug's and the button's.** (Mac only.) **Not done yet.** Debug's Show Visualizer… opens on the Spectrum and
+  has Beat offset on the Mandala's and the Burst's bar; the button's has none. Set Beat offset to +60 ms in Debug's,
+  press 4, close it, then open the button's and press 4: the picture held back as Debug's was. Press 2 in Debug's, then
+  open the button's: it opens on the drawing it last showed, not the Wave.
+- **1269 Listening.** (Mac only.) **Not done yet.** With Debug's Listen off: open the button's visualizer with a song
+  playing - it draws; close it and look at Debug's **Listening**: Off. Open it, switch to another app and back: it
+  carries on drawing.
+- **1270 The strip in a small window.** (Mac only.) **Not done yet.** The window as small as it goes, the button's
+  visualizer up: Spectrum, Wave, Spectrograph, Mandala and Burst as one joined strip, the one shown lit, and Done at
+  the right, none of them cut; the same in Debug's Show Visualizer…, with Beat offset between them.
+
 ## What it can't do yet
 
 These are the web app's for now - open deadwax's address in a browser for them, since nothing in the app takes you
 there. Looking after deadwax is the app's own (see [Manage](#manage)), all but one run:
 
 - **Check for fake FLACs**, in Library care, and what it found under a row of Needs a look (since 3.0.10, 15 Dec).
-- **The visualizer**: it stays the web app's, on a desktop. The Mac's Debug shows its first five drawings, for the
-  checks.
+- **The visualizer on the iPhone**, and the Mac's visualizer's options (its colours, detail, decay, speed, scale and
+  peaks): the web app's, on a desktop. On the Mac the player bar's **Visualizer** shows the five drawings (see [The
+  Mac app](#the-mac-app)).
 - **The page following an artist** whose albums [Move albums](#managing-an-artist) moved to their name now.
 - In **Search**, an artist you don't have's page lists their albums, without their description or links, on the
   phone (on the Mac it's an artist's page, About included, still without the links). A search

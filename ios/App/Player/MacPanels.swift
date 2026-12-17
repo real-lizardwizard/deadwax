@@ -180,8 +180,8 @@ private struct DockEscapeKey: View {
         Button(action: { navigation.closePanel() }) {
             DWPalette.panel
         }
-        .escapeCloses(!held && MacFrame.escape(typing: TextEditing.shared.typing, selected: MacDeselect.shared.holding,
-                                               panel: navigation.macPanel) == .panel)
+        .escapeCloses(!held && MacFrame.escape(typing: TextEditing.shared.typing, visualizer: navigation.macVisualizer,
+                                               selected: MacDeselect.shared.holding, panel: navigation.macPanel) == .panel)
         .focusable(false)
         .frame(width: 0, height: 0)
         .opacity(0)

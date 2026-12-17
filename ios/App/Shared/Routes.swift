@@ -458,6 +458,9 @@ final class AppNavigation {
     /// the sidebar and the panel are kept at (MacFrameSizes.panelStyle): a drawer over the page's edge closes as an album
     /// is opened from the player (`openAlbum`). DesktopFrame keeps it.
     var macPanelStyle: MacFrame.PanelStyle = .column
+    /// (V4a - notes/ios.md "Mac visualizers, V4a: the button") The visualizer over the Mac's window (DesktopFrame): the
+    /// bar's button, View > Visualizer (⌥⌘V), Done and Escape. Anything that goes somewhere puts it away first.
+    var macVisualizer = false
 
     /// (U5b) Whether the sidebar shows as the app opens: as this Mac left it (MacFrameSizes.sidebarShown) - read on the
     /// Mac alone; the iPhone's never does, and keeps slice 3's true.
@@ -540,6 +543,7 @@ final class AppNavigation {
     /// results (`showSearch`), as the web's sidebar field does.
     func find() {
         if MacFrame.drawsDesktop(Platform.device) {
+            macVisualizer = false
             macSidebarShown = true
         } else {
             nowPlayingShown = false
@@ -559,11 +563,13 @@ final class AppNavigation {
     /// (The Mac app, slice 3) A panel's button in the bar, or its View menu item - (R3) a tab's key: the panel closed
     /// when that tab is showing, else switched to it - one at a time (MacDock.toggled) - (R19) a folder tab, until S4.
     func togglePanel(_ tab: MacDock.Tab) {
-        macPanel = MacDock.toggled(macPanel, tab)
+        macPanel = MacDock.toggled(macPanel, tab, visualizer: macVisualizer)
+        macVisualizer = false
     }
 
     /// (R3) The bar's ••• Info or EQ, Settings > Playback's EQ row: that tab, whatever was showing.
     func showPanel(_ tab: MacDock.Tab) {
+        macVisualizer = false
         macPanel = tab
     }
 
@@ -877,6 +883,7 @@ final class AppNavigation {
     /// from another - and Now Playing closed.
     func showSettings() {
         nowPlayingShown = false
+        macVisualizer = false
         tab = .you
     }
 
@@ -986,6 +993,7 @@ final class AppNavigation {
     /// goToAlbum: "opens the album page on the current tab"). An album already on top of it isn't pushed twice.
     func openAlbum(_ album: AlbumRoute) {
         nowPlayingShown = false
+        macVisualizer = false
         // (the Mac app, slice 3) a panel lying over the page's edge would lie over the album asked for: put away. A third
         // column stays beside it. Never on the iPhone, whose panel is always none.
         if MacDock.liesOver(macPanelStyle, macPanel) { macPanel = nil }
@@ -1257,6 +1265,7 @@ final class AppNavigation {
         requests.removeAll()
         you.removeAll()
         nowPlayingShown = false
+        macVisualizer = false
         eqImportSheet = false
         eqFileChoosing = false
         playlistPick = nil

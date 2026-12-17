@@ -144,8 +144,9 @@ def test_escape_is_the_panels_own_key_through_the_one_owner():
     key = flat(member(panels, "struct DockEscapeKey: View"))
     assert "Button(action: { navigation.closePanel() }) { DWPalette.panel }" in key
     #? (U6a) the one owner reads the selection the page in front lets go, before the panel's
-    assert (".escapeCloses(!held && MacFrame.escape(typing: TextEditing.shared.typing, selected: "
-            "MacDeselect.shared.holding, panel: navigation.macPanel) == .panel) .focusable(false) "
+    #? (V4a) and the visualizer's Done before either
+    assert (".escapeCloses(!held && MacFrame.escape(typing: TextEditing.shared.typing, visualizer: navigation.macVisualizer, "
+            "selected: MacDeselect.shared.holding, panel: navigation.macPanel) == .panel) .focusable(false) "
             ".frame(width: 0, height: 0) .opacity(0) .accessibilityHidden(true)") in key
     #? (U6a) and a page in the dock holding Escape keeps it from the selection's key too (DesktopFrame's DeselectKey)
     assert (".onChange(of: holds.any, initial: true) { (_: Bool, now: Bool) -> Void in "
@@ -173,7 +174,7 @@ def test_escape_is_the_panels_own_key_through_the_one_owner():
     assert not (APP / "Mac" / "Search" / "MacSourcesTab.swift").exists()
     #? MacFrame.escape is the one owner still, and Routes.swift's is untouched
     #? - (U6a) reading the selection the page in front lets go too
-    assert "MacDock.escape(typing: typing, selected: selected, shown: panel)" in flat(
+    assert "MacDock.escape(typing: typing, visualizer: visualizer, selected: selected, shown: panel)" in flat(
         (CORE / "MacDock.swift").read_text(encoding="utf-8"))
 
 

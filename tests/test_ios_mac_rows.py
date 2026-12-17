@@ -444,7 +444,8 @@ def test_the_frame_hands_the_one_choice_down():
     # (R19) read once, in `rowSize` - which also hands it, as plain numbers, into Add to a playlist's sheet
     # (tests/test_ios_get_look.py)
     assert "private var rowSize: MacRowSize { MacRowSizeStore.shared.size }" in frame
-    assert ".environment(\\.macRowSize, rowSize) .modifier(RowSizeAlternateKey())" in frame
+    #? (V4a) its hidden ⌘= told when the visualizer is up, as the menu's Row Size is dimmed then
+    assert ".environment(\\.macRowSize, rowSize) .modifier(RowSizeAlternateKey(visualizer: navigation.macVisualizer))" in frame
     sources = {path.relative_to(APP).as_posix(): bare(path.read_text(encoding="utf-8"))
                for path in sorted(APP.rglob("*.swift"))}
     handed = [name for name, code in sources.items() if ".environment(\\.macRowSize" in code]
@@ -487,10 +488,12 @@ def test_view_row_size_is_three_ticks_and_two_keys():
         assert key.count(f'.character("{char}")') == (0 if char == "=" else 1), char
     platform = bare(source("Shared/Platform.swift"))
     assert not re.search(r'keyboardShortcut\("[+=-]"|KeyEquivalent\("[+=-]"\)', platform)
-    # the ticks; the steps dimmed at their ends, and nothing else dims them
+    # the ticks; the steps dimmed at their ends, and nothing else dims them - (V4a) but the visualizer, under which the
+    # page takes no key (App Design's ruling 4 of 17 Dec)
     enabled = flat(bare(words[words.index("static func enabled("):words.index("static func ticked(")]))
-    assert "case .smallRows, .mediumRows, .largeRows: return true" in enabled
-    assert "case .biggerRows, .smallerRows: return rowSize(after: command, from: state.rowSize) != nil" in enabled
+    assert "case .smallRows, .mediumRows, .largeRows: return !state.visualizer" in enabled
+    assert ("case .biggerRows, .smallerRows: return !state.visualizer && rowSize(after: command, from: state.rowSize) "
+            "!= nil") in enabled
     ticked = flat(bare(words[words.index("static func ticked("):]))
     assert "case .smallRows, .mediumRows, .largeRows: return state.rowSize == command.rowSize" in ticked
 
@@ -501,8 +504,9 @@ def test_the_menu_draws_row_size_under_refresh():
     view = flat(commands)
     # (U4b) and the album editor's two sections after it (test_ios_mac.py) - (U5a) after View > Columns, under Row
     # Size (tests/test_ios_mac_columns.py)
+    #? (V4a) Row Size dimmed whole under the visualizer
     assert ("CommandGroup(after: .toolbar) { item(.refresh, state) Divider() Menu(MacMenu.Words.rowSize.titled) "
-            "{ rowSizes(state) } Menu(MacMenu.Words.columns.titled) { columnItems(state) } "
+            "{ rowSizes(state) } .disabled(state.visualizer) Menu(MacMenu.Words.columns.titled) { columnItems(state) } "
             ".disabled(!MacMenu.columnsOpen(state)) let editor = MacMenu.editor(state)") in view
     sizes_ = flat(body(commands, "@ViewBuilder private func rowSizes("))
     assert "let sections = MacMenu.rowSize(state)" in sizes_ and "if index > 0 { Divider() }" in sizes_
@@ -523,7 +527,9 @@ def test_command_equals_is_make_biggers_second_key():
     alternate = flat(body(code, "struct RowSizeAlternateKey: ViewModifier {"))
     # the key: a button drawn nowhere, never a Tab stop (focusable(false)), dimmed at Large as the item is, the same
     # step through the same store
-    for part in ("let state = MacMenu.State(rowSize: MacRowSizeStore.shared.size)",
+    #? (V4a) and dimmed under the visualizer, as the item is
+    for part in ("var visualizer = false",
+                 "let state = MacMenu.State(rowSize: MacRowSizeStore.shared.size, visualizer: visualizer)",
                  "Button(action: bigger) { Color.clear } "
                  ".keyboardShortcut(MacCommands.shortcut(MacMenu.alternateKey(.biggerRows))) "
                  ".disabled(!MacMenu.item(.biggerRows, state).enabled) "
@@ -534,9 +540,9 @@ def test_command_equals_is_make_biggers_second_key():
     # on the main window's frame alone: it answers while that window is the key one
     sources = {path.relative_to(APP).as_posix(): bare(path.read_text(encoding="utf-8"))
                for path in sorted(APP.rglob("*.swift"))}
-    worn = [name for name, code_ in sources.items() if "RowSizeAlternateKey()" in code_]
+    worn = [name for name, code_ in sources.items() if "RowSizeAlternateKey(" in code_ and name != COMMANDS]
     assert worn == [FRAME], worn
-    assert bare(source(FRAME)).count("RowSizeAlternateKey()") == 1
+    assert bare(source(FRAME)).count("RowSizeAlternateKey(visualizer: navigation.macVisualizer)") == 1
     # the menus' two keys and this one: MacCommands' three, and no other key of its own
     assert code.count(".keyboardShortcut(") == 3
 
@@ -562,7 +568,7 @@ def test_every_tick_carries_its_click_out():
     view = flat(menus)
     assert "if each.command == .shuffle { tick(each) } else { button(each) }" in view
     assert "ForEach(repeats, id: \\.command) { (each: MacMenu.Item) in tick(each) }" in view
-    assert "if each.command.panel != nil { tick(each) } else { button(each) }" in view
+    assert "if each.command.panel != nil || each.command == .visualizer { tick(each) } else { button(each) }" in view
     assert "if each.command.rowSize != nil { tick(each) } else { button(each) }" in view
     # and each click reaches its own call: Shuffle's, Repeat's, a panel's, the size's (the store's, which keeps it -
     # test_row_size_is_kept_in_one_store - and Core's MacMenu.choose, which keeps the size chosen by name)

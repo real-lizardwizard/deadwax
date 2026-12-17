@@ -127,14 +127,16 @@ def test_the_docks_close_is_the_docks_own_and_a_field_gets_escape_first():
     # the panel's one key, through the one owner - which answers a field with the cursor first
     key = flat(member(code(PANELS), "struct DockEscapeKey: View"))
     #? (U6a) - and then a selection the page in front lets go, before the panel
+    #? (V4a) - the visualizer's Done before it, after a field
     assert ("Button(action: { navigation.closePanel() }) { DWPalette.panel } .escapeCloses(!held && "
-            "MacFrame.escape(typing: TextEditing.shared.typing, selected: MacDeselect.shared.holding, "
-            "panel: navigation.macPanel) == .panel)") in key
+            "MacFrame.escape(typing: TextEditing.shared.typing, visualizer: navigation.macVisualizer, "
+            "selected: MacDeselect.shared.holding, panel: navigation.macPanel) == .panel)") in key
     dock = flat((CORE / "MacDock.swift").read_text(encoding="utf-8"))
-    assert ("public static func escape(typing: Bool, selected: Bool, shown: Tab?) -> MacFrame.Escape { "
-            "if typing { return .field } if selected { return .selection } return shown == nil ? .page : .panel }") in dock
-    assert ("public static func escape(typing: Bool, selected: Bool, panel: MacDock.Tab?) -> Escape { "
-            "MacDock.escape(typing: typing, selected: selected, shown: panel) }") in dock
+    assert ("public static func escape(typing: Bool, visualizer: Bool = false, selected: Bool, shown: Tab?) -> "
+            "MacFrame.Escape { if typing { return .field } if visualizer { return .visualizer } "
+            "if selected { return .selection } return shown == nil ? .page : .panel }") in dock
+    assert ("public static func escape(typing: Bool, visualizer: Bool = false, selected: Bool, panel: MacDock.Tab?) -> "
+            "Escape { MacDock.escape(typing: typing, visualizer: visualizer, selected: selected, shown: panel) }") in dock
 
 
 def test_a_tabs_key_closes_the_dock_and_its_head_takes_no_click():
@@ -345,7 +347,8 @@ def test_the_frames_tokens_and_row_size_handed_into_add_to_a_playlist():
     assert "private var rule: some View { DWPalette.frame .frame(width: hairline)" in frame
     # Row Size read once, handed to the frame's lists and, as plain numbers, into the sheet it puts up over itself
     assert "private var rowSize: MacRowSize { MacRowSizeStore.shared.size }" in frame
-    assert ".environment(\\.macRowSize, rowSize) .modifier(RowSizeAlternateKey())" in frame
+    #? (V4a) the hidden ⌘= dimmed with Row Size under the visualizer
+    assert ".environment(\\.macRowSize, rowSize) .modifier(RowSizeAlternateKey(visualizer: navigation.macVisualizer))" in frame
     assert ("PlaylistPicker(request: request) .environment(\\.sheetRowSize, SheetRowSize(height: "
             "CGFloat(rowSize.rowHeight), cover: CGFloat(rowSize.cover))) .macSheet()") in frame
     assert "struct SheetRowSize: Equatable { let height: CGFloat let cover: CGFloat }" in frame

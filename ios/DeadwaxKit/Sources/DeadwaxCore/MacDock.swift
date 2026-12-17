@@ -59,6 +59,11 @@ public enum MacDock {
         asked == shown ? nil : asked
     }
 
+    /// (V4a) Over the visualizer a tab's key or button closes it (the App's) and SHOWS the tab, even one open under it.
+    public static func toggled(_ shown: Tab?, _ asked: Tab, visualizer: Bool) -> Tab? {
+        visualizer ? asked : toggled(shown, asked)
+    }
+
     /// (R7) Whether the dock's Get lasts as the page in front moves: only while `front` - the page now in front of the tab
     /// shown - is the page it was asked from. Anything else in front (another tab, a page over it, its page popped) ends
     /// it, so a search never runs on, nor picks, for a page no longer there.
@@ -146,10 +151,11 @@ public enum MacDock {
         style == .drawer && shown != nil
     }
 
-    /// Escape's one owner with the dock (MacFrame.escape's order): a text field with the cursor first, then (U6a) a
-    /// selection the page in front lets go, then the panel - whichever tab shows - then the page.
-    public static func escape(typing: Bool, selected: Bool, shown: Tab?) -> MacFrame.Escape {
+    /// Escape's one owner with the dock (MacFrame.escape's order): a text field with the cursor first, then (V4a) the
+    /// visualizer, then (U6a) a selection the page in front lets go, then the panel - whichever tab shows - then the page.
+    public static func escape(typing: Bool, visualizer: Bool = false, selected: Bool, shown: Tab?) -> MacFrame.Escape {
         if typing { return .field }
+        if visualizer { return .visualizer }
         if selected { return .selection }
         return shown == nil ? .page : .panel
     }
@@ -268,7 +274,7 @@ extension MacFrame {
     /// owner of it calls (the dock's own key, a playlist's Edit Cancel, (U6a) the frame's key that lets a selection go):
     /// the dock's tab owns it while one shows - (R16, R17) every tab's, the EQ's too, through the panel's own key, no tab
     /// with a Done of its own - the page while none does; (U6a) a selection the page in front lets go before either.
-    public static func escape(typing: Bool, selected: Bool, panel: MacDock.Tab?) -> Escape {
-        MacDock.escape(typing: typing, selected: selected, shown: panel)
+    public static func escape(typing: Bool, visualizer: Bool = false, selected: Bool, panel: MacDock.Tab?) -> Escape {
+        MacDock.escape(typing: typing, visualizer: visualizer, selected: selected, shown: panel)
     }
 }

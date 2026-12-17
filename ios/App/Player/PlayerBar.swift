@@ -18,10 +18,12 @@ import SwiftUI
 ///   depends on the words - and every line truncates with its full words in its tooltip and VoiceOver.
 /// - **The tools** (.tools, 6 apart): Queue, Lyrics and Info as one joined strip (MacStripButtonStyle), then a groove, the
 ///   EQ, where the music plays (MacOutput: AirPlay's own button and the output's name - the name left out in a window
-///   under 1000 wide, so the display keeps room for its lines, its tooltip kept) and the •••. Each of the four
-///   opens its tab of the side panel (MacDock) or closes it (AppNavigation.togglePanel), lit while its tab shows; the
-///   •••'s Info and EQ show theirs (R3), Add to a playlist… opens the picker (AppNavigation.playlistPick, the frame's
-///   sheet), Go to album the album's page.
+///   under 1,051 wide (V4a; 1000 before), so the display keeps room for its lines, its tooltip kept) and the •••. Each
+///   of the four opens its tab of the side panel (MacDock) or closes it (AppNavigation.togglePanel), lit while its tab
+///   shows; the •••'s Info and EQ show theirs (R3), Add to a playlist… opens the picker (AppNavigation.playlistPick, the frame's
+///   sheet), Go to album the album's page. (V4a - notes/ios.md "Mac visualizers, V4a: the button") After the EQ, the
+///   Visualizer, in its style: it opens and closes the visualizer over the frame (AppNavigation.macVisualizer), lit while
+///   up, and the four read off meanwhile - each closes it and shows its tab.
 ///
 /// Nothing queued: the keys there and dimmed, "Nothing playing" in the display - the bar never comes and goes - and the
 /// tools still open their tabs. Space plays and pauses from the Controls menu (MacCommands: never while typing). No
@@ -58,7 +60,11 @@ struct PlayerBar: View {
     /// display's - its tooltip kept).
     private static let more: CGFloat = 32
     private static let outputMost: CGFloat = 150
-    private static let namedFrom: CGFloat = 1000
+    /// (V4a, App Design's ruling) 1,051, was 1,000: with the Visualizer's glyph the display then never dips under today's
+    /// 312 at the name's arrival - only from 880 to 922, 269.5 at the least (a probe's widths, notes/ios.md).
+    private static let namedFrom: CGFloat = 1051
+    /// (V4a) The Visualizer as its word from here (81 wide), the "waveform" glyph below (36.5): the display 312 there.
+    private static let wordFrom: CGFloat = 1095
     /// How wide Next's song may grow beside the title, and how little of the byline keeps the readout beside it.
     private static let nextMost: CGFloat = 160
     private static let bylineLeast: CGFloat = 80
@@ -264,9 +270,9 @@ struct PlayerBar: View {
     // MARK: the tools
 
     private var tools: some View {
-        let shown = navigation.macPanel
+        let shown = navigation.macVisualizer ? nil : navigation.macPanel   // (V4a) the four read off under it
         let lyricsOn = shown == .lyrics
-        let dimmed = Lyrics.dimmed(lyrics.have, on: lyricsOn)
+        let dimmed = Lyrics.dimmed(lyrics.have, on: navigation.macPanel == .lyrics)   // (V4a) open under it: as the menu's
         return HStack(spacing: Self.toolsGap) {
             HStack(spacing: -1) {
                 Button(MacDock.Words.tab(.upNext).titled) {
@@ -296,6 +302,16 @@ struct PlayerBar: View {
             BarEQButton(on: shown == .eq) {
                 navigation.togglePanel(.eq)
             }
+            Button {
+                if !MacRefresh.shared.sheetUp { navigation.macVisualizer.toggle() }   // as its key, nothing under a sheet
+            } label: {
+                if width == 0 || width >= Self.wordFrom { Text(MacMenu.Words.visualizer) } else { Image(systemName: "waveform") }
+            }
+            .buttonStyle(DWButtonStyle(kind: navigation.macVisualizer ? .on : .normal))
+            .disabled(!player.hasQueue && !navigation.macVisualizer)
+            .accessibilityLabel(MacMenu.Words.visualizer)
+            .accessibilityAddTraits(navigation.macVisualizer ? .isSelected : [])
+            .help(MacMenu.Words.visualizer)
             // not yet measured (0): named, as a window opens at 1280
             MacOutput(named: width == 0 || width >= Self.namedFrom)
                 .frame(maxWidth: Self.outputMost)
@@ -309,7 +325,7 @@ struct PlayerBar: View {
     private func more(_ track: QueueTrack) -> some View {
         let route = PlayedAlbum.route(track, player: player)
         return NowPlayingMenu(hasAlbum: route != nil, saysSpeed: player.speed != PlaySpeed.normal,
-                              onInfo: { if navigation.macPanel != .info { navigation.togglePanel(.info) } },
+                              onInfo: { navigation.showPanel(.info) },   // (V4a) shown, the visualizer put away
                               // (R3) the side panel's EQ tab, whatever was showing - a shared file's EQ stays the
                               // frame's one sheet (DesktopFrame), the tab's page covered under it (EQScreen.onTop)
                               onEQ: { navigation.showPanel(.eq) },

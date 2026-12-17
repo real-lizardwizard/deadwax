@@ -44699,3 +44699,128 @@ Stops: Core 90 and App 78, counted as before. Each finding, and what it came to:
 - `VisualShaders.mandala` holds the Burst's shaders too; App Design asked for it to be renamed `VisualShaders.feedback`
   in the rename commit, which was already made when the word came. Owed: the string renamed, with its pins, in the
   next slice that touches VisualShaders.swift for its own reasons (the shader functions' names stay).
+
+## Mac visualizers, V4a: the button (17 Dec)
+
+James, 16 Dec, told the Burst was on his Mac behind Debug: "and give me a button for it in the gui". App Design's start
+note (deadwax-plans/mac-visualizer-v4-start-note.md, with "Step 1's rulings" of 17 Dec): the five drawings over the
+desktop frame from the player bar's **Visualizer**, **View > Visualizer** and ⌥⌘V, the player bar working under it, Esc
+back. Mac only: the iPhone draws nothing new (DesktopFrame is the Mac's alone, the button is in the Mac's PlayerBar, and
+MacMenu's items are drawn only by the Mac's MacCommands). On mac-visual-button from ios's 90da42c7; checks 1258-1270.
+Stops: Core 50, App 150 (numstat added lines), tests, docs and notes not counted.
+
+### Step 1: the bar's widths (measured, then ruled)
+
+Before building, the bar's display (the cover and the three lines beside it) was measured in a scratch AppKit SwiftUI
+probe of the bar on this Mac, with the app's two faces registered - not Catalyst, whose controls may draw a point or two
+apart; the app's own widths can't be read here (the app is never launched by a builder), so check 1259 and 1260 settle
+them. Today's display at 880 / 1,000 / 1,100 / 1,280: 312 / 304 / 404 / 584 (1,000 is where the output's name came,
+capped at 150 under the tools' fixedSize - a flexible frame takes its whole cap there, so the dip). The button: 81.0 as
+the word, 36.5 as the glyph (SF Symbol "waveform" at the button's 12.5 pt, 14.5 wide), each with the tools' 6 gap. The
+glyph alone at 880 leaves 269.5: under today's 312, so step 1 stopped and sent the numbers. Ruled (b), with (a)'s move of
+the output's name:
+
+- Window.smallest stays 880. The glyph below 1,095, the word from 1,095 (`wordFrom`); the output's name from 1,051
+  (`namedFrom`, was 1,000), its button and tooltip kept below.
+- The display: 269.5 at 880, 311.5 at 922, 312.5 at 923, 389.5 at 1,000, 439.5 at 1,050, 312.5 at 1,051 (the name), 355.5
+  at 1,094, 312.0 at 1,095 (the word), 317 at 1,100, 497 at 1,280. So under today's 312 only from 880 to 922 - the one
+  band the rule is relaxed for - and the 304 dip at 1,000 gone. The text column at 880 with the glyph, 174.5, against an
+  hour-long song's clocks' 142.
+- tests/test_ios_bar_look.py's fit test holds both thresholds and why, by its own arithmetic (the faces' widths, the
+  bar's statics): the relaxed band exactly 880-922, the name and the word each not a point sooner, the column at 880
+  within 3 of 174.5 and over the clocks by 30. Its `statics` read now takes the first of each name: the third line's
+  `gap` (8), further down PlayerBar.swift, had stood in for the bar's 14, so the test's arithmetic had been 12 points
+  generous since it was written - found while adding the button, fixed with it.
+
+### Core (what was built)
+
+- **MacMenu**: `Command.visualizer`, ⌥⌘V, "Visualizer" (`Words.visualizer`), View's second section `panels +
+  [.visualizer]`; `State.visualizer`, a field of its own (never `nowPlaying` set true). Enabled as the panels are -
+  the tabs drawn, no sheet - and with nothing queued only while up, to put it away; ticked while up. While up the four
+  tabs' ticks read off, and the page's own items are dimmed: Refresh, Columns (`columnsOpen`, so Reset Columns and
+  Default Order with it), ⌘S in both meanings (an early `false` before Server settings' rule and the editor's Apply,
+  which writes to the library), Back and Forward, Show/Hide Sidebar, Row Size's sizes and steps. ⌘5 is dimmed because
+  the App gives MacMenu no editor while up (below), so ⌘1-⌘4 are the sections. Not dimmed: Controls, Settings, Find, the
+  sections, the four, Go to Current Song, Import EQ File. Every read of `nowPlaying` (columnsOpen, editorOpen, Refresh,
+  Server settings' ⌘S, Back and Forward) has its visualizer rule beside it, editorOpen by the App's nil editor.
+- **MacFrame.Escape** `.visualizer`, second; **MacDock.escape** (and MacFrame's with a dock tab) take `visualizer:`
+  (defaulted false), answered after typing and before a selection, the panel and the page.
+- **MacDock.toggled(_:_:visualizer:)**: over the visualizer a tab asked for is shown, never closed.
+- 45 added lines.
+
+### App (what was built)
+
+- **AppNavigation.macVisualizer**: closed by togglePanel (the tab shown, by the rule above), showPanel, openAlbum (the
+  bar's album name, the •••'s Go to album, Go to Current Song), showSettings, find (the Mac's), reset, and MacCommands'
+  Find and section items; Import EQ File's chosen file reaches showPanel(.eq). The cover viewer, Add to a playlist… and
+  the sheets leave it up.
+- **DesktopFrame**: the HStack under the title strip (sidebar, page, panel, status bar) `.disabled`,
+  `.allowsHitTesting(false)` and `.accessibilityHidden` while up, `VisualizerCover(debug: false)` its overlay - so all of
+  it stays alive and comes back as it was; the player bar after it, outside. The title (strip and window name) says
+  Visualizer. As it opens, `resignFirstResponder` sent down the responder chain lets a field's cursor go. Row Size's
+  hidden ⌘= takes the visualizer too.
+- **PlayerBar**: the button after the EQ, DWButtonStyle `.on` while up, the word from `wordFrom` and the glyph below,
+  "Visualizer" its VoiceOver name and tooltip, dimmed with nothing queued unless up, doing nothing under a sheet (as
+  ⌥⌘V); the four's lit states off while up (`shown` nil); the •••'s Info now showPanel(.info), as its EQ was.
+  Lyrics' dimming (known to have none) reads its tab being open, no longer its lit state, so with Lyrics open under
+  the visualizer the button stays usable, as View > Lyrics does.
+- **MacCommands**: the state's `visualizer`; no editor while up (`editor` nil, `editorShown` false); View's Visualizer a
+  tick; Row Size's submenu `.disabled(state.visualizer)`.
+- **Escape's three owners** (DeselectKey, DockEscapeKey, the playlist Edit's Cancel) pass `visualizer:`; the
+  visualizer's Done owns it in its turn (`== .visualizer`).
+- **VisualizerCover** takes `debug`: Debug's (`debug: true`) opens on the Spectrum, keeps Beat offset on keys 4 and 5 and
+  never writes the drawing kept; the frame's opens on the drawing last shown there (UserDefaults
+  "macVisualizerDrawing"), with no Beat offset - the offset set in Debug's still applies, VisualAsks' one number. Both
+  have the names as a joined strip (MacStripButtonStyle, the one shown lit and on top) and Done in DWButtonStyle. The
+  frame's keys 1 to 5 and its Escape stand aside while typing and under any sheet (`pressedBy(_:_:)`'s `on`).
+- **One owner, one reader**: the frame's sets VisualAsks.cover as Debug's cover did, so Debug's reader rests and the tap
+  listens by VisualAsks' one rule; the two are never up together (Debug's cover is a sheet, under which the button and
+  the key do nothing; Settings, where Debug is, closes the frame's). The hosts are the cover's own, made once as it
+  opens: nothing copied.
+- **One file of You's, drawn on the Mac alone**: VisualizerCover.swift is You's, so the zones' rule
+  (tests/test_ios_mac_reach.py) caught MacStripButtonStyle named there, and the look's (test_ios_phone_look.py) its
+  DWButtonStyle. Both are named in those tests as decisions, with why - the cover is drawn only from DesktopFrame and
+  Debug's `if Platform.mac` section - rather than the file moved to App/Mac, which every visualizer pin names. Its
+  Escape reads `Platform.selectionLetsGo` (the playlist Edit's way), never MacDeselect, for the same rule.
+- **"Visualizer" untitled**: one word, already titled (`MacMenu.Words.visualizer.titled` is itself - a Core test says
+  so), so the bar, the title strip, the tooltip and VoiceOver draw Core's word as it is: the title-case tests keep
+  `.titled` off VoiceOver's words, and no site of its own joins tests/fixtures/ios_titled_sites.txt. View's item is
+  titled by MacCommands' one generic `item.words.titled`, as every item is, so the was -> now table gains its row under
+  MacMenu.words (below).
+- **Pins moved with the code** (each exact call or block re-read, a V4a note beside it): Escape's three owners
+  (test_ios_mac.py, _mac_keys, _dock_look, _get_look, _manual_search, _mac_playlist_edit's OLD_CANCEL), Find, the
+  sections, togglePanel and showPanel, the menu state's last field and its editor regex, Row Size's enabled rule, its
+  submenu and RowSizeAlternateKey (test_ios_mac_rows.py), View's ticks, MacMenu's command list, the cover's bar
+  (test_ios_burst.py, _mandala, _visual_drawing) and the bar's tools order and traits (test_ios_bar_look.py). The ⌥⌘V
+  exemption is test_no_key_of_deadwaxs_is_one_the_systems_menus_have's, by name, tied to the Format CommandGroup's
+  assertion, with the probe's evidence in its comment; ("v", option) stays among the system's keys. New:
+  tests/test_ios_visualizer_button.py (the one place, Escape's order, the four's rule, the key, what closes it, Debug's
+  alone, one owner, no DeadwaxAudio diff by a digest of its sources at 90da42c7, the docs line) and Core's
+  MacVisualizerMenuTests. The title-case table (Fixtures/words/titlecase.md) gains MacMenu.words' "Visualizer", written
+  by `DEADWAX_WORDS_WRITE=titlecase`.
+- No diff in DeadwaxAudio (the engine, the tap), .github, the project, Config, Package.swift, src/ or ui/.
+- **Docs**: the Mac app's player bar (the button, the thresholds 1,051 and 1,095), a bullet for the visualizer, View's
+  row, Debug's Show Visualizer… (the bar's draws them too; Beat offset and Spectrum-first are Debug's), the "What it
+  can't do yet" line rewritten (the iPhone's visualizer and the Mac's options stay the web app's), checks 1258-1270.
+- 105 added lines.
+
+### Measured
+
+On this Mac (Xcode 27.3, 27C47; the runner's 26.6 not run here), the tree as committed: both apps built from clean (Mac Catalyst Release, iPhone
+Debug), no Swift warning - appintentsmetadataprocessor's line alone; `swift test` whole, 3,143 tests in 314 suites
+passed (and the 12 and 191 of its other runs); tests/test_ios_*.py with test_source_bytes.py, 1,909 passed, 1 skipped;
+check_project, pyflakes (src, tests, ios/scripts) and the vocabulary sim clean. DeadwaxAudio's sources byte for byte as
+at 90da42c7 (the digest test).
+
+### Owed
+
+- **The real Catalyst window** (checks 1258-1270): the widths above are an AppKit probe's; whether the glyph, the word
+  and the output's name come where the probe says, and nothing but the title and byline is cut at 880 with an hour-long
+  song (1259, 1260); the strip and Done on the visualizer's dark ground; the title strip and the window's name.
+- **What a builder can't see**: that ⌥⌘V reaches View's item from a focused text field (Catalyst gives a field Format's
+  keys only with a Format menu, and MacCommands replaces it with nothing - the probe showed no Format menu, but not a
+  field holding a key); that `resignFirstResponder` sent down the chain lets the sidebar's search and a page's Find go;
+  that `.disabled` with the overlay leaves no Tab stop under the visualizer and VoiceOver reads only the strip, Done
+  and the bar; that the page under comes back where it was.
+- **V4b**: the options, a drawing opened in a pause staying flat, Reduce Motion, an output with no EQ, the bar hidden
+  in full screen.

@@ -43,7 +43,7 @@ struct VisualizerDebugSection: View {
             HoldoutSwitch(words: "The Wave in Left and Right", on: $asks.twoLines)
             HoldoutButtons { Button { showing = true } label: { HoldoutWords("Show visualizer\u{2026}") } }
         }
-        .appCover(isPresented: $showing) { VisualizerCover().macSheet() }
+        .appCover(isPresented: $showing) { VisualizerCover(debug: true).macSheet() }
         .task(id: phase) {
             guard phase == .active else { asks.apply(player.visualTap, active: false); return }
             var tick = 0

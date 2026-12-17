@@ -1832,9 +1832,12 @@ SLICES = (R2_LIBRARY | R3B_PAGES | R4_BARS | R5_PAGES | R4B_FACE | R6_PAGES | R7
           | P3A_PAGES | P3B_PAGES)
 PHONE_PIECES_DRAWN_IN: set[str] = {"Player/NowPlayingSheet.swift", "Player/NowPlayingView.swift",
                                    "Requests/RequestCards.swift", "Requests/RequestsScreen.swift"} | SLICES
+#? (V4a - the Mac's Visualizer button) the visualizer's Done in the look's button, drawn on the Mac alone (DesktopFrame
+#? and Debug's Mac-only section - tests/test_ios_visualizer_button.py); none of the phone's pieces
+V4A_PAGES = {"You/VisualizerCover.swift"}
 LOOK_PIECES_DRAWN_IN = {"Root/MacSidebarView.swift", "Root/DesktopFrame.swift", "Player/PlayerBar.swift",
                         "Player/MacPanels.swift", "Player/NowPlayingView.swift", "Requests/RequestCards.swift",
-                        "Requests/RequestsScreen.swift"} | SLICES | {"Playlists/PlaylistPicker.swift"}
+                        "Requests/RequestsScreen.swift"} | SLICES | {"Playlists/PlaylistPicker.swift"} | V4A_PAGES
 
 
 def test_the_phones_pieces_are_drawn_nowhere_yet():

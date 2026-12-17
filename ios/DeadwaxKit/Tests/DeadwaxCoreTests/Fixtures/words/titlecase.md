@@ -659,6 +659,7 @@ Not in it: server settings' choices and group names, which arrive from the serve
 | MacMenu.words | Lyrics | Lyrics |
 | MacMenu.words | Info | Info |
 | MacMenu.words | EQ | EQ |
+| MacMenu.words | Visualizer | Visualizer |
 | MacMenu.words | Import EQ File… | Import EQ File… |
 | MacMenu.words | Save changes | Save Changes |
 | MacMenu.words | Small | Small |

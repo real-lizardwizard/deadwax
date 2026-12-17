@@ -142,10 +142,12 @@ def test_the_phones_form_is_as_it_was():
             ".accessibilityFocused($focus, equals: .toggle) } } } else if desk == nil || !Platform.mac {") in VIEW
 
 
-#? Cancel and Delete as they were at 866a8ac0 - the phone's ToolbarItem's Button and Edit's last Section's - word for word
+#? Cancel and Delete as they were at 866a8ac0 - the phone's ToolbarItem's Button and Edit's last Section's - word for word,
+#? but (V4a) Escape's rule reading the visualizer, whose Done comes before the page's
 OLD_CANCEL = ("Button(PlaylistWords.cancel.titled) { guard !model.busy else { return } if model.changed { asksDiscard = true "
               "} else { leaveEdit() } } .disabled(model.busy) .escapeCloses(MacFrame.escape(typing: "
-              "TextEditing.shared.typing, selected: Platform.selectionLetsGo, panel: navigation.macPanel) == .page) "
+              "TextEditing.shared.typing, visualizer: navigation.macVisualizer, selected: Platform.selectionLetsGo, "
+              "panel: navigation.macPanel) == .page) "
               ".confirmationDialog(PlaylistWords.discardQuestion, isPresented: $asksDiscard, titleVisibility: .visible) "
               "{ Button(PlaylistWords.discard.titled, role: .destructive) { leaveEdit() } "
               "Button(PlaylistWords.keepEditing.titled, role: .cancel) { refocus(.toggle) } .returnCancels() }")

@@ -146,6 +146,8 @@ import Testing
                          .info: "\u{2318}I",
                          // (R3) the dock's EQ tab
                          .eq: "\u{2325}\u{2318}E",
+                         // (V4a) View's Visualizer
+                         .visualizer: "\u{2325}\u{2318}V",
                          // (slice 6) File's - and (slice 7) Server settings' Save changes
                          .importEQFile: "\u{2318}O", .saveChanges: "\u{2318}S",
                          // (the Mac's Row Size) View > Row Size's two steps
@@ -319,7 +321,7 @@ import Testing
             #expect(MacMenu.Command.panels.allSatisfy { MacMenu.item($0, state).enabled }, "\(String(describing: panel))")
         }
         let sections = MacMenu.view(Self.playing).map { $0.map(\.command) }
-        #expect(sections == [[.sidebar], [.upNext, .lyrics, .info, .eq]])
+        #expect(sections == [[.sidebar], [.upNext, .lyrics, .info, .eq, .visualizer]], "(V4a) the Visualizer after the four")
     }
 
     @Test func aPanelOpensWithSomethingQueuedAndAlwaysCloses() {

@@ -28,6 +28,9 @@ import SwiftUI
 ///   default widths in a 1280 window (MacFrameSizes.panelStyle, the Mac's crossing), and a drawer never leaves less than
 ///   200 of the page (MacFrameSizes.panelDrawn). Its tab is kept too, and opens again with the app (never Sources).
 /// - The player bar along the foot (PlayerBar), always: "Nothing playing" while nothing is queued.
+/// - (V4a - notes/ios.md "Mac visualizers, V4a: the button") The visualizer, drawn here alone: over the sidebar, the page,
+///   the panel and the status bar, which take no click, key or focus and say nothing meanwhile, kept as they were; the
+///   title strip says "Visualizer" over it, the bar works under it. A field's cursor is let go as it opens.
 /// - (The Mac's Row Size) Every list's rows as tall as View > Row Size says (Small, Medium or Large, kept on this Mac -
 ///   MacRowSizeStore): the one choice handed down to all of them (the environment's `macRowSize`), so they change
 ///   together; and Make Bigger's second key, ⌘=, held here (RowSizeAlternateKey), so it answers in the main window.
@@ -128,6 +131,12 @@ struct DesktopFrame: View {
                     }
                 }
             }
+            .disabled(navigation.macVisualizer)
+            .allowsHitTesting(!navigation.macVisualizer)
+            .accessibilityHidden(navigation.macVisualizer)
+            .overlay {
+                if navigation.macVisualizer { VisualizerCover(debug: false) }
+            }
             .frame(maxHeight: .infinity)
             PlayerBar()
         }
@@ -146,7 +155,7 @@ struct DesktopFrame: View {
         // (the Mac's Row Size) every list's rows at View > Row Size's height, as this Mac keeps it (MacRowSizeStore,
         // which the menus read too) - and Make Bigger's second key, ⌘= (MacCommands' menu draws ⌘+)
         .environment(\.macRowSize, rowSize)
-        .modifier(RowSizeAlternateKey())
+        .modifier(RowSizeAlternateKey(visualizer: navigation.macVisualizer))
         // (U6a) Escape lets go the selection of the list in front, while it is the selection's; and Forward's pages
         // kept for each section, from its stack
         .background { DeselectKey() }
@@ -161,6 +170,10 @@ struct DesktopFrame: View {
             Double(frame.size.height - max(CGFloat(MacLook.titleHeight), frame.safeAreaInsets.top))
         } action: { (now: Double) -> Void in
             height = now
+        }
+        .onChange(of: navigation.macVisualizer) { (_: Bool, up: Bool) -> Void in
+            let letGo = #selector(UIResponder.resignFirstResponder)
+            if up { UIApplication.shared.sendAction(letGo, to: nil, from: nil, for: nil) }
         }
         .onChange(of: style, initial: true) { (_: MacFrame.PanelStyle, now: MacFrame.PanelStyle) -> Void in
             navigation.macPanelStyle = now
@@ -231,7 +244,8 @@ struct DesktopFrame: View {
 
     /// (The Mac redesign, R1) The title strip's words and the window's name: the page in front's (MacTitle).
     private var title: String {
-        MacTitle.title(navigation, personal: server.access.hasLibrary, savedOrder: savedOrder, playlists: playlists.list)
+        if navigation.macVisualizer { return MacMenu.Words.visualizer }
+        return MacTitle.title(navigation, personal: server.access.hasLibrary, savedOrder: savedOrder, playlists: playlists.list)
     }
 
     /// What the app is looking at, as far as downloads go (MainTabs' own): nothing in the background or under the
@@ -339,8 +353,8 @@ private struct DeselectKey: View {
             Color.clear
         }
         .escapeCloses(!MacDeselect.shared.dockHolds && !MacRefresh.shared.sheetUp
-                      && MacFrame.escape(typing: TextEditing.shared.typing, selected: MacDeselect.shared.holding,
-                                         panel: navigation.macPanel) == .selection)
+                      && MacFrame.escape(typing: TextEditing.shared.typing, visualizer: navigation.macVisualizer,
+                                         selected: MacDeselect.shared.holding, panel: navigation.macPanel) == .selection)
         .focusable(false)
         .frame(width: 0, height: 0)
         .opacity(0)

@@ -168,8 +168,8 @@ def test_escape_has_one_owner_field_selection_panel_page():
                 Color.clear
             }
             .escapeCloses(!MacDeselect.shared.dockHolds && !MacRefresh.shared.sheetUp
-                          && MacFrame.escape(typing: TextEditing.shared.typing, selected: MacDeselect.shared.holding,
-                                             panel: navigation.macPanel) == .selection)
+                          && MacFrame.escape(typing: TextEditing.shared.typing, visualizer: navigation.macVisualizer,
+                                             selected: MacDeselect.shared.holding, panel: navigation.macPanel) == .selection)
             .focusable(false)
             .frame(width: 0, height: 0)
             .opacity(0)
@@ -178,13 +178,13 @@ def test_escape_has_one_owner_field_selection_panel_page():
     # the panel's and the page's read the same selection, so a selection comes before either (no list handles Escape
     # itself: test_ios_mac's ESCAPES counts every owner)
     panels = flat(code(APP / "Player/MacPanels.swift"))
-    assert ("MacFrame.escape(typing: TextEditing.shared.typing, selected: MacDeselect.shared.holding, "
-            "panel: navigation.macPanel) == .panel)") in panels
+    assert ("MacFrame.escape(typing: TextEditing.shared.typing, visualizer: navigation.macVisualizer, "
+            "selected: MacDeselect.shared.holding, panel: navigation.macPanel) == .panel)") in panels
     assert ".onChange(of: holds.any, initial: true) { (_: Bool, now: Bool) -> Void in MacDeselect.shared.dockHolds = now }" \
         in panels
     playlist = flat(code(APP / "Playlists/PlaylistView.swift"))
-    assert ("MacFrame.escape(typing: TextEditing.shared.typing, selected: Platform.selectionLetsGo, "
-            "panel: navigation.macPanel) == .page)") in playlist
+    assert ("MacFrame.escape(typing: TextEditing.shared.typing, visualizer: navigation.macVisualizer, "
+            "selected: Platform.selectionLetsGo, panel: navigation.macPanel) == .page)") in playlist
     # a page's Find: Escape lets the cursor go while it has it - the field's turn first - (A4b, moved by intent - App
     # Design's Q1, B) unless its `escape` hook took it (the artist's search, its words emptied, the cursor kept): nil for
     # the seven, so theirs as before (tests/test_ios_artist_find_mac.py)
@@ -331,8 +331,9 @@ def test_the_seven_finds_and_no_other_field():
 
 def test_command_f_goes_to_the_pages_own_find_else_the_sidebars_search():
     commands = flat(code(APP / "Shared/MacCommands.swift"))
-    assert ("case .find: if let find = MacRefresh.shared.findInFront { find() } else { navigation.find() }"
-            in commands)
+    #? (V4a) the visualizer put away first
+    assert ("case .find: navigation.macVisualizer = false if let find = MacRefresh.shared.findInFront { find() } else { "
+            "navigation.find() }" in commands)
     assert ("var findInFront: (@MainActor () -> Void)? { let deepest = self.deepest return pages.last { (page: Page) "
             "-> Bool in !page.sheet && page.find != nil && page.level == deepest }?.find }") in commands
     # the page's own: the cursor in it, its words selected; a page's Find registers as it shows and goes as it goes
@@ -457,7 +458,7 @@ def test_forward_is_per_section_cleared_by_a_push_and_a_sign_out():
     assert ".macHistory()" in flat(code(APP / "Root/DesktopFrame.swift"))
     # the menu reads Forward the same way
     assert ("forward: MacHistoryStore.shared.next(navigation.tab, session: navigation.session, root: "
-            "navigation.macLibraryPage) != nil)") in flat(code(APP / "Shared/MacCommands.swift"))
+            "navigation.macLibraryPage) != nil, visualizer: navigation.macVisualizer)") in flat(code(APP / "Shared/MacCommands.swift"))
 
 
 def test_a_section_key_never_pops_its_section():

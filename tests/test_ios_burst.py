@@ -108,10 +108,13 @@ def test_the_bar_fits_the_smallest_window():
     reach: the names and Done at their own width (never cut), the beat's controls in a ViewThatFits - the stepper and
     the readout first, the stepper alone where they don't fit - so where the bar is short the readout goes, never Done
     or a name. Measured in a macOS SwiftUI probe with the app's faces (notes): at 880 with the body at 17 pt the readout
-    goes, at 1,000 it is back; at 13 pt all of it fits at 880."""
+    goes, at 1,000 it is back; at 13 pt all of it fits at 880. (V4a) The names a joined strip, fixed at its own width as
+    a whole, Done in the app's style at its own; the beat's controls Debug's alone (tests/test_ios_visualizer_button.py)."""
     cover = _words(COVER)
-    bar = cover[cover.index("ForEach(Array([\"Spectrum\""):cover.index('Button("Done") { dismiss() }.escapeCloses().fixedSize()')]
-    assert 'Button(name) { tab = i }.pressedBy(Character("\\(i + 1)")).opacity(tab == i ? 1 : 0.5).fixedSize()' in bar
+    bar = cover[cover.index("ForEach(Array([\"Spectrum\""):cover.index('Button("Done") {')]
+    assert 'Button(name) { tab = i }.pressedBy(Character("\\(i + 1)"), keys).zIndex(tab == i ? 1 : 0)' in bar
+    assert "} }.fixedSize() Spacer() if debug && tab >= 3 {" in bar
+    assert ".buttonStyle(DWButtonStyle()).fixedSize()" in cover[cover.index('Button("Done") {'):]
     fits = bar[bar.index("ViewThatFits(in: .horizontal) {"):]
     both, alone = fits.index("HStack(alignment: .firstTextBaseline) { // the readout on the stepper's words' baseline beat Text(heard)"), fits.index("} beat }")
     assert both < alone and fits.count("Text(heard)") == 1 and "layoutPriority" not in bar

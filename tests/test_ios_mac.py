@@ -388,9 +388,10 @@ def test_the_menus_are_mac_menus_and_nothing_else():
     #? ⌃⌘S too, and UIKit throws at launch over the two. View's Enter Full Screen is a place of its own, still there
     assert "after: .sidebar" not in commands and "before: .sidebar" not in commands
     assert "replacing: .windowSize" not in commands and "replacing: .toolbar" not in commands
-    # (slice 3) View's frame: Show/Hide Sidebar a button, each panel a tick
+    # (slice 3) View's frame: Show/Hide Sidebar a button, each panel a tick - (V4a) and the Visualizer a tick
     frame = commands[commands.index("private func frameItems("):commands.index("private func item(")]
-    assert "if each.command.panel != nil {\n                tick(each)\n            } else {\n                button(each)" in frame
+    assert ("if each.command.panel != nil || each.command == .visualizer {\n                tick(each)\n            } else {\n"
+            "                button(each)") in frame
     # (U4b) View's album editor, under Row Size: MacMenu's two sections, each after a divider - each tab a tick,
     # Previous Album and Next Album buttons
     view = commands[commands.index("CommandGroup(after: .toolbar) {"):commands.index("CommandGroup(replacing: .sidebar)")]
@@ -421,14 +422,17 @@ def test_the_menus_are_mac_menus_and_nothing_else():
                  "holdsBack: MacBackHold.shared.held",
                  # (U6a's review) Forward's next page under the person's session and the Library's root page
                  "forward: MacHistoryStore.shared.next(navigation.tab, session: navigation.session,",
-                 "root: navigation.macLibraryPage) != nil)"):
+                 "root: navigation.macLibraryPage) != nil,",
+                 # (V4a) the visualizer over the window, a field of its own
+                 "visualizer: navigation.macVisualizer)"):
         assert read in state, read
     # (U4b) the album editor in front, on Settings - the one tab it is drawn on - as its own page has it
     # (U6a's review, H1) and its page, whether or not its album has come - what decides whose its keys are
-    assert re.search(r"editor: navigation\.tab == \.you\s*\? MacRefresh\.shared\.editorInFront\?\.menu\("
-                     r"server\.access\.permissions\) : nil,\s*(//[^\n]*\n\s*)*editorShown: navigation\.tab == \.you && "
-                     r"MacRefresh\.shared\.editorInFront != nil,\s*columns: MacRefresh\.shared\.columnsInFront\?\.menu,",
-                     state)
+    #? (V4a) neither while the visualizer is up: no editor in front then, so ⌘1-⌘4 are the sections
+    assert re.search(r"editor: navigation\.tab == \.you && !navigation\.macVisualizer\s*\? MacRefresh\.shared\.editorInFront\?"
+                     r"\.menu\(server\.access\.permissions\) : nil,\s*(//[^\n]*\n\s*)*editorShown: navigation\.tab == \.you "
+                     r"&& !navigation\.macVisualizer\s*&& MacRefresh\.shared\.editorInFront != nil,\s*"
+                     r"(//[^\n]*\n\s*)*columns: MacRefresh\.shared\.columnsInFront\?\.menu,", state)
     # each click as the player's button makes it, read again as it lands
     perform = commands[commands.index("private func perform("):commands.index("static func shortcut(")]
     # (U6a's review, M1) and still the item's own command: an item drawn before its keys changed hands does nothing -
@@ -457,13 +461,18 @@ def test_the_menus_are_mac_menus_and_nothing_else():
                  #? (U6c-1, App Design's answer 5) and Default Order under it, the list in front's own - Requests'
                  "case .defaultOrder:\n            MacRefresh.shared.columnsInFront?.defaultOrder()",
                  # (U6a) Find to the page's own Find, else the sidebar's search, as before
-                 "case .find:\n            if let find = MacRefresh.shared.findInFront {\n                find()\n"
-                 "            } else {\n                navigation.find()\n            }",
+                 #? (V4a) the visualizer put away first
+                 "case .find:\n            navigation.macVisualizer = false\n            if let find = "
+                 "MacRefresh.shared.findInFront {\n                find()\n            } else {\n                "
+                 "navigation.find()\n            }",
+                 #? (V4a) View > Visualizer, and its key
+                 "case .visualizer:\n            navigation.macVisualizer.toggle()",
                  # (U6a) a section as it was left - chosen only when it isn't the one showing, so never popped - and
                  # Search with the sidebar's search
                  "case .librarySection, .searchSection, .requestsSection, .settingsSection:\n"
                  "            guard let section = command.section else { return }\n"
                  "            let tab = Self.tab(section)\n"
+                 "            navigation.macVisualizer = false\n"
                  "            if navigation.tab != tab { navigation.select(tab) }\n"
                  "            if command == .searchSection { navigation.find() }",
                  # (U6a) Back and Forward within the section showing, through its history
@@ -482,7 +491,10 @@ def test_the_menus_are_mac_menus_and_nothing_else():
                      "autoplay",
                      "goToCurrentSong", "sidebar", "upNext", "lyrics", "info",
                      #? (R3) View > EQ (⌥⌘E), the side panel's EQ tab
-                     "eq", "importEQFile", "saveChanges",
+                     "eq",
+                     #? (V4a) View > Visualizer (⌥⌘V), after the four
+                     "visualizer",
+                     "importEQFile", "saveChanges",
                      #? (the Mac's Row Size) View > Row Size's three and its two steps
                      "smallRows", "mediumRows", "largeRows", "biggerRows", "smallerRows",
                      #? (U4b) View's album editor: its five tabs, then queue mode's two steps
@@ -533,7 +545,9 @@ def test_find_puts_the_cursor_in_the_sidebars_field():
     routes = bare(app["Shared/Routes.swift"])
     find = routes[routes.index("func find() {"):]
     find = find[:find.index("\n    }\n")]
-    assert "if MacFrame.drawsDesktop(Platform.device) {\n            macSidebarShown = true\n        } else {" in find
+    #? (V4a) the visualizer put away first, on the Mac
+    assert ("if MacFrame.drawsDesktop(Platform.device) {\n            macVisualizer = false\n            macSidebarShown = true\n"
+            "        } else {") in find
     assert "nowPlayingShown = false" in find and "tab = .search" in find and "backToRoot(&search)" in find
     assert find.index("macSidebarShown = true") < find.index("tab = .search")
     assert "findWanted = true" in find
@@ -847,7 +861,7 @@ GUARDED_ESCAPES = {
     #? (U6a) a list's selection between the field and the panel: the panel's, the selection's and the page's each only
     #? as the one rule says (the selection's standing aside while a page in the dock holds Escape, and under a sheet)
     "Player/MacPanels.swift": ["!held && MacFrame.escape(typing: TextEditing.shared.typing,"],
-    "Playlists/PlaylistView.swift": ["MacFrame.escape(typing: TextEditing.shared.typing, selected: Platform.selectionLetsGo,"],
+    "Playlists/PlaylistView.swift": ["MacFrame.escape(typing: TextEditing.shared.typing, visualizer: navigation.macVisualizer,"],
     "Root/DesktopFrame.swift": ["!MacDeselect.shared.dockHolds && !MacRefresh.shared.sheetUp"],
     #? the sidebar's clear button: Escape empties the field only while it has the cursor - (U6a) and a page's Find
     #? lets the cursor go only while it has it
@@ -901,7 +915,9 @@ def test_escape_presses_close_and_return_never_confirms():
     # (slice 3's review) the main window's owners, each through the one rule - the only Escapes not inside a sheet
     #? (U6a) the rule reads the selection Escape lets go: MacDeselect's in the Mac's own files, Platform's
     #? `selectionLetsGo` (the same, false on the iPhone) in the playlist's page both devices draw
-    rule = "MacFrame.escape(typing: TextEditing.shared.typing, selected: {}, panel: navigation.macPanel) == "
+    #? (V4a) and the visualizer's Done before all three, after a field: each reads it
+    rule = ("MacFrame.escape(typing: TextEditing.shared.typing, visualizer: navigation.macVisualizer, selected: {}, "
+            "panel: navigation.macPanel) == ")
     #? (R16) the panel's through its own key in MacPanel - (U3b) the Queue's Edit's Done no longer before it: Escape in
     #? the Queue puts the panel away, as on every other tab - (U6a) and the selection's, DeselectKey's, before it
     for name, held, selected, owner in (
@@ -1398,8 +1414,9 @@ def test_the_panels_are_one_at_a_time_and_never_modal():
     assert "private(set) var macPanel: MacDock.Tab?" in routes
     #? (Mac Sources on the page, S3) no tab is refused or let go with a Get now: `shown` and `kept` went with Sources'
     #? tab, showPanel the tab itself and macSources moving the panel no more
-    for rule in ("macPanel = MacDock.toggled(macPanel, tab)",
-                 "func showPanel(_ tab: MacDock.Tab) {\n        macPanel = tab\n    }",
+    #? (V4a) over the visualizer a tab asked for is shown, and the visualizer put away by either
+    for rule in ("macPanel = MacDock.toggled(macPanel, tab, visualizer: macVisualizer)\n        macVisualizer = false",
+                 "func showPanel(_ tab: MacDock.Tab) {\n        macVisualizer = false\n        macPanel = tab\n    }",
                  "macPanel = MacDock.afterQueueEnds(macPanel, selected: macSelected)"):
         assert rule in routes, rule
     assert "macGetOpen" not in routes and "MacDock.kept(" not in routes and "MacDock.shown(" not in routes
@@ -1425,7 +1442,8 @@ def test_the_bars_actions_are_the_players_own():
                  "navigation.togglePanel(.eq)", "MacOutput(named: width == 0 || width >= Self.namedFrom)",
                  "NowPlayingMenu(hasAlbum: route != nil",
                  "navigation.playlistPick = PlaylistPickRequest(PlaylistPick(playing: track))", "BarScrubber()",
-                 "Text(LyricsWords.nothingPlaying)", "Lyrics.dimmed(lyrics.have, on: lyricsOn)",
+                 #? (V4a) Lyrics dimmed by its tab being open, not by its lit state, which reads off under the visualizer
+                 "Text(LyricsWords.nothingPlaying)", "Lyrics.dimmed(lyrics.have, on: navigation.macPanel == .lyrics)",
                  #? (R4) the display's Next and its "3 of 11 · FLAC 16/44.1", Core's (BarDisplay) from the queue
                  "BarDisplay.next(player.queue, repeat: player.repeatMode)", "BarDisplay.readout(player.queue)"):
         assert call in bar, call
@@ -2094,11 +2112,20 @@ def test_no_key_of_deadwaxs_is_one_the_systems_menus_have():
     # and every key of deadwax's with more than ⌘ against the system's with more than ⌘
     modified = re.findall(r'case \.(\w+): return Shortcut\(\.character\("(.)"\), \[([^\]]*)\]\)', raw)
     assert len(modified) >= 3, modified
+    commands = bare(app_sources()["Shared/MacCommands.swift"])
     for command, char, mods in modified:
         others = frozenset(m.strip().lstrip(".") for m in mods.split(",")) - {"command"}
+        if (command, char, others) == ("visualizer", "v", frozenset({"option"})):
+            #? (V4a, App Design's ruling 1 of 17 Dec) ⌥⌘V is Format's Paste Style in the base MainMenu.nib, as ⌘I is
+            #? Italic: Format is emptied (below), and a scratch Catalyst app built on macOS 27.2.1 (ios17.0-macabi and
+            #? ios18.0-macabi) showed no Format menu at all, with or without that CommandGroup, its own ⌥⌘V item in
+            #? View launching and listed as "View > Visualizer". The one exemption, by name: ("v", option) stays among
+            #? the system's for every other item
+            assert "CommandGroup(replacing: .textFormatting) {}" in commands
+            continue
         assert others and (char, others) not in SYSTEM_MODIFIED_KEYS, (command, char, others)
-    commands = bare(app_sources()["Shared/MacCommands.swift"])
     assert "CommandGroup(replacing: .textFormatting) {}" in commands
+    assert ("v", frozenset({"option"})) in SYSTEM_MODIFIED_KEYS, "never taken out of the system's"
     # Copy and Select All are the system's own items: deadwax draws no ⌘C or ⌘A of its own anywhere
     for name, text in app_sources().items():
         assert not re.search(r'KeyEquivalent\("[ca]"\)|keyboardShortcut\("[ca]"', text), name

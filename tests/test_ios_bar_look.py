@@ -288,8 +288,10 @@ def test_the_strip_is_three_joined_buttons_then_the_groove_eq_and_output():
     order = [tools.index(part) for part in (
         "HStack(spacing: -1) {", "MacStripButtonStyle(place: .first, on: shown == .upNext)",
         "MacStripButtonStyle(place: .middle, on: lyricsOn)", "MacStripButtonStyle(place: .last, on: shown == .info)",
-        "MacGroove()", "BarEQButton(on: shown == .eq)", "MacOutput(named: width == 0 || width >= Self.namedFrom)",
-        "more(entry.track)")]
+        "MacGroove()", "BarEQButton(on: shown == .eq)",
+        # (V4a) the Visualizer straight after the EQ, in its style
+        "buttonStyle(DWButtonStyle(kind: navigation.macVisualizer ? .on : .normal))",
+        "MacOutput(named: width == 0 || width >= Self.namedFrom)", "more(entry.track)")]
     assert order == sorted(order)
     # joined as dw.css joins them: each overlapping the one before by its 1 pt edge, across the tools' gap
     assert mac(".tools", "gap") + phone_look.px(mac_look.rule(".tools > :nth-child(2)")["margin-left"]) == -1
@@ -307,8 +309,8 @@ def test_the_strip_is_three_joined_buttons_then_the_groove_eq_and_output():
     # the lit one over its neighbours, its edge whole - the bar gives it the higher place in the strip's stack
     for lit in ("shown == .upNext", "lyricsOn", "shown == .info"):
         assert f".zIndex({lit} ? 1 : 0)" in tools, lit
-    # lit while its tab shows, and said so
-    assert tools.count(".accessibilityAddTraits(") == 3
+    # lit while its tab shows, and said so - (V4a) the Visualizer's while it is up
+    assert tools.count(".accessibilityAddTraits(") == 4
     # (R4's review) the output's cap applied to it: the room the fit test below counts on, never the name's own width
     assert re.search(r"MacOutput\(named: width == 0 \|\| width >= Self\.namedFrom\)\s*\.frame\(maxWidth: Self\.outputMost\)",
                      tools)
@@ -340,7 +342,11 @@ def test_the_bar_fits_the_smallest_window_and_the_one_it_opens_at():
     frame = bare(core("MacFrame.swift"))
     assert not re.search(r"\bbar(Height|Cover|SideNarrow|SideWide|Pad|Gap|MiddleMin|Side)\b", frame)
     code = source(BAR)
-    statics = {name: float(value) for name, value in re.findall(r"private static let (\w+): CGFloat = ([0-9.]+)", code)}
+    #? (V4a) the first of each name, the bar's own: the third line's `gap` (8), further down the file, had stood in for
+    #? the bar's 14 here, so this arithmetic was 12 short of the bar's own until V4a
+    statics: dict[str, float] = {}
+    for name, value in re.findall(r"private static let (\w+): CGFloat = ([0-9.]+)", code):
+        statics.setdefault(name, float(value))
     size = lambda name: look_size("MacLook", name, "MacLook.swift")  # noqa: E731
     keys = 2 * size("toggleSize") + 2 * size("keySize") + size("bigKeySize") + 4 * statics["keysGap"]
     control = 12.5
@@ -355,21 +361,46 @@ def test_the_bar_fits_the_smallest_window_and_the_one_it_opens_at():
     groove = 2 + 2 * mac(".groove", "margin-left")
     eq = estimate(re.search(r'public static let nowPlaying = "(\w+)"', core("EQWords.swift")).group(1), control) + 2 * pad
 
-    def tools(named: bool) -> float:
+    # (V4a) the Visualizer after the EQ: its word in the button's own face (M PLUS 1 Medium, 12.5 - 81 wide in V4a's
+    # probe of the bar in SwiftUI on this Mac, notes/ios.md), or below wordFrom the "waveform" glyph - 14.5 wide at the
+    # button's 12.5 pt, the button 36.5 in the same probe
+    word = estimate("Visualizer", control, weight="medium") + 2 * pad
+    glyph = 14.5 + 2 * pad
+    assert re.search(r'public static let visualizer = "Visualizer"', core("MacMenu.swift"))
+
+    def tools(named: bool, visualizer: float = 0) -> float:
         output = statics["outputMost"] if named else size("smallButtonHeight")
-        return strip + groove + eq + output + statics["more"] + 4 * statics["toolsGap"]
+        return strip + groove + eq + output + statics["more"] + 4 * statics["toolsGap"] \
+            + (visualizer + statics["toolsGap"] if visualizer else 0)
+
+    def display(width: float) -> float:
+        drawn = word if width >= statics["wordFrom"] else glyph
+        return width - 2 * statics["pad"] - 2 * statics["gap"] - keys - tools(width >= statics["namedFrom"], drawn)
 
     def column(width: float) -> float:
-        named = width >= statics["namedFrom"]
-        lcd = width - 2 * statics["pad"] - 2 * statics["gap"] - keys - tools(named)
-        return lcd - (size("barHeight") - 1) - statics["lcdGap"] - statics["lcdEnd"]
+        return display(width) - (size("barHeight") - 1) - statics["lcdGap"] - statics["lcdEnd"]
 
     # the third line holds an hour-long song's clocks in the mono face (8 apart) with a meter between them
     clocks = estimate("1:02:03", 11.5, mono=True) + estimate("-1:02:03", 11.5, mono=True) + 2 * 8 + 40
-    for width in (smallest, statics["namedFrom"] - 1, statics["namedFrom"], opening):
+    for width in (smallest, statics["namedFrom"] - 1, statics["namedFrom"], statics["wordFrom"] - 1,
+                  statics["wordFrom"], opening):
         assert column(width) >= clocks, (width, column(width), clocks)
+    # (V4a, App Design's ruling) at the smallest window, with the glyph, the column keeps a third over the clocks: the
+    # probe's 174.5 against their 142 or so
+    assert column(smallest) >= clocks + 30 and abs(column(smallest) - 174.5) <= 3, (column(smallest), clocks)
     # the name gives way only below namedFrom: the smallest window's column would not hold the clocks with it
-    assert smallest - 2 * statics["pad"] - 2 * statics["gap"] - keys - tools(True) - 95 < clocks
+    assert smallest - 2 * statics["pad"] - 2 * statics["gap"] - keys - tools(True, glyph) - 95 < clocks
+    # (V4a) the two thresholds, and why: the display before the Visualizer, at the smallest window, was 312 - it is
+    # under that now only from 880 to 922 (269.5 at the least), the one band the rule is relaxed for. The name comes at
+    # 1,051 (it was 1,000: a dip to 304 there, gone) and the word at 1,095, each where the display is back at 312
+    before = smallest - 2 * statics["pad"] - 2 * statics["gap"] - keys - tools(False)
+    assert (statics["namedFrom"], statics["wordFrom"]) == (1051, 1095)
+    relaxed = [width for width in range(int(smallest), int(opening) + 1) if display(width) < before]
+    assert relaxed == list(range(int(smallest), 923)), (relaxed[:3], relaxed[-3:])
+    assert display(smallest) >= before - 44, display(smallest)
+    # the name not a point sooner (the display would dip under 312) and the word not a point sooner either
+    assert display(statics["namedFrom"] - 1) - (statics["outputMost"] - size("smallButtonHeight")) < before
+    assert display(statics["wordFrom"] - 1) - (word - glyph) < before
     # as a window opens, the first line holds a title's least, Next and its song's widest beside it, and the second
     # a byline's least and the longest readout a library's shuffle gives
     first = 120 + statics["rowGap"] + estimate("Next", 11.5) + statics["rowGap"] + statics["nextMost"]

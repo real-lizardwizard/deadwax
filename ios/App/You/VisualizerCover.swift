@@ -21,13 +21,18 @@ import UIKit
 /// Settings > This Mac > Debug > Visualizer > Show Visualizer… (V3a, checks 1220-1225): the window covered by Spectrum,
 /// Wave and (V3b, checks 1232-1238) the Spectrograph (keys 1, 2 and 3, Esc back) at the prototype's defaults, (V3c,
 /// checks 1239-1247) the Mandala on key 4 and (V3d, checks from 1249) the Burst on key 5, Beat Offset on their bar. Play
-/// and pause work over it (the menus'). Mac only.
+/// and pause work over it (the menus'). Mac only. (V4a - notes/ios.md "Mac visualizers, V4a: the button", checks from
+/// 1258) And the frame's (`debug` false): the same drawings and hosts over DesktopFrame's page, from the bar's button or
+/// ⌥⌘V, opening on the drawing last shown there (kept on this Mac), its keys aside while typing or under a sheet, Escape
+/// through MacFrame.escape. Beat offset and opening on Spectrum are Debug's alone. The names a strip, Done a button.
 struct VisualizerCover: View {
+    let debug: Bool
     @Environment(PlayerModel.self) private var player
     @Environment(ServerModel.self) private var server
+    @Environment(AppNavigation.self) private var navigation
     @Environment(\.scenePhase) private var phase
     @Environment(\.dismiss) private var dismiss
-    @State private var tab = 0
+    @State private var tab: Int
     @State private var drawn = VisualDrawn()
     @State private var asks = VisualAsks.shared
     /// (V3b's review) The Spectrograph's Metal, as long as the cover: made as it opens (the shader compiled then, off the
@@ -37,15 +42,26 @@ struct VisualizerCover: View {
     @State private var mandala: FeedbackHost?
     @State private var burst: FeedbackHost?   // (V3d) the Burst's, its own (@State takes one name a line)
     @State private var heard = ""
+    /// (V4a) The frame's drawing last shown, kept on this Mac: Debug's never reads or writes it.
+    static let kept = "macVisualizerDrawing"
+
+    init(debug: Bool) {
+        self.debug = debug
+        _tab = State(initialValue: debug ? 0 : min(max(UserDefaults.standard.integer(forKey: Self.kept), 0), 4))
+    }
 
     var body: some View {
+        let keys = debug || !(TextEditing.shared.typing || MacRefresh.shared.sheetUp)   // (V4a) the frame's 1-5 stand aside
         VStack(spacing: 0) {
             HStack {
-                ForEach(Array(["Spectrum", "Wave", "Spectrograph", "Mandala", "Burst"].enumerated()), id: \.offset) { (i: Int, name: String) in
-                    Button(name) { tab = i }.pressedBy(Character("\(i + 1)")).opacity(tab == i ? 1 : 0.5).fixedSize()
-                }
+                HStack(spacing: -1) {   // (V4a) the bar's joined strip
+                    ForEach(Array(["Spectrum", "Wave", "Spectrograph", "Mandala", "Burst"].enumerated()), id: \.offset) { (i: Int, name: String) in
+                        Button(name) { tab = i }.pressedBy(Character("\(i + 1)"), keys).zIndex(tab == i ? 1 : 0)
+                            .buttonStyle(MacStripButtonStyle(place: i == 0 ? .first : i == 4 ? .last : .middle, on: tab == i))
+                    }
+                }.fixedSize()
                 Spacer()
-                if tab >= 3 {   // (V3c) on the beat's tabs alone (V3d: 4 and 5); V4 takes it off before the cover opens anywhere but Debug
+                if debug && tab >= 3 {   // (V3c) on the beat's tabs alone (V3d: 4 and 5) - (V4a) and in Debug's alone
                     ViewThatFits(in: .horizontal) {   // (V3d, ruled) where the bar is short the readout goes first, never Done or a name
                         HStack(alignment: .firstTextBaseline) {   // the readout on the stepper's words' baseline
                             beat
@@ -54,7 +70,9 @@ struct VisualizerCover: View {
                         beat
                     }
                 }
-                Button("Done") { dismiss() }.escapeCloses().fixedSize()
+                Button("Done") { if debug { dismiss() } else { navigation.macVisualizer = false } }.buttonStyle(DWButtonStyle()).fixedSize()
+                    .escapeCloses(keys && (debug || MacFrame.escape(typing: TextEditing.shared.typing, visualizer: true,
+                                                                    selected: Platform.selectionLetsGo, panel: navigation.macPanel) == .visualizer))
             }
             .foregroundStyle(.white)
             .padding(12)
@@ -89,6 +107,7 @@ struct VisualizerCover: View {
             }
         }
         .onChange(of: asks.offset) { place() }   // at once, not up to 0.25 s later
+        .onChange(of: tab) { if !debug { UserDefaults.standard.set(tab, forKey: Self.kept) } }
         .onChange(of: player.engineState.key) { drawn.feeds.reader.reset() }   // (V3c) each song read afresh, as Debug's
         .task(id: player.current?.track.coverArt) { let colours = await coverColours(); if !Task.isCancelled { drawn.colours = colours } }
     }

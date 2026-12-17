@@ -40,6 +40,10 @@ FRAME_FILES = {"Root/DesktopFrame.swift", "Root/MacSidebarView.swift", "Player/P
 NAMED_FROM_THE_PHONES = {"Root/RootView.swift": "MacSignIn"}
 #? (U3b) Core's MacQueue (MacTable's rules under the queue's names, no look) from the Queue's file, both devices'
 RULES_FROM_SHARED = {"UpNext/UpNextScreen.swift": "MacQueue"}
+#? (V4a, the start note's item 5) the visualizer's five names as the bar's joined strip: VisualizerCover is drawn on the
+#? Mac alone - from DesktopFrame and from Debug's section, which Debug shows only `if Platform.mac`
+#? (tests/test_ios_visual_drawing.py, tests/test_ios_visualizer_button.py) - though its file is You's
+DRAWN_ON_THE_MAC_ALONE = {"You/VisualizerCover.swift": "MacStripButtonStyle"}
 
 
 def _load(name: str):
@@ -137,7 +141,8 @@ def reach_problems(sources: dict[str, str]) -> list[str]:
             continue
         if not the_macs(name):
             left += [f"{name}: {found.group(0)}" for found in mac.finditer(code)
-                     if found.group(0) not in (NAMED_FROM_THE_PHONES.get(name), RULES_FROM_SHARED.get(name))]
+                     if found.group(0) not in (NAMED_FROM_THE_PHONES.get(name), RULES_FROM_SHARED.get(name),
+                                               DRAWN_ON_THE_MAC_ALONE.get(name))]
         if the_macs(name) or name.startswith("Look/"):
             left += [f"{name}: {found.group(0)}" for found in phone.finditer(code)]
     return left

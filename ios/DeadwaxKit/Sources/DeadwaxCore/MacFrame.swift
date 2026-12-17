@@ -138,6 +138,8 @@ public enum MacFrame {
         /// A text field with the cursor: the sidebar's search field empties itself, (U6a) a page's Find lets the cursor
         /// go; any other keeps Escape for itself.
         case field
+        /// (V4a) The visualizer over the window: its Done.
+        case visualizer
         /// (U6a - notes/ios.md "The Mac's keys and selection (U6a)") A list on the page in front with a row selected
         /// that Escape lets go (App Design's answer 1 of 4 Dec: a selection picked to act on or read about - Albums,
         /// Artists, Playlists, Downloaded, an album's songs, a playlist's, an artist page's three lists, Search's and

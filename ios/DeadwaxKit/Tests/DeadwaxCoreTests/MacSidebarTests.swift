@@ -63,8 +63,8 @@ import Testing
         }
         // and only with none of them, the page's Edit Cancel
         #expect(MacFrame.escape(typing: false, selected: false, panel: MacFrame.Panel.none) == .page)
-        // the four owners, in Escape's order (App Design's answer 2 of 4 Dec)
-        #expect(MacFrame.Escape.allCases == [.field, .selection, .panel, .page])
+        // the four owners, in Escape's order (App Design's answer 2 of 4 Dec) - (V4a) the visualizer's second
+        #expect(MacFrame.Escape.allCases == [.field, .visualizer, .selection, .panel, .page])
     }
 
     @Test func aReadablePageKeepsItsScrollViewAcrossThePage() {

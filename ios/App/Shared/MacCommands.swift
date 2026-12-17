@@ -55,11 +55,13 @@ struct MacCommands: Commands {
                              station: player.hasStation,
                              // (the Mac's Row Size) the size kept now, from the store the lists' frame reads too
                              rowSize: MacRowSizeStore.shared.size,
-                             // (U4b) the album editor in front - on Settings, the one tab it is drawn on
-                             editor: navigation.tab == .you
+                             // (U4b) the album editor in front - on Settings, the one tab it is drawn on - (V4a) never
+                             // under the visualizer, so ⌘1-⌘4 are the sections there
+                             editor: navigation.tab == .you && !navigation.macVisualizer
                                  ? MacRefresh.shared.editorInFront?.menu(server.access.permissions) : nil,
                              // (U6a's review, H1) and its page, whether or not its album has come: the keys its own
-                             editorShown: navigation.tab == .you && MacRefresh.shared.editorInFront != nil,
+                             editorShown: navigation.tab == .you && !navigation.macVisualizer
+                                 && MacRefresh.shared.editorInFront != nil,
                              // (U5a) the list in front that offers hiding: its columns, as View > Columns draws them
                              columns: MacRefresh.shared.columnsInFront?.menu,
                              // (U6a) the section showing, whether Back can pop it, its page holding its way back, and
@@ -67,7 +69,8 @@ struct MacCommands: Commands {
                              section: Self.section(navigation.tab), pushed: !navigation.shownStack.isEmpty,
                              holdsBack: MacBackHold.shared.held,
                              forward: MacHistoryStore.shared.next(navigation.tab, session: navigation.session,
-                                                                  root: navigation.macLibraryPage) != nil)
+                                                                  root: navigation.macLibraryPage) != nil,
+                             visualizer: navigation.macVisualizer)
     }
 
     /// (U6a) The app's tab as the sidebar and ⌘1-⌘4 name it: Settings is the tab AppTab calls `you`.
@@ -114,6 +117,7 @@ struct MacCommands: Commands {
             Menu(MacMenu.Words.rowSize.titled) {
                 rowSizes(state)
             }
+            .disabled(state.visualizer)
             // (U5a) under Row Size: the list in front's columns that can hide, then Reset Columns - the submenu dimmed
             // with no such list in front
             Menu(MacMenu.Words.columns.titled) {
@@ -171,7 +175,7 @@ struct MacCommands: Commands {
     /// (Slice 3) One section of View's frame: Show/Hide Sidebar a button, each panel a tick.
     @ViewBuilder private func frameItems(_ section: [MacMenu.Item]) -> some View {
         ForEach(section, id: \.command) { (each: MacMenu.Item) in
-            if each.command.panel != nil {
+            if each.command.panel != nil || each.command == .visualizer {
                 tick(each)
             } else {
                 button(each)
@@ -258,6 +262,7 @@ struct MacCommands: Commands {
         // (U6a, App Design's answer 5) the page in front's own Find, its words selected - else the sidebar's search, as
         // before (Requests' too: its Artist and Album are a search by hand, not a Find)
         case .find:
+            navigation.macVisualizer = false
             if let find = MacRefresh.shared.findInFront {
                 find()
             } else {
@@ -289,6 +294,8 @@ struct MacCommands: Commands {
         // (R3) the side panel's tabs, the EQ's too: that tab shown closes the panel, another switches to it
         case .upNext, .lyrics, .info, .eq:
             if let panel = command.panel { navigation.togglePanel(panel) }
+        case .visualizer:
+            navigation.macVisualizer.toggle()
         case .importEQFile:
             navigation.openEQFile()
         // (the Mac's Row Size) the size chosen, or a step from the size kept now - kept on this Mac, every list redrawn
@@ -321,6 +328,7 @@ struct MacCommands: Commands {
         case .librarySection, .searchSection, .requestsSection, .settingsSection:
             guard let section = command.section else { return }
             let tab = Self.tab(section)
+            navigation.macVisualizer = false
             if navigation.tab != tab { navigation.select(tab) }
             if command == .searchSection { navigation.find() }
         // (U6a, answer 7) within the section showing: its top page popped, or Back's last page pushed again - read again
@@ -787,8 +795,11 @@ final class MacRowSizeStore {
 /// the key one; ⌘+ and ⌘− themselves are the menu's, and answer wherever the menu does. Dimmed at Large as the item is,
 /// so the key does nothing there either. The same step as the item's own, through the same store.
 struct RowSizeAlternateKey: ViewModifier {
+    /// (V4a) The visualizer up: Row Size dimmed, this key with it.
+    var visualizer = false
+
     func body(content: Content) -> some View {
-        let state = MacMenu.State(rowSize: MacRowSizeStore.shared.size)
+        let state = MacMenu.State(rowSize: MacRowSizeStore.shared.size, visualizer: visualizer)
         return content
             .background {
                 Button(action: bigger) {

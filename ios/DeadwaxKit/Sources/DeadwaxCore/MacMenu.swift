@@ -32,7 +32,8 @@ import Foundation
 // and Large, the one chosen ticked, then Make Bigger (⌘+) and Make Smaller (⌘−), each a size at a time and dimmed at
 // its end (MacRowSize's sizes, kept on this Mac). ⌘+ is drawn as Finder draws Make Bigger - the + itself, which a US
 // keyboard types as ⇧⌘= - and ⌘= is the same item's hidden second key (`alternateKey`), so either way it's typed works.
-// Never dimmed for a sheet or the sign-in: it only changes how tall the rows are, kept for when they show.
+// Never dimmed for a sheet or the sign-in: it only changes how tall the rows are, kept for when they show - (V4a) but
+// dimmed under the visualizer, whose page takes no key.
 //
 // (Last.fm, slice A3 - deadwax-plans/lastfm.md 3.5; notes/ios.md "Last.fm, slice A3") And Controls' Autoplay: a tick
 // after Repeat's submenu, the Queue's chip's word (LastfmWords.autoplay), ticked while it is on - only while Last.fm
@@ -63,6 +64,9 @@ import Foundation
 // changes, People or Change password writing), and refused as it runs by the same state; Forward dimmed with nothing
 // to push again (MacHistory). With the album editor in front the same five keys and two steps are its own, exactly as
 // U4b built them: an item's command is what it does now (`doing`), its key the item's.
+//
+// (V4a, notes/ios.md "Mac visualizers, V4a: the button") And View's Visualizer (⌥⌘V), a tick after the four: the
+// visualizer over the window. While it is up the page's own items are dimmed - it takes no key - and the four read off.
 
 public enum MacMenu {
     /// What the menus are drawn from - read by the App each time it draws them.
@@ -139,6 +143,8 @@ public enum MacMenu {
         public var holdsBack: Bool
         /// (U6a) Forward has a page to push again in the section showing (MacHistory.next).
         public var forward: Bool
+        /// (V4a) The visualizer is over the window: ticked, and the page under it out of reach.
+        public var visualizer: Bool
 
         public init(queued: Bool = false, playing: Bool = false, shuffle: Bool = false, paged: PagedScope? = nil,
                     repeatMode: Repeat = .off, length: Double = 0, hasAlbum: Bool = false, typing: Bool = false,
@@ -149,7 +155,7 @@ public enum MacMenu {
                     rowSize: MacRowSize = .standard, editor: Editor? = nil, editorShown: Bool? = nil,
                     columns: Columns? = nil,
                     section: MacSidebar.Tab? = nil, pushed: Bool = false, holdsBack: Bool = false,
-                    forward: Bool = false) {
+                    forward: Bool = false, visualizer: Bool = false) {
             self.queued = queued
             self.playing = playing
             self.shuffle = shuffle
@@ -179,6 +185,7 @@ public enum MacMenu {
             self.pushed = pushed
             self.holdsBack = holdsBack
             self.forward = forward
+            self.visualizer = visualizer
         }
     }
 
@@ -287,6 +294,7 @@ public enum MacMenu {
         case autoplay
         case goToCurrentSong
         case sidebar, upNext, lyrics, info, eq
+        case visualizer   // (V4a)
         // (slice 6) File's - and (slice 7) Server settings' Save changes
         case importEQFile
         case saveChanges
@@ -474,6 +482,8 @@ public enum MacMenu {
         /// (U6a) View's ⌘[ and ⌘] outside the album editor, as Finder and Safari word them: within the section showing.
         public static let goBack = "Back"
         public static let goForward = "Forward"
+        /// (V4a) View's item, the player bar's button and the title strip's while it is up.
+        public static let visualizer = "Visualizer"
     }
 
     /// How far Forward and Back move, in seconds.
@@ -496,6 +506,7 @@ public enum MacMenu {
         case .lyrics: return Shortcut(.character("l"), [.option, .command])
         case .info: return Shortcut(.character("i"), .command)
         case .eq: return Shortcut(.character("e"), [.option, .command])
+        case .visualizer: return Shortcut(.character("v"), [.option, .command])
         case .importEQFile: return Shortcut(.character("o"), .command)
         case .saveChanges: return Shortcut(.character("s"), .command)
         //? (the Mac's Row Size) drawn ⌘+ and ⌘−, as Finder's Make Bigger and Make Smaller are
@@ -574,9 +585,10 @@ public enum MacMenu {
             .map { $0.map { item($0, state) } }
     }
 
-    /// (Slice 3) The View menu's frame, its sections in order: the sidebar; the side panel's four tabs.
+    /// (Slice 3) The View menu's frame, its sections in order: the sidebar; the side panel's four tabs - (V4a) then the
+    /// Visualizer.
     public static func view(_ state: State) -> [[Item]] {
-        [[.sidebar], Command.panels].map { $0.map { item($0, state) } }
+        [[.sidebar], Command.panels + [.visualizer]].map { $0.map { item($0, state) } }
     }
 
     /// (U4b) View's album editor, its sections in order: its five tabs by number (the one shown ticked); Previous Album
@@ -613,7 +625,7 @@ public enum MacMenu {
     /// (U5a) View > Columns can be used: a list that offers hiding in front, the tabs drawn and Now Playing not over
     /// them.
     public static func columnsOpen(_ state: State) -> Bool {
-        state.tabs && !state.nowPlaying && state.columns != nil
+        state.tabs && !state.nowPlaying && !state.visualizer && state.columns != nil
     }
 
     /// (The Mac's Row Size) The size a Row Size item leaves the rows at, from `size`: the one it names, or a step up
@@ -666,6 +678,7 @@ public enum MacMenu {
         case .lyrics: return LyricsWords.lyrics
         case .info: return InfoWords.title
         case .eq: return EQWords.nowPlaying
+        case .visualizer: return Words.visualizer
         case .importEQFile: return Words.importEQFile
         case .saveChanges: return saveWords(state)
         case .releaseTab, .tagsTab, .artworkTab, .lyricsTab, .deleteTab: return command.tab?.label ?? ""
@@ -709,7 +722,7 @@ public enum MacMenu {
     static func enabled(_ command: Command, _ state: State) -> Bool {
         switch command {
         case .settings, .find: return state.tabs && !state.sheet
-        case .refresh: return state.tabs && !state.nowPlaying && !state.sheet && state.refresh == .ready
+        case .refresh: return state.tabs && !state.nowPlaying && !state.visualizer && !state.sheet && state.refresh == .ready
         case .playPause, .next, .previous: return state.queued
         case .forward, .back: return state.queued && state.length > 0
         //? as Now Playing's Shuffle: a library's shuffle can't be turned off - (A3) nor a station's queue shuffled, though
@@ -722,10 +735,12 @@ public enum MacMenu {
         //? (slice 3) the frame's: with the tabs drawn and no sheet over them - a panel open can always be put away, and
         //? one closed opens with something queued (Lyrics not while it is known the song has none) - (R3) Info with a
         //? row selected too, which it is about then; the EQ whatever is queued, as it is the output's
-        case .sidebar: return state.tabs && !state.sheet
+        case .sidebar: return state.tabs && !state.sheet && !state.visualizer
         case .upNext: return state.tabs && !state.sheet && (state.queued || state.panel == command.panel)
         case .info: return state.tabs && !state.sheet && (state.queued || state.selected || state.panel == command.panel)
         case .eq: return state.tabs && !state.sheet
+        //? (V4a) as the panels', and with nothing queued only to put it away
+        case .visualizer: return state.tabs && !state.sheet && (state.queued || state.visualizer)
         case .lyrics:
             return state.tabs && !state.sheet
                 && (state.panel == .lyrics || (state.queued && !Lyrics.dimmed(state.lyrics, on: false)))
@@ -736,6 +751,7 @@ public enum MacMenu {
         //? (`serverSettings` says the page is the one in front, sheet or none) - and the button's own rule. (U4b) Or the
         //? album editor in front: its foot's Apply under that button's own rule, never under "Discard changes?"
         case .saveChanges:
+            if state.visualizer { return false }   // (V4a) never unseen: the editor's Apply writes to the library
             if state.serverSettings { return state.tabs && !state.nowPlaying && state.saveOpen }
             return editorOpen(state)?.apply.open == true
         //? (U4b) a tab the person may use; a step queue mode's bar would take now
@@ -744,10 +760,10 @@ public enum MacMenu {
             return editor.tabs.contains(tab)
         case .previousAlbum: return editorOpen(state)?.steps?.back == true
         case .nextAlbum: return editorOpen(state)?.steps?.forward == true
-        //? (the Mac's Row Size) a size can always be chosen - it only changes how tall the rows are - and a step only
-        //? while there is a size to step to: Make Bigger dimmed at Large, Make Smaller at Small
-        case .smallRows, .mediumRows, .largeRows: return true
-        case .biggerRows, .smallerRows: return rowSize(after: command, from: state.rowSize) != nil
+        //? (the Mac's Row Size) a size can always be chosen but under the visualizer (V4a) - it only changes how tall the
+        //? rows are - and a step only while there is a size to step to: Make Bigger dimmed at Large, Make Smaller at Small
+        case .smallRows, .mediumRows, .largeRows: return !state.visualizer
+        case .biggerRows, .smallerRows: return !state.visualizer && rowSize(after: command, from: state.rowSize) != nil
         //? (U5a) the list in front's, while it has anything kept to put back
         case .resetColumns: return columnsOpen(state) && state.columns?.kept == true
         //? (U6c-1) the list in front's, while another order is its order
@@ -761,7 +777,9 @@ public enum MacMenu {
         //? (U6a) within the section showing: Back with a page over its root, Forward with a page to push again - neither
         //? while the page in front holds its way back (its work would be left, or covered), nor under a sheet
         case .goBack, .goForward:
-            guard !state.editorShown, state.tabs, !state.sheet, !state.nowPlaying, !state.holdsBack else { return false }
+            guard !state.editorShown, state.tabs, !state.sheet, !state.nowPlaying, !state.visualizer, !state.holdsBack else {
+                return false
+            }
             return command == .goBack ? state.pushed : state.forward
         }
     }
@@ -771,7 +789,8 @@ public enum MacMenu {
         case .shuffle: return state.queued && state.shuffle
         case .repeatOff, .repeatAll, .repeatOne: return state.queued && command.repeatMode == state.repeatMode
         case .autoplay: return state.queued && state.lastfm && state.autoplay
-        case .upNext, .lyrics, .info, .eq: return state.panel == command.panel
+        case .upNext, .lyrics, .info, .eq: return state.panel == command.panel && !state.visualizer
+        case .visualizer: return state.visualizer
         case .smallRows, .mediumRows, .largeRows: return state.rowSize == command.rowSize
         //? (U4b) the tab shown, among those offered
         case .releaseTab, .tagsTab, .artworkTab, .lyricsTab, .deleteTab:

@@ -53,10 +53,12 @@ def test_the_cover_asks_while_it_shows_and_is_debugs_alone():
     assert ".onDisappear { asks.cover = false; asks.apply(player.visualTap, active: phase == .active) }" in cover
     assert ".task(id: phase) { while !Task.isCancelled { asks.apply(player.visualTap, active: phase == .active)" in cover
     # Mac only: presented from Debug's Visualizer section, which Debug shows on the Mac alone
-    shown = [path.relative_to(APP).as_posix() for path in APP.rglob("*.swift") if "VisualizerCover()" in path.read_text(encoding="utf-8")]
-    assert shown == ["You/VisualizerDebugSection.swift"]
+    #? (V4a) as Debug's (`debug: true`); the frame's, DesktopFrame's, the Mac's alone too (tests/test_ios_visualizer_button.py)
+    shown = sorted(path.relative_to(APP).as_posix() for path in APP.rglob("*.swift")
+                   if "VisualizerCover(debug: " in path.read_text(encoding="utf-8"))
+    assert shown == ["Root/DesktopFrame.swift", "You/VisualizerDebugSection.swift"]
     # a sheet's root, so ⌘R, Find and Settings… leave the page under it alone - Play/Pause (Controls) works over it
-    assert '.appCover(isPresented: $showing) { VisualizerCover().macSheet() }' in _words(SECTION)
+    assert '.appCover(isPresented: $showing) { VisualizerCover(debug: true).macSheet() }' in _words(SECTION)
     assert "if Platform.mac { VisualizerDebugSection() }" in _words(APP / "You" / "DebugView.swift")
 
 
@@ -85,11 +87,14 @@ def test_the_covers_keys_live_on_its_own_buttons():
     #? (V3c) and the Mandala's key 4 (tests/test_ios_mandala.py)
     #? (V3d) and the Burst's key 5 (tests/test_ios_burst.py); each name and Done at their own width (the bar's fit, ruled)
     assert 'ForEach(Array(["Spectrum", "Wave", "Spectrograph", "Mandala", "Burst"].enumerated()), id: \\.offset)' in cover
-    assert 'Button(name) { tab = i }.pressedBy(Character("\\(i + 1)")).opacity(tab == i ? 1 : 0.5).fixedSize()' in cover
-    assert 'Button("Done") { dismiss() }.escapeCloses().fixedSize()' in cover
+    #? (V4a) the names a joined strip, the one shown lit; their keys and Done's Escape aside while typing or under a sheet
+    #? over the frame's (tests/test_ios_visualizer_button.py)
+    assert 'Button(name) { tab = i }.pressedBy(Character("\\(i + 1)"), keys).zIndex(tab == i ? 1 : 0)' in cover
+    assert 'Button("Done") { if debug { dismiss() } else { navigation.macVisualizer = false } }' in cover
     platform = _words(APP / "Shared" / "Platform.swift")
-    assert "func pressedBy(_ key: Character) -> some View { keyboardShortcut(KeyEquivalent(key), modifiers: []) }" in platform
-    assert "func pressedBy(_ key: Character) -> some View { self }" in platform
+    assert ("func pressedBy(_ key: Character, _ on: Bool = true) -> some View { keyboardShortcut(on ? KeyboardShortcut("
+            "KeyEquivalent(key), modifiers: []) : nil) }") in platform
+    assert "func pressedBy(_ key: Character, _ on: Bool = true) -> some View { self }" in platform
 
 
 def test_one_read_a_frame_placed_at_the_ear():
