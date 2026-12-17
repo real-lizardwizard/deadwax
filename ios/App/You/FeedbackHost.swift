@@ -41,7 +41,7 @@ import MetalKit
 
     /// Core's two shaders compiled at run time, off the main thread: the feed into the pictures, the show onto the screen.
     nonisolated static func compile(_ device: MTLDevice, burst: Bool, _ times: GPUFrameTimes) -> (MTLRenderPipelineState?, MTLRenderPipelineState?) {
-        let library = try? device.makeLibrary(source: VisualShaders.mandala, options: nil)
+        let library = try? device.makeLibrary(source: VisualShaders.feedback, options: nil)
         func pipeline(_ name: String, _ format: MTLPixelFormat) -> MTLRenderPipelineState? {
             let made = MTLRenderPipelineDescriptor()
             (made.vertexFunction, made.fragmentFunction) = (library?.makeFunction(name: "mandalaVertex"), library?.makeFunction(name: name))

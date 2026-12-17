@@ -24,8 +24,9 @@ public enum VisualShaders {
     /// (V3c) The Mandala's feed and show (index.html:611-656): GLSL's floored `mod` and either-way `smoothstep` written
     /// out, a picture read at `1 - y` (Metal's rows run down), WaveRows' bytes read as index's LINEAR, CLAMP_TO_EDGE
     /// texture reads them, at each row's centre - a row `n` long. And (V3d) the Burst's (index.html:770-800), its line's
-    /// span from each pass's own `res` (index's from the screen's: the same within a rounding).
-    public static let mandala = """
+    /// span from each pass's own `res` (index's from the screen's: the same within a rounding). Named for FeedbackHost,
+    /// which compiles it for both (V4b's rename; it was `mandala`).
+    public static let feedback = """
     #include <metal_stdlib>
     using namespace metal;
     struct Place { float4 position [[position]]; float2 uv; };

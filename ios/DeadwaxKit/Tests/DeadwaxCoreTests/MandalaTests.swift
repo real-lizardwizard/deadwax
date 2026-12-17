@@ -182,7 +182,7 @@ import Testing
 
     /// The shaders' source: index's GLSL as MSL, its GLSL-isms written out (DeadwaxAudioTests compiles and draws it).
     @Test func theShadersAreIndexs() {
-        let s = VisualShaders.mandala
+        let s = VisualShaders.feedback
         let names: [String] = ["vertex Place mandalaVertex(", "fragment float4 mandalaFeed(", "fragment float4 mandalaShow(", "constant float PI = 3.14159265;",
                                 "float2(uv.x, 1.0 - uv.y)", "clamp(u * float(n) - 0.5, 0.0, float(n - 1))", "row(sound, 0, 0.02 + x * 0.36, 256)", "row(sound, 256, x, 256)"]
         for name in names { #expect(s.contains(name), "\(name)") }

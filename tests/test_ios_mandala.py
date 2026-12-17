@@ -39,14 +39,14 @@ def _draw() -> str:
 def test_the_shaders_are_cores_compiled_at_run_time_off_the_main_thread():
     host = _words(HOST)
     assert host.count(".makeLibrary(") == 1
-    assert "library = try? device.makeLibrary(source: VisualShaders.mandala, options: nil)" in host
+    assert "library = try? device.makeLibrary(source: VisualShaders.feedback, options: nil)" in host
     #? (V3d) the host compiles either drawing's two (FeedbackHost, by `kind`); its GPU times its own
     assert ("nonisolated static func compile(_ device: MTLDevice, burst: Bool, _ times: GPUFrameTimes) -> "
             "(MTLRenderPipelineState?, MTLRenderPipelineState?) {") in host
     assert ("Task.detached(priority: .userInitiated) { [times] in let made = Self.compile(device, burst: kind == .burst, times) "
             "await MainActor.run { (self.feed, self.show) = made } }") in host
     assert 'pipeline(burst ? "burstFeed" : "mandalaFeed", .rgba8Unorm), show = pipeline(burst ? "burstShow" : "mandalaShow", .bgra8Unorm)' in host
-    assert "public static let mandala = \"\"\"" in (CORE / "VisualShaders.swift").read_text(encoding="utf-8")
+    assert "public static let feedback = \"\"\"" in (CORE / "VisualShaders.swift").read_text(encoding="utf-8")
     # (the review round) a row's two reads from one clamped index; the angle 0 at exactly (0, 0), atan2 nowhere else
     shaders = _words(CORE / "VisualShaders.swift")
     # (V3d) the row any length `n` - the Mandala's 256, the Burst's 512 - both texels clamped to n - 1

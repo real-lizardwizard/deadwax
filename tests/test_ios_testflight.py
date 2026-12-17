@@ -97,9 +97,11 @@ class FakeMac:
         self.tmp = tmp_path
         self.repo = tmp_path / "repo"
         self.origin = tmp_path / "origin.git"
-        shutil.copytree(SCRIPTS, self.repo / "ios" / "scripts", ignore=shutil.ignore_patterns("__pycache__"))
+        # copied with fresh times (shutil.copy, not copytree's copy2): macOS's 03:35 sweep takes temp files unread for 3 days
+        shutil.copytree(SCRIPTS, self.repo / "ios" / "scripts", ignore=shutil.ignore_patterns("__pycache__"),
+                        copy_function=shutil.copy)
         shutil.copytree(SCRIPTS.parent / "Config", self.repo / "ios" / "Config",
-                        ignore=shutil.ignore_patterns("Local.xcconfig", "device"))
+                        ignore=shutil.ignore_patterns("Local.xcconfig", "device"), copy_function=shutil.copy)
         # as the real repo's: Finder's .DS_Store ignored everywhere, the team's file ignored
         (self.repo / ".gitignore").write_text(".DS_Store\nios/Config/Local.xcconfig\n", encoding="utf-8")
         if team is not None:

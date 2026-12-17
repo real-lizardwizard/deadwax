@@ -176,7 +176,7 @@ import Testing
 
     /// The shaders' source: index's GLSL as MSL, the line's span from each pass's own `res` (ruled), a row 512 long.
     @Test func theShadersAreIndexs() {
-        let s = VisualShaders.mandala
+        let s = VisualShaders.feedback
         let names: [String] = ["fragment float4 burstFeed(", "fragment float4 burstShow(", "struct BurstFeed { float2 res; Go g; float decay, band; };",
                                "row(sound, 0, 0.02 + 0.96 * clamp(x / span * 0.5 + 0.5, 0.0, 1.0), 512)", "waveLine(sound, p, u.g, length(u.res) / m, u.band)",
                                "waveLine(sound, p, u.g, length(u.res) / m, u.thin)", "1.0 - ease(thin * 0.35, thin,"]

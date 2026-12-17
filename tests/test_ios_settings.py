@@ -272,13 +272,13 @@ def test_every_choice_is_one_menu_row():
     playback = struct(code(PLAYBACK), "PlaybackSection")
     downloads = struct(code(DOWNLOADS), "DownloadOverSection")
     # no list of ticks is left in any of them, nor anywhere in Settings' own files - (V4a's review) but the visualizer's
-    # strip, whose file is You's only because Debug opens it too: its five drawings, the one shown read as selected as
-    # the player bar's strip is, never a Settings choice (tests/test_ios_visualizer_button.py)
+    # strip's `.isSelected`, whose file is You's only because Debug opens it too: its five drawings, the one shown read as
+    # selected as the player bar's strip is, never a Settings choice (tests/test_ios_visualizer_button.py). (V4b) That
+    # file is excused the `.isSelected` alone: no tick in it either.
     for path in sorted(YOU.glob("*.swift")):
-        if path.name == "VisualizerCover.swift":
-            continue
         source = code(path)
-        assert '"checkmark"' not in source and ".isSelected" not in source, path.name
+        assert '"checkmark"' not in source, path.name
+        assert path.name == "VisualizerCover.swift" or ".isSelected" not in source, path.name
     assert '"checkmark"' not in downloads and ".isSelected" not in downloads
     for source, kinds in ((getting, ["GetMode", "QualityFloor", "FormatPreference"]),
                           (playback, ["TurntableSettings.Look", "Normalization"]), (downloads, ["DownloadOver"])):

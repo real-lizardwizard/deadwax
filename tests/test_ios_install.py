@@ -408,7 +408,7 @@ def png(width: int, height: int, colour: int = 2, bits: int = 8, extra: bytes = 
 @pytest.fixture
 def catalog(tmp_path, monkeypatch):
     """ios/App/Icon copied, with check_project.py pointed at the copy: the catalog's folder."""
-    shutil.copytree(project.IOS / "App" / "Icon", tmp_path / "App" / "Icon")
+    shutil.copytree(project.IOS / "App" / "Icon", tmp_path / "App" / "Icon", copy_function=shutil.copy)  # fresh times
     monkeypatch.setattr(project, "IOS", tmp_path)
     return tmp_path / "App" / "Icon" / "Assets.xcassets"
 
@@ -562,7 +562,8 @@ def test_info_plist_names_the_catalogs_icon_and_says_no_to_encryption(tmp_path, 
 
 
 def test_the_xcconfig_names_the_icon_set(tmp_path, monkeypatch):
-    shutil.copytree(project.IOS / "Config", tmp_path / "Config", ignore=shutil.ignore_patterns("Local.xcconfig", "device"))
+    shutil.copytree(project.IOS / "Config", tmp_path / "Config", ignore=shutil.ignore_patterns("Local.xcconfig", "device"),
+                    copy_function=shutil.copy)
     monkeypatch.setattr(project, "IOS", tmp_path)
     base = tmp_path / "Config" / "Base.xcconfig"
     text = base.read_text(encoding="utf-8")
@@ -758,9 +759,10 @@ def fake_mac(tmp_path: Path):
     import sys
 
     repo = tmp_path / "repo"
-    shutil.copytree(SCRIPTS, repo / "ios" / "scripts", ignore=shutil.ignore_patterns("__pycache__"))
+    # copied with fresh times (shutil.copy, not copytree's copy2): macOS's 03:35 sweep takes temp files unread for 3 days
+    shutil.copytree(SCRIPTS, repo / "ios" / "scripts", ignore=shutil.ignore_patterns("__pycache__"), copy_function=shutil.copy)
     shutil.copytree(SCRIPTS.parent / "Config", repo / "ios" / "Config",
-                    ignore=shutil.ignore_patterns("Local.xcconfig", "device"))
+                    ignore=shutil.ignore_patterns("Local.xcconfig", "device"), copy_function=shutil.copy)
     (repo / "ios" / "Deadwax.xcodeproj").mkdir(parents=True)
     (repo / "ios" / "Deadwax.xcodeproj" / "project.pbxproj").write_text("// !$*UTF8*$!\n{}\n", encoding="utf-8")
     git = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t"]

@@ -19,7 +19,7 @@ import Testing
     /// the Mandala's, or (V3d) another drawing's named.
     static func made(_ device: MTLDevice, extra: String = "", _ names: [String] = ["mandalaFeed", "mandalaShow"]) throws
         -> (feed: MTLRenderPipelineState, show: MTLRenderPipelineState, library: MTLLibrary) {
-        let library = try device.makeLibrary(source: VisualShaders.mandala + extra, options: nil)
+        let library = try device.makeLibrary(source: VisualShaders.feedback + extra, options: nil)
         func pipeline(_ name: String) throws -> MTLRenderPipelineState {
             let d = MTLRenderPipelineDescriptor()
             (d.vertexFunction, d.fragmentFunction) = (library.makeFunction(name: "mandalaVertex"), library.makeFunction(name: name))
