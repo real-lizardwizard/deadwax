@@ -184,7 +184,7 @@ import Testing
     @Test func theShadersAreIndexs() {
         let s = VisualShaders.mandala
         let names: [String] = ["vertex Place mandalaVertex(", "fragment float4 mandalaFeed(", "fragment float4 mandalaShow(", "constant float PI = 3.14159265;",
-                                "float2(uv.x, 1.0 - uv.y)", "clamp(u * 256.0 - 0.5, 0.0, 255.0)", "row(sound, 0, 0.02 + x * 0.36)", "row(sound, 256, x)"]
+                                "float2(uv.x, 1.0 - uv.y)", "clamp(u * float(n) - 0.5, 0.0, float(n - 1))", "row(sound, 0, 0.02 + x * 0.36, 256)", "row(sound, 256, x, 256)"]
         for name in names { #expect(s.contains(name), "\(name)") }
         let glsls: [String] = ["mod(", "smoothstep(", "atan(", "texture2D(", "vec2", "vec3", "gl_FragColor"]
         for glsl in glsls { #expect(!s.contains(glsl), "\(glsl)") }

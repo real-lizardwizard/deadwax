@@ -45,6 +45,12 @@
  *     which MandalaTests makes too), its WebGL a stand-in that keeps each draw's uniforms: each frame's remakes, then its
  *     show pass - in MAND_FEED's and MAND_SHOW's orders, as Float32s.
  *
+ * And the Burst's (V3d, notes/ios.md "Mac visualizers, V3d: the Burst (16 Dec)"):
+ *
+ *   - burst: `drawBurst` the same way, over the Mandala's inputs (F held through a pause, as the page's: it reads the
+ *     sound only while playing) - each frame's remakes, then its show, in BURST_FEED's and BURST_SHOW's orders. uSpan
+ *     is left out: the App's shaders take it from each pass's `res` (a departure, ruled).
+ *
  * The page's other pieces aren't read. Never edit the fixture by hand.
  *
  *   node ios/scripts/export-visualizer-vectors.cjs <index.html>           write the fixture
@@ -472,6 +478,48 @@ const mandala = (() => {
   return { cover: context.mand.COVER, frames }
 })()
 
+/* ===== the Burst's motion (V3d) ===== */
+
+const BURST = [
+  piece('clamp, lerp, frac and smooth', /^const clamp = .*\n^const lerp = .*\n^const frac = .*\n^const smooth = .*$/m),
+  piece('COVER', /^let COVER = .*$/m),
+  piece('coverMix', /^function coverMix\(.*$/m),
+  piece('palRGB', /^function palRGB\(t, which\) \{\n[\s\S]*?\n\}$/m),
+  piece("the Burst's state", /^const B_STEP = .*\n^let glB = .*\n^let bAcc = .*\n^const bBytes = .*$/m),
+  piece('burstBuffers', /^function burstBuffers\(w, h\) \{\n[\s\S]*?\n\}$/m),
+  piece('burstAudio', /^function burstAudio\(\) \{\n[\s\S]*?\n\}$/m),
+  piece('drawBurst', /^function drawBurst\(dt\) \{\n[\s\S]*?\n\}$/m),
+].join('\n') + `
+globalThis.burst = { drawBurst, set gl(v) { glB = v; bFeed = 'feed'; bShow = 'show'; bAudio = {} } }`
+
+/** Each draw's uniforms as the GPU is handed them (Float32), in these orders (uRes and uSpan are the App's). */
+const BURST_FEED = ['uRate', 'uRot', 'uSwirl', 'uAmp', 'uTurn', 'uDecay', 'uBand']
+const BURST_SHOW = ['uRate', 'uRot', 'uSwirl', 'uAmp', 'uTurn', 'uThin', 'uP0', 'uP1', 'uP2']
+/** `drawBurst` frame by frame over `mandalaInput` until the beat passes 64 at 2,560 x 1,600, as the Mandala's. */
+const burst = (() => {
+  let program = null, set = {}, draws = []
+  const keep = (at, ...v) => { set[at] = v.map((x) => Number(Math.fround(x).toPrecision(9))) }
+  const gl = new Proxy({ getUniformLocation: (p, name) => name, useProgram: (p) => { program = p }, uniform1f: keep, uniform2f: keep,
+    uniform3f: keep, drawArrays: () => { draws.push([program === 'feed' ? 0 : 1, set]); set = {} } },
+  { get: (t, k) => (k in t ? t[k] : /^[A-Z0-9_]+$/.test(String(k)) ? 0 : () => ({})) })
+  const T = { bpm: 150, beat: 0 }, F = {}
+  const context = vm.createContext({ Math, Float32Array, Uint8Array, Map, T, F, S: { burstColour: 3 }, timeM: new Float32Array(8192),
+    cBurst: { width: 2560, height: 1600 }, fit() {} })
+  vm.runInContext(BURST, context)
+  context.burst.gl = gl
+  const frames = []
+  for (let f = 0; T.beat < 64; f++) {
+    const input = mandalaInput(f)
+    if (input.dt) Object.assign(F, input.F)
+    T.bpm = input.bpm
+    T.beat += input.dt * input.bpm / 60 + input.jump
+    draws = []
+    context.burst.drawBurst(input.dt)
+    frames.push(draws.map(([kind, u]) => [kind, ...(kind ? BURST_SHOW : BURST_FEED).flatMap((name) => u[name])]))
+  }
+  return { frames }
+})()
+
 /* ===== the file ===== */
 
 const flat = (value) => JSON.stringify(value)
@@ -488,7 +536,8 @@ const body = [
   `  "palettes": [\n${palettes.map((row) => `    ${flat(row)}`).join(',\n')}\n  ],`,
   `  "spectrograph": [\n${spectrographs.map(({ frames, ...run }) => `    ${flat(run).slice(0, -1)}, "frames": [\n${frames.map((row) => `      ${flat(row)}`).join(',\n')}\n    ]}`).join(',\n')}\n  ],`,
   `  "ramps": [\n${ramps.map((row) => `    ${flat(row)}`).join(',\n')}\n  ],`,
-  `  "mandala": {"cover": ${flat(mandala.cover)}, "frames": [\n${mandala.frames.map((row) => `    ${flat(row)}`).join(',\n')}\n  ]}`,
+  `  "mandala": {"cover": ${flat(mandala.cover)}, "frames": [\n${mandala.frames.map((row) => `    ${flat(row)}`).join(',\n')}\n  ]},`,
+  `  "burst": {"frames": [\n${burst.frames.map((row) => `    ${flat(row)}`).join(',\n')}\n  ]}`,
   '}',
   '',
 ].join('\n')

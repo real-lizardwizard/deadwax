@@ -44486,3 +44486,71 @@ One review; App Design ruled on its nine findings and added two docs lines of it
   Search Soulseek's form" go with the next slice that edits SourcesSheet.swift for its own reasons (most likely F4,
   Find Another Copy) - no commit of their own. Check 1248 (iPhone) sees the phone's Sources bar, whose
   `.toolbar(.automatic)` the removal dropped as the default it was.
+
+## Mac visualizers, V3d: the Burst (16 Dec)
+
+The fifth drawing (deadwax-plans/mac-visualizer-v3-start-note.md, "V3c ruled": V3d the Burst on the same host), the
+approved prototype's Burst (index.html:755-866) at its defaults - Cover colours - drawn by Metal on the Mandala's host
+and shown by Show Visualizer…'s key 5 (checks from 1249). Stops: Core 80, App 70, raised by App Design to 90 and 76
+(the Core's 87 accounted for, part of it from its own rulings; the App's covers the pair bound and the bar's fit, both
+ruled after the 70). On mac-visual-draw-d from 67d1f79f; the merge of main's 3.0.11 (e6bd4b13) first, counted in
+neither.
+
+### The reading (ruled, 16 Dec)
+
+What the Burst does: the picture holds one number a point; every remake (1/60 s) the waveform is written into it as a
+line through the middle at full light, and every point takes the number nearer the middle a moment ago, a little
+dimmer, turned a little - the line's shape thrown outward into a fan. A hit throws it faster and thickens the line; the
+line turns with the tempo; a noisy sound swirls the flow. The show reads the picture through the cover's colour (deep,
+the colour, nearly white), carries on the flight since the last remake, and draws the line itself sharp at the
+screen's own size over its soft trail. It fits the Mandala's host - the feedback pair, the remakes on a clock, the
+drawable's cap, `moving` (index never reads the sound while paused, so the line's height, its turn and the flight hold
+as they were), HeardPlace and Beat offset - with four changes, all ruled yes:
+1. The show binds the rows at index 1 too, as index does (:858).
+2. The picture's cap is each drawing's own: 1,024 for the Burst (:836: "a soft picture is the look"), 2,048 for the
+   Mandala. The screen's drawable stays capped at 2,880 for both.
+3. The Burst keeps its own rows in VisualFrame (`line`), so a switch of keys 4 and 5 while paused draws each from its own
+   sound.
+4. **A departure from index**: the line's span, `length(res) / min(res.x, res.y)`, comes from each pass's own `res`.
+   Index takes hypot(w, h) / min(w, h) from the screen for both passes; the feed's picture is the screen's shape within
+   a rounding (under 0.2%), and while an old pair is kept it is the old pair's own shape.
+
+And App Design's own: new pairs 20 a second at most, for both drawings (the App half); the host renamed FeedbackHost,
+in its own commit.
+
+### Core (what was built)
+
+- **BurstMotion**: index's drawBurst less its WebGL - the clock and the hue, the line's turn (with the tempo, leaning
+  as it goes), the flight (rate from the level and the punch, a turn, a swirl from the noise), the remakes on a 1/60 s
+  clock, four a frame at most and the rest dropped (index's `n === 4`), and the show's: the flight since the last
+  remake, the line's height and turn, and Cover's three colours worked out in Core (index's p0 = the colour x 0.10,
+  p1 the colour, p2 85% of the way to white; `CoverColours.mix`, as palRGB's Cover). A frame of 0 s moves nothing, so
+  the show stands. Feed 40 bytes (its padding made real) and Show 80, as the shaders' structs.
+- **The line**: WaveRows as index's burstAudio - 512 points, each the mean of 2 frames, over the peak + 0.05, no rings.
+  The search and the room are the Mandala's way (a rising crossing searched back from the newest, 1,976 frames). The
+  Mandala's row is 256 x 3 = 768 frames, the Burst's 512 x 2 = 1,024; both times the rate's scale (1 at 44.1 and 48
+  kHz, 2 at 96, 4 at 192). `theWindowHoldsEveryRow` shows the window each is handed holds `points x per + span + 1` at
+  44.1, 48, 96 and 192 kHz even held back as far as HeardPlace holds (`keep: sizes.long`) - `take` returns without a
+  word when it doesn't.
+- **The shaders**, in Core's one string (VisualShaders.mandala) beside the Mandala's: `Go`, `BurstFeed`, `BurstShow`,
+  `waveAt`, `waveLine` (the distance across the line, so a steep stretch is as wide as a flat one; index's smoothstep
+  as `ease`), `back`, `burstFeed`, `burstShow`. `row()` takes its length `n` and clamps both texels to n - 1: the
+  Mandala's calls say 256 (its pixels unchanged), the Burst's 512 - `quiet`'s 512 bytes, all of them. No atan2.
+- **VisualFrame**: `.burst`, `burst = BurstMotion()`, `line` made at a new rate while the Burst is shown and taken with
+  each new sound, the motion stepped with `moving`.
+
+### Measured (Core; Xcode 27.3, 27C47, this Mac's M2)
+
+- `theMotionIsDrawBursts`: the Mandala's inputs (F held through the pause, as the page's), 1,822 frames to beat 64,
+  1,788 remakes, two frames of four (0.1 s and 0.25 s, the rest dropped) - all 39,846 uniforms the prototype's Float32
+  (none unequal; worst 4.7e-9 relative).
+- The shaders (BurstShaderTests): a remake that moves nothing gives its picture back within 1 (index's 0.002 taken off);
+  at a turn of 0 and silence the line, 320 x 200, is centred within 0.03 px in every column and its light the same in
+  every column (0.0%), the show's and the feed's; the 512-long row against GL's linear read within 0.0033 of 255 over
+  2,048 places.
+- theCostOfAFrame, release, `.burst`: 48 kHz mean 0.036 ms, 99th 0.41, worst 0.42; 192 kHz mean 0.11 ms, 99th 0.49,
+  worst 0.56 - under the 2 ms stop. The allocation test: 0 allocations and 0 frees after the first frame at 48 and 192
+  kHz.
+- The made worst frame (four remakes at 1,024 x 663, the show with its line at 2,880 x 1,864), release, run beside the
+  Mandala's (sharing the GPU): GPU mean 2.59 ms, 99th 3.85, worst 8.54; encoding 0.03 ms. The Mandala's beside it: mean
+  2.57, 99th 3.86, worst 5.97. The bar is the probe's, at full screen (the App half).

@@ -45,13 +45,13 @@ import Testing
     }
 
     /// (V3a, notes/ios.md "Mac visualizers, V3a: the first drawings (15 Dec)") A drawing's frame - the heard placement,
-    /// the reader, the Spectrum's FFTs and levels, the Wave's line and trail, (V3b) the Spectrograph's column or (V3c) the
-    /// Mandala's rows and motion - allocates nothing after its first.
+    /// the reader, the Spectrum's FFTs and levels, the Wave's line and trail, (V3b) the Spectrograph's column, (V3c) the
+    /// Mandala's rows and motion or (V3d) the Burst's line and motion - allocates nothing after its first.
     @Test(arguments: [48_000.0, 192_000])
     func aFrameAllocatesNothingAfterTheFirst(rate: Double) {
         let frames = Int(rate * 6), step = Int(rate / 60)
         let sound = (0..<frames).map { (i: Int) -> Float in Float(0.4 * sin(2 * Double.pi * 110 * Double(i) / rate)) }
-        for shown in [VisualFrame.Shown.spectrum, .wave(prototypeSpan: false, twoLines: true), .spectrograph, .mandala] {
+        for shown in [VisualFrame.Shown.spectrum, .wave(prototypeSpan: false, twoLines: true), .spectrograph, .mandala, .burst] {
             let frame = VisualFrame()
             func read(to end: Int) {
                 sound.withUnsafeBufferPointer { (all: UnsafeBufferPointer<Float>) -> Void in

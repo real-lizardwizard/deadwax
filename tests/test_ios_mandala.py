@@ -46,7 +46,10 @@ def test_the_shaders_are_cores_compiled_at_run_time_off_the_main_thread():
     assert "public static let mandala = \"\"\"" in (CORE / "VisualShaders.swift").read_text(encoding="utf-8")
     # (the review round) a row's two reads from one clamped index; the angle 0 at exactly (0, 0), atan2 nowhere else
     shaders = _words(CORE / "VisualShaders.swift")
-    assert "int j = clamp(int(i), 0, 255); return mix(float(sound[at + j]), float(sound[at + min(j + 1, 255)]), x - i) / 255.0;" in shaders
+    # (V3d) the row any length `n` - the Mandala's 256, the Burst's 512 - both texels clamped to n - 1
+    assert ("float x = clamp(u * float(n) - 0.5, 0.0, float(n - 1)), i = floor(x); int j = clamp(int(i), 0, n - 1); "
+            "return mix(float(sound[at + j]), float(sound[at + min(j + 1, n - 1)]), x - i) / 255.0;") in shaders
+    assert "row(sound, 0, 0.02 + x * 0.36, 256) * 2.0 - 1.0, sp = row(sound, 256, x, 256);" in shaders
     assert "float angle(float2 p) { return p.x == 0.0 && p.y == 0.0 ? 0.0 : atan2(p.y, p.x); }" in shaders
     assert shaders.count("atan2(") == 1 and shaders.count("angle(p)") == 3
 

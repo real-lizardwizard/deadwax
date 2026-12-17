@@ -15,8 +15,10 @@ import Testing
 
     init() { (device, queue) = (MTLCreateSystemDefaultDevice(), MTLCreateSystemDefaultDevice()?.makeCommandQueue()) }
 
-    /// The feed's and the show's pipelines (rgba8Unorm targets), from the source and `extra` (a test's kernel) after it.
-    static func made(_ device: MTLDevice, extra: String = "") throws -> (feed: MTLRenderPipelineState, show: MTLRenderPipelineState, library: MTLLibrary) {
+    /// The feed's and the show's pipelines (rgba8Unorm targets), from the source and `extra` (a test's kernel) after it -
+    /// the Mandala's, or (V3d) another drawing's named.
+    static func made(_ device: MTLDevice, extra: String = "", _ names: [String] = ["mandalaFeed", "mandalaShow"]) throws
+        -> (feed: MTLRenderPipelineState, show: MTLRenderPipelineState, library: MTLLibrary) {
         let library = try device.makeLibrary(source: VisualShaders.mandala + extra, options: nil)
         func pipeline(_ name: String) throws -> MTLRenderPipelineState {
             let d = MTLRenderPipelineDescriptor()
@@ -24,7 +26,7 @@ import Testing
             d.colorAttachments[0].pixelFormat = .rgba8Unorm
             return try device.makeRenderPipelineState(descriptor: d)
         }
-        return (try pipeline("mandalaFeed"), try pipeline("mandalaShow"), library)
+        return (try pipeline(names[0]), try pipeline(names[1]), library)
     }
 
     /// A picture `width` x `height`, its rows top first: `pixels`, or none yet.
@@ -164,7 +166,7 @@ import Testing
         guard let device else { return SpectrographShaderTests.skipped("The Mandala's rows read") }
         let kernel = """
         kernel void rowsAt(constant uchar *sound [[buffer(0)]], device float *out [[buffer(1)]], uint i [[thread_position_in_grid]]) {
-            float u = float(i) / 1023.0; out[i] = row(sound, 0, u); out[1024 + i] = row(sound, 256, u);
+            float u = float(i) / 1023.0; out[i] = row(sound, 0, u, 256); out[1024 + i] = row(sound, 256, u, 256);
         }
         """
         let library = try Self.made(device, extra: kernel).library, function = try #require(library.makeFunction(name: "rowsAt"))

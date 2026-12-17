@@ -442,7 +442,7 @@ import Testing
     @Test(arguments: [48_000.0, 192_000])
     func theCostOfAFrame(rate: Double) {
         let tap = MadeTap(MadeSignals.dotted(seconds: 20, rate: rate, kick: true), rate: rate), clock = ContinuousClock()
-        for shown in [VisualFrame.Shown.spectrum, .wave(prototypeSpan: false, twoLines: false), .spectrograph, .mandala] {
+        for shown in [VisualFrame.Shown.spectrum, .wave(prototypeSpan: false, twoLines: false), .spectrograph, .mandala, .burst] {
             let frame = VisualFrame()
             var times: [Double] = []
             for end in tap.ends(every: Int(rate / 60)) {
