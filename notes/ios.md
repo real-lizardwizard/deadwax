@@ -45116,3 +45116,110 @@ New commits on 153c47d3. Stops: Core 163 (for the held peak and the palettes), A
   1278 the held drag; 1279 every Colour, no name cut, no tick marks under a slider (if seen, drop `step: 1` - the
   binding rounds); 1280 the drawings shown before pausing, Lines One, Left and Right and One again; 1284 Options'
   selected.
+
+## Mac visualizers, V4c: when it can't draw, and full screen (17 Dec)
+
+The visualizer when it has nothing to draw, and in macOS full screen: six items from App Design's start note
+(deadwax-plans/mac-visualizer-v4b-start-note.md, its V4c section), ruled on in two rounds. Built from ios at 3b87d0bb
+(V4b's tip). Checks 1285-1298, and 1280 reworded. Nothing on the iPhone, no diff in DeadwaxAudio.
+
+### Step 1: how each thing is told under Catalyst, and what was looked at
+
+- **Full screen**: `UIWindowScene.isFullScreen` (public UIKit, `API_AVAILABLE(macCatalyst(16.0))`, "Only supported on
+  Mac Catalyst" in the SDK's UIWindowScene.h), read for the app's own scenes (`Platform.mainScenes`) as
+  `Platform.fullScreen`; false on the iPhone. Read from the header and typechecked for arm64-apple-ios17.0-macabi with
+  Xcode 27.3's SDK; never run.
+- **The pointer at rest, and moved**: `.onContinuousHover(coordinateSpace: .global)` on the picture, and (App Design's
+  change) the Spectrograph's own hover telling the same place (`VisualAsks.hovered`), so it works whichever fires. A
+  move is a new place in the window's space, half a point or more - so the picture growing under a still pointer as
+  the bars go isn't one. Off the picture (`.ended`) the bars stay. Rest is judged on the cover's 0.25 s loop, so the
+  bars go between 3.0 and 3.25 s (left as it is, ruled). That the hovers fire under Catalyst is what the app's other
+  hovers show (FrameEdge, MacColumnList, MacPointer, the Spectrograph's tip); that they say nothing for a still pointer
+  as the view moves under it is assumed, not seen.
+- **Hiding the pointer**: NSCursor's `+setHiddenUntilMouseMoves:YES` alone (ruled - never hide and unhide, which can
+  be left unbalanced), through the Objective-C runtime as MacResizeCursor calls NSCursor (`import AppKit` is refused):
+  `class_getClassMethod`, its IMP cast to `@convention(c) (AnyClass, Selector, ObjCBool) -> Void` for the BOOL. A
+  missing class or selector does nothing, and the bars still go. A scratch AppKit probe (its own bundle, outside the
+  repo, removed after) said NSCursor answers to it; its effect inside Catalyst was never seen. SwiftUI's
+  pointerVisibility and pointerStyle are unavailable to an iOS app; UIPointerStyle wasn't tried (ruled).
+- **VoiceOver**: `@Environment(\.accessibilityVoiceOverEnabled)`, as MacAlbumsPage and MacArtistsPage read it -
+  mirrored into a @State by `.onChange(of: voiceOver, initial: true)`, because the 0.25 s loop's task holds the copy of
+  the view it began with (`.task(id: phase)`) and an environment value read there would be stale; a State is read
+  through. Accepted by App Design.
+- **The display**: this Mac is hw.model Mac14,15, the 15-inch MacBook Air (M2, 2023) - not the 13-inch the start note
+  named. The scratch probe read NSScreen: 1,920 x 1,243 points, backing 3,840 x 2,486, scale 2, 60 Hz; safeAreaInsets
+  top 37.5, the rest 0; auxiliaryTopLeftArea (0, 1205.5) 856 x 37.5 and auxiliaryTopRightArea (1064, 1205.5) 856 x
+  37.5 - the camera housing 208 x 37.5 at the middle of the top; the menu bar 38. **What full screen shows in that
+  strip was never seen**: no window was put in full screen (it would have taken over James's display) and no
+  screenshot could be taken. From Apple's documents, not seen: a full-screen window sits under the housing (1,920 x
+  1,205.5 here), the strip either side stays black, and the menu bar and title bar come down into it at the top. App
+  Design ruled the checks for this display, "the whole display" meaning everything under the strip; check 1296 asks
+  James what is there, and whether the menu bar comes down. Nobody saw full screen before him.
+- **Where the note and the code differed** (step 1's report, each ruled as proposed): the reason's words are in
+  `Platform.keepDisplayOn`, not ScreenAwake.swift; "V4b's rule for Lines" settled only a trace made again at the same
+  rate, and the Spectrum's bars and the reader's FFTs were made only on new sound, so item 1 needed
+  `VisualReader.spectrum(of:)` and `SpectrumBars.settle`; "VisualReader's heard rule" is Debug's `read(_:listening:)`,
+  which the cover's frames never pass through, so the rule is VisualFrame's own, with `!=` so a new tap isn't held
+  dark; the strip's 1 to 5 and Esc are keyboard shortcuts on its own buttons, so it stays in the hierarchy at no
+  height; DWPopUp is SwiftUI's Menu, with no open state to read, so "the row is open" covers its menus.
+
+### What each item came to
+
+1. **Another drawing in a pause.** VisualFrame remembers the drawing it fed last (`showing`). A Spectrum or a Wave
+   pressed in a pause - a frame with nothing new and another drawing than the last, or the Wave made again by Lines -
+   is settled once from the last sound heard: the Wave by V4b's `settle`, with the old trace's held peak, or its own
+   when it is the same trace (V4b's peak rule kept); the Spectrum by the new `SpectrumBars.settle` - fed the window's
+   newest frames (`VisualReader.spectrum(of:)`, the drawings' two FFTs moved out of `read()`, which calls it, so a read
+   does as before), each level and its cap at once, the reference as it was and raised to the sound if that is louder.
+   The bars are now made on a press in a pause too. A first-time trace and bars never made are covered (ruled). The
+   Spectrograph, the Mandala and the Burst are as they were left; `VisualFrame.blank(_:)` says when one has drawn
+   nothing, for the words. Check 1280's closing note is reworded.
+2. **Opened with nothing playing.** VisualFrame records the tap's end at its first window (`opened`) and draws nothing
+   until a window ends anywhere else (`begun`); until then no feed is made and nothing moves (`idle` starts at
+   `still`). **The opening is a break, not only a gate** - because App Design's pin failed on the gate alone: a window
+   full of loud sound, the frame opening there, then one block of silence with no break - at the first frame drawn the
+   Spectrum's levels and the Wave's line still held the noise. A listening that starts again doesn't reliably make a
+   tap break: VisualTap.drain sets `since` to 0 at the first block, a new rate, a sample time not following on, or a
+   drop (VisualTap.swift:81-93, SoundWindow.breaks); with Listen already on (Debug's), or a render that never moved
+   while Listen was off, none comes. So `SoundWindow.broken(at:)` caps `since` at the opening's end and everything
+   downstream reads the frames before it as zeros - the reader's FFTs (`newest`), the Wave, WaveRows, the cut's hold -
+   as at any tap break. A new tap (its end under the opening's) counts whole: its own first block is a break.
+   VisualCoverTests.theFirstFrameDrawnHasNothingFromBeforeTheOpen is the pin; VisualDrawingTests'
+   aFrameReadsOnceAndFeedsOnlyWhatIsShown counts the reader's hops from the opening's break now (98 and 198, not 100
+   and 200), and VisualReaderAllocationTests reads one window before its counted first frame. Until it has heard
+   something, with nothing playing, the cover says **It draws when the music plays.** - and on the Spectrograph, the
+   Mandala or the Burst when they've drawn nothing, paused.
+   Not changed, one line each:
+   - The reader's first read still hops the frames before the break for its tempo (VisualReader.swift:45-49): about a
+     second of sound, the tempo takes longer than that to lock, and it is the same at any tap break.
+   - The cut's hold builds up again after the opening (HeardPlace caps it by `since`), the same as at any break.
+   - A new VisualFrame at each opening rests on SwiftUI's identity rule, read and not seen: the cover's `@State
+     private var drawn = VisualDrawn()` (its lazy `feeds`) inside DesktopFrame's `if navigation.macVisualizer`, and
+     Debug's made per presentation of its `.appCover`, so `opened` and `begun` start again with each.
+3. **No sound to read.** `VisualTapWords.cantHear(_:)`: the EQ's unit not the source (`.noEQ`, `.unitOut`, `.notAsked`)
+   gives **The visualizer can't hear this output. Choose another output to see it draw.**; the unit, or no engine yet
+   (nil - item 2's words then), none. Looked at on the 0.25 s loop (`look()`), never a frame. While it shows the
+   picture isn't drawn (App Design's change): the ground and the words alone, the picture back once the output can be
+   heard. Why is Debug's rows'.
+4. **Full screen.** `VisualCover.bare(fullScreen:inFront:playing:rested:options:holding:sheet:voiceOver:)`: full
+   screen, deadwax in front (scenePhase .active, App Design's change), playing, the pointer at rest over the picture
+   3 s - and not while the Options row is open (its pop-ups' menus with it), a slider is held, a sheet is up
+   (`MacRefresh.shared.sheetUp`), or VoiceOver is on. `VisualAsks.bare` carries it: the cover's strip, DesktopFrame's
+   title strip and its player bar take `.bared(_:)` - no height, opacity 0, hidden from VoiceOver (App Design's
+   addition) - kept in the hierarchy so 1 to 5 and Esc still answer, as DeselectKey's are; Space and the menus are
+   MacCommands'. No `allowsHitTesting(false)`: a transparent view takes no hits, and nothing was to risk the keys
+   (accepted; check 1290 asks what a click where the player bar was does). The pointer is hidden as they go; a move
+   brings them back at once, as do a pause, leaving full screen and another app in front. The Spectrograph's frequency
+   box isn't drawn while bare (App Design's change). Never in a plain window. Debug's cover never goes bare.
+5. **The display on.** ScreenAwake gains `.visualizer`, wanted while the frame's cover is up, in front and playing,
+   let go on a pause, behind another app and as it closes - the one activity, its reason now "A Library care or
+   Re-time saved lyrics run, its page in front, or the visualizer playing in front".
+6. **Reduce Motion.** `VisualCover.opening(_:reduceMotion:)`: never the Mandala or the Burst by itself - the Spectrum,
+   the kept drawing not written over (only a press writes it); 4 and 5 still show them, nothing slowed or redrawn.
+   `VisualAsks.show(bare:)` moves the bars with no animation under Reduce Motion (read live from UIAccessibility), with
+   a 0.25 s ease otherwise.
+
+The words sit in the middle of the picture's own room - with the Options row open, what is left under it (App Design's
+addition). Left as they are, ruled: Debug's cover gets the gate but no words, so it is dark until the music plays; the
+Spectrograph cleared by Scale in a pause stays clear with no words (as check 1281 says); the bars go between 3.0 and
+3.25 s.

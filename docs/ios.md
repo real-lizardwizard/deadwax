@@ -773,7 +773,21 @@ menus and keys, and these differences.
   keeps its own, and a change shows at once, paused too - but the Mandala's Colour: its rings already drawn keep their
   colour as they fade, so the new colour comes in as the music plays again, and in a pause nothing changes. The Burst
   changes colour whole, paused too. The options and whether the row is open are kept on this Mac; Debug's Show
-  Visualizer… draws with them, and has no Options.
+  Visualizer… draws with them, and has no Options. It draws only what it hears after it opens: opened with nothing
+  playing, it says **It draws when the music plays.** in the middle of the picture (of what's left under the Options
+  row, when that's open). Pressed in a pause, the Spectrum and the Wave show the last sound heard, the Wave as high as
+  before; the Spectrograph, the Mandala and the Burst show what they had when you left them, or those words if they
+  hadn't drawn since it opened. When the output deadwax plays to can't be heard (one with more than eight channels,
+  say) there's no picture, only **The visualizer can't hear this output. Choose another output to see it draw.** - and
+  the picture comes back once it can be heard. In macOS full screen, playing, with the pointer resting over the picture
+  for 3 seconds, the names, the title strip and the player bar go and the picture fills the display (under the strip
+  either side of the camera, on a MacBook with one), the pointer hidden; a move of the pointer brings them back, as
+  does a pause, leaving full screen or another app in front. They stay while the Options row is open, a slider is held,
+  a sheet is up, the pointer is over them, or VoiceOver is on - and never go in a window that isn't full screen. With
+  them gone, 1 to 5, Esc, Space and the menus work as before. While it's up, in front and playing, the display doesn't
+  sleep; paused, closed or behind another app it sleeps as it would. With **Reduce Motion** on it never opens on the
+  Mandala or the Burst by itself - on the Spectrum instead, the one you last chose kept for when Reduce Motion is off -
+  4 and 5 still show them, and the bars come and go at once, with no slide.
 - **The side panel**: one of **Queue**, **Lyrics**, **Info** and **EQ** at a time, its name along the panel's top
   and its page under it, 400 to 520 points wide: drag its left edge (it starts at 400). Since 1230 the top is just
   the name, with no tabs to click (Sources isn't one of them since 1229: an album you don't have's Get is on its own
@@ -12619,12 +12633,12 @@ deadwax-plans/visualizers/index.html in a browser, its own options in its own ro
   there is one, say so: the fix is to drop the slider's step, as the value is rounded anyway). If anything is cut, say
   which - the next step is the sliders made narrower (90 points from 100).
 - **1280 A pause.** (Mac only.) **Not done yet.** Play a song and press 1, then 5, then 2, a few seconds each, and
-  pause on the Wave. Press 1: drag Detail - the curve (as it was when you left it) keeps its shape at each new Detail,
-  never dropping flat. Change its Colour and Peaks: at once. Press 2: the line where it stopped; Lines Left and Right,
-  then One - each time that sound, as high as before, not flat; Colour at once. Press 5: Colour - the Burst, as it was
-  when you left it, changes colour at once. (Only the drawing showing follows the music, so each drawing holds what it
-  showed when you left it, and one never shown before the pause is flat or dark until the music plays again: that's
-  for later.)
+  pause on the Wave. Press 1: the curve of the last sound heard, at once - not the curve as you left it; drag Detail -
+  it keeps its shape at each new Detail, never dropping flat. Change its Colour and Peaks: at once. Press 2: the line
+  of the last sound heard, as high as before the pause; Lines Left and Right, then One - each time that sound, as high
+  as before, not flat; Colour at once. Press 5: Colour - the Burst, as it was when you left it, changes colour at once.
+  (Since V4c the Spectrum and the Wave pressed in a pause show the last sound heard; the Spectrograph, the Mandala and
+  the Burst hold what they showed when you left them - 1288.)
 - **1281 Scale starts again.** (Mac only.) **Not done yet.** Playing, then paused: on the Spectrograph, Scale Linear -
   the picture clears at once and starts again from the right in Linear (2 to 20 kHz evenly up the side), the side's
   marks changing with it; back to Log the same. Paused it stays clear until the music plays. This is meant: the
@@ -12640,6 +12654,75 @@ deadwax-plans/visualizers/index.html in a browser, its own options in its own ro
   words, "112 points" or "0.16 seconds". The names written beside them aren't read twice. Options says it is
   selected while the row shows, and not when it's closed.
 
+#### The Mac visualizer when it can't draw, and in full screen (1285-1298)
+
+The visualizer's words when it has nothing to draw, the Spectrum and the Wave in a pause, the bars gone in macOS full
+screen, the display kept on, and Reduce Motion (described under [The Mac app](#the-mac-app)). App 0.13 (a build after
+17 Dec), any deadwax. **Not verified anywhere yet, and nobody has seen any of it**: built on James's Mac and run in its
+tests (the drawings' rules, against made sound), never opened - full screen, the notch strip, the pointer hidden and
+the display kept on have never been looked at. The display is this Mac's own: the 15-inch MacBook Air's, 1,920 by
+1,243 points, with a strip 37.5 points tall either side of the camera at the top.
+
+- **1285 Opened with nothing playing.** (Mac only.) **Not done yet - nobody has seen this.** Quit deadwax and open it
+  again, a song queued but not played. Open the visualizer: no picture, and **It draws when the music plays.** in the
+  middle; press 1 to 5 - the same on each; open Options - the words move down into the middle of what's left. Press
+  Space: it draws, the words gone - and its first moment is the song you're playing, never a flash of an earlier one.
+- **1286 Opened in a pause.** (Mac only.) **Not done yet - nobody has seen this.** Play a song with the visualizer
+  closed, pause, then open it: the words, no picture. Close it, play another song a few seconds, pause, open it again:
+  the words again, nothing of either song. Press Space: it draws.
+- **1287 1 and 2 in a pause.** (Mac only.) **Not done yet - nobody has seen this.** Open the visualizer on the
+  Mandala, play a song a few seconds, pause. Press 1: the Spectrum of the last sound, at once - no flat line or
+  empty curve. Press 2: the Wave of that sound, at once, the size it would have been playing. Press 1 and 2 again a few
+  times: the same picture each time.
+- **1288 3, 4 and 5 in a pause.** (Mac only.) **Not done yet - nobody has seen this.** Open the visualizer on the
+  Spectrum, play a few seconds, pause. Press 3, 4 and 5: none has drawn since it opened, so each says **It draws when
+  the music plays.** Play: each draws as you press it. Pause on the Burst, press 3: the Spectrograph as it was when you
+  left it, still; 4 the Mandala as it was, still.
+- **1289 An output it can't hear.** (Mac only.) **Not done yet - nobody has seen this.** If you have an output of more
+  than eight channels (an aggregate device, a big interface), choose it while the visualizer is up and playing: the
+  picture goes, and **The visualizer can't hear this output. Choose another output to see it draw.** stays in the
+  middle on every drawing; choose the Mac's speakers again: the picture comes back. Debug's Visualizer rows say why. If
+  you have no such output, say so: this one can't be checked.
+- **1290 Full screen, the Spectrum and the Wave.** (Mac only.) **Not done yet - nobody has seen this.** The window in
+  full screen (the green button, or View > Enter Full Screen), the visualizer up on the Spectrum, playing. Leave the
+  pointer over the picture, still, for 3 seconds: the names, the title strip and the player bar slide away, the pointer
+  disappears and the picture fills the display. Move the pointer a little: all of it back at once, the pointer too; still
+  again 3 seconds: gone again. Press 2 and do it again on the Wave. With them gone, click where the player bar was: the
+  click does nothing but bring the bars back (as the move does) - say if it paused, skipped or did anything else.
+- **1291 Full screen, the Spectrograph.** (Mac only.) **Not done yet - nobody has seen this.** As 1290, on 3, the
+  pointer over the picture showing its frequency: with the pointer still 3 seconds the bars go and the frequency box
+  with them; a move brings back the bars, the pointer and the box. Try it with the pointer over the side's marks and
+  over the middle.
+- **1292 Full screen, the Mandala and the Burst.** (Mac only.) **Not done yet - nobody has seen this.** As 1290 on 4,
+  then 5: the bars go after 3 seconds still and come back with a move.
+- **1293 What keeps the bars.** (Mac only.) **Not done yet - nobody has seen this.** In full screen, playing, the
+  pointer still over the picture for 10 seconds each time - the bars stay: with the Options row open; with a Colour
+  pop-up's menu open; while holding a slider; with the pointer resting on the player bar or the names; with a sheet up
+  (Add to a playlist… from the ••• menu). Then with the bars gone: Space (a pause) brings them back; leaving full
+  screen (View > Exit Full Screen, or ⌃⌘F) brings them back; ⌘-Tab to another app and back brings them back. Out of
+  full screen, in a window as big as you like, the pointer still for 10 seconds: nothing goes.
+- **1294 VoiceOver keeps the bars.** (Mac only.) **Not done yet - nobody has seen this.** In full screen, playing,
+  turn VoiceOver on (⌘F5): the bars come back within a moment if they were gone, and stay with the pointer still;
+  VoiceOver reads the names, Options and Done. Turn it off: they go again after 3 seconds still.
+- **1295 The keys with the bars gone.** (Mac only.) **Not done yet - nobody has seen this.** In full screen with the
+  bars gone: 1 to 5 change the drawing and the bars stay gone; Space pauses (the bars come back) and plays again;
+  ⌥⌘V or Esc closes the visualizer, the window still in full screen with everything back; open it again with ⌥⌘V.
+- **1296 The strip by the camera.** (Mac only.) **Not done yet - nobody has seen this.** On the Mac's own display, in
+  full screen with the bars gone: what is in the strip either side of the camera at the top - black, the picture, or
+  something else? Then move the pointer to the very top: does the menu bar come down (and the bars come back with
+  it)? Say what you see.
+- **1297 The display stays on.** (Mac only.) **Not done yet - nobody has seen this.** Set System Settings > Lock
+  Screen > Turn display off on power adapter (or battery) when inactive to 1 minute. The visualizer up and playing,
+  deadwax in front, touch nothing for 3 minutes: the display stays on. Pause: it dims and turns off after the minute
+  as usual. Play, ⌘-Tab to another app, touch nothing: it turns off as usual. Back, play, close the visualizer: it
+  turns off as usual. Put the setting back.
+- **1298 Reduce Motion.** (Mac only.) **Not done yet - nobody has seen this.** Show the Burst and close the
+  visualizer. Turn on System Settings > Accessibility > Display > Reduce motion. Open the visualizer: it opens on the
+  Spectrum; press 4 and 5 - the Mandala and the Burst, drawn as before, nothing slowed. Press 1, close it, turn Reduce
+  motion off, open it: the Spectrum (the last you chose). Now show the Mandala, close, turn Reduce motion on, open: the
+  Spectrum; close without pressing anything, turn it off, open: the Mandala, kept. With Reduce motion on, in full
+  screen: the bars go and come back at once, with no slide.
+
 ## What it can't do yet
 
 These are the web app's for now - open deadwax's address in a browser for them, since nothing in the app takes you
@@ -12647,7 +12730,8 @@ there. Looking after deadwax is the app's own (see [Manage](#manage)), all but o
 
 - **Check for fake FLACs**, in Library care, and what it found under a row of Needs a look (since 3.0.10, 15 Dec).
 - **The visualizer on the iPhone**: the web app's, on a desktop. On the Mac the player bar's **Visualizer** shows the
-  five drawings, with their options (see [The Mac app](#the-mac-app)).
+  five drawings, with their options and full screen (see [The Mac app](#the-mac-app)); each opening starts afresh -
+  nothing it drew is kept once it closes - and it has no setting of its own for sensitivity to flashing light.
 - **The page following an artist** whose albums [Move albums](#managing-an-artist) moved to their name now.
 - In **Search**, an artist you don't have's page lists their albums, without their description or links, on the
   phone (on the Mac it's an artist's page, About included, still without the links). A search
