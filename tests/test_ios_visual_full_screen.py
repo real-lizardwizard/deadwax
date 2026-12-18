@@ -10,6 +10,7 @@ on the iPhone; and the docs' checks. Core's VisualCoverTests hold the rules and 
 
 import hashlib
 import importlib.util
+import re
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -40,6 +41,13 @@ def _words(path: Path) -> str:
 def _code(path: Path) -> str:
     """Code alone, comments and literals' contents blanked, whitespace folded."""
     return " ".join(reader.views(path.read_text(encoding="utf-8"))[1].split())
+
+
+def _hides_the_bars(path: Path) -> list[str]:
+    """Every `accessibilityHidden(...)` in a file's code (comments and strings blanked) whose argument names `bare` -
+    the bars' flag, `bare` or `asks.bare` - as written."""
+    found = re.findall(r"accessibilityHidden\s*\(([^()]*(?:\([^()]*\)[^()]*)*)\)", _code(path))
+    return [arg for arg in found if re.search(r"\bbare\b", arg)]
 
 
 def _app() -> dict[str, str]:
@@ -119,14 +127,16 @@ def test_the_bars_go_by_cores_rule_and_keep_their_keys():
     assert cover.count("asks.show(bare:") == 1 and cover.count("VisualCover.bare(") == 1
     gone = ("func gone(_ bare: Bool) -> some View { frame(height: bare ? 0 : nil, alignment: .top).opacity(bare ? 0 : 1) "
             "}")
-    assert gone in cover and "accessibilityHidden" not in gone
+    assert gone in cover
+    assert _hides_the_bars(COVER) == []   # nothing for VoiceOver that takes the bars' flag, anywhere in the cover's code
     assert ".padding(12) .gone(!debug && asks.bare)" in cover
     frame = _words(FRAME)
     assert "let bare = navigation.macVisualizer && VisualAsks.shared.bare // (V4c) full screen's bare picture" in frame
     for use in ("MacTitleStrip(title: title, height: strip).gone(bare)", "PlayerBar().gone(bare)"):
         assert frame.count(use) == 1, use
-        after = frame[frame.index(use) + len(use):].lstrip()
-        assert not after.startswith(".accessibilityHidden("), use   # nothing for VoiceOver on either use
+    # nothing for VoiceOver that takes the bars' flag, anywhere in DesktopFrame's code - not only the token after a use
+    assert "accessibilityHidden(bare" not in _code(FRAME)
+    assert _hides_the_bars(FRAME) == []
     rows = [line.strip() for line in FRAME.read_text(encoding="utf-8").splitlines() if ".gone(bare)" in line]
     assert rows == ["MacTitleStrip(title: title, height: strip).gone(bare)", "PlayerBar().gone(bare)"], rows
     # V4a's, left as it was: the pages under the visualizer hidden while it's up
