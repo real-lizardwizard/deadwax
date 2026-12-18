@@ -17,9 +17,37 @@ import UIKit
     var options = VisualOptions.read(UserDefaults.standard.data(forKey: VisualOptions.key)) { didSet { keep() } }
     var holding = false { didSet { keep() } }
     var wave: VisualFrame.Shown { .wave(prototypeSpan: prototypeSpan, twoLines: options.twoLines) }
+    /// (V4c, notes/ios.md "Mac visualizers, V4c") Full screen's bare picture: the strip, the title strip and the player bar
+    /// gone (VisualCover.bare). And the pointer over the picture - where it last moved to and when, nil off it - told by the
+    /// cover's hover and the Spectrograph's own, whichever fires.
+    var bare = false
+    @ObservationIgnored var pointer: (at: CGPoint, when: Date)?
 
     func apply(_ tap: VisualTap?, active: Bool) { tap?.listening = active && (debug || cover) }
     private func keep() { if !holding { UserDefaults.standard.set(options.data, forKey: VisualOptions.key) } }
+
+    /// (V4c) A hover over the picture, in the window's space: a move (half a point or more) brings the bars back at once.
+    func hovered(_ phase: HoverPhase) {
+        guard case .active(let at) = phase else { pointer = nil; return }
+        if let was = pointer?.at, abs(was.x - at.x) < 0.5, abs(was.y - at.y) < 0.5 { return }
+        pointer = (at, Date())
+        show(bare: false)
+    }
+
+    /// (V4c) The bars going or coming back, with no fade under Reduce Motion - the pointer hidden as they go, until it moves.
+    func show(bare now: Bool) {
+        guard now != bare else { return }
+        if now { Platform.hidePointerUntilMoved() }
+        withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .easeInOut(duration: 0.25)) { bare = now }
+    }
+}
+
+extension View {
+    /// (V4c) Gone from full screen's bare picture but kept for its keys (1 to 5, Esc), as DeselectKey is: no height,
+    /// transparent (so no hits), not VoiceOver's.
+    func bared(_ bare: Bool) -> some View {
+        frame(height: bare ? 0 : nil, alignment: .top).opacity(bare ? 0 : 1).accessibilityHidden(bare)
+    }
 }
 
 /// Settings > This Mac > Debug > Visualizer > Show Visualizer… (V3a, checks 1220-1225): the window covered by Spectrum,
@@ -30,6 +58,7 @@ import UIKit
 /// ⌥⌘V, opening on the drawing last shown there (kept on this Mac), its keys aside while typing or under a sheet, Escape
 /// through MacFrame.escape. Beat offset and opening on Spectrum are Debug's alone. The names a strip, Done a button.
 /// (V4b, checks from 1272) The frame's has Options left of Done: the shown drawing's options in a row under the strip.
+/// (V4c, checks from 1285) And words when it can't draw, and the bars gone in full screen with the pointer at rest.
 struct VisualizerCover: View {
     let debug: Bool
     @Environment(PlayerModel.self) private var player
@@ -37,6 +66,7 @@ struct VisualizerCover: View {
     @Environment(AppNavigation.self) private var navigation
     @Environment(\.scenePhase) private var phase
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @State private var tab: Int
     @State private var drawn = VisualDrawn()
     @State private var asks = VisualAsks.shared
@@ -47,12 +77,16 @@ struct VisualizerCover: View {
     @State private var mandala: FeedbackHost?
     @State private var burst: FeedbackHost?   // (V3d) the Burst's, its own (@State takes one name a line)
     @State private var heard = ""
+    @State private var words: String?   // (V4c) over the picture, on the 0.25 s loop
+    @State private var deaf = false   // (V4c) the output can't be heard: the ground and the words alone
+    @State private var reading = false   // (V4c) VoiceOver on: the loop's copy of the view can't read it now
     /// (V4a) The frame's drawing last shown, kept on this Mac: Debug's never reads or writes it.
     static let kept = "macVisualizerDrawing"
 
     init(debug: Bool) {
         self.debug = debug
-        _tab = State(initialValue: debug ? 0 : min(max(UserDefaults.standard.integer(forKey: Self.kept), 0), 4))
+        let kept = UserDefaults.standard.integer(forKey: Self.kept)   // (V4c) never the Mandala or the Burst under Reduce Motion
+        _tab = State(initialValue: debug ? 0 : VisualCover.opening(kept, reduceMotion: UIAccessibility.isReduceMotionEnabled))
     }
 
     var body: some View {
@@ -86,23 +120,33 @@ struct VisualizerCover: View {
             }
             .foregroundStyle(.white)
             .padding(12)
+            .bared(!debug && asks.bare)
             if !debug && asks.options.open {
                 VisualizerOptionsRow(tab: tab, playing: player.isPlaying, morph: { drawn.feeds.mandala.morphNow() }, asks: asks)
             }
-            if tab == 2, let metal {
-                SpectrographPage(drawn: drawn, host: metal, tap: { player.visualTap })   // Metal's, drawn at the display's rate by its own view
-            } else if tab == 3, let mandala {
-                VisualMetal(host: mandala, tap: { player.visualTap }, longest: FeedbackHost.longest)   // (V3c) Metal's too, capped
-            } else if tab == 4, let burst {
-                VisualMetal(host: burst, tap: { player.visualTap }, longest: FeedbackHost.longest)   // (V3d) the same cap
-            } else {
-                TimelineView(.animation) { (time: TimelineViewDefaultContext) in
-                    Canvas { (g: inout GraphicsContext, size: CGSize) in
-                        drawn.frame(at: time.date, tap: player.visualTap, shown: tab == 1 ? asks.wave : .spectrum)
-                        if tab == 0 { drawn.spectrum(&g, size) } else { drawn.wave(&g, size) }
+            ZStack {
+                if deaf {
+                    VisualDrawn.ground   // (V4c) no picture under the words: readable over anything
+                } else if tab == 2, let metal {
+                    SpectrographPage(drawn: drawn, host: metal, tap: { player.visualTap })   // Metal's, drawn at the display's rate by its own view
+                } else if tab == 3, let mandala {
+                    VisualMetal(host: mandala, tap: { player.visualTap }, longest: FeedbackHost.longest)   // (V3c) Metal's too, capped
+                } else if tab == 4, let burst {
+                    VisualMetal(host: burst, tap: { player.visualTap }, longest: FeedbackHost.longest)   // (V3d) the same cap
+                } else {
+                    TimelineView(.animation) { (time: TimelineViewDefaultContext) in
+                        Canvas { (g: inout GraphicsContext, size: CGSize) in
+                            drawn.frame(at: time.date, tap: player.visualTap, shown: tab == 1 ? asks.wave : .spectrum)
+                            if tab == 0 { drawn.spectrum(&g, size) } else { drawn.wave(&g, size) }
+                        }
                     }
                 }
+                if let words {   // (V4c) in the middle of the picture's own room, the Options row's taken
+                    Text(words).font(Typeface.Look.text(.field)).foregroundStyle(DWPalette.t2).multilineTextAlignment(.center).padding(24)
+                }
             }
+            .contentShape(Rectangle())
+            .onContinuousHover(coordinateSpace: .global) { (phase: HoverPhase) -> Void in asks.hovered(phase) }
         }
         .background(VisualDrawn.ground)
         .onAppear {
@@ -111,16 +155,27 @@ struct VisualizerCover: View {
             if mandala == nil { mandala = FeedbackHost(drawn: drawn, tap: { player.visualTap }, kind: .mandala) }
             if burst == nil { burst = FeedbackHost(drawn: drawn, tap: { player.visualTap }, kind: .burst) }
         }
-        .onDisappear { asks.cover = false; asks.apply(player.visualTap, active: phase == .active) }
+        .onDisappear {
+            asks.cover = false; asks.apply(player.visualTap, active: phase == .active)
+            (asks.bare, asks.pointer) = (false, nil)
+            ScreenAwake.keep(false, for: .visualizer)
+        }
         .task(id: phase) {
             while !Task.isCancelled {
                 asks.apply(player.visualTap, active: phase == .active)
                 place()
+                look()
                 try? await Task.sleep(for: .seconds(0.25))
             }
         }
+        // (V4c) the display kept on while the frame's is up, in front and playing
+        .onChange(of: !debug && phase == .active && player.isPlaying, initial: true) { (_: Bool, on: Bool) -> Void in
+            ScreenAwake.keep(on, for: .visualizer)
+        }
+        .onChange(of: player.isPlaying) { look() }   // a pause: the bars and the words at once
+        .onChange(of: voiceOver, initial: true) { (_: Bool, on: Bool) -> Void in reading = on; look() }
         .onChange(of: asks.offset) { place() }   // at once, not up to 0.25 s later
-        .onChange(of: tab) { if !debug { UserDefaults.standard.set(tab, forKey: Self.kept) } }
+        .onChange(of: tab) { if !debug { UserDefaults.standard.set(tab, forKey: Self.kept) }; look() }
         .onChange(of: player.engineState.key) { drawn.feeds.reader.reset() }   // (V3c) each song read afresh, as Debug's
         .task(id: player.current?.track.coverArt) { let colours = await coverColours(); if !Task.isCancelled { drawn.colours = colours } }
     }
@@ -134,6 +189,20 @@ struct VisualizerCover: View {
         let out = AudioSessionController.latency() - AudioSessionController.ioBuffer()
         drawn.feeds.latency = out + Double(asks.offset) / 1_000
         heard = "Latency \(Int((out * 1_000).rounded())) ms \u{00B7} Held \(Int((drawn.feeds.held * 1_000).rounded())) ms"
+    }
+
+    /// (V4c) On the 0.25 s loop, never a frame - the frame's alone: the words over the picture, the output's that can't be
+    /// heard first; and whether the bars go.
+    private func look() {
+        guard !debug else { return }
+        let shown: [VisualFrame.Shown] = [.spectrum, asks.wave, .spectrograph, .mandala, .burst]
+        let cant = VisualTapWords.cantHear(player.visualStatus())
+        let waits = drawn.feeds.blank(shown[tab]) && !player.isPlaying ? VisualTapWords.waits : nil
+        if words != cant ?? waits || deaf != (cant != nil) { (deaf, words) = (cant != nil, cant ?? waits) }
+        let rested: Double? = asks.pointer.map { (p: (at: CGPoint, when: Date)) -> Double in Date().timeIntervalSince(p.when) }
+        asks.show(bare: VisualCover.bare(fullScreen: Platform.fullScreen, inFront: phase == .active, playing: player.isPlaying,
+                                         rested: rested, options: asks.options.open, holding: asks.holding,
+                                         sheet: MacRefresh.shared.sheetUp, voiceOver: reading))
     }
 
     /// The song's cover drawn at 64 x 64 (its middle square), read by Core's CoverColours - Purple with none.

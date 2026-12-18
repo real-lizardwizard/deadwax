@@ -6,13 +6,14 @@ import UIKit
 ///
 /// (The Mac app, slice 5) On the iPhone the idle timer, exactly as before; on the Mac the display - one ProcessInfo
 /// activity (idle display sleep off, user initiated) held while either wants it and ended when neither does
-/// (Platform.keepDisplayOn).
+/// (Platform.keepDisplayOn). (V4c, notes/ios.md "Mac visualizers, V4c") And the Mac's visualizer, playing in front.
 @MainActor
 enum ScreenAwake {
     /// Who wants the screen on now.
     enum Reason: Hashable {
         case libraryCare
         case retime
+        case visualizer
     }
 
     private static var wanted: Set<Reason> = []

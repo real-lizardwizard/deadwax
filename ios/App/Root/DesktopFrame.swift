@@ -95,8 +95,9 @@ struct DesktopFrame: View {
     var body: some View {
         @Bindable var navigation = navigation
         let panel = navigation.macPanel
+        let bare = navigation.macVisualizer && VisualAsks.shared.bare   // (V4c) full screen's bare picture
         VStack(spacing: 0) {
-            MacTitleStrip(title: title, height: strip)
+            MacTitleStrip(title: title, height: strip).bared(bare)
             HStack(spacing: 0) {
                 if navigation.macSidebarShown {
                     MacSidebarView()
@@ -138,7 +139,7 @@ struct DesktopFrame: View {
                 if navigation.macVisualizer { VisualizerCover(debug: false) }
             }
             .frame(maxHeight: .infinity)
-            PlayerBar()
+            PlayerBar().bared(bare)
         }
         // (R1) under the title bar, the strip where its gradient can't be: the bar's height read, the strip as tall
         .ignoresSafeArea(.container, edges: .top)

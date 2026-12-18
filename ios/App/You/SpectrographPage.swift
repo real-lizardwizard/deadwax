@@ -21,17 +21,21 @@ struct SpectrographPage: View {
                 // the axis follows the song's rate, so it is looked at again twice a second - and Scale at once
                 let log = !VisualAsks.shared.options.linear
                 TimelineView(.periodic(from: .now, by: 0.5)) { (_: TimelineViewDefaultContext) in Canvas { axis(&$0, $1, log: log) } }
-                if let tip {
+                if let tip, !VisualAsks.shared.bare {   // (V4c) none with the bars gone and the pointer hidden
                     Text(tip.words).font(Typeface.readout(.caption)).foregroundStyle(Color(red: 228 / 255, green: 228 / 255, blue: 236 / 255))
                         .padding(.vertical, 3).padding(.horizontal, 7).background(VisualDrawn.ground.opacity(0.85))
                         .border(Color(red: 44 / 255, green: 42 / 255, blue: 54 / 255)).fixedSize()
                         .offset(x: min(max(0, tip.at.x + 14), box.size.width - 190), y: min(max(0, tip.at.y - 26), box.size.height - 24))
                 }
             }
-            // index's tipAt: said again on each move of the pointer only, hidden outside 20 Hz to the top
-            .contentShape(Rectangle()).onContinuousHover { (phase: HoverPhase) -> Void in
-                guard case .active(let at) = phase, let c = drawn.feeds.columns,
-                      let words = c.readout(SpectrographColumn.frequency(1 - at.y / box.size.height, log: c.log, top: c.top), drawn.feeds.reader.spectrum?.long)
+            // index's tipAt: said again on each move of the pointer only, hidden outside 20 Hz to the top - (V4c) and each
+            // move told the cover too, in the window's space, whichever hover fires
+            .contentShape(Rectangle()).onContinuousHover(coordinateSpace: .global) { (phase: HoverPhase) -> Void in
+                VisualAsks.shared.hovered(phase)
+                let place = box.frame(in: .global)
+                guard case .active(let seen) = phase, let c = drawn.feeds.columns else { tip = nil; return }
+                let at = CGPoint(x: seen.x - place.minX, y: seen.y - place.minY)
+                guard let words = c.readout(SpectrographColumn.frequency(1 - at.y / box.size.height, log: c.log, top: c.top), drawn.feeds.reader.spectrum?.long)
                 else { tip = nil; return }
                 tip = (at, words)
             }

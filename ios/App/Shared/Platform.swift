@@ -164,11 +164,23 @@ extension Platform {
         if on, MacActivities.display == nil {
             MacActivities.display = ProcessInfo.processInfo.beginActivity(
                 options: [.idleDisplaySleepDisabled, .userInitiated],
-                reason: "A Library care or Re-time saved lyrics run, its page in front")
+                reason: "A Library care or Re-time saved lyrics run, its page in front, or the visualizer playing in front")
         } else if !on, let held = MacActivities.display {
             ProcessInfo.processInfo.endActivity(held)
             MacActivities.display = nil
         }
+    }
+
+    /// (V4c, notes/ios.md "Mac visualizers, V4c") The app's window in macOS full screen: UIWindowScene's, Catalyst's alone.
+    @MainActor static var fullScreen: Bool { mainScenes.allObjects.contains { (scene: UIWindowScene) -> Bool in scene.isFullScreen } }
+
+    /// (V4c) The pointer hidden until it next moves: AppKit's NSCursor setHiddenUntilMouseMoves: through the runtime, as
+    /// MacResizeCursor's calls - never hide and unhide, which could be left unbalanced; nothing where it doesn't answer.
+    @MainActor static func hidePointerUntilMoved() {
+        let name = NSSelectorFromString("setHiddenUntilMouseMoves:")
+        guard let cursor = NSClassFromString("NSCursor"), let method = class_getClassMethod(cursor, name) else { return }
+        typealias Hide = @convention(c) (AnyClass, Selector, ObjCBool) -> Void
+        unsafeBitCast(method_getImplementation(method), to: Hide.self)(cursor, name, true)
     }
 
     /// App Nap kept off while `work` goes (WorkAwake), so a hidden window doesn't slow it: one activity for each kind,
@@ -1019,6 +1031,10 @@ extension Platform {
     @MainActor static func keepDisplayOn(_ on: Bool) {
         UIApplication.shared.isIdleTimerDisabled = on
     }
+
+    /// The Mac's alone (V4c): no full screen, no pointer.
+    @MainActor static var fullScreen: Bool { false }
+    @MainActor static func hidePointerUntilMoved() {}
 
     /// The Mac's alone: beginBackgroundTask stays as it is.
     @MainActor static func keepWorking(_ work: Work, _ on: Bool) {}
