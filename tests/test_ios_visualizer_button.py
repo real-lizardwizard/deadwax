@@ -61,8 +61,9 @@ def test_it_is_drawn_in_one_place_over_the_page_and_under_the_bar():
     frame = _words(FRAME)
     assert ("if let items = status.shown { MacStatusBar(items: items) } } } .disabled(navigation.macVisualizer) "
             ".allowsHitTesting(!navigation.macVisualizer) .accessibilityHidden(navigation.macVisualizer) .overlay { "
-            "if navigation.macVisualizer { VisualizerCover(debug: false) } } .frame(maxHeight: .infinity) PlayerBar() }") in frame
-    assert frame.index("MacTitleStrip(title: title, height: strip)") < frame.index("VisualizerCover(debug: false)")
+            "if navigation.macVisualizer { VisualizerCover(debug: false) } } .frame(maxHeight: .infinity) PlayerBar().bared(bare) }"
+            ) in frame   # (V4c) the bar and the title strip gone from full screen's bare picture
+    assert frame.index("MacTitleStrip(title: title, height: strip).bared(bare)") < frame.index("VisualizerCover(debug: false)")
     # the title strip and the window's name say Visualizer while it is up
     #? the word as Core has it, one word already titled (MacVisualizerMenuTests): VoiceOver's untitled, as the rule is
     assert "if navigation.macVisualizer { return MacMenu.Words.visualizer }" in frame
@@ -183,8 +184,10 @@ def test_beat_offset_and_spectrum_first_are_debugs_alone():
     cover = _words(COVER)
     #? (V4a's review) counted in code alone: the two uses and the stepper's own `beat`
     assert "if debug && tab >= 3 {" in cover and len(re.findall(r"\bbeat\b", _code(COVER))) == 3
-    assert "_tab = State(initialValue: debug ? 0 : min(max(UserDefaults.standard.integer(forKey: Self.kept), 0), 4))" in cover
-    assert ".onChange(of: tab) { if !debug { UserDefaults.standard.set(tab, forKey: Self.kept) } }" in cover
+    #? (V4c) the kept drawing opened through Core's rule (Reduce Motion's, clamped there), and looked at on a change
+    assert "let kept = UserDefaults.standard.integer(forKey: Self.kept)" in cover
+    assert "_tab = State(initialValue: debug ? 0 : VisualCover.opening(kept, reduceMotion: UIAccessibility.isReduceMotionEnabled))" in cover
+    assert ".onChange(of: tab) { if !debug { UserDefaults.standard.set(tab, forKey: Self.kept) }; look() }" in cover
     assert cover.count("Self.kept") == 2 and 'static let kept = "macVisualizerDrawing"' in cover
     # the frame's keys 1 to 5 and its Escape stand aside while typing and under a sheet; Debug's are its own sheet's
     assert "let keys = debug || !(TextEditing.shared.typing || MacRefresh.shared.sheetUp)" in cover

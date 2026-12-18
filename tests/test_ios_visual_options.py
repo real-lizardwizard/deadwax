@@ -136,7 +136,8 @@ def test_the_row_and_its_button_are_the_frames_alone():
         if name.startswith(("DeadwaxKit/Sources/DeadwaxCore/MacMenu", "App/Shared/MacCommands")):
             assert "Options" not in text and "VisualOptions" not in text, name
     # the row under the strip, over the picture: it takes the row's height
-    assert cover.index(".padding(12) if !debug && asks.options.open {") < cover.index("if tab == 2, let metal {")
+    #? (V4c) the strip `.bared` in full screen, the picture in its ZStack after the row
+    assert cover.index(".padding(12) .bared(!debug && asks.bare) if !debug && asks.options.open {") < cover.index("if tab == 2, let metal {")
 
 
 def test_the_rows_controls():
@@ -266,8 +267,9 @@ def test_the_wave_made_again_in_a_pause_keeps_its_peak():
     (the prototype's one wPeak, never reset) - VisualOptionsTests' linesMadeAgainInAPauseKeepTheHeldPeak; while playing,
     a new trace starts as it did."""
     frame = _words(CORE / "VisualFrame.swift")
-    assert "let again = traceFor?.1 == w.rate ? trace : nil" in frame
-    assert "if let again, !fresh, let heard { trace?.settle(heard, after: again) }" in frame
+    #? (V4c) the settle moved below the chain, the Spectrum's beside it: the old trace kept unless the rate changed
+    assert "if traceFor?.1 != w.rate { old = nil } // (V4b) made again by Lines: the old one's held peak below" in frame
+    assert "if case .wave = shown, let t = trace { t.settle(heard, after: old ?? t) }" in frame
     assert "public func settle(_ w: SoundWindow, after old: WaveTrace) { guard take(w) else { return } peakHeld = Swift.max(peak, old.peakHeld)" in _words(CORE / "WaveTrace.swift")
     assert "public init() { _ = CoverColours.palettes.count }" in frame   # (the fix round) the palettes made before any frame
 
@@ -329,7 +331,7 @@ def test_the_docs_and_the_checks():
     assert "#### The Mac visualizer's options (1272-1284)" in docs
     for check in range(1272, 1285):
         assert f"- **{check} " in docs, check
-    assert "- **1285 " not in docs
+    assert "#### The Mac visualizer when it can't draw, and in full screen (1285-1298)" in docs   # (V4c) the next set
     assert "the next step is the sliders made narrower (90 points from 100)" in docs           # 1279, ruled
     assert "This is meant: the prototype keeps the old picture under the new marks" in docs    # 1281, Scale's restart
     assert "the Spectrum in Bars at Detail 256, then the Wave in Left and Right with Decay at the right (1.5 s)" in docs   # 1283

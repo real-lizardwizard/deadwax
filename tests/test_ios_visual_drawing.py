@@ -50,7 +50,9 @@ def test_the_cover_asks_while_it_shows_and_is_debugs_alone():
     cover = _words(COVER)
     # (V3b's review) and the Spectrograph's host made as it opens (tests/test_ios_spectrograph.py)
     assert ".onAppear { asks.cover = true if metal == nil { metal = SpectrographHost(" in cover
-    assert ".onDisappear { asks.cover = false; asks.apply(player.visualTap, active: phase == .active) }" in cover
+    #? (V4c) and the bars, the pointer and the display let go as it goes
+    assert (".onDisappear { asks.cover = false; asks.apply(player.visualTap, active: phase == .active) (asks.bare, "
+            "asks.pointer) = (false, nil) ScreenAwake.keep(false, for: .visualizer) }") in cover
     assert ".task(id: phase) { while !Task.isCancelled { asks.apply(player.visualTap, active: phase == .active)" in cover
     # Mac only: presented from Debug's Visualizer section, which Debug shows on the Mac alone
     #? (V4a) as Debug's (`debug: true`); the frame's, DesktopFrame's, the Mac's alone too (tests/test_ios_visualizer_button.py)

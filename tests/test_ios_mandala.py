@@ -170,7 +170,8 @@ def test_beat_offset_is_one_number_added_in_one_place():
     assert ("let out = AudioSessionController.latency() - AudioSessionController.ioBuffer() "
             "drawn.feeds.latency = out + Double(asks.offset) / 1_000") in place
     assert cover.count("place()") == 3   # its own, the 0.25 s loop's and the press's
-    assert "asks.apply(player.visualTap, active: phase == .active) place() try? await Task.sleep(for: .seconds(0.25))" in cover
+    #? (V4c) the loop's look() after place(): the words and the bars, on the same 0.25 s
+    assert "asks.apply(player.visualTap, active: phase == .active) place() look() try? await Task.sleep(for: .seconds(0.25))" in cover
     assert ".onChange(of: asks.offset) { place() }" in cover
 
 
