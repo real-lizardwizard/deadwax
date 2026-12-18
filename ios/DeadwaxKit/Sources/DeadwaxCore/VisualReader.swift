@@ -54,11 +54,7 @@ public final class VisualReader {
         guard w.end > reached else { last.fresh = false; return last }
         hop(w, to: w.end, first: first)
         reached = w.end
-        if wants.contains(.spectrum), let fft, let sizes {
-            if long?.size != sizes.long { (long, plans) = (SoundFFT(size: sizes.long), plans + 1) }
-            newest(w, fft)
-            newest(w, long!)
-        }
+        if wants.contains(.spectrum) { _ = spectrum(of: w) }
         (last.seconds, last.fresh, last.bpm, last.confidence) = (Double(hops) / 100, true, tempo.bpm, tempo.confidence)
         (last.locked, last.beat, last.lost, last.rings) = (tempo.locked, clock.beat, lost, features.ring)
         (last.level, last.bright, last.noisy) = (Float(features.level), Float(features.bright), Float(features.noisy))
@@ -79,6 +75,17 @@ public final class VisualReader {
     public var spectrum: (short: UnsafeMutableBufferPointer<Float>, long: UnsafeMutableBufferPointer<Float>)? {
         guard wants.contains(.spectrum), let fft, let long else { return nil }
         return (fft.power, long.power)
+    }
+
+    /// The two powers of `w`'s newest frames, made now (the long FFT at the first): each read's while `wants` asks, and
+    /// (V4c) a Spectrum pressed in a pause's, of the last sound. Nil before a read at `w`'s rate.
+    public func spectrum(of w: SoundWindow) -> (short: UnsafeMutableBufferPointer<Float>, long: UnsafeMutableBufferPointer<Float>)? {
+        guard let fft, let sizes, sizes.rate == w.rate else { return nil }
+        if long?.size != sizes.long { (long, plans) = (SoundFFT(size: sizes.long), plans + 1) }
+        guard let made = long else { return nil }
+        newest(w, fft)
+        newest(w, made)
+        return (fft.power, made.power)
     }
 
     /// An FFT of the window's newest `size` frames, mono, zeros before its first and its newest break.

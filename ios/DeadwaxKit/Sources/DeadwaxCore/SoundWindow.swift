@@ -32,6 +32,12 @@ public struct SoundWindow {
         let n = max(0, min(frames, since, left.count))
         return (left.count - n..<left.count).reduce(0) { (peak: Float, i: Int) -> Float in max(peak, abs(left[i]), abs(right[i])) }
     }
+
+    /// (V4c) Frames to `frame` are before a break: an opening's (VisualFrame).
+    public func broken(at frame: Int64) -> SoundWindow {
+        SoundWindow(rate: rate, left: left, right: right, end: end, since: Int(Swift.max(0, Swift.min(Int64(since), end - frame))),
+                    renderSample: renderSample, renderHost: renderHost, received: received)
+    }
 }
 
 /// What the listening says of itself (Debug's Visualizer rows, `VisualTapWords`).
@@ -72,6 +78,15 @@ public enum VisualTapWords {
                 InfoRow(label: "Copy", value: timed == 0 ? "Nothing yet"
                             : String(format: "%.4f ms a block, %.4f ms at worst", mean, s.worstSeconds * 1_000)),
                 InfoRow(label: "Rate", value: s.rate > 0 ? "\(Int(s.rate)) Hz, \(s.channels) channels" : "Nothing yet")]
+    }
+
+    /// (V4c) The visualizer's words over its picture: nothing heard since it opened, and nothing playing.
+    public static let waits = "It draws when the music plays."
+
+    /// (V4c) Or the sound isn't the EQ's unit's (an output over eight channels, say: why is Debug's) - nil for the unit,
+    /// and before an engine is made (`waits`).
+    public static func cantHear(_ s: VisualTapStatus?) -> String? {
+        s == nil || s?.source == .unit ? nil : "The visualizer can't hear this output. Choose another output to see it draw."
     }
 
     /// Level: the newest tenth of a second's peak, while frames come.

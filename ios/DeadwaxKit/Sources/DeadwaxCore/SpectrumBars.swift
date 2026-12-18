@@ -68,7 +68,7 @@ public struct SpectrumBars: Sendable {
         ref = Swift.max(loudest, ref - 3 * dt, -60)
         let up = 1 - exp(-dt / 0.018), down = 1 - exp(-dt / fall)
         for b in now.indices {
-            let v = Swift.min(1, Swift.max(0, (Double(db[b]) - (ref - 58)) / 58)), was = Double(now[b])
+            let v = level(b), was = Double(now[b])
             now[b] = Float(was + (v - was) * (v > was ? up : down))
             if now[b] >= cap[b] {
                 (cap[b], held[b]) = (now[b], Float(2.8 * fall))
@@ -79,4 +79,14 @@ public struct SpectrumBars: Sendable {
             }
         }
     }
+
+    /// (V4c) Pressed in a pause: the last sound at full ease - each level and its cap at once, under the reference as it
+    /// was (raised to the sound if under it), as the Wave keeps its held peak.
+    public mutating func settle(short: UnsafeMutableBufferPointer<Float>, long: UnsafeMutableBufferPointer<Float>, fall: Double) {
+        feed(short: short, long: long, dt: 0, fall: fall)   // measured; no time passes, so only the reference moves
+        for b in now.indices { (now[b], held[b]) = (Float(level(b)), Float(2.8 * fall)); cap[b] = now[b] }
+    }
+
+    /// Slice `b`'s level for its dB now: 58 dB under the reference, 0 to 1.
+    private func level(_ b: Int) -> Double { Swift.min(1, Swift.max(0, (Double(db[b]) - (ref - 58)) / 58)) }
 }

@@ -425,12 +425,13 @@ import Testing
     @Test func aFrameReadsOnceAndFeedsOnlyWhatIsShown() {
         let tap = MadeTap(MadeSignals.dotted(seconds: 3, rate: 48_000, kick: true), rate: 48_000), frame = VisualFrame()
         for end in stride(from: 800, through: 48_000, by: 800) { tap.window(to: end) { frame.read($0, shows: 0, dt: 1.0 / 60, shown: .spectrum) } }
-        #expect(frame.bars != nil && frame.trace == nil && frame.reader.spectrum != nil && frame.reader.hops == 100)
+        // (V4c) the first window marks the opening, a break at its end: the reader's hops from frame 800, not 0
+        #expect(frame.bars != nil && frame.trace == nil && frame.reader.spectrum != nil && frame.reader.hops == 98)
         let bars = frame.bars!.now
         for end in stride(from: 48_800, through: 96_000, by: 800) {
             tap.window(to: end) { frame.read($0, shows: 0, dt: 1.0 / 60, shown: .wave(prototypeSpan: false, twoLines: true)) }
         }
-        #expect(frame.bars!.now == bars && frame.trace?.lines == 2 && frame.reader.spectrum == nil && frame.reader.hops == 200)
+        #expect(frame.bars!.now == bars && frame.trace?.lines == 2 && frame.reader.spectrum == nil && frame.reader.hops == 198)
         let trace = frame.trace
         tap.window(to: 96_800) { frame.read($0, shows: 0, dt: 1.0 / 60, shown: .wave(prototypeSpan: true, twoLines: true)) }
         #expect(frame.trace !== trace && frame.trace?.span == WaveTrace.prototypeSpan)

@@ -5,7 +5,8 @@ import Foundation
 /// shown - only it costs (`VisualWants`). Each feed is made at its first frame and again at a new rate or another Wave:
 /// the only allocations after the first - and (V4b, notes/ios.md "Mac visualizers, V4b: the options (17 Dec)") at a
 /// new Detail or Scale, paused too: the Spectrum's levels carried over by place, the Spectrograph's picture begun again.
-/// Every option is read here or by the App's drawing, from `options`.
+/// Every option is read here or by the App's drawing, from `options`. (V4c, notes/ios.md "Mac visualizers, V4c") Only sound
+/// past the tap's end as the frame first saw it is drawn; the Spectrum and the Wave pressed in a pause take the last sound.
 public final class VisualFrame {
     /// What is shown: the Spectrum, the Spectrograph (V3b), the Mandala (V3c), the Burst (V3d), or the Wave - its span
     /// Debug's comparison, its two lines (V4b) the Lines option.
@@ -24,7 +25,12 @@ public final class VisualFrame {
     public private(set) var sound: CoverColours.RGB?
     private var eased: CoverColours.RGB = [192, 132, 252]
     public private(set) var held = 0.0   // (V3c) the picture held back at the last cut, in seconds: the cover's readout
-    private var barsRate = 0.0, columnsRate = 0.0, rowsRate = 0.0, lineRate = 0.0, traceFor: (Shown, Double)?, idle = 0.0
+    /// (V4c) Sound has come past the tap's end as the frame first saw it (VisualReader's `heard` rule): what the window
+    /// held then is an earlier listening's, perhaps another song's, and is never drawn - a break there, its frames zeros,
+    /// as a tap's own break whose sample times follow on doesn't make. A new tap's end starting again: all of it new.
+    public private(set) var begun = false
+    private var barsRate = 0.0, columnsRate = 0.0, rowsRate = 0.0, lineRate = 0.0, traceFor: (Shown, Double)?, idle = VisualFrame.still
+    private var opened: Int64?, showing: Shown?   // (V4c) idle from `still`: nothing moves before the first sound
 
     public init() { _ = CoverColours.palettes.count }   // (the fix round) made now, never in a frame (palRGB's)
 
@@ -34,17 +40,20 @@ public final class VisualFrame {
         reader.wants = shown == .spectrum || shown == .spectrograph ? .spectrum : []
         let (detail, log, o) = (options.detail, !options.linear, options)
         (mandala.paint, burst.paint) = (o.mandalaColour, o.burstColour)
-        var heard: SoundWindow?, fresh = false
-        if let w, w.rate >= 1, w.rate.isFinite {
+        if let w {   // a new tap's end starting again (under the end it opened at): all of it new
+            let at = opened ?? w.end
+            (opened, begun) = (w.end < at ? 0 : at, begun || w.end != at)
+        }
+        var heard: SoundWindow?, fresh = false, old = trace
+        if let w = w.map({ $0.broken(at: opened ?? 0) }), begun, w.rate >= 1, w.rate.isFinite {
             let sizes = SoundSizes(rate: w.rate)
             let cut = place.cut(w, shows: shows, latency: latency, secondsPerTick: secondsPerTick, keep: sizes.long)
             (heard, fresh, held) = (cut, reader.read(cut).fresh, Double(place.hold) / w.rate)
             if case .wave(let span, let two) = shown, traceFor?.0 != shown || traceFor?.1 != w.rate {
-                let again = traceFor?.1 == w.rate ? trace : nil   // (V4b) made again by Lines: in a pause, the last sound at once
+                if traceFor?.1 != w.rate { old = nil }   // (V4b) made again by Lines: the old one's held peak below
                 (trace, traceFor) = (WaveTrace(rate: w.rate, lines: two ? 2 : 1, span: span ? WaveTrace.prototypeSpan : nil),
                                      (shown, w.rate))
-                if let again, !fresh, let heard { trace?.settle(heard, after: again) }
-            } else if shown == .spectrum, fresh, barsRate != w.rate {
+            } else if shown == .spectrum, fresh || shown != showing, barsRate != w.rate {
                 (bars, barsRate) = (SpectrumBars(count: detail, rate: w.rate, long: sizes.long, short: sizes.short), w.rate)
             } else if shown == .spectrograph, fresh, columnsRate != w.rate {   // (review) its first column the new rate's own sound
                 (columns, columnsRate) = (SpectrographColumn(rate: w.rate, long: sizes.long, log: log), w.rate)
@@ -60,6 +69,13 @@ public final class VisualFrame {
         } else if shown == .spectrograph, let c = columns, c.log != log {   // (V4b) Scale: the picture again, at once
             columns = SpectrographColumn(rate: c.rate, long: SoundSizes(rate: c.rate).long, log: log)
         }
+        // (V4c) the Spectrum or the Wave pressed in a pause, or (V4b) the Wave made again: the last sound heard, once, at full
+        // ease - the Wave with the old trace's held peak (or its own), the Spectrum under its reference as it was
+        if !fresh, let heard, shown != showing || trace !== old {
+            if case .wave = shown, let t = trace { t.settle(heard, after: old ?? t) }
+            else if shown == .spectrum, let s = reader.spectrum(of: heard) { bars?.settle(short: s.short, long: s.long, fall: o.fall) }
+        }
+        showing = shown
         let moving = fresh ? dt : Swift.max(0, Swift.min(dt, Self.still - idle))
         idle = fresh ? 0 : idle + dt
         if case .wave = shown {
@@ -83,5 +99,11 @@ public final class VisualFrame {
         } else if moving > 0 {
             bars?.step(dt: moving, fall: o.fall)
         }
+    }
+
+    /// (V4c) `shown` has nothing to draw: no sound since the frame began - or, the Spectrograph, the Mandala or the Burst
+    /// (none can be made from one moment of sound), none taken while it showed. The cover's words say so.
+    public func blank(_ shown: Shown) -> Bool {
+        !begun || shown == .spectrograph && columns == nil || shown == .mandala && rows == nil || shown == .burst && line == nil
     }
 }

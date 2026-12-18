@@ -79,7 +79,8 @@ import Testing
                                shows: UInt64(end) * 20_000, dt: 1.0 / 60, shown: shown)
                 }
             }
-            read(to: Int(rate))   // the first frame makes the feeds
+            read(to: Int(rate) - step)   // (V4c) the frame's first window marks where sound past it begins
+            read(to: Int(rate))   // the first frame with sound makes the feeds
             let counted = allocations { (_: (() -> Void) -> Void) -> Void in
                 for end in stride(from: Int(rate) + step, through: frames, by: step) { read(to: end) }
             }
