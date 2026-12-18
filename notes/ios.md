@@ -45208,11 +45208,12 @@ The visualizer when it has nothing to draw, and in macOS full screen: six items 
    3 s - and not while the Options row is open (its pop-ups' menus with it), a slider is held, a sheet is up
    (`MacRefresh.shared.sheetUp`), or VoiceOver is on. `VisualAsks.bare` carries it: the cover's strip, DesktopFrame's
    title strip and its player bar take `.bared(_:)` - no height, opacity 0, hidden from VoiceOver (App Design's
-   addition) - kept in the hierarchy so 1 to 5 and Esc still answer, as DeselectKey's are; Space and the menus are
-   MacCommands'. No `allowsHitTesting(false)`: a transparent view takes no hits, and nothing was to risk the keys
-   (accepted; check 1290, as the fix round words it, has a click with the bars gone and the pointer still - nothing
-   happens - then a move to where the player bar was, which brings it back, working). The pointer is hidden as they go; a move
-   brings them back at once, as do a pause, leaving full screen and another app in front. The Spectrograph's frequency
+   addition; withdrawn in the fix round, where all three take `gone(_:)` alone - see below) - kept in the hierarchy so
+   1 to 5 and Esc still answer, as DeselectKey's are; Space and the menus are MacCommands'. No
+   `allowsHitTesting(false)`: a transparent view takes no hits, and nothing was to risk the keys (accepted; check 1290,
+   as the fix round words it, has a click with the bars gone and the pointer still - nothing pauses or skips, and James
+   says whether the bars come back - then a move to where the player bar was, which brings it back, working). The
+   pointer is hidden as they go; a move brings them back at once, as do a pause, leaving full screen and another app in front. The Spectrograph's frequency
    box isn't drawn while bare (App Design's change). Never in a plain window. Debug's cover never goes bare.
 5. **The display on.** ScreenAwake gains `.visualizer`, wanted while the frame's cover is up, in front and playing,
    let go on a pause, behind another app and as it closes - the one activity, its reason now "A Library care or
@@ -45229,7 +45230,8 @@ Spectrograph cleared by Scale in a pause stays clear with no words (as check 128
 
 ### The fix round (App Design's ruling on the review, 17 Dec)
 
-New commits on dbf9e220, App alone (Core has no diff): App 117 lines added against 3b87d0bb, under its stop of 140.
+New commits on dbf9e220, App alone (Core has no diff): App 117 lines added against 3b87d0bb, under its stop of 140 -
+and then one more on 051b1a71 for App Design's ruling on the VoiceOver question (2 below) and the wording, App 115.
 
 1. **The 3 seconds count only while nothing else keeps the bars** (App Design's change 1, and the review's). As built,
    the rest ran from the pointer's last move whatever else was true, so with the pointer still over the picture the bars
@@ -45241,18 +45243,39 @@ New commits on dbf9e220, App alone (Core has no diff): App 117 lines added again
    bars stay until the pointer moves over the picture and rests 3 s - which also covers Catalyst sending no hover while
    the app is behind. Whether Catalyst sends a hover at the pointer's old place as the window comes back in front (with
    no move) is not known; if it does, the bars go 3 s after it, as after a move. Pressing 1 to 5 with the bars gone
-   keeps nothing: the bars stay gone, as built.
-2. **The title strip takes only `.bared`'s height and opacity** (the review's finding 4): `gone(_:)`, which `bared(_:)`
-   is now built on. MacTitleStrip hides itself from VoiceOver always (MacTitleStrip.swift:34, the window's title is
-   read), and an outer `.accessibilityHidden(false)` could have un-hidden it - on the Mac always, since `bare` is false
-   whenever the visualizer is closed. The player bar and the cover's strip keep `.bared` (hidden while bare, as ruled),
-   but both hold pieces hidden from VoiceOver too - the bar's cover (CoverImage.swift:70), its glyphs
-   (SharpGlyphs.swift:63), DWRule (DWRaised.swift:32, 44), and the strip's MacStripButtonStyle (MacStrip.swift:57) - so
-   the same question stands for them, and for the player bar always on the Mac. Whether an outer `false` wins over an
-   inner `true` in SwiftUI is not known here (never run); left as ruled, and check 1294 now asks what VoiceOver reads
-   in the player bar, the visualizer up and closed. The bars only go with VoiceOver off (it keeps them), so their own
-   `.accessibilityHidden(true)` is for the other assistive features that read the same tree (Voice Control, Switch
-   Control, Full Keyboard Access).
+   keeps nothing: the bars stay gone, as built. **Timing**: after a keeper ends, the 3 s count from the last 0.25 s
+   tick that saw it, so the bars go 2.75 to 3.0 s after it - against 3.0 to 3.25 s after a move. **`hovered(.ended)`
+   forgets the pointer** (VisualizerCover.swift:31): anything that ends the hover over the picture brings the bars back
+   at the next tick (no pointer reads as not at rest) and makes them wait for a move - which may be what a click does,
+   if a mouse-down ends the hover as UIHoverGestureRecognizer's does on an iPad (check 1290 asks).
+2. **The bars take only the height and the opacity: `gone(_:)`, and `bared(_:)` is gone** (the review's finding 4,
+   then App Design's ruling on the question it raised). First the title strip alone took `gone(_:)`: MacTitleStrip
+   hides itself from VoiceOver always (MacTitleStrip.swift:34, the window's title is read), and `.bared`'s outer
+   `.accessibilityHidden(false)` could have un-hidden it - on the Mac always, since `bare` is false whenever the
+   visualizer is closed. The same question stood for the player bar and the cover's strip, so App Design ruled
+   `.accessibilityHidden` off all three: the title strip, the player bar and the strip take `gone(_:)` alone, and while
+   the bars show nothing in the accessibility tree differs from 3b87d0bb, so VoiceOver can't regress in any session.
+   That withdraws step 1's ruling that the strip is hidden from VoiceOver while bare; it costs little, since the bars
+   never go with VoiceOver on, and the hidden trait only ever served Switch Control, Voice Control and Full Keyboard
+   Access. Not `accessibilityHidden(_:isEnabled:)` (ruled out: new code behind an availability check, never run, to
+   keep a trait nothing needs now). DesktopFrame.swift:137 (V4a's `.accessibilityHidden(navigation.macVisualizer)`)
+   is as it was.
+   - **Switch Control keeps the bars too**: look()'s call asks `voiceOver: reading ||
+     UIAccessibility.isSwitchControlRunning`, read live on the loop. A Switch Control user's pointer is always at rest,
+     so without it the bars would always go. Whether Catalyst reports macOS's Switch Control there is not known, and
+     there's no check for it: unseen.
+   - **Voice Control and Full Keyboard Access**: with either on and the bars gone, the hidden controls may still be
+     named or take focus. Any move of the pointer brings them back, and neither can be read by a public call. Left as
+     it is.
+   - **The outer-false question**: the same pattern - an outer `.accessibilityHidden(` of a value that is false most
+     of the time, over views with hidden pieces - has shipped for a long time at PlaylistView.swift:305,
+     GroupView.swift:150, AlbumView.swift:391, MacPanels.swift:164 and DesktopFrame.swift:137, with nothing heard
+     against it: the best evidence that an outer false doesn't un-hide. The one case that would speak if it did is
+     CoverViewer.swift:93 (`.accessibilityHidden(track.coverArt?.isEmpty ?? true)`: "Open the cover of ..." hidden for
+     a song with no art). Should it ever be heard, `accessibilityHidden(_:isEnabled:)` (iOS 18) in a shared helper is
+     the fix. (The player bar's own pieces this line first listed - DWRaised, MacStrip, SharpGlyphs, CoverImage -
+     never speak anyway: shapes and colours aren't elements, the symbols sit in labelled Buttons, and CoverImage is
+     inside `.accessibilityElement(children: .ignore)`.)
 3. **While the can't-hear words show, the bars stay and the display isn't kept on** (the review's finding 5): in full
    screen with a ten-channel output, playing, the bars and the pointer went over a page whose only content is "Choose
    another output", and the display wouldn't sleep over it. Now the words keep the bars as the open row does (`options:
@@ -45269,6 +45292,8 @@ The docs' checks follow: 1287 (a first Wave draws to its own peak, with a 0.2 fl
 1289 (in full screen with the words up, the bars stay and the display sleeps), 1290 (App Design's change 2: the click
 "where the player bar was" can't be made with the bars gone - the move there brings them back and the click lands on
 the real bar - so a click without a move, which does nothing, then a move there; and 15 seconds watched with the
-pointer still, for the still-pointer-under-a-growing-view assumption), 1292, 1293 (closing a keeper, and ⌘-Tab back),
-1294 (the window's title read once, and the player bar's pieces, 2 above), 1295 (the bars go 3 s after Space plays
-again); the visualizer's description gains the same clauses.
+pointer still, for the still-pointer-under-a-growing-view assumption - and James says whether the click brings the
+bars back), 1292, 1293 (VoiceOver or Switch Control among the keepers; closing a keeper, and whether a move then sends
+them 3 s later if they stay; ⌘-Tab back, and whether they go without a move), 1295 (the bars go 3 s after Space plays
+again, the pointer still over the middle of the picture); the visualizer's description gains the same clauses, and
+"VoiceOver or Switch Control". 1294 is as V4c wrote it.

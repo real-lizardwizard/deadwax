@@ -136,8 +136,8 @@ def test_the_row_and_its_button_are_the_frames_alone():
         if name.startswith(("DeadwaxKit/Sources/DeadwaxCore/MacMenu", "App/Shared/MacCommands")):
             assert "Options" not in text and "VisualOptions" not in text, name
     # the row under the strip, over the picture: it takes the row's height
-    #? (V4c) the strip `.bared` in full screen, the picture in its ZStack after the row
-    assert cover.index(".padding(12) .bared(!debug && asks.bare) if !debug && asks.options.open {") < cover.index("if tab == 2, let metal {")
+    #? (V4c) the strip `.gone` in full screen, the picture in its ZStack after the row
+    assert cover.index(".padding(12) .gone(!debug && asks.bare) if !debug && asks.options.open {") < cover.index("if tab == 2, let metal {")
 
 
 def test_the_rows_controls():

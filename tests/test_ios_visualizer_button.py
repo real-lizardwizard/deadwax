@@ -61,7 +61,7 @@ def test_it_is_drawn_in_one_place_over_the_page_and_under_the_bar():
     frame = _words(FRAME)
     assert ("if let items = status.shown { MacStatusBar(items: items) } } } .disabled(navigation.macVisualizer) "
             ".allowsHitTesting(!navigation.macVisualizer) .accessibilityHidden(navigation.macVisualizer) .overlay { "
-            "if navigation.macVisualizer { VisualizerCover(debug: false) } } .frame(maxHeight: .infinity) PlayerBar().bared(bare) }"
+            "if navigation.macVisualizer { VisualizerCover(debug: false) } } .frame(maxHeight: .infinity) PlayerBar().gone(bare) }"
             ) in frame   # (V4c) the bar and the title strip gone from full screen's bare picture
     assert frame.index("MacTitleStrip(title: title, height: strip).gone(bare)") < frame.index("VisualizerCover(debug: false)")
     # the title strip and the window's name say Visualizer while it is up

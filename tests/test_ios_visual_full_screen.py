@@ -3,10 +3,10 @@ draw, and full screen (17 Dec)"). Held here: the words over the picture, looked 
 centred in the picture's own room, the picture not drawn while the output can't be heard; the opening a break in the
 window, not only a gate; the Spectrum and the Wave settled from the last sound in a pause; the bars gone in full screen
 by Core's rule, the 3 s counted once nothing else keeps them (the fix round), kept in the hierarchy for their keys and
-hidden from VoiceOver - the title strip by itself - the pointer told by both hovers and hidden by
-setHiddenUntilMouseMoves: alone; VoiceOver mirrored out of the environment; the display kept on through
-ScreenAwake's one activity; Reduce Motion's opening; no diff in DeadwaxAudio; nothing new on the iPhone; and the docs'
-checks. Core's VisualCoverTests hold the rules and the drawings against made sound."""
+(App Design's ruling) the accessibility tree left as it was, Switch Control keeping them as VoiceOver does - the
+pointer told by both hovers and hidden by setHiddenUntilMouseMoves: alone; VoiceOver mirrored out of the environment;
+the display kept on through ScreenAwake's one activity; Reduce Motion's opening; no diff in DeadwaxAudio; nothing new
+on the iPhone; and the docs' checks. Core's VisualCoverTests hold the rules and the drawings against made sound."""
 
 import hashlib
 import importlib.util
@@ -105,11 +105,11 @@ def test_the_opening_is_a_break_and_a_pause_takes_the_last_sound():
 
 
 def test_the_bars_go_by_cores_rule_and_keep_their_keys():
-    """Core's rule decides, read on the loop with deadwax in front; the strip and the player bar take `.bared` - no
-    height, transparent, hidden from VoiceOver, in the hierarchy so 1 to 5 and Esc answer - and (the fix round) the
-    title strip `.gone`, the height and the opacity alone: it hides itself from VoiceOver always, and an outer
-    `.accessibilityHidden(false)` must not reach it. The frame's alone; the bars and the pointer reset as the cover
-    goes."""
+    """Core's rule decides, read on the loop with deadwax in front; the strip, the title strip and the player bar take
+    `.gone` - no height, transparent, in the hierarchy so 1 to 5 and Esc answer - and (the fix round, App Design's
+    ruling) nothing for VoiceOver: no `.accessibilityHidden` on any of the three, `.bared` gone, so while the bars show
+    the tree is as it was before V4c (the title strip hides itself always). The frame's alone; the bars and the pointer
+    reset as the cover goes."""
     rule = _words(CORE / "VisualCover.swift")
     assert "public static let rest = 3.0" in rule
     assert ("fullScreen && inFront && playing && (rested ?? 0) >= rest && !(options || holding || sheet || voiceOver)"
@@ -117,19 +117,25 @@ def test_the_bars_go_by_cores_rule_and_keep_their_keys():
     cover = _words(COVER)
     assert "asks.show(bare: free && (rested ?? 0) >= VisualCover.rest)" in cover
     assert cover.count("asks.show(bare:") == 1 and cover.count("VisualCover.bare(") == 1
-    assert "func bared(_ bare: Bool) -> some View { gone(bare).accessibilityHidden(bare) }" in cover
-    assert ("func gone(_ bare: Bool) -> some View { frame(height: bare ? 0 : nil, alignment: .top).opacity(bare ? 0 : 1) }"
-            ) in cover
-    assert ".padding(12) .bared(!debug && asks.bare)" in cover
+    gone = ("func gone(_ bare: Bool) -> some View { frame(height: bare ? 0 : nil, alignment: .top).opacity(bare ? 0 : 1) "
+            "}")
+    assert gone in cover and "accessibilityHidden" not in gone
+    assert ".padding(12) .gone(!debug && asks.bare)" in cover
     frame = _words(FRAME)
     assert "let bare = navigation.macVisualizer && VisualAsks.shared.bare // (V4c) full screen's bare picture" in frame
-    assert "MacTitleStrip(title: title, height: strip).gone(bare)" in frame and "PlayerBar().bared(bare)" in frame
-    assert "MacTitleStrip(title: title, height: strip).bared" not in frame
+    for use in ("MacTitleStrip(title: title, height: strip).gone(bare)", "PlayerBar().gone(bare)"):
+        assert frame.count(use) == 1, use
+        after = frame[frame.index(use) + len(use):].lstrip()
+        assert not after.startswith(".accessibilityHidden("), use   # nothing for VoiceOver on either use
+    rows = [line.strip() for line in FRAME.read_text(encoding="utf-8").splitlines() if ".gone(bare)" in line]
+    assert rows == ["MacTitleStrip(title: title, height: strip).gone(bare)", "PlayerBar().gone(bare)"], rows
+    # V4a's, left as it was: the pages under the visualizer hidden while it's up
+    assert frame.count(".accessibilityHidden(navigation.macVisualizer)") == 1
     title = _words(APP / "Mac" / "Components" / "MacTitleStrip.swift")
     assert ".allowsHitTesting(false) .accessibilityHidden(true) }" in title   # its own, always: the window's title is read
-    users = sorted(name for name, text in _app().items() if ".bared(" in text)
-    assert users == ["Root/DesktopFrame.swift", "You/VisualizerCover.swift"], users
-    users = sorted(name for name, text in _app().items() if ".gone(bare)" in text or "gone(bare)." in text)
+    for name, text in _app().items():
+        assert "bared" not in reader.views(text)[1], name   # `.bared` gone from the tree, in code
+    users = sorted(name for name, text in _app().items() if ".gone(bare)" in text or ".gone(!debug && asks.bare)" in text)
     assert users == ["Root/DesktopFrame.swift", "You/VisualizerCover.swift"], users
     # still the keys' own buttons, in the strip that goes
     assert 'Button(name) { tab = i }.pressedBy(Character("\\(i + 1)"), keys)' in cover
@@ -152,8 +158,11 @@ def test_the_rest_counts_only_while_nothing_else_keeps_the_bars():
     cover = _words(COVER)
     look = cover[cover.index("private func look() {"):cover.index("/// The song's cover drawn at 64 x 64")]
     assert ("let free = VisualCover.bare(fullScreen: Platform.fullScreen, inFront: phase == .active, playing: "
-            "player.isPlaying, rested: VisualCover.rest, options: asks.options.open || cant != nil, holding: "
-            "asks.holding, sheet: MacRefresh.shared.sheetUp, voiceOver: reading)") in look
+            "player.isPlaying, rested: VisualCover.rest, options: asks.options.open || cant != nil, // all but the rest; "
+            "the words as the row holding: asks.holding, sheet: MacRefresh.shared.sheetUp, voiceOver: reading || "
+            "UIAccessibility.isSwitchControlRunning)") in look
+    # (App Design's ruling) Switch Control keeps the bars too, read live on the loop: its pointer is always at rest
+    assert cover.count("UIAccessibility.isSwitchControlRunning") == 1
     assert "if phase != .active { asks.pointer = nil }" in look
     assert "if !free, let p = asks.pointer { asks.pointer = (p.at, Date()) }" in look
     assert ("let rested: Double? = asks.pointer.map { (p: (at: CGPoint, when: Date)) -> Double in "
@@ -187,7 +196,7 @@ def test_voiceover_is_mirrored_out_of_the_environment():
     cover = _words(COVER)
     assert "@Environment(\\.accessibilityVoiceOverEnabled) private var voiceOver" in cover
     assert ".onChange(of: voiceOver, initial: true) { (_: Bool, on: Bool) -> Void in reading = on; look() }" in cover
-    assert "voiceOver: reading)" in cover and "voiceOver: voiceOver" not in cover
+    assert "voiceOver: reading || UIAccessibility.isSwitchControlRunning)" in cover and "voiceOver: voiceOver" not in cover
 
 
 def test_full_screen_and_the_pointer_through_catalysts_and_the_runtime():
@@ -271,18 +280,26 @@ def test_the_docs_and_the_checks():
     assert "each drawing holds what it showed when you left it" not in docs
     assert "click where the player bar was" not in docs                                                    # 1290
     assert ("With them gone and the pointer still, watch for 15 seconds: they stay gone, with no flicker. Then click "
-            "without moving the pointer: nothing happens - the bars stay gone, nothing pauses or skips. Then move the "
-            "pointer down to where the player bar was: the bars come back as it moves") in docs
+            "without moving the pointer: nothing pauses or skips - say whether the bars stay gone or come back (a click "
+            "may end the pointer's hover over the picture, which brings them back). Then move the pointer down to where "
+            "the player bar was: the bars come back as it moves") in docs
     assert "If they never go on 4 or 5 while they do on 1 and 2, say so." in docs                          # 1292
     assert ("⌘-Tab back to deadwax: they stay, the pointer still, until you move it over the picture - then they go 3 "
             "seconds after it rests") in docs                                                                # 1293
     assert "close it or let go, then leave the pointer still over the picture: the bars go 3 seconds later" in docs
-    assert "plays again - the bars go 3 seconds later, the pointer still" in docs                          # 1295
+    assert "plays again - the bars go 3 seconds later, the pointer still over the middle of the picture" in docs  # 1295
+    assert "(VoiceOver or Switch Control on keeps them too - VoiceOver is 1294's.)" in docs                # 1293
+    assert "If they stay after a sheet or the Colour menu closes, say whether a move then sends them 3 seconds later." in docs
+    assert "then they go 3 seconds after it rests. Say if they go without a move." in docs
+    assert ("turn VoiceOver on (⌘F5): the bars come back within a moment if they were gone, and stay with the pointer "
+            "still; VoiceOver reads the names, Options and Done. Turn it off: they go again after 3 seconds still."
+            ) in docs                                                                                        # 1294, as V4c's
+    assert "the window's title once" not in docs and "Switch Control" not in docs[docs.index("- **1294 "):docs.index("- **1295 ")]
     assert ("In full screen with those words up and playing, the pointer still over them for 10 seconds: the bars "
             "stay") in docs                                                                                  # 1289
     assert "sized to its own loudest moment, but a quiet passage drawn smaller than it would be playing" in docs
     assert "the size it would have been playing" not in docs                                               # 1287
-    assert "VoiceOver is on or the words that it can't hear show" in bullet
+    assert "VoiceOver or Switch Control is on, or the words that it can't hear show" in bullet
     assert "the display doesn't sleep (unless it can't hear the output)" in bullet
     assert "back from another app, they stay until the pointer moves over the picture and rests" in bullet
     assert "what is in the strip either side of the camera at the top" in docs                            # 1296
@@ -297,5 +314,10 @@ def test_the_docs_and_the_checks():
     assert "### The fix round (App Design's ruling on the review, 17 Dec)" in notes
     assert "settled at full ease (VisualFrame.swift:74 keys on `!fresh`)" in notes
     assert "Whether SwiftUI's hover reaches through it on Catalyst is not known, and left to check 1292" in notes
+    assert "Whether Catalyst reports macOS's Switch Control there is not known" in notes
+    assert "CoverViewer.swift:93 (`.accessibilityHidden(track.coverArt?.isEmpty ?? true)`" in notes
+    assert "the bars go 2.75 to 3.0 s after it - against 3.0 to 3.25 s after a move" in notes
+    assert "**`hovered(.ended)` forgets the pointer** (VisualizerCover.swift:31)" in notes
+    assert "with either on and the bars gone, the hidden controls may still be named or take focus" in notes
     assert "A new VisualFrame at each opening rests on SwiftUI's identity rule, read and not seen" in notes
     assert "Nobody saw full screen before him." in notes

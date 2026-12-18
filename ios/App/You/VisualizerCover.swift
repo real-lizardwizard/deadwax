@@ -44,9 +44,7 @@ import UIKit
 
 extension View {
     /// (V4c) Gone from full screen's bare picture but kept for its keys (1 to 5, Esc), as DeselectKey is: no height,
-    /// transparent (so no hits), not VoiceOver's.
-    func bared(_ bare: Bool) -> some View { gone(bare).accessibilityHidden(bare) }
-    /// (V4c's review) The height and the opacity alone: the title strip's, hidden from VoiceOver by itself always.
+    /// transparent (so no hits) - and (its review) the accessibility tree left as it was: VoiceOver keeps the bars anyway.
     func gone(_ bare: Bool) -> some View { frame(height: bare ? 0 : nil, alignment: .top).opacity(bare ? 0 : 1) }
 }
 
@@ -120,7 +118,7 @@ struct VisualizerCover: View {
             }
             .foregroundStyle(.white)
             .padding(12)
-            .bared(!debug && asks.bare)
+            .gone(!debug && asks.bare)
             if !debug && asks.options.open {
                 VisualizerOptionsRow(tab: tab, playing: player.isPlaying, morph: { drawn.feeds.mandala.morphNow() }, asks: asks)
             }
@@ -200,8 +198,8 @@ struct VisualizerCover: View {
         let waits = drawn.feeds.blank(shown[tab]) && !player.isPlaying ? VisualTapWords.waits : nil
         if words != cant ?? waits || deaf != (cant != nil) { (deaf, words) = (cant != nil, cant ?? waits) }
         let free = VisualCover.bare(fullScreen: Platform.fullScreen, inFront: phase == .active, playing: player.isPlaying,
-                                    rested: VisualCover.rest, options: asks.options.open || cant != nil, holding: asks.holding,
-                                    sheet: MacRefresh.shared.sheetUp, voiceOver: reading)   // all but the rest; the words as the row
+                                    rested: VisualCover.rest, options: asks.options.open || cant != nil,   // all but the rest; the words as the row
+                                    holding: asks.holding, sheet: MacRefresh.shared.sheetUp, voiceOver: reading || UIAccessibility.isSwitchControlRunning)
         if phase != .active { asks.pointer = nil }   // (V4c's review) back in front, a move over the picture first
         if !free, let p = asks.pointer { asks.pointer = (p.at, Date()) }   // the 3 s once nothing else keeps the bars
         let rested: Double? = asks.pointer.map { (p: (at: CGPoint, when: Date)) -> Double in Date().timeIntervalSince(p.when) }

@@ -783,8 +783,8 @@ menus and keys, and these differences.
   for 3 seconds, the names, the title strip and the player bar go and the picture fills the display (under the strip
   either side of the camera, on a MacBook with one), the pointer hidden; a move of the pointer brings them back, as
   does a pause, leaving full screen or another app in front. They stay while the Options row is open, a slider is held,
-  a sheet is up, the pointer is over them, VoiceOver is on or the words that it can't hear show - and never go in a
-  window that isn't full screen. The 3 seconds count only once nothing else keeps them; back from another app, they
+  a sheet is up, the pointer is over them, VoiceOver or Switch Control is on, or the words that it can't hear show -
+  and never go in a window that isn't full screen. The 3 seconds count only once nothing else keeps them; back from another app, they
   stay until the pointer moves over the picture and rests. With them gone, 1 to 5, Esc, Space and the menus work as
   before. While it's up, in front and playing, the display doesn't sleep (unless it can't hear the output); paused,
   closed or behind another app it sleeps as it would. With **Reduce Motion** on it never opens on the
@@ -12692,9 +12692,9 @@ the display kept on have never been looked at. The display is this Mac's own: th
   pointer over the picture, still, for 3 seconds: the names, the title strip and the player bar slide away, the pointer
   disappears and the picture fills the display. Move the pointer a little: all of it back at once, the pointer too; still
   again 3 seconds: gone again. Press 2 and do it again on the Wave. With them gone and the pointer still, watch for 15
-  seconds: they stay gone, with no flicker. Then click without moving the pointer: nothing happens - the bars stay gone,
-  nothing pauses or skips. Then move the pointer down to where the player bar was: the bars come back as it moves, and
-  the player bar works as usual.
+  seconds: they stay gone, with no flicker. Then click without moving the pointer: nothing pauses or skips - say whether
+  the bars stay gone or come back (a click may end the pointer's hover over the picture, which brings them back). Then
+  move the pointer down to where the player bar was: the bars come back as it moves, and the player bar works as usual.
 - **1291 Full screen, the Spectrograph.** (Mac only.) **Not done yet - nobody has seen this.** As 1290, on 3, the
   pointer over the picture showing its frequency: with the pointer still 3 seconds the bars go and the frequency box
   with them; a move brings back the bars, the pointer and the box. Try it with the pointer over the side's marks and
@@ -12705,20 +12705,20 @@ the display kept on have never been looked at. The display is this Mac's own: th
 - **1293 What keeps the bars.** (Mac only.) **Not done yet - nobody has seen this.** In full screen, playing, the
   pointer still over the picture for 10 seconds each time - the bars stay: with the Options row open; with a Colour
   pop-up's menu open; while holding a slider; with the pointer resting on the player bar or the names; with a sheet up
-  (Add to a playlist… from the ••• menu). Each time, close it or let go, then leave the pointer still over the
-  picture: the bars go 3 seconds later, not at once. Then with the bars gone: Space (a pause) brings them back; leaving
-  full screen (View > Exit Full Screen, or ⌃⌘F) brings them back; ⌘-Tab to another app brings them back, and ⌘-Tab
-  back to deadwax: they stay, the pointer still, until you move it over the picture - then they go 3 seconds after it
-  rests. Out of full screen, in a window as big as you like, the pointer still for 10 seconds: nothing goes.
+  (Add to a playlist… from the ••• menu). (VoiceOver or Switch Control on keeps them too - VoiceOver is 1294's.) Each
+  time, close it or let go, then leave the pointer still over the picture: the bars go 3 seconds later, not at once.
+  If they stay after a sheet or the Colour menu closes, say whether a move then sends them 3 seconds later. Then with
+  the bars gone: Space (a pause) brings them back; leaving full screen (View > Exit Full Screen, or ⌃⌘F) brings them
+  back; ⌘-Tab to another app brings them back, and ⌘-Tab back to deadwax: they stay, the pointer still, until you move
+  it over the picture - then they go 3 seconds after it rests. Say if they go without a move. Out of full screen, in a
+  window as big as you like, the pointer still for 10 seconds: nothing goes.
 - **1294 VoiceOver keeps the bars.** (Mac only.) **Not done yet - nobody has seen this.** In full screen, playing,
   turn VoiceOver on (⌘F5): the bars come back within a moment if they were gone, and stay with the pointer still;
-  VoiceOver reads the names, Options and Done, and the window's title once, not the title strip's too; in the player
-  bar its buttons by name, and no unnamed picture or symbol - the same with the visualizer closed. Turn it off: they go
-  again after 3 seconds still.
+  VoiceOver reads the names, Options and Done. Turn it off: they go again after 3 seconds still.
 - **1295 The keys with the bars gone.** (Mac only.) **Not done yet - nobody has seen this.** In full screen with the
   bars gone: 1 to 5 change the drawing and the bars stay gone; Space pauses (the bars come back) and plays again - the
-  bars go 3 seconds later, the pointer still; ⌥⌘V or Esc closes the visualizer, the window still in full screen with
-  everything back; open it again with ⌥⌘V.
+  bars go 3 seconds later, the pointer still over the middle of the picture; ⌥⌘V or Esc closes the visualizer, the
+  window still in full screen with everything back; open it again with ⌥⌘V.
 - **1296 The strip by the camera.** (Mac only.) **Not done yet - nobody has seen this.** On the Mac's own display, in
   full screen with the bars gone: what is in the strip either side of the camera at the top - black, the picture, or
   something else? Then move the pointer to the very top: does the menu bar come down (and the bars come back with

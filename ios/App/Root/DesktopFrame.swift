@@ -139,7 +139,7 @@ struct DesktopFrame: View {
                 if navigation.macVisualizer { VisualizerCover(debug: false) }
             }
             .frame(maxHeight: .infinity)
-            PlayerBar().bared(bare)
+            PlayerBar().gone(bare)
         }
         // (R1) under the title bar, the strip where its gradient can't be: the bar's height read, the strip as tall
         .ignoresSafeArea(.container, edges: .top)
