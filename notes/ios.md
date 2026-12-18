@@ -45190,8 +45190,10 @@ The visualizer when it has nothing to draw, and in macOS full screen: six items 
    something, with nothing playing, the cover says **It draws when the music plays.** - and on the Spectrograph, the
    Mandala or the Burst when they've drawn nothing, paused.
    Not changed, one line each:
-   - The reader's first read still hops the frames before the break for its tempo (VisualReader.swift:45-49): about a
-     second of sound, the tempo takes longer than that to lock, and it is the same at any tap break.
+   - The reader starts at the opening's break and takes no tempo from before it (VisualReader.swift:45-49): at its first
+     read `sizes` is nil, so `hop()` returns at its guard and `origin` is the break - no frame from before the opening
+     reaches the tempo or the features, which is why the hop counts are 98 and 198. (Corrected in the fix round: this
+     line first said the first read hopped the frames before the break for its tempo; it never did.)
    - The cut's hold builds up again after the opening (HeardPlace caps it by `since`), the same as at any break.
    - A new VisualFrame at each opening rests on SwiftUI's identity rule, read and not seen: the cover's `@State
      private var drawn = VisualDrawn()` (its lazy `feeds`) inside DesktopFrame's `if navigation.macVisualizer`, and
@@ -45208,7 +45210,8 @@ The visualizer when it has nothing to draw, and in macOS full screen: six items 
    title strip and its player bar take `.bared(_:)` - no height, opacity 0, hidden from VoiceOver (App Design's
    addition) - kept in the hierarchy so 1 to 5 and Esc still answer, as DeselectKey's are; Space and the menus are
    MacCommands'. No `allowsHitTesting(false)`: a transparent view takes no hits, and nothing was to risk the keys
-   (accepted; check 1290 asks what a click where the player bar was does). The pointer is hidden as they go; a move
+   (accepted; check 1290, as the fix round words it, has a click with the bars gone and the pointer still - nothing
+   happens - then a move to where the player bar was, which brings it back, working). The pointer is hidden as they go; a move
    brings them back at once, as do a pause, leaving full screen and another app in front. The Spectrograph's frequency
    box isn't drawn while bare (App Design's change). Never in a plain window. Debug's cover never goes bare.
 5. **The display on.** ScreenAwake gains `.visualizer`, wanted while the frame's cover is up, in front and playing,
@@ -45223,3 +45226,49 @@ The words sit in the middle of the picture's own room - with the Options row ope
 addition). Left as they are, ruled: Debug's cover gets the gate but no words, so it is dark until the music plays; the
 Spectrograph cleared by Scale in a pause stays clear with no words (as check 1281 says); the bars go between 3.0 and
 3.25 s.
+
+### The fix round (App Design's ruling on the review, 17 Dec)
+
+New commits on dbf9e220, App alone (Core has no diff): App 117 lines added against 3b87d0bb, under its stop of 140.
+
+1. **The 3 seconds count only while nothing else keeps the bars** (App Design's change 1, and the review's). As built,
+   the rest ran from the pointer's last move whatever else was true, so with the pointer still over the picture the bars
+   went within 0.25 s of Space playing after a pause, ⌘-Tab back, VoiceOver turned off, a sheet closed, or full screen
+   entered by its key. Now `look()` asks Core's `VisualCover.bare` with the rest given as met (`free`: all but the
+   rest); while anything else keeps the bars - not full screen, not in front, not playing, the row open, a slider held,
+   a sheet up, VoiceOver on, or the can't-hear words - the pointer's `when` is set to now, so the 3 s start once the
+   last of them ends. While scenePhase isn't .active the pointer is forgotten (`asks.pointer = nil`): back in front the
+   bars stay until the pointer moves over the picture and rests 3 s - which also covers Catalyst sending no hover while
+   the app is behind. Whether Catalyst sends a hover at the pointer's old place as the window comes back in front (with
+   no move) is not known; if it does, the bars go 3 s after it, as after a move. Pressing 1 to 5 with the bars gone
+   keeps nothing: the bars stay gone, as built.
+2. **The title strip takes only `.bared`'s height and opacity** (the review's finding 4): `gone(_:)`, which `bared(_:)`
+   is now built on. MacTitleStrip hides itself from VoiceOver always (MacTitleStrip.swift:34, the window's title is
+   read), and an outer `.accessibilityHidden(false)` could have un-hidden it - on the Mac always, since `bare` is false
+   whenever the visualizer is closed. The player bar and the cover's strip keep `.bared` (hidden while bare, as ruled),
+   but both hold pieces hidden from VoiceOver too - the bar's cover (CoverImage.swift:70), its glyphs
+   (SharpGlyphs.swift:63), DWRule (DWRaised.swift:32, 44), and the strip's MacStripButtonStyle (MacStrip.swift:57) - so
+   the same question stands for them, and for the player bar always on the Mac. Whether an outer `false` wins over an
+   inner `true` in SwiftUI is not known here (never run); left as ruled, and check 1294 now asks what VoiceOver reads
+   in the player bar, the visualizer up and closed. The bars only go with VoiceOver off (it keeps them), so their own
+   `.accessibilityHidden(true)` is for the other assistive features that read the same tree (Voice Control, Switch
+   Control, Full Keyboard Access).
+3. **While the can't-hear words show, the bars stay and the display isn't kept on** (the review's finding 5): in full
+   screen with a ten-channel output, playing, the bars and the pointer went over a page whose only content is "Choose
+   another output", and the display wouldn't sleep over it. Now the words keep the bars as the open row does (`options:
+   asks.options.open || cant != nil`, a keeper for 1 too), and `.visualizer` isn't held while `deaf`.
+4. **The tempo line corrected** (the review's finding 2): see item 2's "not changed" above. App Design's earlier ruling
+   to leave the tempo rested on the wrong claim and is withdrawn; nothing in the code changes.
+5. **A 1 or 2 pressed while playing**, on a frame where the cut didn't advance (a latency rise, or no renderHost), is
+   settled at full ease (VisualFrame.swift:74 keys on `!fresh`). Rare with renderHost; left as it is.
+6. **The Mandala's and the Burst's hover**: the cover's hover sits over a bare MTKView there. Whether SwiftUI's hover
+   reaches through it on Catalyst is not known, and left to check 1292 (which asks James to say if the bars never go on
+   4 or 5 while they do on 1 and 2). No clear layer goes over the picture.
+
+The docs' checks follow: 1287 (a first Wave draws to its own peak, with a 0.2 floor, so a quiet passage is smaller),
+1289 (in full screen with the words up, the bars stay and the display sleeps), 1290 (App Design's change 2: the click
+"where the player bar was" can't be made with the bars gone - the move there brings them back and the click lands on
+the real bar - so a click without a move, which does nothing, then a move there; and 15 seconds watched with the
+pointer still, for the still-pointer-under-a-growing-view assumption), 1292, 1293 (closing a keeper, and ⌘-Tab back),
+1294 (the window's title read once, and the player bar's pieces, 2 above), 1295 (the bars go 3 s after Space plays
+again); the visualizer's description gains the same clauses.
