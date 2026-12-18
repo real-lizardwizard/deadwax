@@ -97,7 +97,7 @@ struct DesktopFrame: View {
         let panel = navigation.macPanel
         let bare = navigation.macVisualizer && VisualAsks.shared.bare   // (V4c) full screen's bare picture
         VStack(spacing: 0) {
-            MacTitleStrip(title: title, height: strip).bared(bare)
+            MacTitleStrip(title: title, height: strip).gone(bare)
             HStack(spacing: 0) {
                 if navigation.macSidebarShown {
                     MacSidebarView()

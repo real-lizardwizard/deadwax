@@ -45,9 +45,9 @@ import UIKit
 extension View {
     /// (V4c) Gone from full screen's bare picture but kept for its keys (1 to 5, Esc), as DeselectKey is: no height,
     /// transparent (so no hits), not VoiceOver's.
-    func bared(_ bare: Bool) -> some View {
-        frame(height: bare ? 0 : nil, alignment: .top).opacity(bare ? 0 : 1).accessibilityHidden(bare)
-    }
+    func bared(_ bare: Bool) -> some View { gone(bare).accessibilityHidden(bare) }
+    /// (V4c's review) The height and the opacity alone: the title strip's, hidden from VoiceOver by itself always.
+    func gone(_ bare: Bool) -> some View { frame(height: bare ? 0 : nil, alignment: .top).opacity(bare ? 0 : 1) }
 }
 
 /// Settings > This Mac > Debug > Visualizer > Show Visualizer… (V3a, checks 1220-1225): the window covered by Spectrum,
@@ -168,8 +168,8 @@ struct VisualizerCover: View {
                 try? await Task.sleep(for: .seconds(0.25))
             }
         }
-        // (V4c) the display kept on while the frame's is up, in front and playing
-        .onChange(of: !debug && phase == .active && player.isPlaying, initial: true) { (_: Bool, on: Bool) -> Void in
+        // (V4c) the display kept on while the frame's is up, in front and playing - (its review) not under the can't-hear words
+        .onChange(of: !debug && phase == .active && player.isPlaying && !deaf, initial: true) { (_: Bool, on: Bool) -> Void in
             ScreenAwake.keep(on, for: .visualizer)
         }
         .onChange(of: player.isPlaying) { look() }   // a pause: the bars and the words at once
@@ -199,10 +199,13 @@ struct VisualizerCover: View {
         let cant = VisualTapWords.cantHear(player.visualStatus())
         let waits = drawn.feeds.blank(shown[tab]) && !player.isPlaying ? VisualTapWords.waits : nil
         if words != cant ?? waits || deaf != (cant != nil) { (deaf, words) = (cant != nil, cant ?? waits) }
+        let free = VisualCover.bare(fullScreen: Platform.fullScreen, inFront: phase == .active, playing: player.isPlaying,
+                                    rested: VisualCover.rest, options: asks.options.open || cant != nil, holding: asks.holding,
+                                    sheet: MacRefresh.shared.sheetUp, voiceOver: reading)   // all but the rest; the words as the row
+        if phase != .active { asks.pointer = nil }   // (V4c's review) back in front, a move over the picture first
+        if !free, let p = asks.pointer { asks.pointer = (p.at, Date()) }   // the 3 s once nothing else keeps the bars
         let rested: Double? = asks.pointer.map { (p: (at: CGPoint, when: Date)) -> Double in Date().timeIntervalSince(p.when) }
-        asks.show(bare: VisualCover.bare(fullScreen: Platform.fullScreen, inFront: phase == .active, playing: player.isPlaying,
-                                         rested: rested, options: asks.options.open, holding: asks.holding,
-                                         sheet: MacRefresh.shared.sheetUp, voiceOver: reading))
+        asks.show(bare: free && (rested ?? 0) >= VisualCover.rest)
     }
 
     /// The song's cover drawn at 64 x 64 (its middle square), read by Core's CoverColours - Purple with none.
