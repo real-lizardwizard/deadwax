@@ -63,7 +63,7 @@ def test_it_is_drawn_in_one_place_over_the_page_and_under_the_bar():
             ".allowsHitTesting(!navigation.macVisualizer) .accessibilityHidden(navigation.macVisualizer) .overlay { "
             "if navigation.macVisualizer { VisualizerCover(debug: false) } } .frame(maxHeight: .infinity) PlayerBar().bared(bare) }"
             ) in frame   # (V4c) the bar and the title strip gone from full screen's bare picture
-    assert frame.index("MacTitleStrip(title: title, height: strip).bared(bare)") < frame.index("VisualizerCover(debug: false)")
+    assert frame.index("MacTitleStrip(title: title, height: strip).gone(bare)") < frame.index("VisualizerCover(debug: false)")
     # the title strip and the window's name say Visualizer while it is up
     #? the word as Core has it, one word already titled (MacVisualizerMenuTests): VoiceOver's untitled, as the rule is
     assert "if navigation.macVisualizer { return MacMenu.Words.visualizer }" in frame
