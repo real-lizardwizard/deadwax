@@ -624,6 +624,11 @@ def test_the_check_is_driven_as_a_run_is():
             "{ waiter.resume() } }") in reach
     # no probe of its own, and no sleep: the one probe is act()'s
     assert reach.count("probeSession.data(for:") == 1 and "Task.sleep" not in reach
+    #? (the re-read's Low 3) no settled() waiter stranded: every change to rule.probing is followed by publish(), which
+    #? resumes them - the probe's end in act()'s Task, and act()'s branch with no address to probe
+    act = flat(body(code(APP / "Models" / "Reachability.swift"), "private func act(_ action: OfflineRule.Action) {"))
+    assert "if answered { rule.probeAnswered(now: now) } else { rule.probeFailed(now: now) } publish()" in act
+    assert "rule.probeFailed(now: Monotonic.seconds()) publish() return" in act
     # the Gets' drive untouched
     assert "settled()" not in flat(body(model, "private func drive(_ mine: Int) async {"))
     # once over: Needs a look's count told if it measured anything, the result said, the screen let sleep, read again

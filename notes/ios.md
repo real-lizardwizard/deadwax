@@ -45316,7 +45316,8 @@ DeadwaxAudio, `ui/` or `src/`. App Design ruled step 1's report (fourteen points
   `addingFailed`), a row followed through a rename or marked deleted (`moved`, the web's `foundMoved`, by `WebText.same`);
   each call's `Step` - answered, failed (away or not, by ErrorWords' kind), cannot (503), forbidden (403); the apps'
   own words (rulings 2, 3 and 7: "Check · N", "212 albums to check", "Every album checked", "No FLACs to check",
-  "Checking for fake FLACs · 4 of 14" and short, "12 albums listed", "Check: 4 of 14").
+  "Checking for fake FLACs · 4 of 14" and short, "12 albums listed", "Check: 4 of 14" - changed by the fix round: the
+  status bar's are "212 to check" and a Get's "Run: 4 of 14", see "The fix round (19 Dec)").
 - **The wait** (ruling 8): an album's unchecked songs × 15 s + 90 s, rounded up to the minute, never under 120 s nor
   over 900 s (`AudioCheck.wait`); `DeadwaxClient.checkAudio` sets it as the request's own timeout. A call past it
   counts as away; deadwax keeps what it measured (its 204 for a client gone), and the next run carries on. Measured on
@@ -45329,7 +45330,8 @@ DeadwaxAudio, `ui/` or `src/`. App Design ruled step 1's report (fourteen points
   `LibraryCare.checkStopped` - Look after the library's own not-allowed sentence (ruling 12). An answered album marks the
   scan behind (`checkBehind`), cleared by a read begun after it.
 - **`CarePages`**: `runLine`, `runCount`, `runFraction` by counts; the Mac's status bar with the check's count only while
-  no Get runs and "Check: N of M" at its right while it runs (ruling 7); the Snapshot's check targets, Check and FLAC
+  no Get runs and "Check: N of M" at its right while it runs (ruling 7) - changed by the fix round: "N to check", left
+  out while Narrow to is typed, and "Run: N of M", `LibraryCare.statusRun`; the Snapshot's check targets, Check and FLAC
   folders, narrowed once. `LibraryCare.runsTitle(bulk:audio:)` the runs' heading (ruling 12: `careLine` stays undrawn).
 - **`Routes.audioCheck`** (125 routes, 120 s by default); **`MacSidebar.editMove`** (ruling 10): an edit opened from a
   page that wants it back - Needs a look's queue, Library care's list - pushed `.open`.
@@ -45370,7 +45372,8 @@ DeadwaxAudio, `ui/` or `src/`. App Design ruled step 1's report (fourteen points
 AudioCheckTests and AudioCheckVectorTests (Core); tests/test_ios_audio_check.py binds the server's route, body, 503 and
 the wait's constants to the real routes; test_ios_care_look.py's F3a sections (the phone's row and its drive, the
 page and the listener, the Mac's toolbar folds measured at 1060, 660 and 589, the row, the status bar at a library of
-140, the box, the column's fit with the check's row); the route counts in test_ios_contract and test_ios_mac_reach;
+140 - changed by the fix round: idle at four digits too, and a run at four digits pinned as still cut - the box, the
+column's fit with the check's row); the route counts in test_ios_contract and test_ios_mac_reach;
 FakeFlacsScreen in the phone-look slices and the flat checks;
 test_ios_title_case: every word the check titles in TitleCaseTableTests' table (AudioCheck's title, short, startLabel,
 checking and checkingShort; its label and Group titles by hand; runsTitle's two new headings), each titled site
@@ -45410,6 +45413,11 @@ against 895a2ba9 (stop 815), App 719 (stop 720).
   second probe path, no sleep. The Gets' drive is untouched.
   - The album out is still held for its wait when deadwax goes silently out of reach, as a Get's is.
   - Letting the call go (cancelling its Task on reach(false)) is owed for all four runs together, a follow-up of its own.
+  - Left as it is (the re-read's Low 2): Stop pressed during the settle wait - no album out - reads "Stopping after
+    N+1 of M" for up to the probe's 3 s, while the run ends "Stopped at N of M". stopLabel is the Gets' too, and they
+    have the same instant between albums, so it isn't this slice's.
+  - (The re-read's Low 3) Two pins hold that every change to `rule.probing` is followed by `publish()` - the probe's
+    end in act()'s Task, and act()'s branch with no address - so no `settled()` waiter is ever stranded.
 - **L3 (Xcode 26.6)**: KindRow's and MacKindRow's `waiting` typed, `String?`, the check's fallback a typed `let` of its
   own, as CheckRow spells it.
 - **L5: L1 hides the check's button while a Get runs**, as L2 does - bending ruling 6's "L1 is everything", App Design's

@@ -12852,7 +12852,7 @@ changes nothing; narrow it to a few albums - a whole library takes a long time.
   check, its Stop.
 - **1320 During a Get.** (Mac only.) **Not done yet - nobody has seen this.** In the window as it opens, and again in
   a narrow one, start Get covers: the check's button goes from the toolbar while the Get runs (the row in the box says
-  why) - nothing else in the toolbar moves - and comes back when it ends.
+  why) - the toolbar doesn't fold or jump to the narrower layout - and comes back when it ends.
 - **1321 The status bar.** (Mac only.) **Not done yet - nobody has seen this.** With nothing running the status bar
   ends "212 to check"; type in Narrow to and that goes; during a Get it goes too, and "Run: 1 of 14" is at the right;
   during a check, "Run: 3 of 212" is at the right. Say if anything in it is cut short at the smallest window (with
