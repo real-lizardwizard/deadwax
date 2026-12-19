@@ -3544,12 +3544,45 @@ Xcode 26.6), macos job 147202800016, first attempt, in the step "DeadwaxKit, wit
   `max` and `abs`: unoptimised in the debug build, that loop made about one allocation a sample in the count (the no
   unit line read 1,100,680 instead of 3000), and the debug step is where the runner failed - its run should stay the
   one it was. With vDSP the debug lines read as before, 3000 with no unit and 3984154 with the unit.
-- **Reading a third time (App Design):** silent blocks only at the end of the run - the last block 999 and the count
-  equal to 1,000 minus the first's number - close it, as the framework's player under load. Silent blocks throughout
-  the run, or in the unit's case alone, go back to App Design. A "no unit" silence no longer turns the run red, so it is
-  found by reading the line: every step that runs the test prints it. So every pre-merge note quotes the "no unit"
-  line's silent count from the macos run it cites, and any count above 0 goes to App Design first, with where it fell -
-  a silence at the end only included (expected to close, but seen first).
+- **Reading a third time (App Design, 8 Dec - rewritten 19 Dec, below):** ~~silent blocks only at the end of the run
+  close it, as the framework's player under load~~. That reading was wrong about where the silence falls: 3 and 8 Dec
+  measured the last block alone, so whether those were a silent end or a whole run silent isn't known. Every silence
+  measured since has been at the START (the third time, below).
+
+**The third time, 19 Dec: a whole run silent, and the settle.** GitHub's iOS run 50482221436 (ios 5fc0c042, F3a's
+landing; macos-26-arm64 20261215.0569.1, macOS 26.7.3, Xcode 26.6), macos job 155766553694, attempt 1, in the step
+"The engine's offline renders, its buffers taken late" (DEADWAX_TEST_SCHEDULE_LAG 0.010): the same test, "Expectation
+failed: (loudest → 0.0) > 0.1".
+
+- **"no unit":** "1,050 blocks, 3000 allocations and 3000 frees in the 1,000 counted; peak 0.0 (the last block's),
+  the loudest block's 0.0; 1000 of the 1,000 silent, the first block 0, the last block 999". **The unit's case**, right
+  after, passed: "203 of the 1,000 silent, the first block 0, the last block 202". The same attempt's other two steps
+  played "no unit" with 0 of 1,000 silent.
+- **It had shown on the run before, unread:** 895a2ba9's macos job 154975251651, the same step, "no unit" "350 of the
+  1,000 silent, the first block 0, the last block 349" and the unit's "182 ..., the first block 0, the last block 181" -
+  green, and not quoted in the pre-merge notes that cited it (V4c's send, F3a's word), as the rule above asked. The
+  late step's "no unit" count on the runs before with a runner: 0 (0d1d7136, cbf0d393, 3b87d0bb).
+- **The cause: the player's buffer taken after the render began.** The test schedules the loop, calls `play()` and
+  renders at once; AVAudioPlayerNode takes a scheduled buffer on a queue of its own ("A node's buffers, taken late"),
+  and a real-time manual render runs faster than the clock - the 1,050 blocks of 512 can all be rendered before the
+  buffer is taken. Judging on the loudest block (8 Dec) can't cover a whole run silent.
+- **The fix (App Design's ruling, 19 Dec; the 8 Dec "left alone, by ruling" withdrawn), test code only:** the engine's
+  offline settle on its strict timer after `play()` and before the warm-up, in both cases
+  (`PlaybackEngine.waitStrictly(until: hostSeconds() + offlineScheduleSettle)`, 100 ms), as TapRig's. Nothing is
+  rendered in it: every expectation stays as it was, `status.blocks == 1_050` included.
+- **Shown by mutation** (not kept), the test alone in debug on this Mac (Xcode 27.3), the loop's `scheduleBuffer`
+  performed 10 ms late (`DispatchQueue.global().asyncAfter`), the step's own lag:
+  - **the settle out** - the runner's signature: "no unit" "peak 0.0 (the last block's), the loudest block's 0.0;
+    1000 of the 1,000 silent, the first block 0, the last block 999", failing at "loudest > 0.1"; the unit's "217 of
+    the 1,000 silent, the first block 0, the last block 216", passing;
+  - **the settle in:** both "0 of the 1,000 silent, the first none, the last none", peak 0.25, passing;
+  - **the fix as committed**, no mutation: the same, 0 and 0.
+  That the runner's buffer was late this way is the likely cause, shown by mutation; its next runs' lines say.
+- **Reading it from here (App Design, 19 Dec):** with the settle in there should be no silent block. Any silent count
+  above 0, in any step, in either case, goes to App Design before a word or a send. Every pre-merge note and send
+  report quotes both lines ("no unit" and "the unit in the graph") from each step of the cited macos run that prints
+  them. Before the settle landed (5fc0c042's re-run), a silence of one unbroken stretch from block 0 sent; any other
+  silence, or the unit's case failing, went to App Design first.
 
 ### On the runner: the EQ's worst case judged on the best of three (5 Dec)
 
@@ -43770,7 +43803,8 @@ differed (debug: 1,000 of 1,000 with a reader, 0 with none, 1,000 Listen switche
   fix as committed the same. That the runner's twins were late this way is still the likely cause, not a proven one:
   its next run's line says.
 - EQRealTimeTests' theFrameworksOwnRenderAllocatesNothing has the same shape (scheduleBuffer, play, render at once)
-  and is left alone, by ruling.
+  and is left alone, by ruling. **Changed 19 Dec:** a whole run silent on the runner; it waits the same settle after
+  `play()` now ("The third time, 19 Dec", in "On the runner: the framework's own player rendered a silent last block").
 
 ## Sources on the album's page (S1, S2)
 

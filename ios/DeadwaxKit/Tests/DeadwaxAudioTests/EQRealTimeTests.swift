@@ -273,6 +273,11 @@ func allocations(_ body: (_ pause: (() -> Void) -> Void) throws -> Void) rethrow
             defer { engine.stop() }
             player.scheduleBuffer(loop, at: nil, options: .loops)
             player.play()
+            // AVAudioPlayerNode takes a scheduled buffer on a queue of its own (notes/ios.md "A node's buffers, taken
+            // late"), and a real-time manual render runs faster than the clock: all 1,050 blocks can be rendered before
+            // it is taken - the runner's whole run silent, 19 Dec. Waited as the engine's offline renders wait, before
+            // the warm-up, in both cases; nothing is rendered in it, so the blocks are the same 1,050.
+            PlaybackEngine.waitStrictly(until: PlaybackEngine.hostSeconds() + PlaybackEngine.offlineScheduleSettle)
             let render = engine.manualRenderingBlock
             let list = AudioBufferList.allocate(maximumBuffers: 2)
             let storage = UnsafeMutablePointer<Float>.allocate(capacity: 2 * 4_096)
@@ -343,8 +348,9 @@ func allocations(_ body: (_ pause: (() -> Void) -> Void) throws -> Void) rethrow
                 #expect(status.renderBlockAsked >= 1 && status.blocks == 1_050)
                 #expect(status.crossfades == 3 && status.mode == .passing, "\(describe(status))")
             } else {
-                // the framework's own player alone, judged over the whole run: on the runner it twice rendered a
-                // silent last block (3 and 8 Dec), and played at 0.25 on each re-run
+                // the framework's own player alone, judged over the whole run: on the runner silent in its last block
+                // (3 and 8 Dec, nothing else measured) and in all 1,000 (19 Dec), its buffer taken after the render
+                // began - what the settle after play() is for
                 #expect(loudest > 0.1, "it plays")
             }
             #if !DEBUG
