@@ -376,7 +376,7 @@ func sentJSON(_ request: HTTPRequest?) throws -> [String: SentValue] {
     }
 
     @Test func everyRouteIsDeadwaxsOwn() {
-        #expect(Routes.all.count == 124)
+        #expect(Routes.all.count == 125)
         #expect(Set(Routes.all).count == Routes.all.count)
         for endpoint in Routes.all {
             #expect(endpoint.path.hasPrefix("/deadwax/"))
@@ -471,6 +471,8 @@ func sentJSON(_ request: HTTPRequest?) throws -> [String: SentValue] {
                                           Routes.artistSearch: 120, Routes.refilePreview: 480, Routes.refileApply: 600,
                                           Routes.queueSummary: 30, Routes.queueReviewed: 20, Routes.rescan: 300,
                                           Routes.held: 30, Routes.heldAdd: 60, Routes.heldDismiss: 30,
+                                          // (F3a) the fake FLAC check: its floor - each call is given the album's own wait
+                                          Routes.audioCheck: 120,
                                           Routes.serverSettings: 30, Routes.saveServerSettings: 60,
                                           Routes.savedAnswers: 30, Routes.clearSavedAnswers: 120,
                                           Routes.pingMusicBrainz: 120, Routes.pingSlskd: 30, Routes.logStream: 45,

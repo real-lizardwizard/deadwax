@@ -7,7 +7,8 @@ import Foundation
 // library-care-vectors.json (ios/scripts/export-library-care-vectors.cjs runs the TypeScript as it is; ui/test/
 // ioscare.sim.cjs checks it is current) - but for the phone's own few, said where they are: a run that stopped because the
 // app went to the background, deadwax out of reach, the session ended or deadwax refused Edit albums (CareRuns.Stop),
-// one run at a time, and a step that may have written without saying (BulkTargets.Step).
+// one run at a time, and a step that may have written without saying (BulkTargets.Step). (F3a) And the fourth run, the
+// fake FLAC check (AudioCheck.swift's rules, CareRuns' `checking`), one run at a time among the four.
 
 /// The bulk runs' rules (bulkTargets.ts): which albums each kind takes, what one album came to, a run's progress and its
 /// words once it has finished.
@@ -179,8 +180,8 @@ public enum LibraryCare {
     public static let rescanTitle = "Rescan"
     public static let rescan = "Rescan"
     public static let rescanning = "Rescanning…"
-    /// The runs' heading, the narrowing's label and its prompt. (main's 3.0.10) The heading is the Get runs' alone - the
-    /// one the apps draw: the web's names its fake FLAC check too (`runsTitle(bulk:audio:)`), F3's here.
+    /// The runs' heading, the narrowing's label and its prompt. The heading is the Get runs' alone - (F3a) the apps draw
+    /// `runsTitle(bulk:audio:)`, which names the fake FLAC check too while it is drawn.
     public static let runsTitle = "Covers, CD art and lyrics"
     public static let narrowTo = "Narrow to"
     public static let narrowPrompt = "Artist, album or folder"
@@ -214,7 +215,7 @@ public enum LibraryCare {
     }
 
     /// (main's 3.0.10) `runsTitle(parts)`: the runs' heading, by the runs drawn - the three Get runs, the fake FLAC
-    /// check, or both. The apps draw no check until F3, so they head their runs with `runsTitle` alone.
+    /// check, or both. (F3a) The apps' `audio` is the part AND a scan that has the check (`checkShown`).
     public static func runsTitle(bulk: Bool, audio: Bool) -> String {
         if bulk && audio { return "Covers, CD art, lyrics and fake FLACs" }
         return audio ? "Fake FLACs" : runsTitle
@@ -249,9 +250,14 @@ public enum LibraryCare {
 
     /// Stop, on the running run's button: the album being fetched (done + 1), as Stopping and Stopped say it.
     public static func stopLabel(_ run: BulkTargets.Run, stopping: Bool) -> String {
+        stopLabel(done: run.done, total: run.total, stopping: stopping)
+    }
+
+    /// (F3a) Stop's words for any run's counts - the fake FLAC check's too.
+    public static func stopLabel(done: Int, total: Int, stopping: Bool) -> String {
         stopping
-            ? "Stopping after \(run.done + 1) of \(run.total)"
-            : "Stop after this album · \(min(run.done + 1, run.total)) of \(run.total)"
+            ? "Stopping after \(done + 1) of \(total)"
+            : "Stop after this album · \(min(done + 1, total)) of \(total)"
     }
 
     // MARK: narrowing
@@ -389,17 +395,26 @@ public enum LibraryCare {
     /// A run that stopped short for a reason of the phone's, said after the web's summary (its "Stopped at 14 of 60."):
     /// where to carry on - Start takes only the albums still without, since the run's own targets are asked again.
     public static func stopped(_ stop: CareRuns.Stop, kind: BulkTargets.Kind) -> String? {
+        stopped(stop, label: label(kind), needs: "Edit albums")
+    }
+
+    /// (F3a) The fake FLAC check's: its button's name, and Look after the library its permission.
+    public static func checkStopped(_ stop: CareRuns.Stop) -> String? {
+        stopped(stop, label: AudioCheck.label, needs: "Look after the library")
+    }
+
+    static func stopped(_ stop: CareRuns.Stop, label: String, needs: String) -> String? {
         switch stop {
         case .pressed:
             return nil
         case .background:
-            return "It stopped as the app went to the background - \(label(kind)) carries on."
+            return "It stopped as the app went to the background - \(label) carries on."
         case .outOfReach:
-            return "It stopped as deadwax went out of reach - \(label(kind)) carries on once it's back."
+            return "It stopped as deadwax went out of reach - \(label) carries on once it's back."
         case .notAllowed:
-            return "It stopped: running it needs Edit albums, which an admin hasn't given you."
+            return "It stopped: running it needs \(needs), which an admin hasn't given you."
         case .sessionEnded:
-            return "It stopped as your session ended - sign in again, and \(label(kind)) carries on."
+            return "It stopped as your session ended - sign in again, and \(label) carries on."
         }
     }
 
@@ -413,7 +428,12 @@ public enum LibraryCare {
     }
     /// Another kind's run is under way: one run at a time on the phone.
     public static func waiting(for kind: BulkTargets.Kind) -> String {
-        "One run at a time - this one can start once \(heading(kind)) has finished."
+        waiting(behind: heading(kind))
+    }
+
+    /// (F3a) ...behind the run headed `heading` - Fake FLACs (AudioCheck.title) among them.
+    public static func waiting(behind heading: String) -> String {
+        "One run at a time - this one can start once \(heading) has finished."
     }
 }
 
@@ -423,7 +443,8 @@ public enum LibraryCare {
 /// reach or the permission going lands after the album out, never before; counted as the web counts it; a run that wrote,
 /// or may have, leaves its kind behind until a read begun after it lands; and Needs a look's count told after each album
 /// that wrote or may have, and after a rescan. Held by the app (useLibraryCare.ts's module store), so leaving the page
-/// doesn't stop a run.
+/// doesn't stop a run. (F3a) The fake FLAC check is a run of its own here (`checking`), its rules lib/audioCheck.ts's -
+/// one run at a time among the four, its list fixed as Check is pressed and walked once.
 public struct CareRuns: Sendable, Equatable {
     /// Why a run stops before its last album - after the one out, never during it.
     public enum Stop: String, Sendable, Equatable {
@@ -504,8 +525,17 @@ public struct CareRuns: Sendable, Equatable {
     public private(set) var rescanning = false
     /// The words typed to narrow the runs (kept with them).
     public var narrow = ""
+    /// (F3a) The fake FLAC check under way.
+    public private(set) var checking: Checking?
+    /// (F3a) Its last run once over - kept until the next.
+    public private(set) var checked: CheckEnded?
+    /// (F3a) A check that answered left the scan behind what is kept, with how many reads had begun as it ended.
+    public private(set) var checkBehind: Int?
 
     public init() {}
+
+    /// (F3a) A run under way, of any of the four: one at a time.
+    public var running: Bool { under != nil || checking != nil }
 
     // MARK: the scan
 
@@ -523,6 +553,7 @@ public struct CareRuns: Sendable, Equatable {
         guard ticket > landed else { return }
         landed = ticket
         behind = behind.filter { $0.value >= ticket }
+        if let at = checkBehind, at < ticket { checkBehind = nil }
     }
 
     /// Whether the page reads the library now - when it shows, comes back into reach, a run ends or a rescan does: never
@@ -530,7 +561,7 @@ public struct CareRuns: Sendable, Equatable {
     /// behind waits for; and, shown again, once underneath (LibraryCare.tsx's `wasLive`).
     public func readsNow(shown: Bool, online: Bool, again: Bool, loaded: Bool, reading: Bool) -> Bool {
         guard shown, online, !reading, !rescanning else { return false }
-        return !loaded || !real || !behind.isEmpty || again
+        return !loaded || !real || !behind.isEmpty || checkBehind != nil || again
     }
 
     /// deadwax came into reach or went out of it: out, a read from before it isn't trusted, and a run stops after the
@@ -553,9 +584,14 @@ public struct CareRuns: Sendable, Equatable {
     }
 
     private mutating func stopUnder(_ why: Stop) {
-        guard var now = under, now.stop == nil else { return }
-        now.stop = why
-        under = now
+        if var now = under, now.stop == nil {
+            now.stop = why
+            under = now
+        }
+        if var now = checking, now.stop == nil {
+            now.stop = why
+            checking = now
+        }
     }
 
     // MARK: Rescan
@@ -596,7 +632,7 @@ public struct CareRuns: Sendable, Equatable {
 
     /// Start may be pressed for `kind`: its part, in reach, no run under way, and albums to take.
     public func startOpen(_ kind: BulkTargets.Kind, _ albums: [ScanAlbum], allowed: Bool, online: Bool) -> Bool {
-        guard allowed, online, under == nil, let targets = targets(kind, albums) else { return false }
+        guard allowed, online, !running, let targets = targets(kind, albums) else { return false }
         return !targets.isEmpty
     }
 
@@ -701,13 +737,158 @@ public struct CareRuns: Sendable, Equatable {
 
     /// The screen stays on: a run under way and its page in front.
     public func keepsScreenOn(visible: Bool) -> Bool {
-        visible && under != nil
+        visible && running
+    }
+
+    // MARK: the fake FLAC check (F3a)
+
+    /// The check under way: the albums it takes (fixed as Check was pressed), how far it has got and what it found, why
+    /// it will stop after the album out, the album out, and how many albums in a row deadwax never answered.
+    public struct Checking: Sendable, Equatable {
+        public let albums: [ScanAlbum]
+        public fileprivate(set) var run: AudioCheck.Run
+        public fileprivate(set) var stop: Stop?
+        public fileprivate(set) var out: ScanAlbum?
+        fileprivate var away = 0
+    }
+
+    /// The check's last run once over, and why it stopped short (nil when it didn't, or ended by itself).
+    public struct CheckEnded: Sendable, Equatable {
+        public fileprivate(set) var run: AudioCheck.Run
+        public let stop: Stop?
+    }
+
+    /// What `nextCheck` says: the album to check now, the run just ended (and whether it measured anything - Needs a
+    /// look told once), or nothing to do.
+    public enum CheckNext: Sendable, Equatable {
+        case album(ScanAlbum)
+        case ended(measured: Bool)
+        case nothing
+    }
+
+    /// The check is drawn (LibraryCare.tsx's `parts.audio && runSection`): Look after the library, and a scan from a
+    /// server that has the check (3.0.8) - before it, no row.
+    public static func checkShown(audio: Bool, scan: AudioCheckScan?) -> Bool {
+        audio && scan != nil
+    }
+
+    /// The albums the check would take now (`checkTargets`): from a scan to trust, narrowed, not while a check that
+    /// answered is newer than the scan in hand, never on a server that can check nothing - nil.
+    public func checkTargets(_ albums: [ScanAlbum], cannot: Bool) -> [ScanAlbum]? {
+        checkTargets(inScope: LibraryCare.narrow(albums, narrow), cannot: cannot)
+    }
+
+    /// ...of the albums already narrowed (the Mac's Snapshot narrows once).
+    public func checkTargets(inScope: [ScanAlbum], cannot: Bool) -> [ScanAlbum]? {
+        AudioCheck.targets(real: real, behind: checkBehind != nil, cannot: cannot, inScope: inScope)
+    }
+
+    /// Check may be pressed: its part, in reach, no run under way, and albums to take.
+    public func checkOpen(_ albums: [ScanAlbum], allowed: Bool, online: Bool, cannot: Bool) -> Bool {
+        guard allowed, online, !running, let targets = checkTargets(albums, cannot: cannot) else { return false }
+        return !targets.isEmpty
+    }
+
+    /// Check pressed: the run begun over the albums it takes now - walked once (`runCheck`), never again over what is
+    /// left. False, and nothing begun, when it may not start.
+    public mutating func startCheck(_ albums: [ScanAlbum], allowed: Bool, online: Bool, cannot: Bool) -> Bool {
+        guard checkOpen(albums, allowed: allowed, online: online, cannot: cannot),
+              let targets = checkTargets(albums, cannot: cannot) else { return false }
+        checking = Checking(albums: targets, run: AudioCheck.start(targets.count))
+        checked = nil
+        return true
+    }
+
+    /// Asked before each album: the album to check now - or the run over, when Stop was pressed, the app went to the
+    /// background, deadwax is out of reach, the permission went, the server can check nothing, deadwax stopped answering
+    /// or every album is done. Nothing while an album is out.
+    public mutating func nextCheck(allowed: Bool, online: Bool) -> CheckNext {
+        guard var now = checking, now.out == nil else { return .nothing }
+        if now.stop == nil, !allowed { now.stop = .notAllowed }
+        if now.stop == nil, !online { now.stop = .outOfReach }
+        if now.stop != nil || now.run.cannot != nil || now.run.done >= now.run.total {
+            var run = now.run
+            run.running = false
+            checked = CheckEnded(run: run, stop: run.done < run.total ? now.stop : nil)
+            if run.answered > 0 { checkBehind = reads }
+            checking = nil
+            return .ended(measured: run.measured > 0)
+        }
+        let album = now.albums[now.run.done]
+        now.out = album
+        checking = now
+        return .album(album)
+    }
+
+    /// The album out came to `step` (`runCheck`'s loop): counted as the web counts it - a 503 ends the run with the album
+    /// not done, AWAY_LIMIT albums in a row never answered end it too; a 403 stops it after the album, as a Get's does.
+    public mutating func finishedCheck(_ step: AudioCheck.Step) {
+        guard var now = checking, let album = now.out else { return }
+        now.out = nil
+        switch step {
+        case .answered(let answer):
+            now.run = AudioCheck.adding(now.run, album, answer)
+            now.away = 0
+        case .failed(let words, let away):
+            now.run = AudioCheck.addingFailed(now.run, album, words)
+            now.away = away ? now.away + 1 : 0
+        case .cannot(let words):
+            now.run.cannot = words
+        case .forbidden(let words):
+            now.run = AudioCheck.addingFailed(now.run, album, words)
+            now.away = 0
+            if now.stop == nil { now.stop = .notAllowed }
+        }
+        if now.away >= AudioCheck.awayLimit && now.run.done < now.run.total { now.run.cannot = AudioCheck.away }
+        checking = now
+    }
+
+    /// Stop pressed on the check: once, while it runs.
+    @discardableResult
+    public mutating func stopCheck() -> Bool {
+        guard var now = checking, now.stop == nil else { return false }
+        now.stop = .pressed
+        checking = now
+        return true
+    }
+
+    /// Stop was pressed (or the check otherwise told to stop).
+    public var checkStopping: Bool { checking?.stop != nil }
+
+    /// The check's Stop: nil while it isn't running.
+    public var checkStopLabel: String? {
+        guard let now = checking else { return nil }
+        return LibraryCare.stopLabel(done: now.run.done, total: now.run.total, stopping: now.stop != nil)
+    }
+
+    /// What the last check found, said as it ended and kept until the next ("" while none, and while one runs): the
+    /// web's summary, and the apps' word for a stop of their own.
+    public var checkResult: String {
+        guard checking == nil, let ended = checked else { return "" }
+        let summary = AudioCheck.summary(ended.run)
+        guard let stop = ended.stop, let said = LibraryCare.checkStopped(stop) else { return summary }
+        return summary + " " + said
+    }
+
+    /// The last check's lists, once it is over - none while one runs (its lists are still being made).
+    public var checkFound: AudioCheck.Run? {
+        checking == nil ? checked?.run : nil
+    }
+
+    /// What Edit album did to an album the last check lists (LibraryCare.tsx's `heard`, `checkedAlbumMoved`): its row
+    /// followed through a rename, or marked deleted - nothing while a check runs.
+    public mutating func checkedMoved(_ change: NeedsLook.FolderChange) {
+        let to: String? = change.deleted ? nil : (change.album?.path ?? change.from)
+        if let to, WebText.same(to, change.from) { return }
+        guard checking == nil, var ended = checked else { return }
+        ended.run = AudioCheck.moved(ended.run, from: change.from, to: to)
+        checked = ended
     }
 }
 
 /// The parts of Library care each person sees (permissions.ts `careParts`): Rescan and In nobody's library Look after
 /// the library's, the runs Edit albums' - an admin has both. (main's 3.0.10) And the fake FLAC check, `audio`, Look
-/// after the library's again: named as the web names it, drawn nowhere in the apps until F3.
+/// after the library's again - (F3a) drawn by the apps as the fourth run.
 extension Managing {
     public struct CareParts: Sendable, Equatable, Decodable {
         public let shown: Bool

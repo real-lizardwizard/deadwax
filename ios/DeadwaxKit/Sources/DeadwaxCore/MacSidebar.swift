@@ -316,6 +316,13 @@ public enum MacSidebar {
         return top == tool ? .stay : .become
     }
 
+    /// (F3a) How Edit an album is put on the Settings tab's stack: pushed over a page an edit was opened FROM that wants
+    /// it back - Needs a look's queue (R10), Library care's fake FLAC list (`returns`: App Design's ruling 10) - so Back
+    /// is that page again, with its list where it was; else as Manage's row puts it (`managingMove`).
+    public static func editMove(_ stack: [Page], returns: Bool) -> StackMove {
+        returns ? .open : managingMove(stack, .edit)
+    }
+
     /// (Slice 3's review) A row's move on a stack whose first `kept` pages hold work - a playlist's Edit open, a password
     /// or a People write out, as the tab's own button keeps them (PlaylistEdit.pagesKept, OwnPassword.pagesKept,
     /// People.pagesKept): a move that would take its top away (back) or put the row's page in its place (become) when the

@@ -245,6 +245,9 @@ public enum Routes {
     public static let held = Endpoint(method: "GET", path: "/deadwax/library/held", query: [])
     public static let heldAdd = Endpoint(method: "POST", path: "/deadwax/library/held/flags/{flag_id}/add", query: [])
     public static let heldDismiss = Endpoint(method: "POST", path: "/deadwax/library/held/flags/{flag_id}/dismiss", query: [])
+    // (F3a) Library care's fourth run, the fake FLAC check (server 3.0.8, Look after the library's): one album folder a
+    // call, its FLAC songs with nothing kept read and judged - waited for by how many (AudioCheck.wait)
+    public static let audioCheck = Endpoint(method: "POST", path: "/deadwax/library/audio_check", query: [])
     // Server settings (Phase 8, slice 8 - notes/ios.md "Server settings on the phone"): the settings and their one save,
     // MusicBrainz's saved answers and their Clear (all Settings and the log's), and Connections' two pings (a user's -
     // the rows show only for whoever runs deadwax; Navidrome's row is `navidromeStatus`). Re-time saved lyrics is
@@ -320,7 +323,7 @@ public enum Routes {
         libraryArtist, artistArt, artistImagesPreview, artistImagesApply, artistPicture, artistSearch,
         refilePreview, refileApply,
         queueSummary, queueReviewed,
-        rescan, held, heldAdd, heldDismiss,
+        rescan, held, heldAdd, heldDismiss, audioCheck,
         serverSettings, saveServerSettings, savedAnswers, clearSavedAnswers, pingMusicBrainz, pingSlskd,
         recentLog, logStream,
         ownPassword, navidromeKey,
@@ -402,7 +405,9 @@ public enum Routes {
     /// SQLite alone, each store call its own connection that may wait out the busy timeout (store._connect's 10 s)
     /// first: the list's two calls (the ledger, the open flags) 30, Add for them's five (the open flags, the album
     /// followed, the flag closed, the grants, the job's row) 60, Dismiss's two (the flag closed, the job's row) 30 -
-    /// tests/test_ios_library_care.py holds them to the handlers. Server settings' (slice 8): the settings' read stats
+    /// tests/test_ios_library_care.py holds them to the handlers - and (F3a) the fake FLAC check's 120 is the least its
+    /// call is given (AudioCheck.wait: 15 s for each song not checked yet and 90 more, to the minute, 900 at most - one
+    /// past it counts as away, deadwax keeping what it measured for the next run). Server settings' (slice 8): the settings' read stats
     /// every path and probes slskd's folder (at most PROBE_VISITS folders walked) with no bound of its own, so it is
     /// given 30 and pinned there; the save writes each setting's row and reads the overrides back - each store call its
     /// own connection that may wait out the busy timeout (10 s) - then reads the settings as the GET does, so it is given
@@ -432,7 +437,7 @@ public enum Routes {
     /// of Info waits for it - tests/test_ios_credits_contract.py holds it past the deadline. A playlist's picture's (P3b):
     /// whether it has one 30, a set or a remove and the key 120 - each worked out from the server's own waits in
     /// tests/test_ios_playlist_picture.py.
-    public static let timeouts: [Endpoint: Double] = [albumIndex: 30, albumFiles: 30, lastfmRadio: 30, songCredits: 20, autoEqSearch: 20, autoEqProfile: 20, libraryOwned: 30, fullySearch: 20, releaseGroup: 60, searchArtists: 20, searchSongs: 20, artistFacts: 120, discography: 60, describeArtist: 120, describeAlbum: 120, jobs: 20, cancelJob: 30, retryJob: 60, retryJobSame: 30, clearJobs: 30, storeState: 20, findCandidates: 300, enqueue: 300, joinJob: 60, libraryAdd: 60, libraryTracks: 30, libraryAlbums: 120, releases: 60, release: 60, retagPreview: 60, retagApply: 480, artFetch: 120, libraryArt: 30, artUpload: 120, queueIgnore: 20, queueUnignore: 20, tagsPreview: 60, tagsApply: 120, trackPicture: 30, lyricsFetch: 600, discArtFetch: 360, libraryDiscArt: 30, deletionSummary: 60, deleteAlbum: 120, libraryArtist: 120, artistArt: 30, artistImagesPreview: 660, artistImagesApply: 600, artistSearch: 120, refilePreview: 480, refileApply: 600, queueSummary: 30, queueReviewed: 20, rescan: 300, held: 30, heldAdd: 60, heldDismiss: 30, serverSettings: 30, saveServerSettings: 60, savedAnswers: 30, clearSavedAnswers: 120, pingMusicBrainz: 120, pingSlskd: 30, logStream: 45, ownPassword: 240, people: 120, unlockPeople: 120, createPerson: 300, resetPassword: 300, setAdmin: 300, removePerson: 300, forgetPerson: 240, savePermissions: 240, playlistPicture: 30, setPlaylistPicture: 120, removePlaylistPicture: 120, navidromeKey: 120]
+    public static let timeouts: [Endpoint: Double] = [albumIndex: 30, albumFiles: 30, lastfmRadio: 30, songCredits: 20, autoEqSearch: 20, autoEqProfile: 20, libraryOwned: 30, fullySearch: 20, releaseGroup: 60, searchArtists: 20, searchSongs: 20, artistFacts: 120, discography: 60, describeArtist: 120, describeAlbum: 120, jobs: 20, cancelJob: 30, retryJob: 60, retryJobSame: 30, clearJobs: 30, storeState: 20, findCandidates: 300, enqueue: 300, joinJob: 60, libraryAdd: 60, libraryTracks: 30, libraryAlbums: 120, releases: 60, release: 60, retagPreview: 60, retagApply: 480, artFetch: 120, libraryArt: 30, artUpload: 120, queueIgnore: 20, queueUnignore: 20, tagsPreview: 60, tagsApply: 120, trackPicture: 30, lyricsFetch: 600, discArtFetch: 360, libraryDiscArt: 30, deletionSummary: 60, deleteAlbum: 120, libraryArtist: 120, artistArt: 30, artistImagesPreview: 660, artistImagesApply: 600, artistSearch: 120, refilePreview: 480, refileApply: 600, queueSummary: 30, queueReviewed: 20, rescan: 300, held: 30, heldAdd: 60, heldDismiss: 30, audioCheck: 120, serverSettings: 30, saveServerSettings: 60, savedAnswers: 30, clearSavedAnswers: 120, pingMusicBrainz: 120, pingSlskd: 30, logStream: 45, ownPassword: 240, people: 120, unlockPeople: 120, createPerson: 300, resetPassword: 300, setAdmin: 300, removePerson: 300, forgetPerson: 240, savePermissions: 240, playlistPicture: 30, setPlaylistPicture: 120, removePlaylistPicture: 120, navidromeKey: 120]
 }
 
 /// The Cover Art Archive's thumbnail sizes the app asks deadwax's relay for (`Routes.archiveCover`'s `size`, which takes

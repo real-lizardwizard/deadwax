@@ -50,24 +50,42 @@ extension LibraryCare {
     /// Where the run under way is, under its meter: the album being fetched (done + 1, as Stop says it) of how many,
     /// and that album - "4 of 14 · Post · Björk". Between two albums (none out), the count alone.
     public static func runLine(_ under: CareRuns.Under) -> String {
-        let at = runCount(under.run)
-        guard let album = runAlbum(under) else { return at }
+        runLine(done: under.run.done, total: under.run.total, out: under.out)
+    }
+
+    /// (F3a) Where any run is - the fake FLAC check's too.
+    public static func runLine(done: Int, total: Int, out: ScanAlbum?) -> String {
+        let at = runCount(done: done, total: total)
+        guard let album = runAlbum(out) else { return at }
         return "\(at) · \(album)"
     }
 
     /// The run's count alone, beside the Mac's meter: "4 of 14" - the album being fetched, as Stop says it.
     public static func runCount(_ run: BulkTargets.Run) -> String {
-        "\(min(run.done + 1, run.total)) of \(run.total)"
+        runCount(done: run.done, total: run.total)
+    }
+
+    public static func runCount(done: Int, total: Int) -> String {
+        "\(min(done + 1, total)) of \(total)"
     }
 
     /// The album out, under the Mac's meter: "Post · Björk" - none between two albums.
     public static func runAlbum(_ under: CareRuns.Under) -> String? {
-        under.out.map { (out: ScanAlbum) -> String in Held.name(album: out.album, artist: out.artist) }
+        runAlbum(under.out)
+    }
+
+    public static func runAlbum(_ out: ScanAlbum?) -> String? {
+        guard let out else { return nil }
+        return Held.name(album: out.album, artist: out.artist)
     }
 
     /// How far the meter is along: the albums done of the run's.
     public static func runFraction(_ run: BulkTargets.Run) -> Double {
-        run.total > 0 ? Double(run.done) / Double(run.total) : 0
+        runFraction(done: run.done, total: run.total)
+    }
+
+    public static func runFraction(done: Int, total: Int) -> Double {
+        total > 0 ? Double(done) / Double(total) : 0
     }
 
     /// The Mac's toolbar, the running kind's lit button: "Getting covers · 4 of 14".
@@ -93,9 +111,13 @@ extension LibraryCare {
 
     /// The Mac's status bar (LibraryCare.dc.html's): the album folders the runs act on, and what each kind would take
     /// - the very counts the Gets carry (`counts`, each kind's targets now: nil while checking) - and, at its right, the
-    /// run under way.
+    /// run under way. (F3a) And the fake FLAC check's (`check`: drawn, and its count - nil while checking): its count
+    /// only while no Get runs and it isn't running itself (App Design's ruling 7: the bar fits the smallest window then),
+    /// and "Check: 4 of 14" at the right while it runs.
     public static func status(folders all: Int, inScope: Int, typed: String, loaded: Bool,
-                              counts: [BulkTargets.Kind: Int?], under: CareRuns.Under?) -> (leading: [String], trailing: [String]) {
+                              counts: [BulkTargets.Kind: Int?], under: CareRuns.Under?,
+                              check: (shown: Bool, count: Int?)? = nil,
+                              checkRun: AudioCheck.Run? = nil) -> (leading: [String], trailing: [String]) {
         guard loaded else { return ([reading], []) }
         let folders = JSText.trim(typed).isEmpty ? "\(all) album folder\(all == 1 ? "" : "s")"
             : "\(inScope) of \(all) album folder\(all == 1 ? "" : "s")"
@@ -115,6 +137,14 @@ extension LibraryCare {
                 }
             }
         }
+        if let check, check.shown, under == nil, checkRun == nil {
+            if let count = check.count {
+                leading.append(AudioCheck.statusFact(count: count))
+            } else if !leading.contains(checking) {
+                leading.append(checking)
+            }
+        }
+        if let checkRun { return (leading, [AudioCheck.statusRun(checkRun)]) }
         guard let under else { return (leading, []) }
         return (leading, ["Run: \(min(under.run.done + 1, under.run.total)) of \(under.run.total)"])
     }
@@ -146,8 +176,17 @@ extension LibraryCare {
         public let all: Int
         private let kinds: [BulkTargets.Kind: [ScanAlbum]]
         private let opens: Set<BulkTargets.Kind>
+        /// (F3a) The albums the fake FLAC check would take now - nil: Checking the library…, or a server that can check
+        /// nothing (CareRuns' `checkTargets`) - and whether Check may be pressed (`checkOpen`).
+        public let checkTargets: [ScanAlbum]?
+        public let checkOpen: Bool
+        /// (F3a) The album folders in scope holding a FLAC: none, and the row says No FLACs to check.
+        public let withFlacs: Int
 
-        public init(_ runs: CareRuns, _ albums: [ScanAlbum], allowed: Bool, online: Bool) {
+        /// `checkAllowed`: Look after the library (CareParts' `audio`); `cannot`: the scan says the server can check
+        /// nothing (`audio_check.available` false).
+        public init(_ runs: CareRuns, _ albums: [ScanAlbum], allowed: Bool, online: Bool, checkAllowed: Bool = false,
+                    cannot: Bool = false) {
             let scope = LibraryCare.narrow(albums, runs.narrow)
             inScope = scope.count
             all = albums.count
@@ -157,10 +196,14 @@ extension LibraryCare {
                 guard let targets = LibraryCare.targets(kind, real: runs.real, behind: runs.behind[kind] != nil,
                                                         inScope: scope) else { continue }
                 kinds[kind] = targets
-                if allowed, online, runs.under == nil, !targets.isEmpty { opens.insert(kind) }
+                if allowed, online, !runs.running, !targets.isEmpty { opens.insert(kind) }
             }
             self.kinds = kinds
             self.opens = opens
+            let checks = runs.checkTargets(inScope: scope, cannot: cannot)
+            checkTargets = checks
+            checkOpen = checkAllowed && online && !runs.running && !(checks?.isEmpty ?? true)
+            withFlacs = AudioCheck.withFlacs(scope)
         }
 
         /// The albums `kind`'s run would take now - nil: Checking the library… (CareRuns' `targets`).

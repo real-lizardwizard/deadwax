@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Library care on the iPhone app (Phase 8, slice 7 - notes/ios-specs/phase8-managing.md 6): Rescan, the bulk runs and
- * In nobody's library - written as a fixture the Swift port (ios/DeadwaxKit/Sources/DeadwaxCore/LibraryCare.swift and
+ * In nobody's library - and (F3a) the fake FLAC check, lib/audioCheck.ts (AudioCheck.swift, CareRuns' `checking`) - written as a fixture the Swift port (ios/DeadwaxKit/Sources/DeadwaxCore/LibraryCare.swift and
  * Managing.swift's careParts) replays in Tests/DeadwaxCoreTests/LibraryCareVectorTests.swift.
  *
  * Compiles lib/libraryCare.ts, lib/bulkTargets.ts, lib/myLibrary.ts and lib/permissions.ts with the repo's TypeScript
@@ -40,7 +40,7 @@ const FIXTURE = path.join(REPO, 'ios', 'DeadwaxKit', 'Tests', 'DeadwaxCoreTests'
 const CHECK = process.argv.includes('--check')
 const MADE_BY = 'ios/scripts/export-library-care-vectors.cjs'
 const SOURCES = ['lib/libraryCare.ts', 'lib/bulkTargets.ts', 'lib/myLibrary.ts', 'lib/permissions.ts', 'lib/format.ts',
-  'lib/groupAlbums.ts', 'lib/typedMatch.ts']
+  'lib/groupAlbums.ts', 'lib/typedMatch.ts', 'lib/audioCheck.ts']
 const PAGE = 'app/LibraryCare.tsx'
 const RUNS = 'app/useLibraryCare.ts'
 const HELD = 'app/HeldByNobody.tsx'
@@ -79,6 +79,7 @@ const B = require(path.join(OUT, 'lib/bulkTargets.js'))
 const M = require(path.join(OUT, 'lib/myLibrary.js'))
 const P = require(path.join(OUT, 'lib/permissions.js'))
 const F = require(path.join(OUT, 'lib/format.js'))
+const A = require(path.join(OUT, 'lib/audioCheck.js'))
 const ts = require(path.join(UI, 'node_modules/typescript'))
 fs.rmSync(OUT, { recursive: true, force: true })
 
@@ -116,7 +117,7 @@ const inScopeOf = compiled(['narrowAlbums', 'library', 'care'],
 const targetsOf = compiled(['real', 'care', 'kind', 'bulkTargets', 'inScope'],
   `return ${piece(PAGE, /\n\s*const targets = (real && !care\.behind\[kind\] \? bulkTargets\(kind, inScope\) : null)\n/, "a kind's albums")[1]}`)
 //? (main's 3.0.10) each run is drawn by one function now, runSection, handed its words and counts - a Get run's are
-//? read out of what the page hands it; the fake FLAC check, the card's fourth run, is F3's and not read here
+//? read out of what the page hands it; the fake FLAC check, the card's fourth run, is read below (F3a)
 const planNoteOf = compiled(['targets', 'planWords', 'kind', 'care'],
   `return ${piece(PAGE, /\n\s*plan: (targets \? planWords\(kind, targets\.length, care\.narrow\) : 'Checking the library…'),\n/, "a kind's note")[1]}`)
 const stopLabelOf = compiled(['stopping', 'running'],
@@ -136,8 +137,8 @@ const stateOf = (library) => library.problem ? 'problem' : !library.loaded ? 're
 says(PAGE, '{errorNote(library.error, { failed: READ_FAILED, retry: true })}', 'a first read failed')
 says(PAGE, "{sayError(library.error, '', { failed: REREAD_FAILED, retry: true })}", 'a read again failed')
 says(PAGE, '{parts.rescan && <section', 'Rescan, by its part')
-//? (main's 3.0.10) the card is drawn for the Get runs or the fake FLAC check, each run by its own part - the apps draw
-//? the card for the Get runs alone until F3 gives them the check
+//? (main's 3.0.10) the card is drawn for the Get runs or the fake FLAC check, each run by its own part - (F3a) the apps
+//? too
 says(PAGE, '{(parts.bulk || parts.audio) && <section', 'the runs, by their part')
 says(PAGE, '{parts.bulk && BULK_KINDS.map((kind) => {', 'the Get runs, by their part')
 says(PAGE, '<h2 id="app-care-runs" class="app-care-title">{runsTitle(parts)}</h2>', "the runs' heading, by the parts")
@@ -192,7 +193,7 @@ const words = {
   rescan: piece(PAGE, /\{rescanning \? '[^']+' : '([^']+)'\}/, 'Rescan')[1],
   rescanning: piece(PAGE, /\{rescanning \? '([^']+)' : '[^']+'\}/, 'Rescanning')[1],
   //? (main's 3.0.10) the heading names the runs drawn (runsTitle, every case in `runsTitles`): this, the Get runs
-  //? alone's, is the one the apps draw until F3
+  //? alone's - (F3a) the apps draw every case
   runsTitle: C.runsTitle({ bulk: true, audio: false }),
   narrowTo: piece(PAGE, /<span class="app-care-label">([^<]+)<\/span>/, 'Narrow to')[1],
   narrowPrompt: piece(PAGE, /placeholder="([^"]+)"/, "Narrow to's prompt")[1],
@@ -485,6 +486,264 @@ for (const how of ['add', 'dismiss']) {
 }
 for (const all of [false, true]) for (const count of [21, 300]) held.show.push({ all, count, words: showLabelOf(all, { length: count }) })
 
+/* ===== the fake FLAC check (F3a): lib/audioCheck.ts run as it is, and the page's and the store's own rules ===== */
+
+//? its own seed, after every case above: the Get runs' cases stay the very ones they were
+let checkSeed = 9187
+const crand = () => (checkSeed = (checkSeed * 1103515245 + 12345) % 2147483648) / 2147483648
+const cpick = (list) => list[Math.floor(crand() * list.length)]
+const cbetween = (low, high) => low + Math.floor(crand() * (high - low + 1))
+const cchance = (p) => crand() < p
+
+//? the page: the check drawn by its part, offered from a real scan, not while it is behind, never on a server that can't
+says(PAGE, '{parts.audio && runSection({', 'the check, by its part')
+const cannotCheckOf = compiled(['library'],
+  `return ${piece(PAGE, /\n\s*const cannotCheck = (library\.audioCheck\?\.available === false)\n/, 'a server that can check nothing')[1]}`)
+const checkTargetsOf = compiled(['real', 'care', 'cannotCheck', 'audioTargets', 'inScope'],
+  `return ${piece(PAGE, /\n\s*const checkTargets = (real && !care\.checkBehind && !cannotCheck \? audioTargets\(inScope\) : null)\n/, "the check's albums")[1]}`)
+const checkPlanOf = compiled(['cannotCheck', 'cannotCheckWords', 'library', 'seesDetail', 'accessNow', 'checkTargets', 'checkPlanWords', 'care', 'inScope'],
+  `return ${piece(PAGE, /\n\s*plan: (cannotCheck\n\s*\? cannotCheckWords\(library\.audioCheck\?\.missing, seesDetail\(accessNow\(\)\)\)\n\s*: checkTargets \? checkPlanWords\(checkTargets\.length, care\.narrow, inScope\.filter\(\(album\) => album\.audio_check\)\.length\) : 'Checking the library…'),\n/, "the check's note")[1]}`)
+says(PAGE, 'count: checkTargets ? checkTargets.length : null,', "the check's count")
+const checkResultOf = compiled(['check', 'checkSummary'],
+  `return ${piece(PAGE, /\n\s*result: (check && !check\.running \? checkSummary\(check\) : ''),\n/, "the check's result")[1]}`)
+says(PAGE, "children: check && !check.running ? FOUND_GROUPS.filter((group) => check.found[group].length > 0).map((group) => (", 'the lists, once it is over')
+says(PAGE, '{FOUND_TITLES[group]} · {check.found[group].length}', "a group's heading")
+says(PAGE, '{row.deleted && <span class="app-care-found-mark">{MARK_WORDS.deleted}</span>}', 'a deleted row, marked')
+says(PAGE, "{...(row.deleted && !current ? { 'aria-disabled': 'true' as const } : {})}", 'a deleted row opens nothing')
+const heardOf = compiled(['change'],
+  `${piece(PAGE, /\n\s*(const to = change\.deleted \? null : change\.album\?\.path \?\? change\.from\n\s*if \(to === change\.from\) return)\n/, 'an edit heard')[1]}\n  return { to }`)
+//? the store: an answer with no album is none; a 503 ends the run; never answered counts toward its end
+says(RUNS, 'return answer?.album && Array.isArray(answer.songs) ? { answer } : { failed: CHECK_CALL_FAILED }', 'an answer with no album')
+const checkCaughtOf = compiled(['caught', 'sayError', 'CHECK_CALL_FAILED', 'asSentence', 'ApiError', 'errorKind'],
+  piece(RUNS, /\n\s*(const said = sayError\(caught, '', \{ failed: CHECK_CALL_FAILED, retry: true \}\)\n\s*const words = said\.endsWith\('\)'\) \? said : asSentence\(said\)\n\s*if \(caught instanceof ApiError && caught\.status === 503\) return \{ cannot: words \}\n[\s\S]*?\n\s*const kind = errorKind\(caught\)\n\s*return \{ failed: words, away: kind === 'offline' \|\| kind === 'timeout' \|\| kind === 'unreachable' \})\n/, 'a failed call, counted')[1])
+says(RUNS, 'if (kept.check?.running || !targets.length) return', 'one check at a time, never of none')
+says(RUNS, 'if (kept.check?.running && !kept.checkStopping) keep({ checkStopping: true })', 'Stop the check, once')
+says(RUNS, "else keep({ check: now, checkStopping: false, checkBehind: now.answered > 0 ? true : kept.checkBehind })", 'a check that answered, behind')
+says(RUNS, '() => kept.checkStopping || !ticket.current(),', 'the check stopped, asked before each album')
+says(RUNS, 'if (run.measured > 0) announceAlbumsFiled()', 'a check that measured tells the library')
+says(RUNS, 'if (!run || run.running) return\n  const next = foundMoved(run, from, to)', 'an edit heard, never while it runs')
+
+const checkWords = {
+  label: A.CHECK_LABEL, title: A.CHECK_TITLE, groups: A.FOUND_GROUPS, titles: A.FOUND_TITLES,
+  awayLimit: A.AWAY_LIMIT, away: A.CHECK_AWAY, callFailed: A.CHECK_CALL_FAILED,
+  //? what the page says while the scan in hand isn't one to trust
+  checking: piece(PAGE, /: checkTargets \? checkPlanWords\(checkTargets\.length, care\.narrow, inScope\.filter\(\(album\) => album\.audio_check\)\.length\) : '([^']+)',\n/, "the check's checking")[1],
+}
+
+//? what the check will do, said before it starts - and what the page says on a server that can check nothing
+const checkPlans = []
+for (const count of [0, 1, 2, 212]) {
+  for (const typed of ['', '  ', 'Björk', ' sigur  rós ']) {
+    for (const withFlacs of [0, 1, 7]) checkPlans.push({ count, typed, withFlacs, words: A.checkPlanWords(count, typed, withFlacs) })
+  }
+}
+const cannotWords = []
+for (const missing of [null, '', 'numpy', 'soundfile', 'numpy, soundfile', ' numpy ,soundfile ', ',', ' , ', 'numpy,,soundfile']) {
+  for (const detail of [false, true]) cannotWords.push({ missing, detail, words: A.cannotCheckWords(missing, detail) })
+}
+
+//? albums' answers, from the plain to the awkward: every state and verdict, songs cut off at a tie of the tenths, the
+//? songs the album counts left out of its list, a flag with an issue the evidence doesn't say
+const KHZ = [null, 16, 16.05, 16.15, 16.25, 15.95, 19.55, 19.6, 20.25, 20.35, 20.6, 21.05, 15.999, 0.05, 22.05]
+const VERDICTS = ['lossy', 'borderline', 'padded', 'upsampled', 'nothing', 'nothing', 'borderline']
+const SONG_WORDS = ['', 'Its sound stops at 16.0 kHz, as an MP3 does.', 'It uses 16 of its 24 bits.',
+  'Nothing above 22 kHz at 96 kHz.', "It's in a bit depth deadwax can't read.", "Couldn't be checked: it went away.",
+  'Ölafur’s “song” stops at 19.6 kHz.']
+const ISSUES = ['looks_lossy', 'padded_24bit', 'looks_upsampled', 'mixed_quality']
+const EVIDENCE = {
+  looks_lossy: '7 of 12 songs stop at 16.0–16.2 kHz, as a lossy copy does.',
+  padded_24bit: 'Every song uses 16 of its 24 bits.',
+  looks_upsampled: '9 of 9 songs have nothing above 22 kHz at 96 kHz.',
+}
+function checkSong(file) {
+  const state = cpick(['checked', 'checked', 'checked', 'checked', 'unreadable', 'failed'])
+  if (state !== 'checked') {
+    return { file, state, fresh: state === 'unreadable' && cchance(0.5), verdict: state === 'unreadable' ? 'unreadable' : null,
+      findings: [], borderline: false, khz: null, fall_db: null, over_db: null, rate: null, bits: null, bits_used: null,
+      words: cpick([SONG_WORDS[4], SONG_WORDS[5], '']), why: state === 'failed' ? 'it went away' : null }
+  }
+  const verdict = cpick(VERDICTS)
+  const findings = verdict === 'lossy' ? ['lossy'] : verdict === 'padded' ? ['padded'] : verdict === 'upsampled' ? ['upsampled']
+    : verdict === 'nothing' && cchance(0.1) ? ['upsampled'] : []
+  return { file, state, fresh: cchance(0.6), verdict, findings, borderline: verdict === 'borderline', khz: cpick(KHZ),
+    fall_db: cpick([null, 42.5]), over_db: cpick([null, 3.1]), rate: cpick([44100, 96000]), bits: cpick([16, 24]),
+    bits_used: cpick([16, 24]), words: cpick(SONG_WORDS), why: null }
+}
+function checkAnswer(path) {
+  const songs = Array.from({ length: cbetween(0, 7) }, (_, at) => checkSong(`${String(at + 1).padStart(2, '0')}.flac`))
+  const checked = songs.filter((song) => song.state === 'checked')
+  const flagged = cchance(0.35)
+  const issues = flagged ? [...new Set(Array.from({ length: cbetween(1, 3) }, () => cpick(ISSUES)))] : []
+  //? now and then the album's own counts aren't the list's (an answer read only for what is kept, an older shape)
+  const skew = cchance(0.2) ? cbetween(1, 4) : 0
+  const flacs = songs.length + (cchance(0.25) ? cbetween(1, 3) : 0)
+  const album = {
+    flacs, checked: checked.length, unchecked: flacs - songs.length, judged: cchance(0.15) ? flacs : checked.length,
+    unreadable: songs.filter((song) => song.state === 'unreadable').length + (skew && cchance(0.5) ? 1 : 0),
+    lossy: checked.filter((song) => song.verdict === 'lossy').length, padded: checked.filter((song) => song.verdict === 'padded').length,
+    upsampled: checked.filter((song) => song.verdict === 'upsampled').length,
+    suspect: checked.filter((song) => song.findings.length > 0).length + (skew && cchance(0.5) ? skew : 0),
+    borderline: checked.filter((song) => song.verdict === 'borderline').length + (skew && cchance(0.5) ? skew : 0),
+    flagged, issues, evidence: Object.fromEntries(issues.filter((code) => EVIDENCE[code]).map((code) => [code, EVIDENCE[code]])),
+  }
+  return { album_path: path, shape: 3, measured: songs.filter((song) => song.fresh).length, songs, album }
+}
+const CHECK_NAMES = [
+  { path: 'Björk/Post (1995)', artist: 'Björk', album: 'Post', edition: '', disc_label: null },
+  { path: 'Björk/Post (1995) [Deluxe]', artist: 'Björk', album: 'Post', edition: 'Deluxe', disc_label: '' },
+  { path: 'Sigur Rós/( ) (2002) [CD 2]', artist: 'Sigur Rós', album: '( )', edition: 'Deluxe', disc_label: 'CD 2' },
+  { path: 'Unknown/Untitled #4', artist: '', album: '', edition: '', disc_label: null },
+  { path: 'Unknown/Untitled #5', artist: '', album: 'Untitled', edition: 'Japan' },
+  { path: 'ABBA/x', artist: 'ABBA', album: '', edition: '', disc_label: 'Discs 1-2' },
+]
+const checkNames = CHECK_NAMES.map((album) => ({ album, name: A.foundName(album) }))
+const checkAnswers = []
+for (let n = 0; n < 64; n++) {
+  const answer = checkAnswer(`Album ${n}`)
+  const groups = A.groupsOf(answer)
+  checkAnswers.push({ answer, groups, lines: Object.fromEntries(A.FOUND_GROUPS.map((group) => [group, A.foundLine(group, answer)])) })
+}
+//? the borderline line over every cut-off figure alone, and over two: the halves of the tenths to the even digit
+for (const khz of KHZ) {
+  for (const second of [undefined, 16.05, 20.6]) {
+    const songs = [khz, ...(second === undefined ? [] : [second])].map((value, at) => ({ file: `${at}.flac`, state: 'checked',
+      fresh: true, verdict: 'borderline', findings: [], borderline: true, khz: value, fall_db: null, over_db: null, rate: 44100,
+      bits: 16, bits_used: 16, words: '', why: null }))
+    const answer = { album_path: 'x', shape: 3, measured: songs.length, songs, album: { flacs: 12, checked: 12, unchecked: 0, judged: 12,
+      unreadable: 0, lossy: 0, padded: 0, upsampled: 0, suspect: 0, borderline: songs.length, flagged: false, issues: [], evidence: {} } }
+    checkAnswers.push({ answer, groups: A.groupsOf(answer), lines: Object.fromEntries(A.FOUND_GROUPS.map((group) => [group, A.foundLine(group, answer)])) })
+  }
+}
+
+//? the check through runCheck itself: each album's outcome (an answer, a failure, one never answered, a 503, a throw),
+//? Stop asked before each album
+async function checkRuns() {
+  const out = []
+  const cases = [
+    { outcomes: ['answer', 'answer', 'answer'], stopBefore: null },
+    { outcomes: ['answer', 'failed', 'answer'], stopBefore: 0 },
+    { outcomes: ['answer', 'throw', 'answer'], stopBefore: 2 },
+    { outcomes: ['away', 'away', 'away', 'answer'], stopBefore: null },
+    { outcomes: ['away', 'away', 'away'], stopBefore: null },
+    { outcomes: ['away', 'away', 'answer', 'away', 'away', 'away', 'answer'], stopBefore: null },
+    { outcomes: ['away', 'failed', 'away', 'away', 'answer'], stopBefore: null },
+    { outcomes: ['answer', 'cannot', 'answer'], stopBefore: null },
+    { outcomes: ['cannot', 'answer'], stopBefore: null },
+    { outcomes: ['answer'], stopBefore: 1 },
+  ]
+  for (let n = 0; n < 24; n++) {
+    const length = cbetween(1, 8)
+    cases.push({ outcomes: Array.from({ length }, () => cpick(['answer', 'answer', 'answer', 'failed', 'away', 'throw', 'cannot'])),
+      stopBefore: cchance(0.6) ? null : cbetween(0, length) })
+  }
+  for (const each of cases) {
+    const albums = each.outcomes.map((_, at) => ({ ...cpick(CHECK_NAMES), path: `Folder ${at}`, audio_check: { unchecked: cbetween(1, 30) } }))
+    const answers = each.outcomes.map((outcome, at) => outcome === 'answer' ? checkAnswer(`Folder ${at}`) : null)
+    const progress = []
+    let asked = 0
+    const final = await A.runCheck(
+      albums,
+      async (album) => {
+        const at = albums.indexOf(album)
+        const outcome = each.outcomes[at]
+        if (outcome === 'throw') throw new Error('no answer')
+        if (outcome === 'answer') return { answer: answers[at] }
+        if (outcome === 'cannot') return { cannot: "This server can't check FLAC files (deadwax is running without numpy)." }
+        return { failed: outcome === 'away' ? "deadwax isn't answering." : 'That album is not inside the library.', away: outcome === 'away' }
+      },
+      //? each step's counts - its lists are the final's
+      (run) => progress.push({ done: run.done, running: run.running, answered: run.answered, measured: run.measured, tally: { ...run.tally },
+        cannot: run.cannot }),
+      () => asked++ >= (each.stopBefore ?? Infinity),
+    )
+    out.push({ ...each, albums, answers, progress, final, summary: A.checkSummary(final), result: checkResultOf(final, A.checkSummary) })
+  }
+  return out
+}
+
+//? the summary over runs of every shape
+const checkSummaries = []
+for (let n = 0; n < 40; n++) {
+  const total = cbetween(0, 300)
+  const done = cchance(0.6) ? total : cbetween(0, total)
+  const tally = {}
+  for (const key of ['lossy', 'padded', 'upsampled', 'borderline', 'odd', 'unreadable', 'failed']) tally[key] = cpick([0, 0, 0, 1, 2, cbetween(3, 40)])
+  const run = { ...A.startCheck(total), done, running: false, answered: cpick([0, done, Math.max(0, done - tally.failed)]),
+    measured: cpick([0, 12]), tally, cannot: cpick([null, null, A.CHECK_AWAY, 'deadwax is running without numpy.']) }
+  checkSummaries.push({ run, words: A.checkSummary(run) })
+}
+for (const tally of [{}, { lossy: 1 }, { padded: 1 }, { upsampled: 2 }, { failed: 1 }, { failed: 2 }, { borderline: 1, odd: 1, unreadable: 1 }]) {
+  for (const answered of [0, 1, 2]) {
+    const run = { ...A.startCheck(2), done: 2, running: false, answered, tally: { ...A.startCheck(0).tally, ...tally } }
+    checkSummaries.push({ run, words: A.checkSummary(run) })
+  }
+}
+
+//? what an edit does to the last run's lists: a rename followed, a delete marked, a folder it doesn't list left alone -
+//? and what the page makes of what it heard
+const movedRun = (() => {
+  let run = A.startCheck(4)
+  const folders = ['Björk/Post (1995)', 'Björk/Post (1995) [Deluxe]', 'Sigur Rós/( )', 'Bjo\u0308rk/Post (1995)']
+  for (const [at, path] of folders.entries()) {
+    const answer = checkAnswer(path)
+    answer.album = { ...answer.album, flagged: true, issues: ['looks_lossy'], evidence: { looks_lossy: EVIDENCE.looks_lossy }, unreadable: at % 2 }
+    run = A.addChecked(run, { ...CHECK_NAMES[at], path }, answer)
+  }
+  return { ...run, running: false }
+})()
+const checkMoved = []
+for (const [from, to] of [['Björk/Post (1995)', 'Björk/Post (1995) [Japan]'], ['Björk/Post (1995)', null], ['Sigur Rós/( )', null],
+  ['Nobody/Listed', 'Nobody/Else'], ['Bjo\u0308rk/Post (1995)', 'B/P'], ['björk/post (1995)', null]]) {
+  const next = A.foundMoved(movedRun, from, to)
+  checkMoved.push({ run: movedRun, from, to, moved: next, same: next === movedRun })
+}
+const checkHeard = []
+for (const change of [
+  { from: 'a/b', album: { path: 'a/c' }, deleted: false }, { from: 'a/b', album: { path: 'a/b' }, deleted: false },
+  { from: 'a/b', album: null, deleted: false }, { from: 'a/b', album: null, deleted: true },
+  { from: 'a/b', album: { path: 'a/c' }, deleted: true }, { from: 'a/b', deleted: false },
+]) {
+  checkHeard.push({ change, heard: heardOf(change) ?? { to: 'unheard' } })
+}
+
+//? a failed call, counted: a 503 ends the run; never answered, timed out or unreachable counts toward its end - the
+//? words are lib/errorWords.ts's (held elsewhere), stood in for here by what the error was
+const checkSteps = []
+for (const [status, kind] of [[503, 'unreachable'], [503, 'refused'], [500, 'other'], [400, 'refused'], [403, 'not-allowed'],
+  [401, 'not-allowed'], [404, 'not-found'], [502, 'unreachable'], [504, 'timeout'], [null, 'offline'], [null, 'timeout'], [null, 'other']]) {
+  for (const said of ['Something went wrong.', 'deadwax said no (that album is not inside the library)']) {
+    const caught = status === null ? new TypeError('Failed to fetch') : new ApiError(status)
+    const outcome = checkCaughtOf(caught, () => said, A.CHECK_CALL_FAILED, (text) => `[${text}]`, ApiError, () => kind)
+    checkSteps.push({ status, kind, said, outcome })
+  }
+}
+
+//? the page's check as drawn: from a real scan or not, behind or not, a server that can check or not, over albums with
+//? FLACs checked, unchecked and none
+const CHECK_LIBRARIES = []
+for (let n = 0; n < 8; n++) {
+  CHECK_LIBRARIES.push(Array.from({ length: cbetween(0, 12) }, (_, at) => ({
+    ...cpick(CHECK_NAMES), path: `${cpick(['Björk', 'Sigur Rós', 'ABBA', 'abba'])}/${cpick(['Post', 'Debut', '( )'])} #${n}.${at}`,
+    audio_check: cchance(0.25) ? null : { unchecked: cpick([0, 0, 1, 12]), flacs: 12 },
+  })))
+}
+const checkPages = []
+for (let n = 0; n < 48; n++) {
+  const library = cbetween(0, CHECK_LIBRARIES.length - 1)
+  const albums = CHECK_LIBRARIES[library]
+  const real = cchance(0.8)
+  const care = { narrow: cpick(['', ' ', 'björk', 'SIGUR ROS', 'abba debut', 'nothing at all']), checkBehind: cchance(0.2) }
+  const audioCheck = cpick([undefined, { available: true, missing: null }, { available: false, missing: 'numpy' },
+    { available: false, missing: 'numpy, soundfile' }, { available: false, missing: null }])
+  const detail = cchance(0.5)
+  const cannotCheck = cannotCheckOf({ audioCheck })
+  const inScope = C.narrowAlbums(albums, care.narrow)
+  const found = checkTargetsOf(real, care, cannotCheck, A.audioTargets, inScope)
+  checkPages.push({ library, real, care, audioCheck: audioCheck ?? null, detail, cannot: cannotCheck,
+    targets: found === null ? null : found.map((album) => album.path),
+    plan: checkPlanOf(cannotCheck, A.cannotCheckWords, { audioCheck }, (access) => access, () => detail, found, A.checkPlanWords, care, inScope) })
+}
+
 /* ===== output: plain ASCII ===== */
 
 const BACKSLASH = String.fromCharCode(92)
@@ -500,8 +759,9 @@ const flat = (value) => ascii(JSON.stringify(value))
 
 async function main() {
   const ran = await runs()
+  const checked = await checkRuns()
   const fixture = {
-    about: "Library care (lib/libraryCare.ts, lib/bulkTargets.ts, lib/myLibrary.ts, lib/permissions.ts and lib/format.ts run as they are; app/LibraryCare.tsx's page, app/useLibraryCare.ts's steps and runs and app/HeldByNobody.tsx's words, read out of their source).",
+    about: "Library care (lib/libraryCare.ts, lib/bulkTargets.ts, lib/myLibrary.ts, lib/permissions.ts, lib/format.ts and lib/audioCheck.ts run as they are; app/LibraryCare.tsx's page, app/useLibraryCare.ts's steps and runs and app/HeldByNobody.tsx's words, read out of their source).",
     made_by: MADE_BY,
     made_from: Object.fromEntries(Object.keys(madeFrom).sort().map((key) => [key, madeFrom[key]])),
     words,
@@ -523,9 +783,22 @@ async function main() {
     pages,
     permissions,
     held: [held],
+    checkWords,
+    checkPlans,
+    cannotWords,
+    checkNames,
+    checkAnswers,
+    checkRuns: checked,
+    checkSummaries,
+    checkMoved,
+    checkHeard,
+    checkSteps,
+    checkLibraries: CHECK_LIBRARIES,
+    checkPages,
   }
   const listedKeys = new Set(['libraries', 'narrows', 'plans', 'targets', 'ownDisc', 'totals', 'ages', 'formatAges', 'sizes', 'careLines',
-    'runsTitles', 'summaries', 'runs', 'steps', 'failedAs', 'pages', 'permissions', 'held'])
+    'runsTitles', 'summaries', 'runs', 'steps', 'failedAs', 'pages', 'permissions', 'held', 'checkPlans', 'cannotWords', 'checkNames',
+    'checkAnswers', 'checkRuns', 'checkSummaries', 'checkMoved', 'checkHeard', 'checkSteps', 'checkLibraries', 'checkPages'])
   const body = [
     '{',
     Object.entries(fixture).map(([key, value]) => listedKeys.has(key)
@@ -535,7 +808,8 @@ async function main() {
     '',
   ].join('\n')
 
-  const counted = `${narrows.length} narrowings, ${ran.length} runs, ${summaries.length} summaries, ${pages.length} pages`
+  const counted = `${narrows.length} narrowings, ${ran.length} runs, ${summaries.length} summaries, ${pages.length} pages; `
+    + `the check's ${checkAnswers.length} answers, ${checked.length} runs and ${checkPages.length} pages`
   if (CHECK) {
     if (!fs.existsSync(FIXTURE) || fs.readFileSync(FIXTURE, 'utf8') !== body) {
       console.log(`Library care's fixture differs from what the web app's TypeScript answers now: ${path.relative(REPO, FIXTURE)}.`)

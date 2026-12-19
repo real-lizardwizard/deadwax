@@ -46,6 +46,8 @@ public struct ScanAlbum: Decodable, Sendable, Equatable, Hashable, Identifiable 
     public let discLabel: String
     /// (slice 7) Every file's size together, in bytes (`total_size`) - Library care's totals add them up.
     public let totalSize: Double
+    /// (F3a) Its FLAC songs' check, the scan's summary (`audio_check`, server 3.0.8): nil with no FLAC, and before 3.0.8.
+    public let audioCheck: AudioCheckAlbum?
 
     public var id: String { path }
 
@@ -63,6 +65,7 @@ public struct ScanAlbum: Decodable, Sendable, Equatable, Hashable, Identifiable 
         case severity
         case discLabel = "disc_label"
         case totalSize = "total_size"
+        case audioCheck = "audio_check"
     }
 
     public init(path: String, artist: String = "", album: String = "", year: String = "", originalYear: String = "",
@@ -70,7 +73,7 @@ public struct ScanAlbum: Decodable, Sendable, Equatable, Hashable, Identifiable 
                 trackCount: Int = 0, discCount: Int = 0, formats: [String] = [], lyricsCount: Int = 0,
                 discArt: [String] = [], issues: [String] = [], ignoredIssues: [String] = [], needsAttention: Bool = false,
                 imported: Bool = false, reviewed: Bool = false, severity: Int = 0, discLabel: String = "",
-                totalSize: Double = 0) {
+                totalSize: Double = 0, audioCheck: AudioCheckAlbum? = nil) {
         self.path = path
         self.artist = artist
         self.album = album
@@ -93,6 +96,7 @@ public struct ScanAlbum: Decodable, Sendable, Equatable, Hashable, Identifiable 
         self.severity = severity
         self.discLabel = discLabel
         self.totalSize = totalSize
+        self.audioCheck = audioCheck
     }
 
     public init(from decoder: any Decoder) throws {
@@ -119,6 +123,7 @@ public struct ScanAlbum: Decodable, Sendable, Equatable, Hashable, Identifiable 
         severity = fields.looseField(Int.self, .severity) ?? 0
         discLabel = fields.looseField(String.self, .discLabel) ?? ""
         totalSize = fields.looseField(Double.self, .totalSize) ?? 0
+        audioCheck = fields.looseField(AudioCheckAlbum.self, .audioCheck)
     }
 }
 
@@ -159,6 +164,8 @@ public struct ScanAnswer: Decodable, Sendable, Equatable {
     /// (slice 6) How the albums' check against Navidrome stands (`navidrome_check`, 2.0.0-player.46) - nil from a server
     /// before it, or an answer of the wrong shape.
     public let navidromeCheck: NavidromeCheck?
+    /// (F3a) The fake FLAC check's own account (`audio_check`, server 3.0.8) - nil before it: the apps draw no check.
+    public let audioCheck: AudioCheckScan?
     /// The answer is the saved scan, the disk not read (X-Scan-Stale) - never for an ask without `snapshot`.
     public var stale = false
     /// When the disk was last read, Unix seconds (X-Scanned-At) - nil when nobody knows.
@@ -172,11 +179,12 @@ public struct ScanAnswer: Decodable, Sendable, Equatable {
         case issueTypes = "issue_types"
         case reviewTracking = "review_tracking_enabled"
         case navidromeCheck = "navidrome_check"
+        case audioCheck = "audio_check"
     }
 
     public init(albums: [ScanAlbum] = [], problem: String? = nil, issueTypes: [String: MetadataIssueType] = [:],
                 stale: Bool = false, scannedAt: Double? = nil, reviewTracking: Bool = true,
-                navidromeCheck: NavidromeCheck? = nil) {
+                navidromeCheck: NavidromeCheck? = nil, audioCheck: AudioCheckScan? = nil) {
         self.albums = albums
         self.problem = problem
         self.issueTypes = issueTypes
@@ -184,6 +192,7 @@ public struct ScanAnswer: Decodable, Sendable, Equatable {
         self.scannedAt = scannedAt
         self.reviewTracking = reviewTracking
         self.navidromeCheck = navidromeCheck
+        self.audioCheck = audioCheck
     }
 
     public init(from decoder: any Decoder) throws {
@@ -194,6 +203,7 @@ public struct ScanAnswer: Decodable, Sendable, Equatable {
             .compactMapValues(\.value)
         reviewTracking = fields.looseField(Bool.self, .reviewTracking) ?? true
         navidromeCheck = fields.looseField(NavidromeCheck.self, .navidromeCheck)
+        audioCheck = fields.looseField(AudioCheckScan.self, .audioCheck)
     }
 
     /// The album at `path` in this scan, if it lists it.
