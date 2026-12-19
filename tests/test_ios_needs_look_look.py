@@ -910,6 +910,37 @@ def _server_evidence() -> dict[str, list[str]]:
     return said
 
 
+def _three_issues() -> dict[str, list[str]]:
+    """The sentences of an album raising all three issues, from the server's own album_verdict: half its judged songs
+    lossy and the other half upsampled (a song is one or the other), padded on at least half (it joins either) - half,
+    all but one or all - over the forms their words take: one song a half, six and 499, every song checked or one not,
+    each cliff LOSSY_LIKE names at a CD and a hi-res rate, each stretched source, each depth."""
+    said: dict[str, list[str]] = {"looks_lossy": [], "looks_upsampled": [], "padded_24bit": []}
+    lossy, padded, upsampled = audio_check.LOSSY, audio_check.PADDED, audio_check.UPSAMPLED
+
+    def song(findings: tuple[str, ...], cliff_hz: int, rate: int, used: int) -> audio_check.Verdict:
+        return audio_check.Verdict(findings[0], findings=findings, cliff_hz=cliff_hz, rate=rate, bits=24,
+                                   bits_used=used)
+
+    for half in (1, 6, 499):
+        for unchecked in ([], [None]):
+            for limit, _ in audio_check.LOSSY_LIKE:
+                for rate in (44100, 96000):
+                    for cliff, stretched in ((22000, 96000), (24000, 192000), (22000, 88200)):
+                        for used in (8, 11, 16):
+                            heard = (song((lossy, padded), limit, rate, used), song((lossy,), limit, rate, used))
+                            made = (song((padded, upsampled), cliff, stretched, used),
+                                    song((upsampled,), cliff, stretched, used))
+                            for on in (half, 2 * half - 1, 2 * half):
+                                songs = ([heard[0]] * min(on, half) + [heard[1]] * (half - min(on, half))
+                                         + [made[0]] * (on - min(on, half)) + [made[1]] * (2 * half - max(on, half)))
+                                verdict = audio_check.album_verdict(songs + unchecked)
+                                assert verdict.issues == ("looks_lossy", "padded_24bit", "looks_upsampled"), on
+                                for code in said:
+                                    said[code].append(verdict.evidence[code])
+    return said
+
+
 def _lines(words: str, room: float, points: float) -> int:
     """The lines `words` takes `room` wide, broken at spaces alone: CoreText breaks after a hyphen too, which never
     takes more (with more places to break, each line ends where it did or later)."""
@@ -992,6 +1023,19 @@ def test_the_macs_row_draws_each_sentence_whole_under_its_cells():
         lines = (_lines(lossy, room, 11.5), _lines(padded, room, 11.5))
         assert lines == (4, 3), (room, lines)
         assert round(height + sum(lines) * line + 2 + 9, 1) == tall, (height, line)
+    # (F3b's fix round) and three: an album raising all three issues - half lossy, half upsampled, padded on at least
+    # half - at each one's longest form, 4, 3 and 3 lines at every size, the row 2 and 2 between them
+    three = _three_issues()
+    longest = [max(three[code], key=lambda words: fonts.words(words, 11.5))
+               for code in ("looks_lossy", "looks_upsampled", "padded_24bit")]
+    assert all(words.startswith("499 of the 998 songs checked") for words in longest), longest
+    widest = max((word for words in longest for word in words.split(" ")), key=lambda word: fonts.words(word, 11.5))
+    for height, cover, tall in ((30, 20, 209.5), (40, 28, 219.5), (52, 40, 231.5)):
+        room = 280 - (10 + cover + 8) - 10
+        assert fonts.words(widest, 11.5) <= room, (widest, room)
+        lines = tuple(_lines(words, room, 11.5) for words in longest)
+        assert lines == (4, 3, 3), (room, lines)
+        assert round(height + sum(lines) * line + 2 * 2 + 9, 1) == tall, (height, line)
 
 
 def test_the_editors_say_the_albums_own_sentence_in_the_hints_place():
@@ -1002,16 +1046,26 @@ def test_the_editors_say_the_albums_own_sentence_in_the_hints_place():
     for none in ("MetadataQueue.hint(", ".help(", "line.help"):
         assert none not in sheet, none
     # the Mac's: the same line, and on its pointer the hint the sentence replaced - "It is a likelihood, not proof"
-    # still in reach - "" (no help) for every other issue
+    # still in reach - and no help at all on every other issue's line
     tab = flat(body(bare(source(TAB)), "@ViewBuilder private var needsALook: some View {"))
     assert "let label = MetadataQueue.label(code, types) let line = MetadataQueue.line(album, code, types)" in tab
     assert ("if !line.words.isEmpty { Text(line.words) .font(Typeface.Mac.text(.small)) .foregroundStyle(DWPalette.t2) "
             "} } .fixedSize(horizontal: false, vertical: true) .frame(maxWidth: .infinity, alignment: .leading) "
-            ".accessibilityElement(children: .combine) .help(line.help)") in tab
-    assert "MetadataQueue.hint(" not in tab and tab.count(".help(") == 1
+            ".accessibilityElement(children: .combine) .modifier(HelpIfAny(words: line.help))") in tab
+    assert "MetadataQueue.hint(" not in tab and ".help(" not in tab and tab.count("HelpIfAny(") == 1
+    # (F3b's fix round) never .help(""): help(_:) sets the help tag and the accessibility hint both on macOS, and Apple
+    # says nothing of an empty string - so the help only where there are words, the line as it was where there are none
+    helps = flat(body(bare(source(TAB)), "private struct HelpIfAny: ViewModifier {"))
+    assert helps == ("private struct HelpIfAny: ViewModifier { let words: String "
+                     "@ViewBuilder func body(content: Content) -> some View { "
+                     "if words.isEmpty { content } else { content.help(words) } } }")
+    # the words: the hint the sentence replaced on the three issues' lines (each hint the server's, never empty), ""
+    # on every other line
     rule = flat(body(bare(core("ScanAlbums.swift")), "public static func line("))
     assert ('guard let evidence = AudioCheck.evidence(album, code: code) else { return (hint(code, types), "") } '
             "return (evidence, hint(code, types))") in rule
+    assert all(metadata_health.ISSUE_TYPES[code]["hint"].strip()
+               for code in ("looks_lossy", "padded_24bit", "looks_upsampled"))
     # which issues have a sentence: the web's AUDIO_ISSUES, the server's three
     issues = re.search(r"public static let issues: \[String\] = (\[[^\]]*\])", kept(core("AudioCheck.swift")))
     web = re.search(r"export const AUDIO_ISSUES: readonly string\[\] = (\[[^\]]*\])",
@@ -1030,6 +1084,9 @@ def test_the_guide_says_it_and_asks_checks_1325_to_1334():
     # (App Design's ruling E) the Mac's pointer help, in Edit album and to VoiceOver
     assert "hold the pointer over the flagged issue's line: its general words show" in own
     assert "say whether VoiceOver also reads the flagged issue's general words (its pointer help) as a hint" in own
+    # (F3b's fix round) Library care's list ignores marks (the web's rule); the editor leaves out a marked issue's
+    assert ("Edit album shows the sentences the list showed for it, each under its issue - none for an issue marked "
+            "fine, which is under Marked fine.") in own
     # what became false: the can't-do bullet and its list's "all but one part of it"
     cant = docs[docs.index("## What it can't do yet"):docs.index("## When something goes wrong")]
     assert "all but one part" not in cant and "Needs a look and Edit album don't say it yet" not in cant

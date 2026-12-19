@@ -113,7 +113,7 @@ struct MacReleaseTab: View {
                     ForEach(outstanding, id: \.self) { (code: String) in
                         let label = MetadataQueue.label(code, types)
                         // (F3b) the audio check's sentence for this album in the hint's place - the hint it replaced
-                        // on the pointer (App Design's ruling E), none where it replaced nothing
+                        // on the pointer (App Design's ruling E), none where it replaced nothing (HelpIfAny)
                         let line = MetadataQueue.line(album, code, types)
                         HStack(spacing: 10) {
                             VStack(alignment: .leading, spacing: 2) {
@@ -129,7 +129,7 @@ struct MacReleaseTab: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .accessibilityElement(children: .combine)
-                            .help(line.help)
+                            .modifier(HelpIfAny(words: line.help))
                             if marks && outstanding.count >= 2 {
                                 Button(EditRelease.Words.itsFine.titled) {
                                     Task { await model.markFine(issue: code) }
@@ -777,6 +777,15 @@ struct MacReleaseTab: View {
         .padding(EdgeInsets(top: 7, leading: 10, bottom: 7, trailing: 10))
         .frame(maxWidth: .infinity, alignment: .leading)
         .background { DWWell(focused: false) }
+    }
+}
+
+/// (F3b's fix round) A help tag only where there are words for one: `help(_:)` sets the help tag and the accessibility
+/// hint both, and Apple says nothing of an empty string, so a line whose hint nothing replaced gets no `.help` at all.
+private struct HelpIfAny: ViewModifier {
+    let words: String
+    @ViewBuilder func body(content: Content) -> some View {
+        if words.isEmpty { content } else { content.help(words) }
     }
 }
 

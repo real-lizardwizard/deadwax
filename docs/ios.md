@@ -12917,7 +12917,8 @@ a look already shows a sentence under - compare with that page as you go.
   read once, its name and its sentence. On the Mac, say whether VoiceOver also reads the flagged issue's general words
   (its pointer help) as a hint - that is fine if it does.
 - **1334 From Library care.** (Both.) **Not done yet - nobody has seen this.** In Library care's Fake FLACs, open a
-  Flagged album: Edit album shows the sentence the list showed for it.
+  Flagged album: Edit album shows the sentences the list showed for it, each under its issue - none for an issue
+  marked fine, which is under Marked fine.
 
 ## What it can't do yet
 

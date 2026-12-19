@@ -45527,7 +45527,8 @@ blank after JavaScript's trim is none; the words go as sent. The scan carries th
 - **The editors**: `MetadataQueue.line(album, code, types)` in place of `MetadataQueue.hint` - EditAlbumSheet's
   `needsALook(_:)` and MacReleaseTab's `needsALook`. The Mac's line wears `.help(line.help)` (ruling E): the general
   hint on the pointer only where the sentence replaced it - the lossy hint ends "It is a likelihood, not proof: …",
-  which with first-guess thresholds should stay reachable - and `.help("")`, no help, for every other issue. If
+  which with first-guess thresholds should stay reachable - and `.help("")`, no help, for every other issue (changed by
+  the fix round: no `.help` at all on those, `HelpIfAny` - see "F3b's fix round (19 Dec)"). If
   Catalyst speaks it as VoiceOver's hint, that is acceptable (App Design). **The phone has no such place and gets
   nothing**: on a phone the general hint is gone from a flagged issue's line.
 
@@ -45559,7 +45560,7 @@ recording doesn't." (705.5 wide), the longest padded "998 of the 999 songs check
 
 Height = the row's cells + the lines + 2 between sentences + 9 under. The longest pair is pinned
 (`test_the_macs_row_draws_each_sentence_whole_under_its_cells`): 4 and 3 lines at each size, every word inside the
-room, the three heights.
+room, the three heights. Three sentences since the fix round: 209.5, 219.5 and 231.5 (see "F3b's fix round (19 Dec)").
 
 ### Pins
 
@@ -45567,14 +45568,40 @@ room, the three heights.
 13 the phone's small), the card's label with `evidence:`; the Mac's `below:` closure, the evidence view's font, colour,
 indent and padding with no lineLimit, truncation or chip, `MacNeedsLookLook`'s four sizes, MacColumnList's cells then
 MacRowBelow, its lazy stack and scrolls by id, the measure above; the Mac's voice label; both editors' line, the
-Mac's `.help(line.help)` once and the phone's none, `MetadataQueue.line`'s rule, and `AudioCheck.issues` equal to
-the web's `AUDIO_ISSUES` and each an issue the server's `ISSUE_TYPES` describes. `test_ios_artist_look.py`: Needs a
+Mac's `.help(line.help)` once (since the fix round `HelpIfAny`, no `.help(` there) and the phone's none,
+`MetadataQueue.line`'s rule, and `AudioCheck.issues` equal to the web's `AUDIO_ISSUES` and each an issue the server's
+`ISSUE_TYPES` describes. `test_ios_artist_look.py`: Needs a
 look's MacColumnList asks `voice:` and `below:` and none of Requests' other hooks. `test_ios_audio_check.py:101`'s
 comment no longer says the kept-only read is F3b's (no app asks it; F3b draws the scan's own `evidence`). Each pin was
 seen to fail with the thing it holds broken (the Mac's font, a lineLimit on the phone's sentence, the Mac's help gone).
 
+### F3b's fix round (19 Dec)
+
+One review - nothing Medium or higher, three Lows - and App Design's ruling: one fix round, a new commit on 4453458a
+(the three before it had been reported). App 60 added lines against 182a74a4 (stop 70), Core 40 (unchanged).
+
+- **No `.help("")` on the Mac's editor** (Low 1): MacReleaseTab's issue line wore `.help(line.help)` on every issue,
+  so each but the check's three got `.help("")`. Apple documents `help(_:)` as setting the help tag and the
+  accessibility hint both on macOS, and says nothing of an empty string. `HelpIfAny(words:)`, a ViewModifier private
+  to the file, adds `.help` only where there are words: the three issues' lines whose sentence replaced the hint get
+  it, every other line none. The pin holds the modifier on the line, no `.help(` left in the section, HelpIfAny's
+  body whole, and that each of the three issues' server hints is non-empty. It failed with the bare `.help(line.help)`
+  put back on a scratch copy, with HelpIfAny helping always, and with a `.help("")` beside it.
+- **Check 1334** (Low 2): Library care's Fake FLACs list ignores marks - the web's rule, so it stays; 1334 now asks
+  for the sentences each under its issue, none for an issue marked fine, which is under Marked fine.
+- **Three sentences measured** (the review's third point, tests only): an album raising all three issues - half its
+  judged songs lossy, the other half upsampled (a song is one or the other), padded on at least half - built from the
+  server's own `album_verdict` (each album checked to raise exactly the three) over one song a half, six and 499,
+  every song checked or one not, each cliff, rate, stretched source and depth, padded on half, all but one or all. At
+  the longest forms ("499 of the 998 songs checked…": lossy 705.5 wide, upsampled 543.0, padded 460.9) 4, 3 and 3
+  lines at every size: the row 209.5, 219.5 and 231.5 - the reviewer's figures. A sweep not pinned, over every even
+  count judged from 2 to 998 (padded on half, half and one, all but one, all; three more stretched rates, 176.4, 352.8
+  and 384 kHz), found none past 10 lines at any size.
+
 ### Owed, and not verified
 
+- **A Mac editor already open keeps what it read**; a check run meanwhile shows there only after Look again, a step
+  or a new opening, as every change made elsewhere does - a known limit, not this slice's.
 - **Never drawn, never run against a real deadwax**: the rows, the growth at each row size, the selection's colour,
   VoiceOver's reading of the `.ignore` labels and whether Catalyst speaks `.help` are the checks' (1325-1334).
 - The phone's widths are not measured: the card's sentence wraps at the card's width whatever it is.
