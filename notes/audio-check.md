@@ -470,4 +470,12 @@ settled by App Design - see "Needs a look's evidence" above.
 The run, and what it found, in the iPhone's and the Mac's Library care: notes/ios.md "Fake FLACs in the apps' Library
 care, F3a". The rules are this file's F2 ones, ported to Core (`AudioCheck.swift`, `CareRuns`) and replayed against
 `lib/audioCheck.ts` by the care exporter; the apps add a wait per album (its unchecked songs × 15 s + 90 s, 2 to 15
-minutes) where the web's call waits as long as the browser does. The evidence in Needs a look is F3b's.
+minutes) where the web's call waits as long as the browser does. The evidence in Needs a look is F3b's (below).
+
+## F3b - the evidence in the apps (19 Dec)
+
+Each album's own sentence under its row in the iPhone's and the Mac's Needs a look, and in place of the issue's
+general hint in both editors - this file's "Needs a look's evidence", the web's rule exactly (`mark ? [] :
+evidenceLines(album, outstandingIssues(album))`, `audioEvidence(album, code) ?? hint`), replayed against
+`lib/audioCheck.ts` by the care exporter. The Mac's editor keeps the general hint on the pointer where a sentence
+replaced it; the phone has no such place. notes/ios.md "Fake FLACs in the apps' Needs a look, F3b".

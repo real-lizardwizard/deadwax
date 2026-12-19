@@ -69,7 +69,8 @@ Navidrome account with its permissions, a password reset, the admin role and Rem
 deadwax keeps things for with no account (see [People](#people)). And last, nothing in the app takes you to the web
 app any more: what was left of the way out to it is gone, and the app's only links out are to MusicBrainz, AutoEq on
 GitHub and the Sharing deadwax guide (see [Manage](#manage)). Since 19 Dec Library care has the web app's **Check for
-fake FLACs** too, and what it found (see [Library care](#library-care)).
+fake FLACs** too, and what it found (see [Library care](#library-care)) - and Needs a look says what it measured under
+each album it flags, and Edit album in the issue's place (see [Needs a look](#needs-a-look)).
 
 **Nothing of Phase 2, the lyrics, the EQ, the turntable, play history, your library downloaded,
 playlists, artists, songs, Search, Requests, Get or Manage has been seen on an iPhone yet.** It's built and tested on a Mac,
@@ -1880,7 +1881,10 @@ doesn't list. Pull down to read the library again.
   library. Each is drawn on this page, under the strip, its button at the page's foot where it has one - Release's
   Revert and Apply, Tags' Select all and Edit tracks…, Delete's Delete permanently (all below).
 - **Needs a Look**, with Edit albums, when something's wrong with the album: each issue, with what it means ("Not
-  matched to MusicBrainz", "No cover art"...), as Needs a look in the web app says them. With **Look after the
+  matched to MusicBrainz", "No cover art"...), as Needs a look in the web app says them - and for the fake FLAC
+  check's three (Looks Like a Lossy Copy, 24-Bit in Name Only, Looks Upsampled), what deadwax measured on this album
+  in their place ("Every song uses only 16 of its 24 bits: a 16-bit file padded out."), as the web app's Edit panel
+  does; on the Mac the general words are still under the pointer. With **Look after the
   library** too, **It's Fine as It Is** under them takes the album out of Needs a look for those issues; after it,
   "Marked fine: …" says which, with **Ask About It Again** to put it back. A mark deadwax refuses says why under them;
   one it doesn't answer (or answers with a server error) may still have been kept, so the album is read again and shows
@@ -3979,7 +3983,10 @@ just now." with **Try Again** when that failed, or why some albums may not have 
 cover, its name, its artist and edition, its folder in the typewriter face, a ›, and under them what's wrong, each a
 dot and its words - **New** in purple for a download nobody has looked at, then each issue in amber as Edit album
 names it ("No cover art", "Not matched to MusicBrainz"…) - running onto more lines as it needs; at the accessibility
-text sizes each is a line of its own. "Nothing needs a look." when nothing does. Under the cards: "An album leaves
+text sizes each is a line of its own. Under them, for an album the fake FLAC check flags (deadwax 3.0.8 or later), what
+it measured there - a sentence for each of those issues still to look at, as wide as the card and whole ("Every song
+has nothing above 16.0 kHz. An MP3 of about 128 kbps stops there; a CD rip doesn't."); none for an issue marked fine,
+nor once the card says what became of the album. "Nothing needs a look." when nothing does. Under the cards: "An album leaves
 this list once its issues are fixed or marked fine." When deadwax has no library to read (`LIBRARY_PATH` unset or missing), it
 says so in the list's place. Pull down to read the library again; it's read again too each time the page shows anew,
 and when deadwax comes back into reach. These words are the page's own: a read Edit album makes that fails says
@@ -4021,7 +4028,8 @@ you need it.", and asks nothing. When your session ends, nothing is read, noted 
 again and the page reads the library again, and the count follows.
 
 VoiceOver reads each card once - its album, artist and edition, and what's wrong with it or what became of it ("The
-Slow Rush, Tame Impala, New, No cover art"), with "Open" on the one Edit album has open - the strip as tabs ("All, 12
+Slow Rush, Tame Impala, New, No cover art"), with "Open" on the one Edit album has open, then the fake FLAC check's
+sentences last - the strip as tabs ("All, 12
 albums", selected), and Marked fine · N as "Marked fine, 2 albums". Edit album's bar reads as "Previous album", "2 of
 9" and "Skip" (with "Leave this one for now and move on") or "Next album", and each step is said: "3 of 9: The Slow
 Rush". With Reduce Motion on, cards don't slide as the list changes. Every line grows with the text size.
@@ -4034,7 +4042,9 @@ it shows, and **Refresh** last: the circling arrow, the Library's own sign for R
 and is dimmed while the library is being read, while an album is open beside the list, and while deadwax can't be
 reached. As the room runs out Show's word goes first, then Marked fine moves into the pop-up, then the pop-up says just
 Show. The list: Album with its cover and its issues - the first one and "+2" when they don't all fit, every one under
-the pointer with the folder - then Artist and Issues, how many each still has. Under it: "The count in the sidebar and
+the pointer with the folder - then Artist and Issues, how many each still has. Under a flagged album's cells, the fake
+FLAC check's sentences, as on the phone: starting under the album's name, whole, the row as tall as they make it (in
+the selection's colour when it's selected), and read after the rest by VoiceOver. Under it: "The count in the sidebar and
 this list always agree: an album leaves once its issues are fixed or marked fine." Click an album (or reach it with
 the arrow keys and let it rest a moment): its editor opens beside the list in the same run as the phone's, with ‹, "1
 of 3" and **Skip ›** under its chip. Clicking another album while the run lasts steps to it, as Skip does; with
@@ -4121,7 +4131,8 @@ check ends it at once - and either says only that. When it listed anything, a ro
 thing it found - **Flagged**, **Borderline**, **An Odd Song**, **Couldn't Be Read**, **Couldn't Be Checked** - each
 with how many, and in each the albums, each with deadwax's own line of what was found ("Every song has nothing above
 16.0 kHz. An MP3 of about 128 kbps stops there; a CD rip doesn't."). Tap one to open Edit album on its folder: rename it there and its row follows the folder; delete it and the
-row stays, marked **Deleted**, opening nothing. Needs a look's count follows once a check that measured anything ends.
+row stays, marked **Deleted**, opening nothing. Needs a look's count follows once a check that measured anything ends,
+and its rows then say what was measured under each album the check flags (see [Needs a look](#needs-a-look)).
 
 **One run at a time on the phone** (the web app runs the three at once): while one goes - the check too - the others'
 buttons are dimmed, with "One run at a time - this one can start once Covers has finished." (or "once Fake FLACs has
@@ -12866,14 +12877,53 @@ changes nothing; narrow it to a few albums - a whole library takes a long time.
   Lyrics and Fake FLACs line up in one column, each name on one line, and the boxes still sit side by side in the
   window as it opens.
 
+#### Fake FLACs in Needs a look (1325-1334)
+
+What the fake FLAC check measured, where the web app shows it (described under [Needs a look](#needs-a-look)): a
+sentence under each flagged album's row, and in Edit album in the issue's place. App 0.13 (a build after 19 Dec) with
+deadwax 3.0.8 or later, as an admin unless said. **Not verified anywhere yet, and nobody has seen any of it**: built
+on James's Mac and run in its tests (the web's own rule replayed), never drawn on a screen or run against a real
+deadwax. The phones: on Green Anole, then on Ethan's phone (or "not done yet"), after TestFlight's next build. It
+needs albums the check has flagged: Check for fake FLACs (1299-1324) narrowed to a few, or albums the web app's Needs
+a look already shows a sentence under - compare with that page as you go.
+
+- **1325 A flagged album's row.** (Both.) **Not done yet - nobody has seen this.** In Needs a look, a flagged album's
+  card (its row on the Mac) has its chip - Looks Like a Lossy Copy, 24-Bit in Name Only or Looks Upsampled - and
+  under its chips (on the Mac under its cells, starting under the album's name) deadwax's sentence, whole, wrapping,
+  the words the web app's row shows. Say if anything is cut short.
+- **1326 Two sentences.** (Both.) **Not done yet - nobody has seen this.** An album with two of them (24-Bit in Name
+  Only and Looks Upsampled, say): two sentences, in the chips' order. An album the check didn't flag looks as before.
+- **1327 Marked fine.** (Both.) **Not done yet - nobody has seen this.** On the Mac, mark one of an album's two fine
+  (It's Fine at the end of its line in Release's Needs a Look box): back in the list its sentence is gone and the
+  other's stays. Mark an album fine as it is: under **Marked fine · N** its card (row) has no sentence.
+- **1328 In a run.** (Both.) **Not done yet - nobody has seen this.** Work through Needs a look: once a flagged album
+  is applied, marked fine or deleted, its row says Fixed, Marked fine or Deleted, faded, with no sentence under it.
+- **1329 Edit album.** (Both.) **Not done yet - nobody has seen this.** Open a flagged album: Edit album's Needs a
+  Look (Release's box on the Mac) has the album's sentence under the issue where its general words were, and another
+  issue (No cover art) keeps its general words. On the Mac, hold the pointer over the flagged issue's line: its
+  general words show - the lossy one's end "It is a likelihood, not proof: ignore it if you trust this copy, or get
+  another." - and over No cover art's line nothing does.
+- **1330 The Mac's smallest window.** (Mac only.) **Not done yet - nobody has seen this.** In the smallest window
+  (the list 280 wide, no Artist column), at View > Row Size's Small, Medium and Large: a flagged album's row grows to
+  hold its sentences, which start under the album's name; nothing is cut, and no row overlaps another. Select it: its
+  sentences are in the selection's colour. The arrow keys, Return and a click go through it as through any row, and
+  a row selected beyond the list's edge is scrolled into view.
+- **1331 The Mac, wider.** (Mac only.) **Not done yet - nobody has seen this.** Widen the window until the Artist
+  column shows (the list 398 wide): the sentences take fewer lines, still under the album's name.
+- **1332 The largest text.** (The phones.) **Not done yet - nobody has seen this.** At the accessibility text sizes,
+  the card's sentence wraps over as many lines as it needs and nothing is cut; Edit album's too.
+- **1333 VoiceOver.** (Both.) **Not done yet - nobody has seen this.** With VoiceOver on, a flagged album's card (row)
+  is read once: its album, artist, chips, "Open" on the one open, then the sentence, last. In Edit album each issue is
+  read once, its name and its sentence. On the Mac, say whether VoiceOver also reads the flagged issue's general words
+  (its pointer help) as a hint - that is fine if it does.
+- **1334 From Library care.** (Both.) **Not done yet - nobody has seen this.** In Library care's Fake FLACs, open a
+  Flagged album: Edit album shows the sentence the list showed for it.
+
 ## What it can't do yet
 
 These are the web app's for now - open deadwax's address in a browser for them, since nothing in the app takes you
-there. Looking after deadwax is the app's own (see [Manage](#manage)), all but one part of it:
+there. Looking after deadwax isn't among them any more: every managing tool is the app's own (see [Manage](#manage)).
 
-- **What the fake FLAC check found, under a row of Needs a look** and in Edit album's issues (since 3.0.10, 15 Dec).
-  The app's Library care runs the check and lists what it found (see [Library care](#library-care)); Needs a look
-  and Edit album don't say it yet.
 - **The visualizer on the iPhone**: the web app's, on a desktop. On the Mac the player bar's **Visualizer** shows the
   five drawings, with their options and full screen (see [The Mac app](#the-mac-app)); each opening starts afresh -
   nothing it drew is kept once it closes - and it has no setting of its own for sensitivity to flashing light.

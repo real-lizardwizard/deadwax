@@ -45475,3 +45475,108 @@ against 895a2ba9 (stop 815), App 719 (stop 720).
 - **Letting an unanswered call go**: on reach(false), for all four runs together.
 - **Never drawn, never run against a real deadwax**: built on James's Mac without signing; the screens, VoiceOver, the
   toolbar's folds and the wait against a NAS are the checks' (1299-1324).
+
+## Fake FLACs in the apps' Needs a look, F3b (19 Dec)
+
+James (19 Dec): "put the fake flac check on the apps". F3a brought the run to Library care; F3b brings what it measured
+to Needs a look, where the web has had it since 3.0.10 (notes/audio-check.md "Needs a look's evidence"): each album's
+own sentence under its row, and in both editors in place of the issue's general hint. Built from ios at 182a74a4 on
+`fake-flac-evidence`. Checks 1325-1334. No server change, no diff in DeadwaxAudio, `ui/` or `src/`. App Design ruled
+step 1's report (seven points, A-G) before the build.
+
+**The rule is the web's exactly**: a row draws `mark ? [] : evidenceLines(album, outstandingIssues(album))` - a line
+for each of the check's three issues still outstanding that the scan sent a sentence for, in the issues' order; none
+for an issue marked fine, none on a row a session has marked (Fixed, Marked fine, Deleted), none made up. A sentence
+blank after JavaScript's trim is none; the words go as sent. The scan carries them since deadwax 3.0.8 (`audio_check
+.evidence[code]` on each album, decoded loosely by F3a's `AudioCheckAlbum`).
+
+### Core
+
+- **`AudioCheck.issues`, `evidence(album, code:)`, `evidenceLines(album, outstanding:)`**: `AUDIO_ISSUES`,
+  `audioEvidence`, `evidenceLines`. The code compared by code units (`WebText.same`), the blank test `WebText.trim`.
+- **`NeedsLookPage.evidence(row)`**: the row's lines, by the rule above.
+- **`NeedsLookWords.row(..., evidence: [String] = [])`**: the sentences read last, after Open (ruling D: the short
+  words first) - "Arrival, ABBA, Looks Like a Lossy Copy, Open. Every song has nothing above …". Every other caller
+  unchanged.
+- **`MetadataQueue.line(album, code, types)`**: the editors' line - the sentence, else the hint - and `help`, the hint
+  the sentence replaced, "" where it replaced none (ruling E).
+- **The exporter** (ruling F): `export-care-vectors.cjs` compiles `lib/audioCheck.ts` beside its three, and after every
+  existing case writes 152 evidence cases on a seed of their own (3108): `lib/audioCheck.ts` run as it is, the row's
+  rule read out of NeedsALook.tsx and the editor's line and title out of MetadataEditor.tsx by pattern. Their hashes
+  go in a new `evidence_from`, so `made_from` - and every one of the 23 older keys - is byte for byte as it was: the
+  old fixture is a byte prefix of the new one, and `--check` passed before the change and after it. The cases:
+  no `audio_check`, a null one, one with no evidence, evidence null, an array, a string, a number; all three issues in
+  either order and among others; one marked fine, all marked fine; evidence for an issue not raised and for one not
+  the check's; a key in another case; the same issue twice and one sentence for two; each mark; eight blanks (JS white
+  space, U+FEFF, U+3000, U+2028...); thirteen sentences as sent (spaces round them, accents, a newline, and U+200B,
+  NEL and U+180E, which JS doesn't trim); nine values that aren't words; a type with an empty hint and two unknown; and
+  a hundred seeded. `CareVectorTests.theEvidenceIsTheWebs` replays every one - the row's lines, `evidence` for eight
+  probe codes, each outstanding issue's editor line and its help. Broken on purpose (no blank test, help always the
+  hint) it failed 200 expectations.
+
+### App
+
+- **The phone** (ruling C): `NeedsLookCard(row:chips:evidence:)` - each sentence a `Text` under the chips, in the
+  card's own stack and so its whole width, at 13 (`Typeface.Phone.text(.small)`) in t2,
+  `.fixedSize(horizontal: false, vertical: true)`, no lineLimit. The card's VoiceOver label gains `evidence:`.
+- **The Mac** (rulings A, B, G): MacColumnList's `below:` (Requests' hook, MacRowBelow) - the sentences under the
+  row's cells, on its ground and inside its one VoiceOver element, never in a cell. At the title's indent: a cell's 10
+  (`MacNeedsLookLook.cellSide`, MacColumnList's `.padding(.horizontal, 10)`), the cover, the 8 after it - 38, 46 or 58;
+  10 at the right; 2 between sentences, 9 under them (Requests' note's). 11.5 (`Typeface.Mac.text(.label)`), t2, selt
+  when the row is drawn selected. No chip before it. The row's `voice:` label gains `evidence:`.
+- **The editors**: `MetadataQueue.line(album, code, types)` in place of `MetadataQueue.hint` - EditAlbumSheet's
+  `needsALook(_:)` and MacReleaseTab's `needsALook`. The Mac's line wears `.help(line.help)` (ruling E): the general
+  hint on the pointer only where the sentence replaced it - the lossy hint ends "It is a likelihood, not proof: …",
+  which with first-guess thresholds should stay reachable - and `.help("")`, no help, for every other issue. If
+  Catalyst speaks it as VoiceOver's hint, that is acceptable (App Design). **The phone has no such place and gets
+  nothing**: on a phone the general hint is gone from a flagged issue's line.
+
+### Rows that grow (read in the code)
+
+MacColumnList's box (MacColumnList.swift, `box`) lays its rows in a `LazyVStack(spacing: 0)`, each `line(...)`
+`.modifier(menu(row)).id(row.id)`; the fixed `.frame(height:)` in `line` is on the cells' HStack alone, and
+`MacRowBelow` stacks the `below` view under it in a `VStack(spacing: 0)` - so a row is as tall as its sentences make
+it and the next row starts under it; no row overlaps another. The three `proxy.scrollTo` calls (the selection
+changing, View > Row Size changing, a header's sort) go by id, not by offset, so a selected row is still brought into
+view. Nothing in the list computes from a row's height (no paging arithmetic). Requests has drawn its notes this way
+since U6c-1.
+
+### Measured
+
+tests/ios_fonts.py, M PLUS 1 Regular at 11.5, its line 16.65; broken at spaces only - CoreText also breaks after a
+hyphen, which never takes more lines. The narrow page's 280 list (no Artist column; Issues' 62 inside the 280 the sentence spans): room 232, 224 and 212
+at Small, Medium and Large. The sentences are src/audio_check.py `_evidence`'s own, over its forms (one song and many,
+all checked or not, three-digit counts, each cliff LOSSY_LIKE names, CD and hi-res rates, each depth): the longest
+lossy is "998 of the 999 songs checked have nothing above 19.6 kHz. An MP3 of about 192 kbps stops there; a hi-res
+recording doesn't." (705.5 wide), the longest padded "998 of the 999 songs checked use only 16 of their 24 bits:
+16-bit files padded out." (460.9). Each word fits every room (the widest, "stretched.", 56.9).
+
+| row size | one sentence (the typical lossy, 3 lines) | the typical pair (padded + upsampled) | the longest pair (lossy 4 + padded 3) |
+| --- | --- | --- | --- |
+| Small (30) | 89.0 | 107.6 (2 + 2 lines) | 157.6 |
+| Medium (40) | 99.0 | 134.3 (2 + 3) | 167.6 |
+| Large (52) | 111.0 | 146.3 (2 + 3) | 179.6 |
+
+Height = the row's cells + the lines + 2 between sentences + 9 under. The longest pair is pinned
+(`test_the_macs_row_draws_each_sentence_whole_under_its_cells`): 4 and 3 lines at each size, every word inside the
+room, the three heights.
+
+### Pins
+
+`test_ios_needs_look_look.py`: the phone's card (each sentence's Text after the chips, nothing cutting or framing it,
+13 the phone's small), the card's label with `evidence:`; the Mac's `below:` closure, the evidence view's font, colour,
+indent and padding with no lineLimit, truncation or chip, `MacNeedsLookLook`'s four sizes, MacColumnList's cells then
+MacRowBelow, its lazy stack and scrolls by id, the measure above; the Mac's voice label; both editors' line, the
+Mac's `.help(line.help)` once and the phone's none, `MetadataQueue.line`'s rule, and `AudioCheck.issues` equal to
+the web's `AUDIO_ISSUES` and each an issue the server's `ISSUE_TYPES` describes. `test_ios_artist_look.py`: Needs a
+look's MacColumnList asks `voice:` and `below:` and none of Requests' other hooks. `test_ios_audio_check.py:101`'s
+comment no longer says the kept-only read is F3b's (no app asks it; F3b draws the scan's own `evidence`). Each pin was
+seen to fail with the thing it holds broken (the Mac's font, a lineLimit on the phone's sentence, the Mac's help gone).
+
+### Owed, and not verified
+
+- **Never drawn, never run against a real deadwax**: the rows, the growth at each row size, the selection's colour,
+  VoiceOver's reading of the `.ignore` labels and whether Catalyst speaks `.help` are the checks' (1325-1334).
+- The phone's widths are not measured: the card's sentence wraps at the card's width whatever it is.
+- F3a's two owed slices stand: letting an unanswered call go on a loss of reach, and the Mac status bar dropping facts
+  from the left.

@@ -8,7 +8,8 @@ import Foundation
 // - one run at a time among the four, the list fixed as Check is pressed and walked ONCE, never a loop until the count is
 // zero (it may never reach it: a song that fails keeps nothing). It is a likelihood with its evidence shown, never proof:
 // nothing here says a file is genuine, only that nothing was found. The server's sentences (`words`, `evidence`) are data,
-// drawn as they are. Needs a look's evidence (`audioEvidence`, `evidenceLines`) is F3b's.
+// drawn as they are - (F3b) each album's own under its Needs a look row and in the editors' issue lines (`evidence`,
+// `evidenceLines`: the web's `audioEvidence`, `evidenceLines`).
 
 /// The scan's summary of one album folder's FLAC songs (`audio_check` on each album - src/audio_check.py album_verdict):
 /// how many, how many checked and not, and what the judged ones came to. Nil on an album with no FLAC, and from a server

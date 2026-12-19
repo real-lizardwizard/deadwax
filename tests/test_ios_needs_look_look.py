@@ -1019,3 +1019,27 @@ def test_the_editors_say_the_albums_own_sentence_in_the_hints_place():
     assert issues and web and issues.group(1).replace('"', "'") == web.group(1)
     assert all(code in metadata_health.ISSUE_TYPES for code in re.findall(r'"(\w+)"', issues.group(1)))
 
+
+def test_the_guide_says_it_and_asks_checks_1325_to_1334():
+    docs = re.sub(r"\s+", " ", (REPO / "docs" / "ios.md").read_text(encoding="utf-8"))
+    own = docs[docs.index("#### Fake FLACs in Needs a look (1325-1334)"):docs.index("## What it can't do yet")]
+    assert docs.index("#### Fake FLACs in Library care (1299-1324)") < docs.index("#### Fake FLACs in Needs a look")
+    for check in range(1325, 1335):
+        assert f"- **{check} " in own, check
+    assert own.count("**Not done yet - nobody has seen this.**") == 10
+    # (App Design's ruling E) the Mac's pointer help, in Edit album and to VoiceOver
+    assert "hold the pointer over the flagged issue's line: its general words show" in own
+    assert "say whether VoiceOver also reads the flagged issue's general words (its pointer help) as a hint" in own
+    # what became false: the can't-do bullet and its list's "all but one part of it"
+    cant = docs[docs.index("## What it can't do yet"):docs.index("## When something goes wrong")]
+    assert "all but one part" not in cant and "Needs a look and Edit album don't say it yet" not in cant
+    assert "Looking after deadwax isn't among them any more: every managing tool is the app's own" in cant
+    for said in ("and Needs a look says what it measured under each album it flags, and Edit album in the issue's place",
+                 "for the fake FLAC check's three (Looks Like a Lossy Copy, 24-Bit in Name Only, Looks Upsampled)",
+                 "Under them, for an album the fake FLAC check flags (deadwax 3.0.8 or later), what it measured there",
+                 "Under a flagged album's cells, the fake FLAC check's sentences, as on the phone",
+                 "and its rows then say what was measured under each album the check flags"):
+        assert said in docs, said
+    notes = (REPO / "notes" / "audio-check.md").read_text(encoding="utf-8")
+    assert "The evidence in Needs a look is F3b's (below)." in notes and "## F3b - the evidence in the apps" in notes
+    assert "Needs a look's evidence (`audioEvidence`, `evidenceLines`) is F3b's" not in core("AudioCheck.swift")
