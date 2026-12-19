@@ -2343,9 +2343,9 @@ def test_a_run_under_way_says_what_quitting_does_on_the_mac():
     care = bare(app["Mac/Manage/MacLibraryCarePage.swift"])
     runs = _body(care, "private struct MacRunsBox: View {")
     assert 'runsNote: String { "\\(oneAtATime) \\(screenOnNote)" }' in (CORE / "CarePages.swift").read_text(encoding="utf-8")
-    assert runs.index("Text(LibraryCare.runsNote)") < runs.index(
-        "if let under = care.runs.under, let quit = LibraryCare.quitNote(Platform.device, kind: under.kind) {\n"
-        "                    Text(quit)")
+    #? (F3a's fix round) a Get's or the check's, by MacRunsBox's `quitNote`
+    assert runs.index("Text(LibraryCare.runsNote)") < runs.index("if let quit = quitNote {\n                    Text(quit)")
+    assert "if let under = care.runs.under { return LibraryCare.quitNote(Platform.device, kind: under.kind) }" in runs
     # the phone's says nothing of quitting: its words are none there, and its page isn't the Mac's
     assert "quitNote" not in bare(app["Manage/LibraryCareScreen.swift"])
     group = bare(app["Manage/ServerSettingsGroupScreen.swift"])

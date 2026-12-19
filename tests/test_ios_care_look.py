@@ -592,8 +592,10 @@ def test_the_phones_check_is_a_fourth_row_its_name_at_its_own_width():
     assert "if let note { CareLine(words: note, colour: DWPalette.t3) }" in row
     # one run at a time, both ways: a Get's row says it waits behind the check, the check's row behind a Get
     kind = flat(struct(code(CARE), "KindRow"))
-    assert ("?? (runs.checking != nil && targets?.isEmpty == false ? LibraryCare.waiting(behind: AudioCheck.title) "
-            ": nil)") in kind
+    #? (the fix round, L3) spelled out for Xcode 26.6's type-checker, the fallback a typed let of its own
+    assert ("let behindCheck: String? = runs.checking != nil && targets?.isEmpty == false ? "
+            "LibraryCare.waiting(behind: AudioCheck.title) : nil let waiting: String? = runs.under.map {") in kind
+    assert "} ?? behindCheck" in kind
     assert "targets?.isEmpty == false ? LibraryCare.waiting(for: other.kind) : nil" in row
     # (addition 2) the row to Fake FLACs: "12 albums listed", drawn only when the last run listed any
     assert ("if let found = care.runs.checkFound, AudioCheck.listed(found) > 0 { NavigationLink(value: "
@@ -610,6 +612,20 @@ def test_the_check_is_driven_as_a_run_is():
     # (ruling 12) a 403 stops it as it stops a Get, with /me asked again - before the step is counted
     assert drive.index("if case .forbidden = step { Task { await server.refreshMe() } }") < drive.index(
         "runs.finishedCheck(step)")
+    #? (the fix round, Medium 2 ii) an album that never answered: the next is asked for only once Reachability's own
+    #? probe (the transport's silence set it off) has settled - out of reach, nextCheck ends the run there
+    assert ("runs.finishedCheck(step) if case .failed(_, away: true) = step { await reachability.settled() } "
+            "case .ended(let measured):") in drive
+    reach = flat(code(APP / "Models" / "Reachability.swift"))
+    assert ("func settled() async { await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in "
+            "DispatchQueue.main.async { c.resume() } } guard probing else { return } await withCheckedContinuation { "
+            "(done: CheckedContinuation<Void, Never>) in settling.append(done) } }") in reach
+    assert ("if probing != rule.probing { probing = rule.probing } if !probing { while let waiter = settling.popLast() "
+            "{ waiter.resume() } }") in reach
+    # no probe of its own, and no sleep: the one probe is act()'s
+    assert reach.count("probeSession.data(for:") == 1 and "Task.sleep" not in reach
+    # the Gets' drive untouched
+    assert "settled()" not in flat(body(model, "private func drive(_ mine: Int) async {"))
     # once over: Needs a look's count told if it measured anything, the result said, the screen let sleep, read again
     assert ("case .ended(let measured): if measured { navigation?.managed() } "
             "AccessibilityNotification.Announcement(runs.checkResult).post() screen() readIfNeeded(again: false) "
@@ -635,6 +651,9 @@ def test_the_fake_flacs_page_opens_each_album_and_hears_back():
             "[AudioCheck.FoundRow] = found.rows(group) if !listed.isEmpty {") in page
     assert 'PhoneGroup(legend: "\\(group.title) \\u{b7} \\(listed.count)") {' in page
     assert "if let found = care.runs.checkFound, AudioCheck.listed(found) > 0 {" in page
+    #? (the fix round, L7) with none listed: the title alone, Checking… while a run goes - no "0 albums listed"
+    assert ("} description: { if let now = care.runs.checking { Text(AudioCheck.checking(now.run)) } }") in page
+    assert "listedLine" not in page
     # a row: Edit album on its folder, carrying Library care - a deleted one marked, opening nothing
     row = flat(struct(code(FAKE), "FoundRowView"))
     assert ("guard !row.deleted else { return } navigation.editAlbum(AlbumEditRequest(target: .folder(row.path), "
@@ -742,12 +761,25 @@ def test_the_macs_check_folds_into_the_toolbar_on_every_page():
 
     assert bar(rescan, groove, *gets, check, 8) <= page
     assert bar(rescan, groove, popup(core_word("getMenu")), check, 8) <= beside
+    #? (the fix round, L4) at the smallest window the LONG lit words show for a library of hundreds; the short ones
+    #? only beside the side panel, or at the smallest window with a thousand or more
+    lit_at = lambda done, total: button(f"Checking for Fake FLACs · {done} of {total}", "semibold")  # noqa: E731
+    stop_at = lambda done, total: max(button("Stop After This Album"), button(f"Stopping After {done} of {total}"))  # noqa: E731
+    assert beside < bar(rescan, groove, lit_at(3, 212), 8, stop_at(3, 212)) <= smallest
+    assert bar(rescan, groove, lit_at(1400, 1400), 8, stop_at(1401, 1400)) > smallest
     assert bar(rescan, groove, lit_long, 8, stop) > smallest, "the long words need L3 at the smallest window"
     assert bar(rescan, groove, lit_short, 8, stop) <= beside
     assert popup(core_word("menuLabel")) + 2 * 12 <= beside
     tools = flat(struct(code(MAC_CARE), "MacCareTools"))
     assert tools.count("if parts.rescan && (parts.bulk || check) { MacGroove() }") == 2
-    assert "if check { checkButton(short: false) } Spacer(minLength: 8) stop } folded(short: false) folded(short: true)" in tools
+    #? (the fix round, L5) hidden in L1 too while a Get runs, bending ruling 6's "every button": L1 running measures
+    #? what it did before F3a, so a Get late in a big run doesn't push the bar to L2 mid-run
+    assert ("if check && care.runs.under == nil { checkButton(short: false) } Spacer(minLength: 8) stop } "
+            "folded(short: false) folded(short: true)") in tools
+    titled_gets = [button(f"{label} · 1400") for label in ("Get Covers", "Get Lyrics")]
+    running = bar(rescan, groove, titled_gets[0], button("Getting CD Art · 1400 of 1400", "semibold"), titled_gets[1], 8,
+                  max(button("Stop After This Album"), button("Stopping After 1401 of 1400")))
+    assert running <= page < running + 6 + check, running
     assert "if check && care.runs.under == nil { checkButton(short: short) }" in tools
     assert ("if let under = care.runs.under { lit(under.kind, under.run) } else if care.runs.checking == nil { "
             "DWPopUp(words: LibraryCare.getMenu.titled) {") in tools
@@ -775,6 +807,10 @@ def test_the_macs_check_row_status_bar_and_found_box():
     assert "MacGroupBox(legend: LibraryCare.runsTitle(bulk: bulk, audio: care.checkShown), ground: DWPalette.bg) {" in runs
     assert "if bulk { ForEach(BulkTargets.kinds" in runs
     assert "if care.checkShown { MacCheckRow(online: online, snapshot: snapshot) }" in runs
+    #? (the fix round, ruling B) under the runs while the check runs, what ⌘Q does - as a Get's
+    assert "if let quit = quitNote { Text(quit)" in runs
+    assert ("if let under = care.runs.under { return LibraryCare.quitNote(Platform.device, kind: under.kind) } return "
+            "care.runs.checking == nil ? nil : LibraryCare.quitNote(Platform.device, label: AudioCheck.label)") in runs
     # (ruling 5) the names' column 76: Fake FLACs on one line at 13 semibold, every kind's name in the same column
     assert _number(code(MAC_CARE), "nameWidth") == 76 and _width("Fake FLACs", 13, "semibold") <= 76
     row = flat(struct(code(MAC_CARE), "MacCheckRow"))
@@ -790,8 +826,9 @@ def test_the_macs_check_row_status_bar_and_found_box():
     assert "Button(AudioCheck.startLabel(count: targets.count)) { care.startCheck() }" in row
     assert "if !runs.checkStopping { Button(stop) { care.stopCheck() } }" in row
     kind = flat(struct(code(MAC_CARE), "MacKindRow"))
-    assert ("?? (runs.checking != nil && targets?.isEmpty == false ? LibraryCare.waiting(behind: AudioCheck.title) "
-            ": nil)") in kind
+    assert ("let behindCheck: String? = runs.checking != nil && targets?.isEmpty == false ? "
+            "LibraryCare.waiting(behind: AudioCheck.title) : nil let waiting: String? = runs.under.map {") in kind
+    assert "} ?? behindCheck" in kind
     # (ruling 7) the status bar: the check's count only where it can check, while no Get runs (Core's status)
     assert ("check: (shown: care.checkShown && !care.cannotCheck, count: snapshot.checkTargets?.count), "
             "checkRun: care.runs.checking?.run)") in mac
@@ -804,8 +841,21 @@ def test_the_macs_check_row_status_bar_and_found_box():
         return sum(fact(words) for words in facts) + len(facts) - 1 + 2 * 4
 
     shown = ("140 album folders", "140 without a cover", "140 without CD art", "140 without lyrics")
-    for last in ("140 albums to check", "Run: 140 of 140", "Check: 140 of 140"):
+    for last in ("140 to check", "Run: 140 of 140"):
         assert status(*shown, last) <= smallest, last
+    #? (the fix round, Medium 1) idle at four digits fits too: the check's fact "N to check", and left out while Narrow
+    #? to is typed; a RUN at four digits is still cut (666-667, as before F3a) - the bar dropping facts from the left is
+    #? owed
+    for n in (1400, 9999):
+        assert status(f"{n} album folders", f"{n} without a cover", f"{n} without CD art", f"{n} without lyrics",
+                      f"{n} to check") <= smallest, n
+    narrowed = ("140 of 1400 album folders", "140 without a cover", "140 without CD art", "140 without lyrics")
+    assert status(*narrowed) <= smallest
+    assert status("1400 album folders", "1400 without a cover", "1400 without CD art", "1400 without lyrics",
+                  "Run: 1400 of 1400") > smallest
+    status_code = flat(body(code(CORE / "CarePages.swift"), "public static func status(folders all: Int,"))
+    assert ("if let check, check.shown, under == nil, checkRun == nil, JSText.trim(typed).isEmpty, let count = "
+            "check.count { leading.append(AudioCheck.statusFact(count: count)) }") in status_code
     # the box: a table for each thing found, its rows opening Edit album pushed over this page, a deleted one inert
     found = flat(struct(code(MAC_CARE), "MacFoundBox"))
     assert "MacGroupBox(legend: AudioCheck.title, ground: DWPalette.bg) {" in found

@@ -371,6 +371,8 @@ final class CareRunModel {
                 guard mine == generation else { return }
                 if case .forbidden = step { Task { await server.refreshMe() } }
                 runs.finishedCheck(step)
+                // (the fix round) never answered: the next album waits for Reachability's probe - out of reach, it ends
+                if case .failed(_, away: true) = step { await reachability.settled() }
             case .ended(let measured):
                 if measured { navigation?.managed() }
                 AccessibilityNotification.Announcement(runs.checkResult).post()

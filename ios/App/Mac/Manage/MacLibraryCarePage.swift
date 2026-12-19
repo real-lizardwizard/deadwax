@@ -19,10 +19,10 @@ import SwiftUI
 ///   the run under way.
 /// - (F3a - notes/ios.md "Fake FLACs in the apps' Library care (F3a)") The fake FLAC check, Look after the library's on a
 ///   server that has it: a fourth row in the runs' box (its heading `runsTitle(bulk:audio:)`), the names' column 76 for
-///   its name; its button last in the toolbar - beside the Gets' pop-up as it folds, hidden there while a Get runs, lit
-///   while it runs ("Checking for Fake FLACs · 4 of 14", "Checking · 4 of 14" folded tight); in the status bar how many
-///   albums it would take while no Get runs, and "Check: 4 of 14" while it runs. What its last run found is a Fake FLACs
-///   box under the runs, each row opening Edit album on its folder, pushed over this page.
+///   its name; its button last in the toolbar (hidden while a Get runs), lit while it runs; in the status bar "212 to
+///   check" while no Get runs and nothing is typed in Narrow to, "Run: 4 of 14" while it runs; under the runs then, what
+///   ⌘Q does. What its last run found is a Fake FLACs box under the runs, each row opening Edit album on its folder,
+///   pushed over this page.
 ///
 /// Every gate is the phone's: Rescan with Look after the library, the runs with Edit albums, the collection with logins on
 /// as well; nothing pressed out of reach or before a read to trust; Stop lands after the album under way, never before
@@ -201,8 +201,8 @@ struct MacLibraryCarePage: View {
 
 /// Library care's toolbar (LibraryCare.dc.html's `.bar`): Rescan the library, the groove, the three Gets (the running
 /// one lit), Stop after this album at its end while a run goes - folded as the window narrows. (F3a) The fake FLAC
-/// check's button after the Gets, lit while it runs - beside the Gets' pop-up as it folds (hidden while a Get runs: it
-/// couldn't start), in place of it while it runs, its lit words short at the next fold - and in the last pop-up.
+/// check's button after the Gets, lit in the Gets' pop-up's place while it runs, short at the next fold, in the last
+/// pop-up; hidden while a Get runs (it couldn't start), in L1 too (the fix round, bending ruling 6: no mid-run jump).
 private struct MacCareTools: View {
     let online: Bool
     let snapshot: LibraryCare.Snapshot
@@ -222,7 +222,7 @@ private struct MacCareTools: View {
                         get(kind)
                     }
                 }
-                if check { checkButton(short: false) }
+                if check && care.runs.under == nil { checkButton(short: false) }
                 Spacer(minLength: 8)
                 stop
             }
@@ -513,7 +513,7 @@ private struct MacRunsBox: View {
                     .foregroundStyle(DWPalette.t3)
                     .fixedSize(horizontal: false, vertical: true)
                 // (the Mac app, slice 7) what ⌘Q does to a run - nothing keeps it going past a quit
-                if let under = care.runs.under, let quit = LibraryCare.quitNote(Platform.device, kind: under.kind) {
+                if let quit = quitNote {
                     Text(quit)
                         .font(Typeface.Mac.text(.label))
                         .foregroundStyle(DWPalette.t3)
@@ -521,6 +521,12 @@ private struct MacRunsBox: View {
                 }
             }
         }
+    }
+
+    /// What ⌘Q does to the run under way: a Get's, or the check's (ruling B) - none on the phone, none with no run.
+    private var quitNote: String? {
+        if let under = care.runs.under { return LibraryCare.quitNote(Platform.device, kind: under.kind) }
+        return care.runs.checking == nil ? nil : LibraryCare.quitNote(Platform.device, label: AudioCheck.label)
     }
 }
 
@@ -541,9 +547,11 @@ private struct MacKindRow: View {
         let under = runs.under?.kind == kind ? runs.under : nil
         let line = under.map(LibraryCare.runLine) ?? LibraryCare.rowLine(kind, count: targets?.count)
         let result = runs.result(kind)
-        let waiting = runs.under.map { (other: CareRuns.Under) -> String? in
+        let behindCheck: String? = runs.checking != nil && targets?.isEmpty == false
+            ? LibraryCare.waiting(behind: AudioCheck.title) : nil
+        let waiting: String? = runs.under.map { (other: CareRuns.Under) -> String? in
             other.kind != kind && targets?.isEmpty == false ? LibraryCare.waiting(for: other.kind) : nil
-        } ?? (runs.checking != nil && targets?.isEmpty == false ? LibraryCare.waiting(behind: AudioCheck.title) : nil)
+        } ?? behindCheck
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .center, spacing: 10) {
                 Text(LibraryCare.heading(kind))

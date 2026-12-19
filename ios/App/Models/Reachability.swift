@@ -35,6 +35,7 @@ final class Reachability {
     @ObservationIgnored private let monitor = NWPathMonitor()
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var handlers: [@MainActor () -> Void] = []
+    @ObservationIgnored private var settling: [CheckedContinuation<Void, Never>] = []
     @ObservationIgnored private var started = false
     @ObservationIgnored private let probeSession: URLSession = {
         let configuration = URLSessionConfiguration.ephemeral
@@ -88,6 +89,14 @@ final class Reachability {
         }
     }
 
+    /// (F3a's fix round) Once the probe a request nothing answered set off has settled - at once with none out. The
+    /// transport's word comes by the main queue (`heard`), so this waits behind it first.
+    func settled() async {
+        await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in DispatchQueue.main.async { c.resume() } }
+        guard probing else { return }
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in settling.append(done) }
+    }
+
     /// Someone asked: a pull to refresh, the banner's Try again - a probe at once while deadwax isn't online.
     func tryNow() {
         act(rule.askNow(now: Monotonic.seconds()))
@@ -136,6 +145,7 @@ final class Reachability {
     private func publish() {
         let changed = reach != rule.reach || (rule.path.map { $0 != path } ?? false)
         if probing != rule.probing { probing = rule.probing }
+        if !probing { while let waiter = settling.popLast() { waiter.resume() } }
         guard changed else { return }
         let was = reach
         reach = rule.reach

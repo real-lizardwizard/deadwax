@@ -342,9 +342,11 @@ private struct KindRow: View {
         let under = runs.under?.kind == kind ? runs.under : nil
         let line = under.map(LibraryCare.runLine) ?? LibraryCare.rowLine(kind, count: targets?.count)
         let result = runs.result(kind)
-        let waiting = runs.under.map { (other: CareRuns.Under) -> String? in
+        let behindCheck: String? = runs.checking != nil && targets?.isEmpty == false
+            ? LibraryCare.waiting(behind: AudioCheck.title) : nil
+        let waiting: String? = runs.under.map { (other: CareRuns.Under) -> String? in
             other.kind != kind && targets?.isEmpty == false ? LibraryCare.waiting(for: other.kind) : nil
-        } ?? (runs.checking != nil && targets?.isEmpty == false ? LibraryCare.waiting(behind: AudioCheck.title) : nil)
+        } ?? behindCheck
         VStack(alignment: .leading, spacing: CareLook.lines) {
             if typeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: CareLook.lines) {

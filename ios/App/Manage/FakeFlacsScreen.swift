@@ -32,21 +32,17 @@ struct FakeFlacsScreen: View {
                     }
                 }
             } else {
-                // a run under way, or another person's gone: nothing listed until a run is over
+                // a run under way, or another person's gone: nothing listed until a run is over, nor said (fix round)
                 ContentUnavailableView {
                     Label(AudioCheck.title.titled, systemImage: "waveform")
                 } description: {
-                    Text(nothingListed)
+                    if let now = care.runs.checking {
+                        Text(AudioCheck.checking(now.run))
+                    }
                 }
             }
         }
         .navigationTitle(AudioCheck.title.titled)
-    }
-
-    /// Said in place of the lists: where a new run is, or that the last one listed none.
-    private var nothingListed: String {
-        if let now = care.runs.checking { return AudioCheck.checking(now.run) }
-        return AudioCheck.listedLine(0)
     }
 }
 
