@@ -78,6 +78,32 @@ import Testing
         }
     }
 
+    /// (F3b) A row's evidence: a sentence for each of the check's issues still outstanding, in their order - none for one
+    /// marked fine or once a session says what became of the album - and VoiceOver hears them last, after Open (App
+    /// Design's ruling D), while a caller with none hears the row as it did.
+    @Test func aRowsEvidenceIsItsOwnAndReadLast() {
+        let check = AudioCheckAlbum(evidence: ["looks_lossy": "Lossy, measured.", "looks_upsampled": "Stretched, measured.",
+                                               "padded_24bit": "Padded, measured.", "no_art": "Not the check's."])
+        let album = ScanAlbum(path: "ABBA/Arrival", artist: "ABBA", album: "Arrival",
+                              issues: ["looks_upsampled", "no_art", "padded_24bit", "looks_lossy"], ignoredIssues: ["padded_24bit"],
+                              needsAttention: true, audioCheck: check)
+        let row = NeedsLook.DrawnRow(key: album.path, album: album, mark: nil)
+        let evidence = NeedsLookPage.evidence(row)
+        #expect(evidence == ["Stretched, measured.", "Lossy, measured."])
+        let chips = ["Looks Upsampled", "No cover art", "Looks Like a Lossy Copy"]
+        #expect(NeedsLookWords.row(row, chips: chips, current: true, evidence: evidence)
+                == "Arrival, ABBA, Looks Upsampled, No cover art, Looks Like a Lossy Copy, Open. Stretched, measured. Lossy, measured.")
+        #expect(NeedsLookWords.row(row, chips: chips, current: false, evidence: evidence)
+                == "Arrival, ABBA, Looks Upsampled, No cover art, Looks Like a Lossy Copy. Stretched, measured. Lossy, measured.")
+        #expect(NeedsLookWords.row(row, chips: chips, current: true)
+                == "Arrival, ABBA, Looks Upsampled, No cover art, Looks Like a Lossy Copy, Open")
+        for mark in [NeedsLook.RowMark.fixed, .ignored, .deleted] {
+            #expect(NeedsLookPage.evidence(NeedsLook.DrawnRow(key: album.path, album: album, mark: mark)).isEmpty)
+        }
+        // an album the scan says nothing of: no line, the row as before
+        #expect(NeedsLookPage.evidence(NeedsLook.DrawnRow(key: "ABBA/Arrival", album: Self.albums[2], mark: nil)).isEmpty)
+    }
+
     @Test func theMacsRowFoldsItsChipsAndSaysThemWhole() {
         #expect(NeedsLookPage.more(3, shown: 1) == "+2" && NeedsLookPage.more(1, shown: 1) == nil)
         #expect(NeedsLookPage.more(0, shown: 1) == nil)

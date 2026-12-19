@@ -458,4 +458,41 @@ import Testing
             #expect(page.allowed == each["allowed"].bool && page.canEdit == each["canEdit"].bool, "the page \(each)")
         }
     }
+
+    // MARK: (F3b) the audio check's evidence
+
+    /// lib/audioCheck.ts's audioEvidence and evidenceLines as they are, NeedsALook.tsx's `mark ? [] : evidenceLines(album,
+    /// outstandingIssues(album))` and MetadataEditor.tsx's `audioEvidence(album, code) ?? issueTypes[code]?.hint` under
+    /// `title={issueTypes[code]?.hint}` - the Mac's pointer help that hint only where the sentence replaced it (App
+    /// Design's ruling E): blank sentences, words that aren't, shapes that aren't, marks, issues marked fine and in any order.
+    @Test func theEvidenceIsTheWebs() {
+        for source in ["ui/src/lib/audioCheck.ts", "ui/src/app/NeedsALook.tsx a row's evidence",
+                       "ui/src/components/MetadataEditor.tsx an issue's line in the editor"] {
+            #expect(fixture["evidence_from"][source].string?.utf8.count == 64, "\(source)'s sha256")
+        }
+        let cases = fixture["evidence"].list
+        #expect(cases.count == 152)
+        #expect(cases.filter { !$0["lines"].list.isEmpty }.count > 50 && cases.contains { $0["lines"].list.count == 3 })
+        for web in cases {
+            let name = web["name"].string ?? "?"
+            let album = EditVectorTests.scanAlbum(web["album"])
+            let mark = web["mark"].string.flatMap(NeedsLook.RowMark.init(rawValue:))
+            #expect(mark?.rawValue == web["mark"].string, "\(name): its mark")
+            let row = NeedsLook.DrawnRow(key: album.path, album: album, mark: mark)
+            #expect(Self.same(NeedsLookPage.evidence(row), Self.strings(web["lines"])), "\(name): the row's lines")
+            for code in web["each"].keys {
+                #expect(Self.same(AudioCheck.evidence(album, code: code), web["each"][code].string), "\(name): \(code)")
+            }
+            let types = EditVectorTests.decoded([String: MetadataIssueType].self, fixture["evidenceTypes"][web["types"].string!])
+            let outstanding = MetadataQueue.outstanding(album), editor = web["editor"].list
+            #expect(outstanding.count == editor.count, "\(name): the editor's issues")
+            for (code, want) in zip(outstanding, editor) {
+                let line = MetadataQueue.line(album, code, types)
+                let replaced = web["each"][code].string != nil
+                #expect(Self.same(code, want["code"].string), "\(name): an issue")
+                #expect(Self.same(line.words, want["words"].string ?? ""), "\(name): \(code)'s line")
+                #expect(Self.same(line.help, replaced ? want["title"].string ?? "" : ""), "\(name): \(code)'s help")
+            }
+        }
+    }
 }

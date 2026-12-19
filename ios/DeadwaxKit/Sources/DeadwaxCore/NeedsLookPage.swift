@@ -144,6 +144,12 @@ public enum NeedsLookPage {
         count > shown ? "+\(count - shown)" : nil
     }
 
+    /// (F3b) The audio check's sentences a row draws under its names and chips - NeedsALook.tsx's `mark ? [] :
+    /// evidenceLines(album, outstandingIssues(album))`: none once a session has said what became of it.
+    public static func evidence(_ row: NeedsLook.DrawnRow) -> [String] {
+        row.mark == nil ? AudioCheck.evidenceLines(row.album, outstanding: MetadataQueue.outstanding(row.album)) : []
+    }
+
     /// The Mac's row on the pointer: its folder, then every chip's words - the whole of what a narrow row folds away.
     public static func help(_ row: NeedsLook.DrawnRow, chips: [String]) -> String {
         ([row.album.path] + (chips.isEmpty ? [] : [chips.joined(separator: " \u{00B7} ")])).joined(separator: "\n")

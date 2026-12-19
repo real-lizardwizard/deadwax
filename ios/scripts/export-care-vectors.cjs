@@ -19,6 +19,10 @@
  * hears, out of app/useQueueSummary.ts the count's rules and out of app/App.tsx who the page is for - each by a
  * pattern, compiled and run as written; and every sentence those say that the phone says too. A pattern that no
  * longer matches stops this script, naming what moved.
+ * And (F3b) the audio check's evidence (AudioCheck.swift's evidence, NeedsLookPage.evidence, MetadataQueue.line):
+ * lib/audioCheck.ts's audioEvidence and evidenceLines run as they are, the row's lines read out of app/NeedsALook.tsx and
+ * the editor's line and title out of components/MetadataEditor.tsx - on a seed of their own, after every case above, so
+ * each of those keys is byte for byte as it was; their sources' sha256s in `evidence_from`, beside `made_from`.
  * Writes ios/DeadwaxKit/Tests/DeadwaxCoreTests/Fixtures/care/care-vectors.json.
  *
  * The file names each source it was made from with its sha256, so ui/test/ioscare.sim.cjs - which runs this with
@@ -51,23 +55,26 @@ const COUNT = 'app/useQueueSummary.ts'
 const APP = 'app/App.tsx'
 const CARE = 'lib/libraryCare.ts'
 const REQUESTS = 'lib/requestsView.ts'
+const AUDIO = 'lib/audioCheck.ts'
 
 const sha256 = (body) => crypto.createHash('sha256').update(body).digest('hex')
 const source = (file) => fs.readFileSync(path.join(UI, 'src', file), 'utf8')
 const madeFrom = Object.fromEntries(SOURCES.map((file) => [`ui/src/${file}`, sha256(source(file))]))
+//? (F3b) where piece() and says() keep their hashes: made_from's, then the evidence's own
+let hashedInto = madeFrom
 
 /** A piece read out of a source by `pattern`: its match, hashed - the script stops when it is gone. */
 function piece(file, pattern, what) {
   const found = pattern.exec(source(file))
   if (!found) throw new Error(`couldn't read ${what} out of ui/src/${file} - the web app's code moved; change this script with it`)
-  madeFrom[`ui/src/${file} ${what}`] = sha256(found[0])
+  hashedInto[`ui/src/${file} ${what}`] = sha256(found[0])
   return found
 }
 
 /** A sentence the component says as written, hashed with what it is - the script stops when it is gone. */
 function says(file, text, what) {
   if (!source(file).includes(text)) throw new Error(`ui/src/${file} no longer says ${JSON.stringify(text)} (${what})`)
-  madeFrom[`ui/src/${file} ${what}`] = sha256(text)
+  hashedInto[`ui/src/${file} ${what}`] = sha256(text)
   return text
 }
 
@@ -75,7 +82,7 @@ function says(file, text, what) {
 
 const OUT = fs.mkdtempSync(path.join(os.tmpdir(), 'deadwax-care-vectors-'))
 execFileSync(path.join(UI, 'node_modules/.bin/tsc'), [
-  ...SOURCES.map((file) => `src/${file}`),
+  ...[...SOURCES, AUDIO].map((file) => `src/${file}`),
   '--rootDir', 'src', '--outDir', OUT,
   '--module', 'commonjs', '--target', 'es2022', '--skipLibCheck', '--moduleResolution', 'node', '--lib', 'es2022,dom',
 ], { cwd: UI, stdio: 'inherit' })
@@ -83,6 +90,7 @@ execFileSync(path.join(UI, 'node_modules/.bin/tsc'), [
 const N = require(path.join(OUT, 'lib/needsLook.js'))
 const Q = require(path.join(OUT, 'lib/metadataQueue.js'))
 const P = require(path.join(OUT, 'lib/permissions.js'))
+const A = require(path.join(OUT, 'lib/audioCheck.js'))
 const ts = require(path.join(UI, 'node_modules/typescript'))
 fs.rmSync(OUT, { recursive: true, force: true })
 
@@ -624,6 +632,141 @@ for (let bits = 0; bits < 64; bits++) {
   permissions.push({ permissions: list, asks: P.asksQueueSummary(perms), queue: P.managing(perms).queue, allowed: page.allowed, canEdit: page.canEdit })
 }
 
+/* ===== (F3b) the audio check's evidence: a row's lines and the editor's, on a seed of their own ===== */
+
+//? read from here on, hashed into `evidence_from`: `made_from` stays byte for byte as it was
+const evidenceFrom = { [`ui/src/${AUDIO}`]: sha256(source(AUDIO)) }
+hashedInto = evidenceFrom
+const rowEvidenceOf = compiled(['mark', 'evidenceLines', 'outstandingIssues', 'album'],
+  `return ${piece(PAGE, /\n\s*const evidence = (mark \? \[\] : evidenceLines\(album, outstandingIssues\(album\)\))\n/, "a row's evidence")[1]}`)
+piece(PAGE, /\{evidence\.map\(\(words\) => \(\n\s*<span key=\{words\} class="app-queue-evidence">\{words\}<\/span>/, "a row's evidence, a line each")
+says(EDITOR, 'const issues = outstandingIssues(album)', "the editor's issues")
+const editorLine = piece(EDITOR, /<span class="metadata-issue" key=\{code\} title=\{(issueTypes\[code\]\?\.hint)\}>[\s\S]*?<span class="text white-tertiary">\{(audioEvidence\(album, code\) \?\? issueTypes\[code\]\?\.hint)\}<\/span>/, "an issue's line in the editor")
+const editorTitleOf = compiled(['issueTypes', 'code'], `return ${editorLine[1]}`)
+const editorWordsOf = compiled(['audioEvidence', 'album', 'code', 'issueTypes'], `return ${editorLine[2]}`)
+
+let evidenceSeed = 3108
+const erand = () => (evidenceSeed = (evidenceSeed * 1103515245 + 12345) % 2147483648) / 2147483648
+const epick = (list) => list[Math.floor(erand() * list.length)]
+const echance = (p) => erand() < p
+const U = (...units) => String.fromCharCode(...units)
+//? the server's labels (src/metadata_health.py), hints shortened - and a set with a hint of '' and two types unknown
+const EVIDENCE_TYPES = {
+  plain: {
+    looks_lossy: { label: 'Looks Like a Lossy Copy', hint: 'Its songs stop dead where MP3 cuts off. It is a likelihood, not proof.', severity: 2 },
+    padded_24bit: { label: '24-Bit in Name Only', hint: 'Its 24-bit songs use no more than 16 of the bits.', severity: 2 },
+    looks_upsampled: { label: 'Looks Upsampled', hint: 'A hi-res rate holding nothing above what a CD holds.', severity: 2 },
+    no_art: { label: 'No cover art', hint: 'Get cover fetches one.', severity: 1 },
+    no_release: { label: 'Not matched to MusicBrainz', hint: 'Find their release and apply it.', severity: 3 },
+  },
+  bare: {
+    looks_lossy: { label: 'Looks Like a Lossy Copy', hint: '', severity: 2 },
+    looks_upsampled: { label: 'Looks Upsampled', hint: 'Stretched.', severity: 2 },
+    no_art: { label: 'No cover art', hint: '', severity: 1 },
+  },
+}
+const AUDIO_CODES = ['looks_lossy', 'padded_24bit', 'looks_upsampled']
+const EVIDENCE_CODES = [...AUDIO_CODES, 'no_art', 'no_release', 'mystery_code']
+const PROBES = [...EVIDENCE_CODES, 'Looks_Lossy', 'looks_lossy ', '']
+//? the server's sentences (src/audio_check.py _evidence), the longest it can write among them - and words as sent
+const SENTENCES = [
+  "Every song has nothing above 16.0 kHz. An MP3 of about 128 kbps stops there; a CD rip doesn't.",
+  "998 of the 999 songs checked have nothing above 15.0 kHz. An MP3 of 96 kbps or less stops there; a hi-res recording doesn't.",
+  'Every song uses only 16 of its 24 bits: a 16-bit file padded out.',
+  '998 of the 999 songs checked use only 16 of their 24 bits: 16-bit files padded out.',
+  'Every song is 96 kHz with nothing above 22.0 kHz: a CD-rate file stretched.',
+  '7 of 12 songs are 192 kHz with nothing above 24.0 kHz: 48 kHz files stretched.',
+  '  Spaces round it, kept as sent.  ',
+  `${U(0xc9)}t${U(0xe9)} ${U(0x2014)} accents and a dash, kept as sent.`,
+  `${U(0xa0)}A no-break space first, kept.`,
+  `Two lines${U(10)}in one sentence.`,
+  //? not JavaScript's white space, so not blank: a zero-width space, NEL, the Mongolian vowel separator
+  U(0x200b), U(0x85), U(0x180e),
+]
+const BLANKS = ['', ' ', '   ', U(9, 10, 13), U(0xa0), U(0xfeff), U(0x3000, 0x20, 0x2028),
+  U(0x2029, 0x205f, 0x1680, 0x202f, 0x2000, 0x200a, 0x0b, 0x0c)]
+const NOT_WORDS = [5, 0, true, false, null, {}, [], ['words'], { words: 'x' }]
+const MARKS = [null, null, null, null, 'fixed', 'ignored', 'deleted']
+
+let evidenceMade = 0
+function evidenceAlbum(fields) {
+  evidenceMade += 1
+  const album = { path: `Evidence/Album [${evidenceMade}]`, artist: 'Evidence', album: `Album ${evidenceMade}`, edition: '',
+    disc_label: '', year: '2001', issues: [], ignored_issues: [], needs_attention: true, imported: false, reviewed: false,
+    severity: 2, ...fields }
+  if (album.audio_check === undefined) delete album.audio_check
+  return album
+}
+const checked = (evidence) => ({ flacs: 12, checked: 12, unchecked: 0, judged: 12, unreadable: 0, suspect: 12,
+  borderline: 0, flagged: true, issues: Object.keys(evidence ?? {}), evidence })
+const allThree = { looks_lossy: SENTENCES[0], padded_24bit: SENTENCES[2], looks_upsampled: SENTENCES[4] }
+
+const evidenceCases = []
+function evidenceCase(name, album, mark = null, types = 'plain') {
+  const issueTypes = EVIDENCE_TYPES[types]
+  evidenceCases.push({
+    name, types, mark, album,
+    lines: rowEvidenceOf(mark, A.evidenceLines, Q.outstandingIssues, album),
+    each: Object.fromEntries(PROBES.map((code) => [code, A.audioEvidence(album, code)])),
+    editor: Q.outstandingIssues(album).map((code) => ({ code,
+      words: editorWordsOf(A.audioEvidence, album, code, issueTypes) ?? null, title: editorTitleOf(issueTypes, code) ?? null })),
+  })
+}
+evidenceCase('no audio_check', evidenceAlbum({ issues: ['looks_lossy'] }))
+evidenceCase('audio_check null', evidenceAlbum({ issues: ['looks_lossy'], audio_check: null }))
+evidenceCase('no evidence field', evidenceAlbum({ issues: ['looks_lossy'], audio_check: { flacs: 3, checked: 3 } }))
+for (const evidence of [null, [], ['looks_lossy'], 'looks_lossy', 7]) {
+  evidenceCase(`evidence ${JSON.stringify(evidence)}`, evidenceAlbum({ issues: ['looks_lossy'], audio_check: checked(evidence) }))
+}
+evidenceCase('all three, in the order raised', evidenceAlbum({ issues: [...AUDIO_CODES], audio_check: checked(allThree) }))
+evidenceCase('all three, the other way round', evidenceAlbum({ issues: [...AUDIO_CODES].reverse(), audio_check: checked(allThree) }))
+evidenceCase('among other issues', evidenceAlbum({ issues: ['no_release', 'padded_24bit', 'no_art', 'looks_lossy'], audio_check: checked(allThree) }))
+evidenceCase('one marked fine', evidenceAlbum({ issues: [...AUDIO_CODES], ignored_issues: ['padded_24bit'], audio_check: checked(allThree) }))
+evidenceCase('all marked fine', evidenceAlbum({ issues: ['looks_lossy'], ignored_issues: ['looks_lossy', 'no_art'], needs_attention: false, audio_check: checked(allThree) }))
+evidenceCase('evidence for an issue not raised', evidenceAlbum({ issues: ['no_art'], audio_check: checked(allThree) }))
+evidenceCase('evidence for an issue not the check\'s', evidenceAlbum({ issues: ['no_art', 'mystery_code'],
+  audio_check: checked({ no_art: 'Not the check\'s.', mystery_code: 'Nor this.' }) }))
+evidenceCase('a key in another case', evidenceAlbum({ issues: ['looks_lossy'], audio_check: checked({ Looks_Lossy: SENTENCES[0] }) }))
+evidenceCase('the same issue twice', evidenceAlbum({ issues: ['looks_lossy', 'looks_lossy'], audio_check: checked(allThree) }))
+evidenceCase('the same sentence for two', evidenceAlbum({ issues: ['looks_lossy', 'padded_24bit'],
+  audio_check: checked({ looks_lossy: SENTENCES[2], padded_24bit: SENTENCES[2] }) }))
+for (const mark of ['fixed', 'ignored', 'deleted']) {
+  evidenceCase(`a row marked ${mark}`, evidenceAlbum({ issues: [...AUDIO_CODES], audio_check: checked(allThree) }), mark)
+}
+for (const [at, blank] of BLANKS.entries()) {
+  evidenceCase(`blank ${at}`, evidenceAlbum({ issues: ['looks_lossy', 'looks_upsampled'],
+    audio_check: checked({ looks_lossy: blank, looks_upsampled: SENTENCES[4] }) }))
+}
+for (const [at, words] of SENTENCES.entries()) {
+  evidenceCase(`as sent ${at}`, evidenceAlbum({ issues: ['padded_24bit'], audio_check: checked({ padded_24bit: words }) }))
+}
+for (const [at, value] of NOT_WORDS.entries()) {
+  evidenceCase(`not words ${at}`, evidenceAlbum({ issues: ['looks_lossy', 'padded_24bit'],
+    audio_check: checked({ looks_lossy: value, padded_24bit: SENTENCES[3] }) }))
+}
+evidenceCase('a type with no hint, and none at all', evidenceAlbum({ issues: ['looks_lossy', 'padded_24bit', 'no_art', 'no_release'],
+  audio_check: checked({ padded_24bit: SENTENCES[3] }) }), null, 'bare')
+for (let n = 0; n < 100; n++) {
+  const issues = EVIDENCE_CODES.filter(() => echance(0.45))
+  for (let at = issues.length - 1; at > 0; at--) {
+    const other = Math.floor(erand() * (at + 1))
+    ;[issues[at], issues[other]] = [issues[other], issues[at]]
+  }
+  const ignored = issues.filter(() => echance(0.2))
+  if (echance(0.1)) ignored.push(epick(EVIDENCE_CODES))
+  const evidence = {}
+  for (const code of EVIDENCE_CODES) {
+    if (!echance(AUDIO_CODES.includes(code) ? 0.7 : 0.15)) continue
+    const roll = erand()
+    evidence[code] = roll < 0.65 ? epick(SENTENCES) : roll < 0.85 ? epick(BLANKS) : epick(NOT_WORDS)
+  }
+  const shape = erand()
+  const audio_check = shape < 0.08 ? undefined : shape < 0.12 ? null : shape < 0.16 ? epick([[], 'checked', { flacs: 2 }]) : checked(evidence)
+  const outstanding = issues.filter((code) => !ignored.includes(code))
+  evidenceCase(`seeded ${n}`, evidenceAlbum({ issues, ignored_issues: [...new Set(ignored)], needs_attention: outstanding.length > 0,
+    audio_check }), epick(MARKS), epick(['plain', 'plain', 'bare']))
+}
+
 /* ===== output: plain ASCII ===== */
 
 const BACKSLASH = String.fromCharCode(92)
@@ -661,9 +804,13 @@ const fixture = {
   navs,
   counts,
   permissions,
+  //? (F3b) after every key above, each of which is as it was
+  evidence_from: Object.fromEntries(Object.keys(evidenceFrom).sort().map((key) => [key, evidenceFrom[key]])),
+  evidenceTypes: EVIDENCE_TYPES,
+  evidence: evidenceCases,
 }
 const listedKeys = new Set(['lists', 'markPairs', 'sessions', 'pages', 'reads', 'released', 'givenUp', 'again', 'states', 'statuses',
-  'leads', 'unsaved', 'navidrome', 'labels', 'navs', 'counts', 'permissions'])
+  'leads', 'unsaved', 'navidrome', 'labels', 'navs', 'counts', 'permissions', 'evidence'])
 const body = [
   '{',
   Object.entries(fixture).map(([key, value]) => listedKeys.has(key)
@@ -674,7 +821,7 @@ const body = [
 ].join('\n')
 
 const steps = sessions.reduce((sum, run) => sum + run.ops.length, 0)
-const counted = `${lists.length} lists, ${sessions.length} sessions (${steps} steps), ${pages.length} pages`
+const counted = `${lists.length} lists, ${sessions.length} sessions (${steps} steps), ${pages.length} pages, ${evidenceCases.length} evidence cases`
 if (CHECK) {
   if (!fs.existsSync(FIXTURE) || fs.readFileSync(FIXTURE, 'utf8') !== body) {
     console.log(`Needs a look's fixture differs from what the web app's TypeScript answers now: ${path.relative(REPO, FIXTURE)}.`)

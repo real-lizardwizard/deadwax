@@ -102,6 +102,39 @@ import Testing
         #expect(try JSONDecoder().decode(AudioCheckScan.self, from: Data("{}".utf8)).available)
     }
 
+    /// (F3b) Each album's own sentences, read off the scan as the server writes them (src/audio_check.py album_verdict):
+    /// Needs a look's row draws one for each issue of the check's still outstanding, the editors draw it in the hint's place.
+    @Test func theScanCarriesEachAlbumsEvidence() throws {
+        let scan = try JSONDecoder().decode(ScanAnswer.self, from: Data(#"""
+            {"albums": [{"path": "A/B", "issues": ["no_art", "padded_24bit", "looks_upsampled"], "ignored_issues": ["looks_upsampled"],
+                         "audio_check": {"flacs": 12, "checked": 12, "judged": 12, "suspect": 12, "flagged": true,
+                                         "issues": ["padded_24bit", "looks_upsampled"],
+                                         "evidence": {"padded_24bit": "Every song uses only 16 of its 24 bits: a 16-bit file padded out.",
+                                                      "looks_upsampled": "Every song is 96 kHz with nothing above 22.0 kHz: a CD-rate file stretched.",
+                                                      "no_art": "Not the check's.", "looks_lossy": 5}}},
+                        {"path": "A/C", "issues": ["looks_lossy"], "audio_check": {"evidence": {"looks_lossy": " \u00A0\u3000"}}}]}
+            """#.utf8))
+        let album = scan.albums[0]
+        #expect(album.audioCheck?.evidence.count == 3, "a value that isn't words is dropped as it is read")
+        let padded = "Every song uses only 16 of its 24 bits: a 16-bit file padded out."
+        #expect(AudioCheck.evidence(album, code: "padded_24bit") == padded)
+        #expect(AudioCheck.evidence(album, code: "no_art") == nil, "not one of the check's issues")
+        #expect(AudioCheck.evidence(album, code: "looks_lossy") == nil)
+        // the marked fine issue draws no line; the editor's line is the sentence, the hint it replaced its pointer's
+        let row = NeedsLook.DrawnRow(key: album.path, album: album, mark: nil)
+        #expect(NeedsLookPage.evidence(row) == [padded])
+        #expect(NeedsLookPage.evidence(NeedsLook.DrawnRow(key: album.path, album: album, mark: .fixed)).isEmpty)
+        let types = ["padded_24bit": MetadataIssueType(label: "24-Bit in Name Only", hint: "The general case.", severity: 2)]
+        let line = MetadataQueue.line(album, "padded_24bit", types)
+        #expect(line.words == padded && line.help == "The general case.")
+        let none = MetadataQueue.line(album, "no_art", types)
+        #expect(none.words.isEmpty && none.help.isEmpty)
+        // a sentence blank after JavaScript's trim is none
+        #expect(AudioCheck.evidence(scan.albums[1], code: "looks_lossy") == nil)
+        let blank = MetadataQueue.line(scan.albums[1], "looks_lossy", types)
+        #expect(blank.words.isEmpty && blank.help.isEmpty)
+    }
+
     // MARK: the run
 
     @Test func theListIsWalkedOnceEvenWhenNothingIsKept() {

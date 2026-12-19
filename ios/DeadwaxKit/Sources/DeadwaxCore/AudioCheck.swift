@@ -445,6 +445,24 @@ public enum AudioCheck {
         return sentences.filter { (sentence: String) -> Bool in !sentence.isEmpty }.joined(separator: " ")
     }
 
+    // MARK: Needs a look's evidence (F3b)
+
+    /// `AUDIO_ISSUES`: the queue's issue codes the check raises (src/metadata_health.py), in the order it raises them.
+    public static let issues: [String] = ["looks_lossy", "padded_24bit", "looks_upsampled"]
+
+    /// `audioEvidence(album, code)`: the album's own sentence for one of the check's issues, as the server sent it -
+    /// nil for any other issue, for an album the scan says nothing of, and for a sentence blank after JS's trim.
+    public static func evidence(_ album: ScanAlbum, code: String) -> String? {
+        guard issues.contains(where: { (issue: String) -> Bool in WebText.same(issue, code) }),
+              let words = album.audioCheck?.evidence[code], !WebText.trim(words).isEmpty else { return nil }
+        return words
+    }
+
+    /// `evidenceLines(album, outstanding)`: a line for each issue in `outstanding` that has one, in its order.
+    public static func evidenceLines(_ album: ScanAlbum, outstanding: [String]) -> [String] {
+        outstanding.compactMap { (code: String) -> String? in evidence(album, code: code) }
+    }
+
     // MARK: the apps' own
 
     /// The row's line beside its name (the Gets' rowLine's sibling, App Design's words): how many albums Check would

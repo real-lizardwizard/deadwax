@@ -305,4 +305,13 @@ public enum MetadataQueue {
     public static func hint(_ code: String, _ types: [String: MetadataIssueType]) -> String {
         types[code]?.hint ?? ""
     }
+
+    /// (F3b) An issue's line in the editors' Needs a look (MetadataEditor.tsx): the audio check's sentence for this
+    /// album in place of the code's hint - and, for the Mac's pointer (App Design's ruling E), the hint it replaced; ""
+    /// when it replaced none.
+    public static func line(_ album: ScanAlbum, _ code: String,
+                            _ types: [String: MetadataIssueType]) -> (words: String, help: String) {
+        guard let evidence = AudioCheck.evidence(album, code: code) else { return (hint(code, types), "") }
+        return (evidence, hint(code, types))
+    }
 }
