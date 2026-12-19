@@ -22,9 +22,12 @@ NeedsLookPage, is NeedsLookPageTests'.
 import importlib.util
 import math
 import re
+import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO))
+from src import audio_check, metadata_health  # noqa: E402
 IOS = REPO / "ios"
 APP = IOS / "App"
 CORE = IOS / "DeadwaxKit" / "Sources" / "DeadwaxCore"
@@ -140,11 +143,13 @@ def test_the_phones_card_is_drawn_as_iNeedsALook():
     sizes = flat(body(screen, "enum NeedsLookLook {"))
     for size in ("cover: CGFloat = 48", "coverGap: CGFloat = 12", "cardGap: CGFloat = 10", "chipGap: CGFloat = 5"):
         assert size in sizes, size
-    # a card is one element to VoiceOver: its album, byline, chips - and Open on the one open
+    # a card is one element to VoiceOver: its album, byline, chips - and Open on the one open - then (F3b) the audio
+    # check's sentences, last (App Design's ruling D)
     tap = flat(body(screen, "private func card("))
-    assert ("NeedsLookCard(row: row, chips: chips) .accessibilityElement(children: .ignore) "
-            ".accessibilityLabel(NeedsLookWords.row(row, chips: chips.map(\\.words), current: current)) "
-            ".accessibilityAddTraits(.isButton)") in tap
+    assert "let evidence = NeedsLookPage.evidence(row)" in tap
+    assert ("NeedsLookCard(row: row, chips: chips, evidence: evidence) .accessibilityElement(children: .ignore) "
+            ".accessibilityLabel(NeedsLookWords.row(row, chips: chips.map(\\.words), current: current, "
+            "evidence: evidence)) .accessibilityAddTraits(.isButton)") in tap
     assert ".disabled(!reachability.online || model.ending != nil)" in tap
 
 
@@ -274,8 +279,8 @@ def test_the_macs_list_is_drawn_as_NeedsALook():
     # Album, Artist (at a page of 1000), Issues - each row one element to VoiceOver, the whole of it on the pointer
     assert "artistColumn ? [.album, .artist, .issues] : [.album, .issues]" in listing
     assert "width: .fixed(MacNeedsLookLook.artistWidth)" in listing and "width: .fixed(MacNeedsLookLook.issuesWidth)" in listing
-    assert ("MacRowVoice(label: NeedsLookWords.row(row, chips: chipWords(row), current: row.key == open), "
-            "actions: [])") in listing
+    assert ("MacRowVoice(label: NeedsLookWords.row(row, chips: chipWords(row), current: row.key == open, "
+            "evidence: NeedsLookPage.evidence(row)), actions: [])") in listing
     assert ".help(NeedsLookPage.help(row, chips: chips.map(\\.words)))" in listing
     # the title and every chip; else the first and how many more; else the title alone
     assert ("ViewThatFits(in: .horizontal) { titled(title, chips, shown: chips.count) titled(title, chips, shown: 1) "
@@ -881,3 +886,136 @@ def test_the_macs_refresh_is_cmd_r_as_a_button():
     edge = facet("1,234")
     assert edge == "Every Issue · 1,234 Albums" and not fonts.lacks(edge, "MPLUS1-Medium")
     assert 2 * side + pop(edge) + gap + gap + button <= narrow
+
+
+# ----------------------------------------------------------------------------- (F3b) the audio check's evidence
+
+def _server_evidence() -> dict[str, list[str]]:
+    """Each sentence src/audio_check.py's _evidence writes for the check's three issues, over the forms its words take:
+    one song and many, every song checked or not, three-digit counts, each cliff LOSSY_LIKE names at a CD and a hi-res
+    rate, each depth it names, CD-rate and 48 kHz sources stretched."""
+    said: dict[str, list[str]] = {"looks_lossy": [], "padded_24bit": [], "looks_upsampled": []}
+    for count, judged, every in ((1, 1, True), (12, 12, True), (11, 12, True), (1, 1, False), (12, 12, False),
+                                 (1, 999, False), (998, 999, False), (998, 999, True)):
+        for limit, _ in audio_check.LOSSY_LIKE:
+            for rate in (44100, 96000):
+                songs = [audio_check.Verdict(audio_check.LOSSY, cliff_hz=limit, rate=rate)] * count
+                said["looks_lossy"].append(audio_check._evidence(audio_check.LOSSY, songs, judged, every))
+        for used in (8, 11, 16):
+            songs = [audio_check.Verdict(audio_check.PADDED, bits_used=used)] * count
+            said["padded_24bit"].append(audio_check._evidence(audio_check.PADDED, songs, judged, every))
+        for cliff, rate in ((22000, 96000), (24000, 192000), (22000, 88200)):
+            songs = [audio_check.Verdict(audio_check.UPSAMPLED, cliff_hz=cliff, rate=rate)] * count
+            said["looks_upsampled"].append(audio_check._evidence(audio_check.UPSAMPLED, songs, judged, every))
+    return said
+
+
+def _lines(words: str, room: float, points: float) -> int:
+    """The lines `words` takes `room` wide, broken at spaces alone: CoreText breaks after a hyphen too, which never
+    takes more (with more places to break, each line ends where it did or later)."""
+    lines, line = 1, ""
+    for word in words.split(" "):
+        tried = f"{line} {word}" if line else word
+        if line and fonts.words(tried, points) > room:
+            lines, line = lines + 1, word
+        else:
+            line = tried
+    return lines
+
+
+def test_the_phones_card_draws_each_sentence_whole_under_its_chips():
+    card = flat(body(bare(source(SCREEN)), "struct NeedsLookCard: View {"))
+    assert "var evidence: [String] = []" in card
+    # (App Design's ruling C) each sentence a Text of its own under the chips, the card's width, at 13 in t2, whole
+    said = ("ForEach(Array(evidence.enumerated()), id: \\.offset) { (_: Int, words: String) in Text(words) "
+            ".font(Typeface.Phone.text(.small)) .foregroundStyle(DWPalette.t2) "
+            ".fixedSize(horizontal: false, vertical: true) }")
+    assert said in card and card.index("NeedsLookChipRows(") < card.index(said)
+    part = card[card.index(said):card.index(".opacity(row.mark == nil ? 1 : DWPalette.off)")]
+    for cut in (".lineLimit(", ".truncationMode(", ".frame(", ".padding("):
+        assert cut not in part, cut
+    assert "case .small: return (13, .footnote)" in flat(bare(source("Shared/Typeface.swift")))
+
+
+def test_the_macs_row_draws_each_sentence_whole_under_its_cells():
+    mac = bare(source(MAC))
+    listing = flat(body(mac, "private struct MacNeedsLookList: View {"))
+    # under the row's cells, inside the row (MacColumnList's `below`, on its ground and in its one element): none, the
+    # row as it was
+    assert ("below: { (row: NeedsLook.DrawnRow, on: Bool) -> AnyView? in let lines = NeedsLookPage.evidence(row) "
+            "return lines.isEmpty ? nil : AnyView(evidence(lines, on: on)) }") in listing
+    # (rulings A, B, G) at the title's indent - a cell's 10, the cover, the 8 after it - in 11.5, t2 and selt on the
+    # selection, no chip before it; every line of it, never cut
+    drawn = flat(body(mac, "private func evidence(_ lines: [String], on: Bool) -> some View {"))
+    assert ("VStack(alignment: .leading, spacing: MacNeedsLookLook.evidenceGap) { ForEach(Array(lines.enumerated()), "
+            "id: \\.offset) { (_: Int, words: String) in Text(words) } } .font(Typeface.Mac.text(.label)) "
+            ".foregroundStyle(on ? DWPalette.selt : DWPalette.t2) .fixedSize(horizontal: false, vertical: true) "
+            ".frame(maxWidth: .infinity, alignment: .leading) "
+            ".padding(.leading, MacNeedsLookLook.cellSide + CGFloat(rowSize.cover) + MacNeedsLookLook.gap) "
+            ".padding(.trailing, MacNeedsLookLook.cellSide) .padding(.bottom, MacNeedsLookLook.evidenceBelow)") in drawn
+    for cut in (".lineLimit(", ".truncationMode(", "minimumScaleFactor", "DWChip("):
+        assert cut not in drawn, cut
+    sizes = flat(body(mac, "enum MacNeedsLookLook {"))
+    for size in ("cellSide: CGFloat = 10", "gap: CGFloat = 8", "evidenceGap: CGFloat = 2", "evidenceBelow: CGFloat = 9"):
+        assert f"static let {size}" in sizes, size
+    assert "case label = 11.5" in flat(bare(source("Shared/Typeface.swift")))
+    # the row grows: its cells alone are View > Row Size's height (a cell's side 10), what is below stacked under them -
+    # and rows never overlap nor lose their place: a lazy stack's, each as tall as it is, each scrolled to by its id
+    columns = flat(bare(source("Mac/Components/MacColumnList.swift")))
+    row = columns[columns.index("cell(row, index) .lineLimit(1) .truncationMode(.tail)"):]
+    assert (row.index(".padding(.horizontal, 10)") < row.index(".frame(height: CGFloat(rowHeight ?? rowSize.rowHeight))")
+            < row.index(".modifier(MacRowBelow(asked: below != nil, view: below?(row, filled), width: fit.span))"))
+    assert ("VStack(alignment: .leading, spacing: 0) { content if let view { view .frame(width: CGFloat(width), "
+            "alignment: .leading) } }") in flat(body(columns, "private struct MacRowBelow: ViewModifier {"))
+    assert "LazyVStack(spacing: 0) {" in columns and ".modifier(menu(row)) .id(row.id)" in columns
+    assert "proxy.scrollTo(now)" in columns and columns.count("proxy.scrollTo(selected)") == 2
+    # nothing cut at Small, Medium or Large in the 280 list (the narrow page's, no Artist column - Issues' 62 is in the
+    # 280 the sentence spans): the longest lossy and the longest padded sentence the server writes, each word inside
+    # the room, 4 lines and 3 at every size - the row the cells' height and the lines', 2 between, 9 under
+    assert "public static let narrowList: Double = 280" in core("EditAlbumPage.swift")
+    rows = flat(bare(core("MacRowSize.swift")))
+    for size in ("case .small: return 20", "case .medium: return 28", "case .large: return 40",
+                 "case .medium: return 40", "case .large: return 52"):
+        assert size in rows, size
+    said = _server_evidence()
+    lossy = max(said["looks_lossy"], key=lambda words: fonts.words(words, 11.5))
+    padded = max(said["padded_24bit"], key=lambda words: fonts.words(words, 11.5))
+    assert lossy.startswith("998 of the 999 songs checked have nothing above") and "hi-res recording" in lossy
+    assert padded.startswith("998 of the 999 songs checked use only")
+    ascender, descender, gap = fonts.vertical("MPLUS1-Regular")
+    line = (ascender - descender + gap) * 11.5
+    widest = max((word for words in (lossy, padded) for word in words.split(" ")),
+                 key=lambda word: fonts.words(word, 11.5))
+    for height, cover, tall in ((30, 20, 157.6), (40, 28, 167.6), (52, 40, 179.6)):
+        room = 280 - (10 + cover + 8) - 10
+        assert fonts.words(widest, 11.5) <= room, (widest, room)
+        lines = (_lines(lossy, room, 11.5), _lines(padded, room, 11.5))
+        assert lines == (4, 3), (room, lines)
+        assert round(height + sum(lines) * line + 2 + 9, 1) == tall, (height, line)
+
+
+def test_the_editors_say_the_albums_own_sentence_in_the_hints_place():
+    # the phone's: the sentence where the hint was - with no pointer, nothing for the hint it replaced (ruling E)
+    sheet = flat(body(bare(source(SHEET)), "@ViewBuilder private func needsALook(_ album: ScanAlbum) -> some View {"))
+    assert ("let line = MetadataQueue.line(album, code, types) if !line.words.isEmpty { Text(line.words) "
+            ".font(Typeface.Phone.text(.small)) .foregroundStyle(DWPalette.t2) }") in sheet
+    for none in ("MetadataQueue.hint(", ".help(", "line.help"):
+        assert none not in sheet, none
+    # the Mac's: the same line, and on its pointer the hint the sentence replaced - "It is a likelihood, not proof"
+    # still in reach - "" (no help) for every other issue
+    tab = flat(body(bare(source(TAB)), "@ViewBuilder private var needsALook: some View {"))
+    assert "let label = MetadataQueue.label(code, types) let line = MetadataQueue.line(album, code, types)" in tab
+    assert ("if !line.words.isEmpty { Text(line.words) .font(Typeface.Mac.text(.small)) .foregroundStyle(DWPalette.t2) "
+            "} } .fixedSize(horizontal: false, vertical: true) .frame(maxWidth: .infinity, alignment: .leading) "
+            ".accessibilityElement(children: .combine) .help(line.help)") in tab
+    assert "MetadataQueue.hint(" not in tab and tab.count(".help(") == 1
+    rule = flat(body(bare(core("ScanAlbums.swift")), "public static func line("))
+    assert ('guard let evidence = AudioCheck.evidence(album, code: code) else { return (hint(code, types), "") } '
+            "return (evidence, hint(code, types))") in rule
+    # which issues have a sentence: the web's AUDIO_ISSUES, the server's three
+    issues = re.search(r"public static let issues: \[String\] = (\[[^\]]*\])", kept(core("AudioCheck.swift")))
+    web = re.search(r"export const AUDIO_ISSUES: readonly string\[\] = (\[[^\]]*\])",
+                    (REPO / "ui" / "src" / "lib" / "audioCheck.ts").read_text(encoding="utf-8"))
+    assert issues and web and issues.group(1).replace('"', "'") == web.group(1)
+    assert all(code in metadata_health.ISSUE_TYPES for code in re.findall(r'"(\w+)"', issues.group(1)))
+

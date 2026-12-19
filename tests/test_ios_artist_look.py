@@ -763,9 +763,12 @@ def test_every_other_list_draws_as_before():
                 continue
             #? (R12) Needs a look's queue asks one: the row read as one, in the phone's card's words ("The Slow Rush,
             #? Tame Impala, New, No cover art", Open on the album open) - `.combine` would read the chips the row
-            #? folds to fit ("No release id, +2") and the Issues count, never every issue
+            #? folds to fit ("No release id, +2") and the Issues count, never every issue. (F3b) And `below`: the
+            #? audio check's sentences under its cells, the row growing to hold them - none of Requests' other hooks
             if name == "Mac/Manage/MacNeedsALook.swift":
-                assert "voice:" in call and "controls:" not in call and "flow:" not in call, name
+                assert "voice:" in call and "below:" in call and "controls:" not in call and "flow:" not in call, name
+                for hook in ("rowHeight:", "coverGrowth:", "scrollsAtLeast:", "dimmed:", "ticks:"):
+                    assert hook not in call, hook
                 continue
             #? (U6c-1 - notes/ios.md "Requests on the shared list (U6c-1)") Requests' table asks two of the first
             #? four: its row read as one (RequestSpoken.row, its actions its buttons' - a button only where it opens) and

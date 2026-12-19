@@ -98,8 +98,9 @@ def test_it_reads_the_routes_answer_and_the_scans(root, store, files):
     for song in answer["songs"]:
         assert_decodes("AudioCheckSong", song, song_fields)
     assert answer["album"]["flagged"] and answer["album"]["evidence"]["looks_lossy"]
-    # read only for what is kept (an album's detail, F3b's): the same shape - its real song kept already, as the same
-    # audio on the album checked above; its padded one never read, its words a string all the same
+    # read only for what is kept (an album's detail - no app asks it: F3b draws the scan's own `evidence`): the same
+    # shape - its real song kept already, as the same audio on the album checked above; its padded one never read, its
+    # words a string all the same
     kept = app.post(CHECK, json={"album_path": REAL_ALBUM, "kept_only": True}).json()
     assert [song["state"] for song in kept["songs"]] == ["checked", "unchecked"]
     for song in kept["songs"]:

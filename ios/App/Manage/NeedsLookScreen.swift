@@ -199,12 +199,14 @@ struct NeedsLookScreen: View {
     /// A card: the album's cover, its lines and chips - opening Edit album in queue mode. One element to VoiceOver.
     private func card(_ row: NeedsLook.DrawnRow, current: Bool) -> some View {
         let chips = NeedsLookPage.chips(row, pressed: model.pressed, issueTypes: model.issueTypes)
+        let evidence = NeedsLookPage.evidence(row)
         return Button {
             model.open(row)
         } label: {
-            NeedsLookCard(row: row, chips: chips)
+            NeedsLookCard(row: row, chips: chips, evidence: evidence)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(NeedsLookWords.row(row, chips: chips.map(\.words), current: current))
+                .accessibilityLabel(NeedsLookWords.row(row, chips: chips.map(\.words), current: current,
+                                                       evidence: evidence))
                 .accessibilityAddTraits(.isButton)
         }
         .buttonStyle(.plain)
@@ -316,9 +318,11 @@ extension NeedsLookPage.ChipKind {
 /// (R12) One album of Needs a look on the phone (iNeedsALook's `.card`): its cover at 48, the album, its artist and
 /// edition, its folder in the readout face, a chevron; under them its chips, wrapping - at the accessibility sizes each a
 /// line of its own words in its colour, so no chip is ever wider than the card. Faded once a session has marked it.
+/// (F3b) Under the chips, the audio check's sentences, each the card's width, whole.
 struct NeedsLookCard: View {
     let row: NeedsLook.DrawnRow
     let chips: [(words: String, kind: NeedsLookPage.ChipKind)]
+    var evidence: [String] = []
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -374,6 +378,12 @@ struct NeedsLookCard: View {
                             }
                         }
                     }
+                }
+                ForEach(Array(evidence.enumerated()), id: \.offset) { (_: Int, words: String) in
+                    Text(words)
+                        .font(Typeface.Phone.text(.small))
+                        .foregroundStyle(DWPalette.t2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }

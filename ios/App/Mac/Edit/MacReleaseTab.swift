@@ -112,14 +112,16 @@ struct MacReleaseTab: View {
                 VStack(alignment: .leading, spacing: 8) {
                     ForEach(outstanding, id: \.self) { (code: String) in
                         let label = MetadataQueue.label(code, types)
+                        // (F3b) the audio check's sentence for this album in the hint's place - the hint it replaced
+                        // on the pointer (App Design's ruling E), none where it replaced nothing
+                        let line = MetadataQueue.line(album, code, types)
                         HStack(spacing: 10) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(label)
                                     .fontWeight(.semibold)
                                     .foregroundStyle(DWPalette.amberText)
-                                let hint = MetadataQueue.hint(code, types)
-                                if !hint.isEmpty {
-                                    Text(hint)
+                                if !line.words.isEmpty {
+                                    Text(line.words)
                                         .font(Typeface.Mac.text(.small))
                                         .foregroundStyle(DWPalette.t2)
                                 }
@@ -127,6 +129,7 @@ struct MacReleaseTab: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .accessibilityElement(children: .combine)
+                            .help(line.help)
                             if marks && outstanding.count >= 2 {
                                 Button(EditRelease.Words.itsFine.titled) {
                                     Task { await model.markFine(issue: code) }

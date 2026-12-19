@@ -511,13 +511,19 @@ private struct MacNeedsLookList: View {
             let open = current
             MacColumnList(columns: columns.map(column), rows: rows,
                           voice: { (row: NeedsLook.DrawnRow) -> MacRowVoice in
-                              MacRowVoice(label: NeedsLookWords.row(row, chips: chipWords(row), current: row.key == open),
+                              MacRowVoice(label: NeedsLookWords.row(row, chips: chipWords(row), current: row.key == open,
+                                                                    evidence: NeedsLookPage.evidence(row)),
                                           actions: [])
                           },
                           // (U6a) its albums named for type to select; its selection the editor's album beside it,
                           // never let go by Escape
                           key: "needs-a-look",
                           named: { (row: NeedsLook.DrawnRow) -> String in NeedsLook.title(row.album) },
+                          // (F3b) the audio check's sentences under the row's cells, the row growing to hold them
+                          below: { (row: NeedsLook.DrawnRow, on: Bool) -> AnyView? in
+                              let lines = NeedsLookPage.evidence(row)
+                              return lines.isEmpty ? nil : AnyView(evidence(lines, on: on))
+                          },
                           selected: $selected,
                           open: { (row: NeedsLook.DrawnRow) -> Void in selected = row.id },
                           // (U4b) its right-click - and (U7a) its cover's VoiceOver action, Show Cover Full Screen
@@ -607,6 +613,23 @@ private struct MacNeedsLookList: View {
         }
     }
 
+    /// (F3b) A row's evidence, whole, at the title's indent - a cell's 10, the cover, the 8 after it (App Design's ruling
+    /// A) - in 11.5, t2, selt on the selection (ruling B): no chip before it (ruling G).
+    private func evidence(_ lines: [String], on: Bool) -> some View {
+        VStack(alignment: .leading, spacing: MacNeedsLookLook.evidenceGap) {
+            ForEach(Array(lines.enumerated()), id: \.offset) { (_: Int, words: String) in
+                Text(words)
+            }
+        }
+        .font(Typeface.Mac.text(.label))
+        .foregroundStyle(on ? DWPalette.selt : DWPalette.t2)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.leading, MacNeedsLookLook.cellSide + CGFloat(rowSize.cover) + MacNeedsLookLook.gap)
+        .padding(.trailing, MacNeedsLookLook.cellSide)
+        .padding(.bottom, MacNeedsLookLook.evidenceBelow)
+    }
+
     /// The title, then the first `shown` chips and how many more.
     private func titled(_ title: String, _ chips: [(words: String, kind: NeedsLookPage.ChipKind)],
                         shown: Int) -> some View {
@@ -629,7 +652,8 @@ private struct MacNeedsLookList: View {
 
 /// (R12) Needs a look's sizes on the Mac, from NeedsALook.dc.html: the bar's gap (6), between a row's cover, title and
 /// chips (8) and between its chips (4), the Artist (130) and Issues (62) columns, the room round the notes (16), the
-/// line under the list's (12 by 10).
+/// line under the list's (12 by 10) - and (F3b) a cell's side (10, MacColumnList's), between a row's sentences (2) and
+/// under them (9, Requests' note's).
 enum MacNeedsLookLook {
     static let toolGap: CGFloat = 6
     static let gap: CGFloat = 8
@@ -639,4 +663,7 @@ enum MacNeedsLookLook {
     static let pad: CGFloat = 16
     static let noteSide: CGFloat = 10
     static let notePad: CGFloat = 12
+    static let cellSide: CGFloat = 10
+    static let evidenceGap: CGFloat = 2
+    static let evidenceBelow: CGFloat = 9
 }

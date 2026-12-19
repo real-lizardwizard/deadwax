@@ -488,9 +488,10 @@ struct EditAlbumRoot: View {
                                 Text(MetadataQueue.label(code, types))
                                     .font(Typeface.Phone.text(.row).weight(.semibold))
                                     .foregroundStyle(DWPalette.amberText)
-                                let hint = MetadataQueue.hint(code, types)
-                                if !hint.isEmpty {
-                                    Text(hint)
+                                // (F3b) the audio check's sentence for this album in the hint's place
+                                let line = MetadataQueue.line(album, code, types)
+                                if !line.words.isEmpty {
+                                    Text(line.words)
                                         .font(Typeface.Phone.text(.small))
                                         .foregroundStyle(DWPalette.t2)
                                 }
