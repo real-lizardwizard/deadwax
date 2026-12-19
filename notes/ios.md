@@ -45378,11 +45378,58 @@ listed in tests/fixtures/ios_titled_sites.txt, and the lit check's VoiceOver lab
 label is. The gate's first run caught those three and test_ios_visual_full_screen's "no 1299" (V4c's fourteen
 checks are counted in their own section now); each was fixed in the commit it belonged to.
 
+### The fix round (19 Dec)
+
+One review, then App Design's rulings, as new commits on 14930507 (commits 1-4 had been reported). Core 806 added lines
+against 895a2ba9 (stop 815), App 719 (stop 720).
+
+- **A run that ended by itself says only that** (App Design's read of Core): `CareRuns.nextCheck` kept the apps' stop
+  beside `run.cannot`, so a 503 (or three albums unanswered) with the background, out of reach or Stop also waiting said
+  the server's sentence, "Stopped at N of M." and "...Check for fake FLACs carries on" - false after a 503. The stop is
+  nil whenever `run.cannot` is set; `aRunThatEndedByItselfSaysOnlyThat` takes {503, CHECK_AWAY} × {background, out of
+  reach, Stop, none}.
+- **The status bar** (Medium 1, Ruling A and after): the check's idle fact is "212 to check" ("1 to check" - the Gets'
+  facts name no album either), left out while Narrow to is typed and while its count is nil (the row says Checking the
+  library…); the check running is "Run: 3 of 212", a Get's own form (`LibraryCare.statusRun`, both runs' - "Check:"
+  withdrawn). Measured at four digits idle: 1400 at 642.2, 9999 at 642.4, narrowed 140 of 1400 at 559.3 without the
+  check's fact - each under 660. **Still cut**: a RUN at four digits ("Run: 1400 of 1400" with four-digit facts, 667.3)
+  was cut before F3a and still is; the real fix is the bar dropping facts from the left when they don't fit - not this
+  slice's.
+- **The check's ⌘Q note on the Mac** (Ruling B): `LibraryCare.quitNote(_:label:)`, the kind's form calling it; drawn
+  under the runs while the check runs, as a Get's is (MacRunsBox's `quitNote`): "Quitting deadwax stops the run - open
+  deadwax again, and Check for fake FLACs carries on." - true as a Get's is, Check taking only the albums not checked
+  yet. In DeviceWords as `LibraryCare.quitNote(check)` (iphone.json by hand, `<nil>`; mac.json its words).
+- **After an album that never answered, the next waits for Reachability** (Medium 2 ii): deadwax going silently out of
+  reach (switched off, hung, a tunnel dropped with no reset) held the album out for its whole wait, then - Reachability
+  still online, OfflineRule's 3 s probe not failed yet - asked for a second, held as long: up to 30 minutes of
+  Stopping…, every run blocked. Now driveCheck, after `.failed(away: true)`, awaits `Reachability.settled()` before
+  `nextCheck`: the transport's failure already starts the probe (`heard(answered: false)`, on the main queue), so
+  settled() first waits its turn behind that word (a hop through `DispatchQueue.main.async`), then, if a probe is out,
+  until publish() sees it settle (its waiters resumed there). Out of reach, the reach handler stops the run and
+  nextCheck ends it with the out-of-reach sentence; deadwax answering, it goes on, that album counted as away. No
+  second probe path, no sleep. The Gets' drive is untouched.
+  - The album out is still held for its wait when deadwax goes silently out of reach, as a Get's is.
+  - Letting the call go (cancelling its Task on reach(false)) is owed for all four runs together, a follow-up of its own.
+- **L3 (Xcode 26.6)**: KindRow's and MacKindRow's `waiting` typed, `String?`, the check's fallback a typed `let` of its
+  own, as CheckRow spells it.
+- **L5: L1 hides the check's button while a Get runs**, as L2 does - bending ruling 6's "L1 is everything", App Design's
+  word: at 1060, "Getting CD Art · 1400 of 1400" and "Stopping After 1401 of 1400" made L1 1077.7 with the check (the
+  reviewer's 1088.2), past the page mid-run, while early in the same run it fitted - the bar jumped. Without it L1
+  running is 873.2, what it was before F3a.
+- **L6**: AudioCheckVectorTests' `checkHeard` replays each vector through `CareRuns.checkedMoved` over a finished run
+  listing the folder, rows compared - no copy of the rule's expression.
+- **L7**: FakeFlacsScreen with no check over and none running draws its title alone - no "0 albums listed", no new
+  words; Checking… while a check runs.
+- **L4, the docs**: 1319 (the long lit words at 660 for hundreds of albums - 595.2-606.3 here, the reviewer's
+  599.7-610.7; short beside the side panel, or at 660 from a thousand), 1302 ("Stopped at 1 of 5"), 1311 (the next album
+  still asked for and refused, counted, the result's sentences, then the row gone and only VoiceOver's announcement),
+  1310 (the album out may hold for its whole wait, then no second), 1318 (the quit note), 1320 (every width), 1321
+  ("212 to check", "Run: 3 of 212"); Library care's Mac paragraph and the ⌘Q note under the Mac app.
+
 ### Owed, and not verified
 
-- **The Mac's quit note for the check**: a Get's run says what ⌘Q does (`LibraryCare.quitNote(_:kind:)`, by kind); the
-  check has no words for it in Core, so its page says nothing - the docs say so. A Core word for the fix round.
-- **The status bar at four-digit counts**: a library of 1412 with the check's idle fact is 684 points against the
-  smallest window's 660 (cut, each fact `lineLimit(1)`); a Get running there was already 667 before F3a. It fits at 140.
+- **The status bar while a run goes at four-digit counts**: cut in the smallest window (667.3 against 660), as a Get's
+  run was before F3a - the bar dropping facts from the left is the fix, owed.
+- **Letting an unanswered call go**: on reach(false), for all four runs together.
 - **Never drawn, never run against a real deadwax**: built on James's Mac without signing; the screens, VoiceOver, the
   toolbar's folds and the wait against a NAS are the checks' (1299-1324).

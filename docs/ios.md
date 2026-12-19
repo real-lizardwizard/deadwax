@@ -1217,7 +1217,7 @@ The rest of the differences:
     doesn't ask first: deadwax's own Quit could ask, but quitting from the Dock, by logging out or restarting can't
     be asked about in an app like this one, so the page says it instead - and the run stops there. Started again, a run
     takes only the albums still without, and Re-time leaves an album already at the lead as it is. The fake FLAC
-    check stops the same way, but its page doesn't say so yet; started again, it checks only the songs not checked.
+    check says the same ("…and Check for fake FLACs carries on."): started again, it checks only the songs not checked.
 - **The Mac's Now Playing** - in Control Center and the menu bar - shows the song, its artist and cover, and whether
   it's playing or paused; its buttons, the keyboard's media keys (F7, F8, F9) and AirPods' presses play, pause and
   skip, as the lock screen's do on the phone.
@@ -4113,9 +4113,11 @@ and **Stopping…**. Each album may take a while - deadwax reads every song not 
 by its songs: 15 seconds a song and a minute and a half more, never under 2 minutes nor over 15. An album that takes
 longer counts as not answered; deadwax keeps what it measured, and the next run carries on. When it ends it says what
 it found, as the web app does ("Checked 212 albums: 3 look lossy, 1 borderline." - or "nothing found"; "2 couldn't be
-checked - run it again to try them again."), VoiceOver reads it, and it stays until the next check. Three albums in a
-row deadwax doesn't answer end it: "deadwax stopped answering, so the check ended here."; a deadwax that can't check
-ends it at once. When it listed anything, a row under it - "4 albums listed" - opens **Fake FLACs**: a group for each
+checked - run it again to try them again."), VoiceOver reads it, and it stays until the next check. After an album
+deadwax doesn't answer, the app makes sure deadwax is still there before asking for the next: if it isn't, the check
+ends there ("It stopped as deadwax went out of reach - Check for fake FLACs carries on once it's back."). Three albums
+in a row deadwax doesn't answer end it: "deadwax stopped answering, so the check ended here."; a deadwax that can't
+check ends it at once - and either says only that. When it listed anything, a row under it - "4 albums listed" - opens **Fake FLACs**: a group for each
 thing it found - **Flagged**, **Borderline**, **An Odd Song**, **Couldn't Be Read**, **Couldn't Be Checked** - each
 with how many, and in each the albums, each with deadwax's own line of what was found ("Every song has nothing above
 16.0 kHz. An MP3 of about 128 kbps stops there; a CD rip doesn't."). Tap one to open Edit album on its folder: rename it there and its row follows the folder; delete it and the
@@ -4137,12 +4139,14 @@ run before its next album, and the next person's Library care starts afresh.
 
 **On the Mac**, Library care is its own page (see [The Mac app](#the-mac-app)), and the check is a row in the runs'
 box, its name in the same column as the Gets'. Its button is in the toolbar after the Gets, **Check for Fake FLACs ·
-212**, lit while it runs - "Checking for Fake FLACs · 3 of 212", or "Checking · 3 of 212" in a narrow window
-(VoiceOver hears the whole) - with **Stop After This Album** at the right. In a narrower window, where the Gets fold
-into one **Get** pop-up, the check's button is beside it, hidden while a Get runs (it couldn't start then; its row
-says why), and in the narrowest it's an item of the **Library Care** pop-up. The status bar says how many albums the
-check would take ("212 albums to check") while no Get runs, and "Check: 3 of 212" at its right while the check runs.
-What it found is a **Fake FLACs** box under the runs: a table for each thing it found, headed by how many, each album
+212**, lit while it runs - "Checking for Fake FLACs · 3 of 212" - with **Stop After This Album** at the right, and under
+the runs what ⌘Q does: "Quitting deadwax stops the run - open deadwax again, and Check for fake FLACs carries on." In a
+narrower window, where the Gets fold into one **Get** pop-up, the check's button is beside it; beside the side panel
+(or in the smallest window, with a thousand albums or more) its lit words are short, "Checking · 3 of 212" (VoiceOver
+hears the whole); in the narrowest it's an item of the **Library Care** pop-up. While a Get runs the check's button
+isn't there at all (it couldn't start then; its row says why). The status bar says how many the check would take
+("212 to check") while no Get runs and nothing is typed in Narrow to, and "Run: 3 of 212" at its right while the check
+runs, as a Get's does. With four-digit counts, a run's status bar is cut short in the smallest window. What it found is a **Fake FLACs** box under the runs: a table for each thing it found, headed by how many, each album
 with its line under it and its folder under the pointer. Click one and Edit album opens on that folder over Library
 care, and its back comes back to the box.
 
@@ -12792,8 +12796,8 @@ changes nothing; narrow it to a few albums - a whole library takes a long time.
   nothing found." or what it suspects - and the row says "Every album checked". Compare with the web app's Library
   care narrowed the same way: the same words.
 - **1302 Stop, and carrying on.** (Both.) **Not done yet - nobody has seen this.** Narrowed to an artist with five or
-  more albums, Check, then Stop after the first: **Stopping…**, that album finishes, and the result ends "Stopped at 2
-  of 5." (or where it was). The count now leaves out what was checked; Check again takes only the rest.
+  more albums, Check, then Stop while the first album is out: **Stopping…**, that album finishes, and the result ends
+  "Stopped at 1 of 5." (or where it was). The count now leaves out what was checked; Check again takes only the rest.
 - **1303 No FLACs.** (Both.) **Not done yet - nobody has seen this.** Narrow to an album of MP3s only: "No FLACs to
   check", and no button.
 - **1304 One run at a time.** (Both.) **Not done yet - nobody has seen this.** During a check, the Gets' buttons are
@@ -12814,12 +12818,15 @@ changes nothing; narrow it to a few albums - a whole library takes a long time.
   lock the phone a minute, then come back: it stopped, and the result ends "It stopped as the app went to the
   background - Check for fake FLACs carries on." Check again carries on.
 - **1310 Out of reach.** (The phones.) **Not done yet - nobody has seen this.** During a check, turn WireGuard off
-  (Wi-Fi off): it stops after the album it's on - "It stopped as deadwax went out of reach - Check for fake FLACs
-  carries on once it's back."
+  (Wi-Fi off): it stops after the album it's on - which may hold for its whole wait (2 to 15 minutes) if the tunnel's
+  going doesn't break the connection - and ends there, with no second wait: "It stopped as deadwax went out of reach -
+  Check for fake FLACs carries on once it's back." Say how long the album out held.
 - **1311 The permission taken away.** (Both.) **Not done yet - nobody has seen this.** As someone with Look after the
   library who isn't an admin, start a check of several albums; on the Mac (or the web app) take Look after the library
-  away. The check stops after the album it's on: "It stopped: running it needs Look after the library, which an admin
-  hasn't given you." (VoiceOver says it), and the row goes from the page. Give it back.
+  away. The app doesn't know yet, so the next album is still asked for: deadwax refuses it, and it's counted. The
+  result says "1 couldn't be checked - run it again to try it again." and "Stopped at N of M." before "It stopped:
+  running it needs Look after the library, which an admin hasn't given you." - but the row then goes from the page, so
+  only VoiceOver's announcement says it. Give it back.
 - **1312 The check alone.** (Both.) **Not done yet - nobody has seen this.** As someone with Look after the library
   but not Edit albums: Rescan, then a group headed **Fake FLACs** with Narrow to and the Fake FLACs row - no Gets.
 - **1313 The Gets alone.** (Both.) **Not done yet - nobody has seen this.** As someone with Edit albums but not Look
@@ -12835,17 +12842,21 @@ changes nothing; narrow it to a few albums - a whole library takes a long time.
   new, Needs a look's count beside its row has gone up, as the web app's has.
 - **1318 The Mac's toolbar.** (Mac only.) **Not done yet - nobody has seen this.** In the window as it opens,
   Library care's toolbar has Rescan the Library, the three Gets, then **Check for Fake FLACs · 212**. Click it: it
-  lights up - "Checking for Fake FLACs · 1 of 212" - and **Stop After This Album** shows at the right.
+  lights up - "Checking for Fake FLACs · 1 of 212" - and **Stop After This Album** shows at the right; under the runs,
+  "Quitting deadwax stops the run - open deadwax again, and Check for fake FLACs carries on."
 - **1319 The toolbar folded.** (Mac only.) **Not done yet - nobody has seen this.** Narrow the window (or open the side
   panel): the Gets fold into one **Get** pop-up with the check's button beside it. During a check, the pop-up gives way
-  to the lit check; at the smallest window it reads "Checking · 3 of 212" (VoiceOver: the whole words). Narrower
-  still, **Library Care ▾** has Check for Fake FLACs and, during a check, its Stop.
-- **1320 Folded during a Get.** (Mac only.) **Not done yet - nobody has seen this.** In a narrow window, start Get
-  covers: the check's button goes from the toolbar while the Get runs (the row in the box says why), and comes back
-  when it ends.
+  to the lit check: in the smallest window it still reads the whole "Checking for Fake FLACs · 3 of 212"; beside the
+  side panel it reads "Checking · 3 of 212" (VoiceOver: the whole words), as it does in the smallest window with a
+  library of a thousand albums or more. Narrower still, **Library Care ▾** has Check for Fake FLACs and, during a
+  check, its Stop.
+- **1320 During a Get.** (Mac only.) **Not done yet - nobody has seen this.** In the window as it opens, and again in
+  a narrow one, start Get covers: the check's button goes from the toolbar while the Get runs (the row in the box says
+  why) - nothing else in the toolbar moves - and comes back when it ends.
 - **1321 The status bar.** (Mac only.) **Not done yet - nobody has seen this.** With nothing running the status bar
-  ends "212 albums to check"; during a Get that goes, and "Run: 1 of 14" is at the right; during a check, "Check: 3 of
-  212" is at the right. Say if anything in it is cut short at the smallest window.
+  ends "212 to check"; type in Narrow to and that goes; during a Get it goes too, and "Run: 1 of 14" is at the right;
+  during a check, "Run: 3 of 212" is at the right. Say if anything in it is cut short at the smallest window (with
+  four-digit counts a run's is, known).
 - **1322 The Fake FLACs box.** (Mac only.) **Not done yet - nobody has seen this.** After a check that found
   something, a **Fake FLACs** box under the runs: a table for each thing found, its heading saying how many, each
   album with its line under it; hold the pointer over one and its folder shows.
