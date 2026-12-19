@@ -66,12 +66,18 @@ import Testing
         }
         #expect(LibraryCare.quitNote(.mac, kind: .covers) == "Quitting deadwax stops the run - open deadwax again, and Get covers carries on.")
         #expect(LibraryCare.quitNote(.mac, kind: .lyrics)?.contains("Get lyrics carries on") == true)
+        // (F3a's fix round, ruling B) the fake FLAC check's: Check takes only the albums not checked yet
+        #expect(LibraryCare.quitNote(.iPhone, label: AudioCheck.label) == nil)
+        #expect(LibraryCare.quitNote(.mac, label: AudioCheck.label)
+                == "Quitting deadwax stops the run - open deadwax again, and Check for fake FLACs carries on.")
         // Re-time saved lyrics: running it again is safe, as its other stops say
         #expect(RetimeRun.quitNote(.iPhone) == nil)
         #expect(RetimeRun.quitNote(.mac) == "Quitting deadwax stops it - open deadwax again, and running it again carries on.")
         #expect(RetimeRun.stopped(.sessionEnded)?.hasSuffix(", and running it again carries on.") == true)
         // the Mac's words: nothing of the phone's
-        for word in BulkTargets.kinds.compactMap({ LibraryCare.quitNote(.mac, kind: $0) }) + [RetimeRun.quitNote(.mac)!] {
+        let words: [String] = BulkTargets.kinds.compactMap({ LibraryCare.quitNote(.mac, kind: $0) })
+            + [RetimeRun.quitNote(.mac)!, LibraryCare.quitNote(.mac, label: AudioCheck.label)!]
+        for word in words {
             #expect(word.range(of: #"(?i)\b(i?phones?|app switcher|background|screen|tap)\b"#, options: .regularExpression) == nil, "\(word)")
         }
     }

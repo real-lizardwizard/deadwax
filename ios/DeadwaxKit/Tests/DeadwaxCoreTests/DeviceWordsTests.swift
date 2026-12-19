@@ -256,6 +256,8 @@ enum DeviceWords {
         for kind in BulkTargets.kinds {
             add("LibraryCare.quitNote(\(kind.rawValue))", LibraryCare.quitNote(device, kind: kind))
         }
+        // (F3a's fix round) the fake FLAC check's
+        add("LibraryCare.quitNote(check)", LibraryCare.quitNote(device, label: AudioCheck.label))
         add("RetimeRun.quitNote", RetimeRun.quitNote(device))
         add("EQOutputs.speaker", Self.output(EQOutputs.speaker(device)))
         for port in EQPort.allCases {
@@ -594,6 +596,8 @@ enum DeviceWords {
             // slice 7's (notes/ios.md "The Mac app, slice 7: managing on a big screen"): what quitting does to a run
             "LibraryCare.quitNote(covers)", "LibraryCare.quitNote(disc)", "LibraryCare.quitNote(lyrics)",
             "RetimeRun.quitNote",
+            // (F3a's fix round, ruling B) the fake FLAC check's, the same note
+            "LibraryCare.quitNote(check)",
             // R9's (notes/ios.md "The redesign, slice R9: Downloaded, Settings and Sign in"): the cancel note names the
             // Mac's Cancel and Leave where the phone's names its ✕, and the Mac keeps its sign-in in a file
             "RequestWords.cancelAsksNote", "SettingsWords.kept",

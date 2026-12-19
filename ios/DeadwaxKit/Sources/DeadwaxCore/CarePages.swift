@@ -111,9 +111,10 @@ extension LibraryCare {
 
     /// The Mac's status bar (LibraryCare.dc.html's): the album folders the runs act on, and what each kind would take
     /// - the very counts the Gets carry (`counts`, each kind's targets now: nil while checking) - and, at its right, the
-    /// run under way. (F3a) And the fake FLAC check's (`check`: drawn, and its count - nil while checking): its count
-    /// only while no Get runs and it isn't running itself (App Design's ruling 7: the bar fits the smallest window then),
-    /// and "Check: 4 of 14" at the right while it runs.
+    /// run under way. (F3a) And the fake FLAC check's (`check`: drawn, and its count - nil while checking): "212 to
+    /// check" only while no Get runs, it isn't running itself, its count is known and nothing is typed in Narrow to
+    /// (ruling 7 and the fix round: the bar fits the smallest window then, at four digits), and at the right while it
+    /// runs "Run: 4 of 14", a Get's own form.
     public static func status(folders all: Int, inScope: Int, typed: String, loaded: Bool,
                               counts: [BulkTargets.Kind: Int?], under: CareRuns.Under?,
                               check: (shown: Bool, count: Int?)? = nil,
@@ -137,17 +138,16 @@ extension LibraryCare {
                 }
             }
         }
-        if let check, check.shown, under == nil, checkRun == nil {
-            if let count = check.count {
-                leading.append(AudioCheck.statusFact(count: count))
-            } else if !leading.contains(checking) {
-                leading.append(checking)
-            }
+        if let check, check.shown, under == nil, checkRun == nil, JSText.trim(typed).isEmpty, let count = check.count {
+            leading.append(AudioCheck.statusFact(count: count))
         }
-        if let checkRun { return (leading, [AudioCheck.statusRun(checkRun)]) }
+        if let checkRun { return (leading, [statusRun(done: checkRun.done, total: checkRun.total)]) }
         guard let under else { return (leading, []) }
-        return (leading, ["Run: \(min(under.run.done + 1, under.run.total)) of \(under.run.total)"])
+        return (leading, [statusRun(done: under.run.done, total: under.run.total)])
     }
+
+    /// The status bar's right while a run goes - a Get's or (F3a) the check's: "Run: 4 of 14".
+    public static func statusRun(done: Int, total: Int) -> String { "Run: \(runCount(done: done, total: total))" }
 
     /// (R13's review) The scan's facts beside the phone's Rescan the library, short - iLibraryCare's "140 albums · 2 min
     /// ago": the albums and how old the scan is, or what is under way. `facts`' whole line (the tracks, the size, how long

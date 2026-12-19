@@ -478,9 +478,9 @@ public enum AudioCheck {
     /// The phone's row to the Fake FLACs page: "12 albums listed".
     public static func listedLine(_ count: Int) -> String { "\(count) album\(count == 1 ? "" : "s") listed" }
 
-    /// The Mac's status bar: how many the check would take - shown only while no Get runs - and the check under way.
-    public static func statusFact(count: Int) -> String { "\(count) album\(count == 1 ? "" : "s") to check" }
-    public static func statusRun(_ run: Run) -> String { "Check: \(LibraryCare.runCount(done: run.done, total: run.total))" }
+    /// The Mac's status bar: how many the check would take - shown only while no Get runs - naming no album, as the
+    /// Gets' facts don't (the fix round); the check under way is LibraryCare.statusRun's "Run: N of M".
+    public static func statusFact(count: Int) -> String { "\(count) to check" }
 
     // MARK: the wait (App Design's ruling 8)
 

@@ -424,7 +424,12 @@ public enum LibraryCare {
     /// an album at a time - so what quitting does, and how it carries on: Start takes only the albums still without.
     /// None on the iPhone, where closing the app is going to the background, already said as it stops.
     public static func quitNote(_ device: Device, kind: BulkTargets.Kind) -> String? {
-        device == .mac ? "Quitting deadwax stops the run - open deadwax again, and \(label(kind)) carries on." : nil
+        quitNote(device, label: label(kind))
+    }
+    /// (F3a's fix round) ...a run's by its button's name - the fake FLAC check's (AudioCheck.label): Check takes only
+    /// the albums not checked yet, so it carries on as a Get does.
+    public static func quitNote(_ device: Device, label: String) -> String? {
+        device == .mac ? "Quitting deadwax stops the run - open deadwax again, and \(label) carries on." : nil
     }
     /// Another kind's run is under way: one run at a time on the phone.
     public static func waiting(for kind: BulkTargets.Kind) -> String {
@@ -752,7 +757,8 @@ public struct CareRuns: Sendable, Equatable {
         fileprivate var away = 0
     }
 
-    /// The check's last run once over, and why it stopped short (nil when it didn't, or ended by itself).
+    /// The check's last run once over, and why it stopped short (nil when it didn't, or ended by itself - (the fix
+    /// round) a 503 or deadwax not answering says only that, whatever stop of the apps' own was waiting too).
     public struct CheckEnded: Sendable, Equatable {
         public fileprivate(set) var run: AudioCheck.Run
         public let stop: Stop?
@@ -809,7 +815,7 @@ public struct CareRuns: Sendable, Equatable {
         if now.stop != nil || now.run.cannot != nil || now.run.done >= now.run.total {
             var run = now.run
             run.running = false
-            checked = CheckEnded(run: run, stop: run.done < run.total ? now.stop : nil)
+            checked = CheckEnded(run: run, stop: run.cannot == nil && run.done < run.total ? now.stop : nil)
             if run.answered > 0 { checkBehind = reads }
             checking = nil
             return .ended(measured: run.measured > 0)

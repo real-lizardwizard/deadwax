@@ -2359,7 +2359,9 @@ def test_a_run_under_way_says_what_quitting_does_on_the_mac():
         assert "applicationShouldTerminate" not in code and "terminate(" not in code, name
     # the words are Core's, by the device: nothing on the iPhone
     words = (CORE / "LibraryCare.swift").read_text(encoding="utf-8")
-    assert 'device == .mac ? "Quitting deadwax stops the run - open deadwax again, and \\(label(kind)) carries on." : nil' in words
+    #? (F3a's fix round) by the run's button's name, the kind's form calling it - the check's too
+    assert 'device == .mac ? "Quitting deadwax stops the run - open deadwax again, and \\(label) carries on." : nil' in words
+    assert "quitNote(device, label: label(kind))" in words
     retimed = (CORE / "ServerSettings.swift").read_text(encoding="utf-8")
     assert 'device == .mac ? "Quitting deadwax stops it - open deadwax again, and running it again carries on." : nil' in retimed
 

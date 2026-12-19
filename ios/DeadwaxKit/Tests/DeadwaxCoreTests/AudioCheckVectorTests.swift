@@ -187,18 +187,34 @@ import Testing
             #expect(Self.same(moved, each["moved"]), "\(each)")
             if each["same"].bool! { #expect(moved == run) }
         }
+        // (the fix round) each heard through CareRuns.checkedMoved itself, over a finished run listing the folder
         for each in fixture["checkHeard"].list {
             let change = each["change"]
+            let from = change["from"].string!
             let path = change["album"]["path"].string
             let album: ScanAlbum? = path.map { ScanAlbum(path: $0) }
-            let heard = NeedsLook.FolderChange(from: change["from"].string!, album: album, deleted: change["deleted"].bool!)
-            let to: String? = heard.deleted ? nil : (heard.album?.path ?? heard.from)
-            let unheard = to.map { WebText.same($0, heard.from) } ?? false
-            if each["heard"]["to"].string == "unheard" {
-                #expect(unheard, "\(each)")
+            let heard = NeedsLook.FolderChange(from: from, album: album, deleted: change["deleted"].bool!)
+            var runs = AudioCheckTests.runs()
+            let began = runs.startCheck([AudioCheckTests.album(from)], allowed: true, online: true, cannot: false)
+            #expect(began)
+            _ = runs.nextCheck(allowed: true, online: true)
+            runs.finishedCheck(.answered(AudioCheckTests.answer(flagged: true)))
+            _ = runs.nextCheck(allowed: true, online: true)
+            let before = runs.checked!.run
+            #expect(before.rows(.flagged).map(\.path) == [from])
+            runs.checkedMoved(heard)
+            let after = runs.checked!.run
+            let to = each["heard"]["to"]
+            if to.string == "unheard" {
+                #expect(after == before, "\(each)")
             } else {
-                #expect(!unheard)
-                #expect(Self.same(to, each["heard"]["to"].string), "\(each)")
+                #expect(after == AudioCheck.moved(before, from: from, to: to.string), "\(each)")
+                let row = after.rows(.flagged)[0]
+                if let path = to.string {
+                    #expect(row.path == path && !row.deleted, "\(each)")
+                } else {
+                    #expect(row.deleted, "\(each)")
+                }
             }
         }
     }

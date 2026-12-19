@@ -462,6 +462,7 @@
   "LastfmWords.sortAlbums" : "Sort albums",
   "LastfmWords.startRadio" : "Start Radio",
   "LastfmWords.topSongs" : "Top Songs",
+  "LibraryCare.quitNote(check)" : "Quitting deadwax stops the run - open deadwax again, and Check for fake FLACs carries on.",
   "LibraryCare.quitNote(covers)" : "Quitting deadwax stops the run - open deadwax again, and Get covers carries on.",
   "LibraryCare.quitNote(disc)" : "Quitting deadwax stops the run - open deadwax again, and Get CD art carries on.",
   "LibraryCare.quitNote(lyrics)" : "Quitting deadwax stops the run - open deadwax again, and Get lyrics carries on.",

@@ -228,6 +228,42 @@ import Testing
         #expect(runs.checkResult.hasSuffix("It stopped as deadwax went out of reach - \(label) carries on once it's back."))
     }
 
+    /// (The fix round) A run that ended by itself - the server can't check (503), or deadwax stopped answering - says
+    /// only that: a stop of the apps' own waiting too (the background, out of reach, Stop) adds nothing, never "carries
+    /// on" after a server that can't.
+    @Test func aRunThatEndedByItselfSaysOnlyThat() {
+        let albums = (0..<5).map { Self.album("Folder \($0)") }
+        let stops: [(String, (inout CareRuns) -> Void)] = [
+            ("background", { $0.suspended() }), ("out of reach", { $0.reach(false) }), ("Stop", { $0.stopCheck() }),
+            ("none", { _ in }),
+        ]
+        let cannot = "This server can't check FLAC files."
+        for (name, stop) in stops {
+            for away in [false, true] {
+                var runs = Self.runs()
+                let began = runs.startCheck(albums, allowed: true, online: true, cannot: false)
+                #expect(began)
+                // never answered: two albums, then the third ends it (AWAY_LIMIT); a 503: the first album ends it
+                for _ in 0..<(away ? 2 : 0) {
+                    _ = runs.nextCheck(allowed: true, online: true)
+                    runs.finishedCheck(.failed("deadwax isn't answering.", away: true))
+                }
+                let out = runs.nextCheck(allowed: true, online: true)
+                guard case .album = out else { Issue.record("\(name), away \(away): \(out)"); continue }
+                stop(&runs)
+                runs.finishedCheck(away ? .failed("deadwax isn't answering.", away: true) : .cannot(cannot))
+                let ended = runs.nextCheck(allowed: true, online: true)
+                #expect(ended == .ended(measured: false), "\(name), away \(away)")
+                #expect(runs.checked?.stop == nil, "\(name), away \(away)")
+                let summary = AudioCheck.summary(runs.checked!.run)
+                #expect(runs.checkResult == summary, "\(name), away \(away)")
+                #expect(summary.contains(away ? AudioCheck.away : cannot), "\(name), away \(away)")
+                #expect(!runs.checkResult.contains("carries on") && !runs.checkResult.contains("It stopped"),
+                        "\(name), away \(away)")
+            }
+        }
+    }
+
     @Test func aRefusalStopsTheCheckAsItStopsAGet() {
         // App Design's ruling 12: a 403 counts as the album failed, and the run stops after it
         var runs = Self.runs()
@@ -374,7 +410,7 @@ import Testing
                 run.answered = answered
                 run.tally.failed = failed
                 said.append(AudioCheck.summary(run))
-                said.append(AudioCheck.statusRun(run))
+                said.append(LibraryCare.statusRun(done: run.done, total: run.total))
                 said.append(AudioCheck.checking(run))
             }
         }
@@ -389,29 +425,39 @@ import Testing
         let counts: [BulkTargets.Kind: Int?] = [.covers: 3, .disc: 4, .lyrics: 5]
         let idle = LibraryCare.status(folders: 300, inScope: 300, typed: "", loaded: true, counts: counts, under: nil,
                                       check: (shown: true, count: 212))
-        #expect(idle.leading == ["300 album folders", "3 without a cover", "4 without CD art", "5 without lyrics", "212 albums to check"])
+        #expect(idle.leading == ["300 album folders", "3 without a cover", "4 without CD art", "5 without lyrics", "212 to check"])
+        #expect(AudioCheck.statusFact(count: 1) == "1 to check")
+        // (the fix round) with Narrow to typed, the check's fact is left out: the bar fits the smallest window
+        let narrowed = LibraryCare.status(folders: 300, inScope: 30, typed: "björk", loaded: true, counts: counts, under: nil,
+                                          check: (shown: true, count: 21))
+        #expect(narrowed.leading == ["30 of 300 album folders", "3 without a cover", "4 without CD art", "5 without lyrics"])
         #expect(idle.trailing.isEmpty)
         let hidden = LibraryCare.status(folders: 300, inScope: 300, typed: "", loaded: true, counts: counts, under: nil,
                                         check: (shown: false, count: 212))
-        #expect(!hidden.leading.contains("212 albums to check"))
+        #expect(!hidden.leading.contains("212 to check"))
         var runs = Self.runs()
         let albums = [ScanAlbum(path: "a", releaseMbid: "mbid")]
         let said23 = runs.start(.covers, albums, allowed: true, online: true)
         #expect(said23)
         let getting = LibraryCare.status(folders: 300, inScope: 300, typed: "", loaded: true, counts: counts, under: runs.under,
                                          check: (shown: true, count: 212))
-        #expect(!getting.leading.contains("212 albums to check"))
+        #expect(!getting.leading.contains("212 to check"))
         #expect(getting.trailing == ["Run: 1 of 1"])
         var run = AudioCheck.start(212)
         run.done = 13
         let checking = LibraryCare.status(folders: 300, inScope: 300, typed: "", loaded: true, counts: counts, under: nil,
                                           check: (shown: true, count: 212), checkRun: run)
-        #expect(!checking.leading.contains("212 albums to check"))
-        #expect(checking.trailing == ["Check: 14 of 212"])
+        #expect(!checking.leading.contains("212 to check"))
+        // (the fix round) a Get's own form, "Check:" withdrawn
+        #expect(checking.trailing == ["Run: 14 of 212"])
         // while the scan isn't one to trust, Checking the library… once
         let unsure = LibraryCare.status(folders: 300, inScope: 300, typed: "", loaded: true,
                                         counts: [.covers: nil, .disc: nil, .lyrics: nil], under: nil, check: (shown: true, count: nil))
         #expect(unsure.leading == ["300 album folders", LibraryCare.checking])
+        // (the fix round) and nothing of the check's while only its count isn't known: the row says Checking the library…
+        let counting = LibraryCare.status(folders: 300, inScope: 300, typed: "", loaded: true, counts: counts, under: nil,
+                                          check: (shown: true, count: nil))
+        #expect(counting.leading == ["300 album folders", "3 without a cover", "4 without CD art", "5 without lyrics"])
         // the Gets' bar as it was, with no check
         #expect(LibraryCare.status(folders: 300, inScope: 300, typed: "", loaded: true, counts: counts, under: nil).leading
                 == ["300 album folders", "3 without a cover", "4 without CD art", "5 without lyrics"])
