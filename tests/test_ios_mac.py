@@ -1808,7 +1808,8 @@ def test_a_care_run_holds_the_display_on_and_work_keeps_app_nap_off():
     for name, code in app.items():
         if name not in (PLATFORM, "Manage/ScreenAwake.swift"):
             assert "keepDisplayOn" not in code and "keepWorking" not in code, name
-    assert "WorkAwake.keep(runs.under != nil, for: .libraryCare)" in _body(app["Manage/CareRunModel.swift"], "private func screen()")
+    # (F3a) a run of any of the four: the fake FLAC check's too
+    assert "WorkAwake.keep(runs.running, for: .libraryCare)" in _body(app["Manage/CareRunModel.swift"], "private func screen()")
     assert "WorkAwake.keep(retime.running, for: .retime)" in _body(app["Manage/ServerSettingsModel.swift"], "private func screen()")
     assert re.search(r"private var live: \[String: Int\] = \[:\] \{\s*didSet \{ WorkAwake\.keep\(!live\.isEmpty, for: \.downloads\) \}",
                      app["Downloads/DownloadModel.swift"])
@@ -2021,6 +2022,8 @@ MANAGE_PAGES = {
     "heldByNobody": "HeldByNobodyScreen()", "serverSettings": "ServerSettingsScreen()",
     "serverSettingsGroup(let id)": "ServerSettingsGroupScreen(id: id)", "eventLog": "EventLogScreen()",
     "people": "PeopleScreen()", "person(let id)": "PersonScreen(id: id)",
+    #? (F3a) Library care's Fake FLACs
+    "fakeFlacs": "FakeFlacsScreen()",
 }
 
 

@@ -14,6 +14,11 @@ import SwiftUI
 ///   then a row for each - its name, how many albums its Get would take ("37 albums without CD art"), and Get · N; while
 ///   it runs, its meter and where it is ("4 of 14 · Post · Björk") with Stop. Under a row, what its last run did, or that
 ///   one run goes at a time; under the three, one album at a time and the screen kept on;
+/// - (F3a) **Fake FLACs** (Look after the library's, on a server with the check - 3.0.8): a fourth row in the same group,
+///   its name at its own width - how many albums Check would take ("212 albums to check") and Check · N, or its meter and
+///   Stop while it runs; on a server that can't check, the first sentence of why in the line and the rest in a note, no
+///   button. Under it what its last run found and, when it listed any, a row to their page ("12 albums listed" - the
+///   Fake FLACs page, FakeFlacsScreen). The group's heading names what it holds (`runsTitle(bulk:audio:)`);
 /// - **The collection** (logins on, Look after the library): In nobody's library and Flagged downloads, each with its
 ///   count, both pushing In nobody's library's page (HeldByNobodyScreen - there is no route of Flagged downloads' own).
 ///
@@ -124,7 +129,7 @@ struct LibraryCareScreen: View {
                 if parts.rescan {
                     rescanSection(online: online)
                 }
-                if parts.bulk {
+                if parts.bulk || care.checkShown {
                     runsSection(parts, online: online)
                 }
             }
@@ -167,7 +172,7 @@ struct LibraryCareScreen: View {
 
     private func runsSection(_ parts: Managing.CareParts, online: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            PhoneGroup(legend: LibraryCare.runsTitle) {
+            PhoneGroup(legend: LibraryCare.runsTitle(bulk: parts.bulk, audio: care.checkShown)) {
                 DWFieldRow(label: LibraryCare.narrowTo) {
                     DWField(prompt: LibraryCare.narrowPrompt, text: Binding(
                         get: { care.narrow },
@@ -188,8 +193,22 @@ struct LibraryCareScreen: View {
                 }
                 .padding(.vertical, CareLook.groupPad)
                 .overlay(alignment: .bottom) { DWRule(colour: DWPalette.groupRule) }
-                ForEach(BulkTargets.kinds, id: \.self) { (kind: BulkTargets.Kind) in
-                    KindRow(kind: kind, online: online)
+                if parts.bulk {
+                    ForEach(BulkTargets.kinds, id: \.self) { (kind: BulkTargets.Kind) in
+                        KindRow(kind: kind, online: online)
+                    }
+                }
+                if care.checkShown {
+                    CheckRow(online: online)
+                    if let found = care.runs.checkFound, AudioCheck.listed(found) > 0 {
+                        NavigationLink(value: AppRoute.fakeFlacs) {
+                            // a count in words, not a heading: drawn as written (the page it opens is Fake FLACs)
+                            SettingsGo {
+                                Text(AudioCheck.listedLine(AudioCheck.listed(found)))
+                            }
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
             }
             SettingsNote(words: LibraryCare.runsNote, colour: DWPalette.t3)
@@ -325,7 +344,7 @@ private struct KindRow: View {
         let result = runs.result(kind)
         let waiting = runs.under.map { (other: CareRuns.Under) -> String? in
             other.kind != kind && targets?.isEmpty == false ? LibraryCare.waiting(for: other.kind) : nil
-        } ?? nil
+        } ?? (runs.checking != nil && targets?.isEmpty == false ? LibraryCare.waiting(behind: AudioCheck.title) : nil)
         VStack(alignment: .leading, spacing: CareLook.lines) {
             if typeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: CareLook.lines) {
@@ -416,6 +435,126 @@ private struct KindRow: View {
             }
             .buttonStyle(DWButtonStyle(size: .small, fills: across))
             .disabled(!care.startOpen(kind, online: online))
+        }
+    }
+}
+
+/// (F3a) The fake FLAC check (LibraryCare.tsx's fourth run), drawn as a Get's row is: its name - at its own width, the
+/// Gets' column staying at 62 (App Design's ruling 1, B) - how many albums Check would take, and Check · N (none to take,
+/// no button); while it runs, its meter, where it is and Stop. On a server that can check nothing, no button: the line is
+/// why, in its first sentence, and the rest a note under the row (ruling 4). Under it, that one run goes at a time, and
+/// what its last run found. One VoiceOver element: its name and line, Check or Stop its action in their whole words
+/// ("Check for fake FLACs · 212", ruling 2), what Check will do its hint.
+private struct CheckRow: View {
+    let online: Bool
+
+    @Environment(CareRunModel.self) private var care
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let runs = care.runs
+        let targets = care.checkTargets
+        let checking = runs.checking
+        let line: String = checking.map { (now: CareRuns.Checking) -> String in
+            LibraryCare.runLine(done: now.run.done, total: now.run.total, out: now.out)
+        } ?? care.checkLine
+        let result: String = runs.checkResult
+        let waiting: String? = runs.under.map { (other: CareRuns.Under) -> String? in
+            targets?.isEmpty == false ? LibraryCare.waiting(for: other.kind) : nil
+        } ?? nil
+        let note: String? = care.cannotNote
+        VStack(alignment: .leading, spacing: CareLook.lines) {
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: CareLook.lines) {
+                    name
+                    standing(checking: checking, line: line)
+                    button(checking: checking, targets: targets)
+                }
+            } else {
+                HStack(alignment: .center, spacing: CareLook.gap) {
+                    name
+                    standing(checking: checking, line: line)
+                    button(checking: checking, targets: targets)
+                }
+            }
+            if let note {
+                CareLine(words: note, colour: DWPalette.t3)
+            }
+            if let waiting {
+                CareLine(words: waiting, colour: DWPalette.t3)
+            }
+            if !result.isEmpty {
+                CareLine(words: result, colour: DWPalette.text, strong: true)
+            }
+        }
+        .padding(.vertical, CareLook.rowPad)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .lookHeight(PhoneLook.goRow)
+        .overlay(alignment: .bottom) { DWRule(colour: DWPalette.groupRule) }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(["\(AudioCheck.title), \(line)", note, waiting, result.isEmpty ? nil : result]
+            .compactMap { $0 }.joined(separator: ". "))
+        .accessibilityHint(care.checkNote)
+        .accessibilityActions {
+            if let stop = runs.checkStopLabel {
+                if !runs.checkStopping {
+                    Button(stop) { care.stopCheck() }
+                }
+            } else if let targets, !targets.isEmpty, care.checkOpen(online: online) {
+                Button(AudioCheck.startLabel(count: targets.count)) { care.startCheck() }
+            }
+        }
+    }
+
+    private var name: some View {
+        Text(AudioCheck.title)
+            .font(Typeface.Phone.text(.row))
+            .foregroundStyle(DWPalette.text)
+            .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: true)
+    }
+
+    /// The row's middle: how many albums Check would take - or the run's meter and where it is, the album out.
+    @ViewBuilder private func standing(checking: CareRuns.Checking?, line: String) -> some View {
+        if let checking {
+            VStack(alignment: .leading, spacing: CareLook.meterGap) {
+                DWMeter(fraction: LibraryCare.runFraction(done: checking.run.done, total: checking.run.total))
+                Text(line)
+                    .font(Typeface.Phone.mono(.extraSmall))
+                    .foregroundStyle(DWPalette.t2)
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                    .truncationMode(.tail)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            Text(line)
+                .font(Typeface.Phone.text(.small))
+                .foregroundStyle(DWPalette.t2)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    /// Stop while it runs (Stopping… once pressed - the album under way finishes first), else Check · N - none on a
+    /// server that can't check.
+    @ViewBuilder private func button(checking: CareRuns.Checking?, targets: [ScanAlbum]?) -> some View {
+        let runs = care.runs
+        let across = typeSize.isAccessibilitySize
+        if checking != nil {
+            Button {
+                care.stopCheck()
+            } label: {
+                CareButtonWords(words: LibraryCare.stopShort(stopping: runs.checkStopping))
+            }
+            .buttonStyle(DWButtonStyle(size: .small, fills: across))
+            .disabled(runs.checkStopping)
+        } else if let targets, !targets.isEmpty {
+            Button {
+                care.startCheck()
+            } label: {
+                CareButtonWords(words: AudioCheck.short(count: targets.count))
+            }
+            .buttonStyle(DWButtonStyle(size: .small, fills: across))
+            .disabled(!care.checkOpen(online: online))
         }
     }
 }

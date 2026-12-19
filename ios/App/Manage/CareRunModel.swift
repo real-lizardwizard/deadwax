@@ -23,6 +23,12 @@ import UIKit
 ///
 /// Another person (`reset`): the run stops before its next album - the album out is let go, its answer dropped -
 /// nothing of the last person's kept, the screen let sleep.
+///
+/// (F3a) And the fourth run, the fake FLAC check (`startCheck`, `driveCheck`): Look after the library's, one album a call
+/// through `POST /library/audio_check`, each waited for by its own songs (AudioCheck.wait) and held through the
+/// background the same way - one run at a time among the four (CareRuns), its list walked once. A 503 ends it, three
+/// albums in a row never answered end it, a 403 stops it with /me asked again; Needs a look's count is told once at its
+/// end when it measured anything. Edit album opened from its list tells it what became of the folder (`heard`).
 @MainActor
 @Observable
 final class CareRunModel {
@@ -111,6 +117,49 @@ final class CareRunModel {
         runs.startOpen(kind, scan.albums, allowed: parts.bulk, online: online)
     }
 
+    // MARK: the fake FLAC check (F3a)
+
+    /// The check is drawn: Look after the library, and a scan from a server that has it (3.0.8).
+    var checkShown: Bool { CareRuns.checkShown(audio: parts.audio, scan: scan.answer?.audioCheck) }
+
+    /// The server says it can check nothing (`audio_check.available` false): no button, and why.
+    var cannotCheck: Bool { scan.answer?.audioCheck?.available == false }
+
+    /// The albums the check would take now (nil: Checking the library…, or a server that can't).
+    var checkTargets: [ScanAlbum]? { runs.checkTargets(scan.albums, cannot: cannotCheck) }
+
+    /// What Check will do, said before it starts (its hint) - or why it can't.
+    var checkNote: String { checkNote(targets: checkTargets, withFlacs: withFlacs) }
+
+    /// ...of `targets` and `withFlacs` (the Mac's, from its page's one snapshot).
+    func checkNote(targets: [ScanAlbum]?, withFlacs: Int) -> String {
+        AudioCheck.note(targets: targets, cannot: cannotCheck, missing: scan.answer?.audioCheck?.missing, detail: admin,
+                        typed: runs.narrow, withFlacs: withFlacs)
+    }
+
+    /// The row's line when the check isn't running: how many albums it would take - or, on a server that can't, the
+    /// first sentence of why (App Design's ruling 4).
+    var checkLine: String { checkLine(targets: checkTargets, withFlacs: withFlacs) }
+
+    func checkLine(targets: [ScanAlbum]?, withFlacs: Int) -> String {
+        cannotCheck ? AudioCheck.cannotLead : AudioCheck.rowLine(count: targets?.count, withFlacs: withFlacs)
+    }
+
+    /// The rest of why, in a note under the row: the libraries only for whoever runs deadwax - nil when there is none.
+    var cannotNote: String? {
+        guard cannotCheck else { return nil }
+        let rest = AudioCheck.cannotRest(missing: scan.answer?.audioCheck?.missing, detail: admin)
+        return rest.isEmpty ? nil : rest
+    }
+
+    /// The album folders in scope holding a FLAC.
+    private var withFlacs: Int { AudioCheck.withFlacs(LibraryCare.narrow(scan.albums, runs.narrow)) }
+
+    /// Check may be pressed.
+    func checkOpen(online: Bool) -> Bool {
+        runs.checkOpen(scan.albums, allowed: parts.audio, online: online, cannot: cannotCheck)
+    }
+
     // MARK: showing
 
     /// The page came on screen: read the first time, after a gap, for a kind behind - and once underneath as it shows
@@ -168,7 +217,7 @@ final class CareRunModel {
     /// goes, its page in front or not (WorkAwake).
     private func screen() {
         ScreenAwake.keep(runs.keepsScreenOn(visible: visible), for: .libraryCare)
-        WorkAwake.keep(runs.under != nil, for: .libraryCare)
+        WorkAwake.keep(runs.running, for: .libraryCare)
     }
 
     // MARK: reading
@@ -282,6 +331,66 @@ final class CareRunModel {
             }
         } catch {
             return BulkTargets.step(kind, album, failure: error)
+        }
+    }
+
+    // MARK: the check (F3a)
+
+    /// Check pressed: the run begun over the albums it takes now, walked once, one album a call.
+    func startCheck() {
+        guard runs.startCheck(scan.albums, allowed: parts.audio, online: reachability.online, cannot: cannotCheck) else {
+            return
+        }
+        screen()
+        let mine = generation
+        Task { await driveCheck(mine) }
+    }
+
+    /// Stop pressed on the check: it ends after the album out.
+    func stopCheck() {
+        runs.stopCheck()
+    }
+
+    /// What Edit album did to an album the last check lists, opened from its row: the row followed through a rename, or
+    /// marked deleted (LibraryCare.tsx's `heard`).
+    func heard(_ change: NeedsLook.FolderChange) {
+        runs.checkedMoved(change)
+    }
+
+    /// The check, one album at a time, as CareRuns says: each album checked (held through the background), counted; a
+    /// 403 stops it, and /me is asked again; once over, Needs a look's count told if it measured anything, its result
+    /// announced, the screen let sleep, and the library read (the scan in hand is behind what was kept).
+    private func driveCheck(_ mine: Int) async {
+        while mine == generation {
+            let client = server.client
+            if server.signInOver != nil || client == nil { runs.sessionEnded() }
+            switch runs.nextCheck(allowed: parts.audio, online: reachability.online) {
+            case .album(let album):
+                guard let client else { return }
+                let step = await check(album, with: client)
+                guard mine == generation else { return }
+                if case .forbidden = step { Task { await server.refreshMe() } }
+                runs.finishedCheck(step)
+            case .ended(let measured):
+                if measured { navigation?.managed() }
+                AccessibilityNotification.Announcement(runs.checkResult).post()
+                screen()
+                readIfNeeded(again: false)
+                return
+            case .nothing:
+                return
+            }
+        }
+    }
+
+    /// One album's check: its answer, or its failure as the web counts it (deadwax's own words for whoever runs it).
+    private func check(_ album: ScanAlbum, with client: DeadwaxClient) async -> AudioCheck.Step {
+        let hold = BackgroundHold(named: "Library care: \(AudioCheck.label)")
+        defer { hold.end() }
+        do {
+            return AudioCheck.step(try await client.checkAudio(album))
+        } catch {
+            return AudioCheck.step(failure: error, admin: admin)
         }
     }
 

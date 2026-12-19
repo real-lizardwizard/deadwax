@@ -22,6 +22,8 @@ LOG = APP / "Manage" / "EventLogScreen.swift"
 MAC_CARE = APP / "Mac" / "Manage" / "MacLibraryCarePage.swift"
 MAC_LOG = APP / "Mac" / "Manage" / "MacEventLogPage.swift"
 MANAGE = APP / "Mac" / "Manage" / "MacManage.swift"
+#? (F3a) Library care > Fake FLACs, the phone's page of what the fake FLAC check found
+FAKE = APP / "Manage" / "FakeFlacsScreen.swift"
 PHONE_FILES = [CARE, HELD, LOG]
 MAC_FILES = [MAC_CARE, MAC_LOG]
 
@@ -85,7 +87,7 @@ def test_library_care_and_the_log_are_flat_on_the_phone():
     # no inset-grouped grey cells: no Form, no List, no Section - SettingsPage's groups and notes on the page's black
     # (iLibraryCare), the log a scroll view of its strip and its lines (iEventLog) - and none of the iPhone's old palette
     # or type left in them
-    for path in PHONE_FILES:
+    for path in PHONE_FILES + [FAKE]:
         source = code(path)
         for grey in ("Form {", "List {", "Section {", ".insetGrouped", "listRowBackground(", "LabeledContent(",
                      "SelectingList(", "Palette.", "Typeface.footnote", "Typeface.body", "Typeface.caption",
@@ -96,7 +98,7 @@ def test_library_care_and_the_log_are_flat_on_the_phone():
                 assert grey not in source, f"{path.name}: {grey}"
         # the large title, as drawn - never the inline one
         assert ".navigationBarTitleDisplayMode(.inline)" not in source, path.name
-    for path, view in ((CARE, "LibraryCareScreen"), (HELD, "HeldByNobodyScreen")):
+    for path, view in ((CARE, "LibraryCareScreen"), (HELD, "HeldByNobodyScreen"), (FAKE, "FakeFlacsScreen")):
         assert "SettingsPage {" in struct(code(path), view), view
     log = flat(struct(code(LOG), "EventLogScreen"))
     # the page's one scroll, the strip first - after (R13's review) the chip, when it is under the bar
@@ -105,13 +107,13 @@ def test_library_care_and_the_log_are_flat_on_the_phone():
 
 
 #? everything R13's phone files draw on the phone's path that has a fill, a face, an edge or a rule (R1c's DRAWS): the
-#? hairlines alone - under Narrow to's note and each run's row, under In nobody's library's line, each album and each
-#? flag, under the log's problem and each line. Narrow to's well is DWField's own (FLAT_DRAWS), the meter DWMeter's,
+#? hairlines alone - under Narrow to's note and each run's row (F3a: the check's too), under In nobody's library's line,
+#? each album and each flag, under the log's problem and each line. Narrow to's well is DWField's own (FLAT_DRAWS), the meter DWMeter's,
 #? Add for them the purple's, the strip PhoneStrip's
 R13_DRAWS = {
     "Manage/EventLogScreen.swift": ["DWRule: DWPalette.rowRule"] * 2,
     "Manage/HeldByNobodyScreen.swift": ["DWRule: DWPalette.groupRule"] * 3,
-    "Manage/LibraryCareScreen.swift": ["DWRule: DWPalette.groupRule"] * 2,
+    "Manage/LibraryCareScreen.swift": ["DWRule: DWPalette.groupRule"] * 3,
 }
 
 
@@ -123,6 +125,8 @@ def test_the_phones_pages_draw_no_grey_box():
         if draws:
             found[name] = draws
     assert found == R13_DRAWS, found
+    # (F3a) Fake FLACs: its albums' hairlines alone (Deleted is a chip's words, flat on the phone)
+    assert look.drawn(look.phone_path(look.bare(FAKE.read_text(encoding="utf-8")))) == ["DWRule: DWPalette.groupRule"]
     # the matcher sees a face planted on one of the groups
     planted = look.bare("PhoneGroup(legend: x) { Text(y) }.background(DWPalette.panel)")
     assert look.drawn(look.phone_path(planted)) == ["background: DWPalette.panel"]
@@ -522,7 +526,7 @@ def test_at_the_accessibility_sizes_rows_stack_and_buttons_take_three_lines():
     assert "Text(words.titled) .lineLimit(typeSize.isAccessibilitySize ? CareLook.buttonLines : 1) .multilineTextAlignment(.center)" in words
     assert "static let buttonLines = 3" in flat(code(CARE))
     for path, view in ((CARE, "RescanRow"), (CARE, "KindRow"), (HELD, "HeldFlagRow"), (LOG, "LogRow"),
-                       (CARE, "RereadFailure"), (LOG, "Problem")):
+                       (CARE, "RereadFailure"), (LOG, "Problem"), (CARE, "CheckRow")):
         row = flat(struct(code(path), view))
         assert "if typeSize.isAccessibilitySize { VStack(alignment: .leading," in row, view
     # (R13's review) Try again under its words, across the row, its words on up to three lines - the read again that
@@ -536,8 +540,117 @@ def test_at_the_accessibility_sizes_rows_stack_and_buttons_take_three_lines():
     # stacked, every button across the row, its words wrapping
     care, held = flat(code(CARE)), flat(code(HELD))
     assert ".buttonStyle(DWButtonStyle(fills: typeSize.isAccessibilitySize))" in care
-    assert care.count(".buttonStyle(DWButtonStyle(size: .small, fills: across))") == 2
+    # (F3a) a Get's two and the check's two
+    assert care.count(".buttonStyle(DWButtonStyle(size: .small, fills: across))") == 4
     assert held.count("fills: across))") == 2 and held.count("CareButtonWords(words:") == 2
+
+
+# ----------------------------------------------------------------------------- the fake FLAC check (F3a), the phone
+
+def test_the_phones_check_is_a_fourth_row_its_name_at_its_own_width():
+    care = flat(code(CARE))
+    # the runs' group drawn for the Gets or the check, headed by what it holds (careLine stays undrawn - ruling 12);
+    # the Gets' rows Edit albums' alone, the check's Look after the library's on a server that has it
+    assert "if parts.bulk || care.checkShown { runsSection(parts, online: online) }" in care
+    assert "PhoneGroup(legend: LibraryCare.runsTitle(bulk: parts.bulk, audio: care.checkShown)) {" in care
+    assert ("if parts.bulk { ForEach(BulkTargets.kinds, id: \\.self) { (kind: BulkTargets.Kind) in KindRow(kind: kind, "
+            "online: online) } } if care.checkShown { CheckRow(online: online)") in care
+    assert "careLine" not in care
+    model = flat(code(APP / "Manage" / "CareRunModel.swift"))
+    assert "var checkShown: Bool { CareRuns.checkShown(audio: parts.audio, scan: scan.answer?.audioCheck) }" in model
+    # (ruling 1, B) its name at its own width, on one line - the Gets' column stays 62
+    row = flat(struct(code(CARE), "CheckRow"))
+    assert ("Text(AudioCheck.title) .font(Typeface.Phone.text(.row)) .foregroundStyle(DWPalette.text) "
+            ".fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: true)") in row
+    assert "CareLook.nameWidth" not in row
+    # (ruling 2) Check · N - VoiceOver's the whole words, what it will do the hint; never pressed before a read to
+    # trust, out of reach or while a run goes (Core's checkOpen) - as its action too
+    assert "CareButtonWords(words: AudioCheck.short(count: targets.count))" in row
+    assert row.count("care.checkOpen(online: online)") == 2 and ".disabled(!care.checkOpen(online: online))" in row
+    assert "Button(AudioCheck.startLabel(count: targets.count)) { care.startCheck() }" in row
+    assert ".accessibilityElement(children: .ignore)" in row and ".accessibilityHint(care.checkNote)" in row
+    assert '.accessibilityLabel(["\\(AudioCheck.title), \\(line)", note, waiting, result.isEmpty ? nil : result]' in row
+    # Stop: after the album under way, once - Stopping… once pressed
+    assert "if !runs.checkStopping { Button(stop) { care.stopCheck() } }" in row
+    assert ("Button { care.stopCheck() } label: { CareButtonWords(words: LibraryCare.stopShort(stopping: "
+            "runs.checkStopping)) } .buttonStyle(DWButtonStyle(size: .small, fills: across)) "
+            ".disabled(runs.checkStopping)") in row
+    assert "func stopCheck() { runs.stopCheck() }" in model
+    # its meter and where it is while it runs, on a run's row's height and hairline
+    assert "DWMeter(fraction: LibraryCare.runFraction(done: checking.run.done, total: checking.run.total))" in row
+    assert ".lookHeight(PhoneLook.goRow) .overlay(alignment: .bottom) { DWRule(colour: DWPalette.groupRule) }" in row
+    assert "if typeSize.isAccessibilitySize { VStack(alignment: .leading," in row
+    # (ruling 4) a server that can't check: no button (it has no targets), the first sentence of why its line, the rest
+    # a note under it - the libraries only for whoever runs deadwax
+    assert ("func checkLine(targets: [ScanAlbum]?, withFlacs: Int) -> String { cannotCheck ? AudioCheck.cannotLead : "
+            "AudioCheck.rowLine(count: targets?.count, withFlacs: withFlacs) }") in model
+    assert "let rest = AudioCheck.cannotRest(missing: scan.answer?.audioCheck?.missing, detail: admin)" in model
+    assert "if let note { CareLine(words: note, colour: DWPalette.t3) }" in row
+    # one run at a time, both ways: a Get's row says it waits behind the check, the check's row behind a Get
+    kind = flat(struct(code(CARE), "KindRow"))
+    assert ("?? (runs.checking != nil && targets?.isEmpty == false ? LibraryCare.waiting(behind: AudioCheck.title) "
+            ": nil)") in kind
+    assert "targets?.isEmpty == false ? LibraryCare.waiting(for: other.kind) : nil" in row
+    # (addition 2) the row to Fake FLACs: "12 albums listed", drawn only when the last run listed any
+    assert ("if let found = care.runs.checkFound, AudioCheck.listed(found) > 0 { NavigationLink(value: "
+            "AppRoute.fakeFlacs) { SettingsGo { Text(AudioCheck.listedLine(AudioCheck.listed(found))) } }") in care
+
+
+def test_the_check_is_driven_as_a_run_is():
+    model = code(APP / "Manage" / "CareRunModel.swift")
+    drive = flat(body(model, "private func driveCheck(_ mine: Int) async {"))
+    # one album at a time, as Core says; the session ended, none to ask with: it stops after the album out
+    assert "while mine == generation {" in drive and drive.count("guard mine == generation else { return }") == 1
+    assert "if server.signInOver != nil || client == nil { runs.sessionEnded() }" in drive
+    assert "switch runs.nextCheck(allowed: parts.audio, online: reachability.online) {" in drive
+    # (ruling 12) a 403 stops it as it stops a Get, with /me asked again - before the step is counted
+    assert drive.index("if case .forbidden = step { Task { await server.refreshMe() } }") < drive.index(
+        "runs.finishedCheck(step)")
+    # once over: Needs a look's count told if it measured anything, the result said, the screen let sleep, read again
+    assert ("case .ended(let measured): if measured { navigation?.managed() } "
+            "AccessibilityNotification.Announcement(runs.checkResult).post() screen() readIfNeeded(again: false) "
+            "return") in drive
+    # each album through the route, held through the background (cut short there: away - Core's step(failure:))
+    check = flat(body(model, "private func check(_ album: ScanAlbum, with client: DeadwaxClient) async"))
+    assert "BackgroundHold(named:" in check and "defer { hold.end() }" in check
+    assert "return AudioCheck.step(try await client.checkAudio(album))" in check
+    assert "return AudioCheck.step(failure: error, admin: admin)" in check
+    assert "server.client" not in check
+    # begun only as Core allows, the screen kept on and the app kept working while any run goes
+    start = flat(body(model, "func startCheck() {"))
+    assert ("guard runs.startCheck(scan.albums, allowed: parts.audio, online: reachability.online, cannot: cannotCheck) "
+            "else { return }") in start
+    assert "WorkAwake.keep(runs.running, for: .libraryCare)" in flat(body(model, "private func screen() {"))
+
+
+def test_the_fake_flacs_page_opens_each_album_and_hears_back():
+    page = flat(code(FAKE))
+    assert ".navigationTitle(AudioCheck.title.titled)" in page
+    # a group for each thing found, the web's order, with how many; nothing listed while a new run makes its lists
+    assert ("ForEach(AudioCheck.Group.allCases, id: \\.self) { (group: AudioCheck.Group) in let listed: "
+            "[AudioCheck.FoundRow] = found.rows(group) if !listed.isEmpty {") in page
+    assert 'PhoneGroup(legend: "\\(group.title) \\u{b7} \\(listed.count)") {' in page
+    assert "if let found = care.runs.checkFound, AudioCheck.listed(found) > 0 {" in page
+    # a row: Edit album on its folder, carrying Library care - a deleted one marked, opening nothing
+    row = flat(struct(code(FAKE), "FoundRowView"))
+    assert ("guard !row.deleted else { return } navigation.editAlbum(AlbumEditRequest(target: .folder(row.path), "
+            "care: care))") in row
+    assert ".disabled(row.deleted)" in row and "DWChip(words: NeedsLook.RowMark.deleted.words)" in row
+    assert ".accessibilityElement(children: .ignore)" in row
+    # (ruling 10) the editor tells Library care what became of the folder, as it tells Needs a look's queue
+    edit = code(APP / "Edit" / "EditAlbumModel.swift")
+    assert "@ObservationIgnored private weak var care: CareRunModel?" in edit and "care = request.care" in edit
+    told = flat(body(edit, "private func told(from: String, deleted: Bool = false, filesChanged: Bool = true) {"))
+    assert ("let change = NeedsLook.FolderChange(from: from, album: deleted ? nil : album, deleted: deleted) "
+            "queue?.heard(change) care?.heard(change)") in told
+    assert "func heard(_ change: NeedsLook.FolderChange) { runs.checkedMoved(change) }" in flat(
+        code(APP / "Manage" / "CareRunModel.swift"))
+    # on the Mac it is pushed over Library care, Back its box again (Core's editMove, pinned in AudioCheckTests)
+    request = flat(struct(edit, "AlbumEditRequest"))
+    assert "var returns: Bool { queue != nil || care != nil }" in request
+    routes = flat(code(APP / "Shared" / "Routes.swift"))
+    assert "let how = MacSidebar.editMove(stack.map(Self.sidebarPage), returns: request.returns)" in routes
+    assert "case .fakeFlacs: return .under(.care)" in routes
 
 
 # ----------------------------------------------------------------------------- fits

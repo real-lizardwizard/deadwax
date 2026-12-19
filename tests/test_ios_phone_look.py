@@ -1826,10 +1826,13 @@ P3A_PAGES = {"Edit/OwnPictureSheet.swift"}
 #? (a playlist's picture, P3b - iPlaylistEdit) Edit's Picture box and Your Password, both devices': the look's buttons and
 #? colours, the phone's type and the Mac's through the look's roles (tests/test_ios_playlist_picture.py holds the rest)
 P3B_PAGES = {"Playlists/PlaylistPictureBox.swift"}
+#? (the fake FLAC check, F3a) Library care > Fake FLACs on the phone, flat as Library care is: a group for each thing the
+#? check found, its albums on the group's hairlines (tests/test_ios_care_look.py holds what it draws)
+F3A_PAGES = {"Manage/FakeFlacsScreen.swift"}
 SLICES = (R2_LIBRARY | R3B_PAGES | R4_BARS | R5_PAGES | R4B_FACE | R6_PAGES | R7_PAGES | R9_PAGES | R10_PAGES
           | R11_PAGES | R12_PAGES | R13_PAGES | R14_PAGES | A2_PAGES | A4_PAGES | R16_PAGES | R17_PAGES | R18_PAGES
           | R19_PAGES | R20_PAGES | FLAT_BARS | C2_PAGES | PINS_PAGES | RANDOM_PULL_PAGES | ARTIST_FIND_PAGES
-          | P3A_PAGES | P3B_PAGES)
+          | P3A_PAGES | P3B_PAGES | F3A_PAGES)
 PHONE_PIECES_DRAWN_IN: set[str] = {"Player/NowPlayingSheet.swift", "Player/NowPlayingView.swift",
                                    "Requests/RequestCards.swift", "Requests/RequestsScreen.swift"} | SLICES
 #? (V4a - the Mac's Visualizer button) the visualizer's Done in the look's button, drawn on the Mac alone (DesktopFrame

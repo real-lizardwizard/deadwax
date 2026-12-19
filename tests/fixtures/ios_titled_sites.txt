@@ -701,6 +701,9 @@ Manage/EventLogScreen.swift | EventLog.title | table: EventLog.title
 Manage/EventLogScreen.swift | EventLog.title | table: EventLog.title
 Manage/EventLogScreen.swift | EventLog.title | table: EventLog.title
 Manage/EventLogScreen.swift | EventLog.tryAgain | table: EventLog.tryAgain
+Manage/FakeFlacsScreen.swift | "\(group.title) \u{b7} \(listed.count)" | table: AudioCheck.Group.title
+Manage/FakeFlacsScreen.swift | AudioCheck.title | table: AudioCheck.title
+Manage/FakeFlacsScreen.swift | AudioCheck.title | table: AudioCheck.title
 Manage/HeldByNobodyScreen.swift | Held.addForThem | table: Held.addForThem
 Manage/HeldByNobodyScreen.swift | Held.dismiss | table: Held.dismiss
 Manage/HeldByNobodyScreen.swift | Held.flagged | table: Held.flagged
@@ -710,12 +713,14 @@ Manage/HeldByNobodyScreen.swift | Held.title | table: Held.title
 Manage/HeldByNobodyScreen.swift | Held.title | table: Held.title
 Manage/HeldByNobodyScreen.swift | LibraryCare.tryAgain | table: LibraryCare.tryAgain
 Manage/HeldByNobodyScreen.swift | more | table: Held.showLabel
+Manage/LibraryCareScreen.swift | AudioCheck.short(count: targets.count) | table: AudioCheck.short
 Manage/LibraryCareScreen.swift | Held.flagged | table: Held.flagged
 Manage/LibraryCareScreen.swift | Held.title | table: Held.title
 Manage/LibraryCareScreen.swift | LibraryCare.collection | table: LibraryCare.collection
 Manage/LibraryCareScreen.swift | LibraryCare.getShort(count: targets.count) | table: LibraryCare.getShort
 Manage/LibraryCareScreen.swift | LibraryCare.rescanTitle | table: LibraryCare.rescanTitle
-Manage/LibraryCareScreen.swift | LibraryCare.runsTitle | table: LibraryCare.runsTitle
+Manage/LibraryCareScreen.swift | LibraryCare.runsTitle(bulk: parts.bulk, audio: care.checkShown) | table: LibraryCare.runsTitle
+Manage/LibraryCareScreen.swift | LibraryCare.stopShort(stopping: runs.checkStopping) | table: LibraryCare.stopShort
 Manage/LibraryCareScreen.swift | LibraryCare.stopShort(stopping: runs.stopping(kind)) | table: LibraryCare.stopShort
 Manage/LibraryCareScreen.swift | LibraryCare.title | table: LibraryCare.title
 Manage/LibraryCareScreen.swift | LibraryCare.title | table: LibraryCare.title

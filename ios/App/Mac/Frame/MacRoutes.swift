@@ -44,6 +44,7 @@ enum MacRoutes {
         case .needsALook: MacManage.page(for: .needsALook)
         case .libraryCare: MacManage.page(for: .libraryCare)
         case .heldByNobody: MacManage.page(for: .heldByNobody)
+        case .fakeFlacs: MacManage.page(for: .fakeFlacs)
         case .eventLog: MacManage.page(for: .eventLog)
         case .people: MacManage.page(for: .people)
         case .person(let id): MacManage.page(for: .person(id))

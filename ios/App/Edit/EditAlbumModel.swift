@@ -9,6 +9,9 @@ import UIKit
 ///
 /// (Phase 8, slice 6) Opened from Needs a look, it carries the page's session (`queue`): the editor is in queue mode,
 /// its folder the session's current album, stepping through the rest in the same sheet.
+///
+/// (F3a) Opened from Library care's fake FLAC list, it carries Library care's model (`care`): told what became of the
+/// folder, as Needs a look is - and, on the Mac, pushed over Library care so Back is its box again (ruling 10).
 struct AlbumEditRequest: Identifiable, Equatable {
     enum Target: Equatable {
         case album(AlbumEdit.Subject)
@@ -19,11 +22,18 @@ struct AlbumEditRequest: Identifiable, Equatable {
     let target: Target
     /// Needs a look's page, when the editor was opened from it - nil from anywhere else.
     var queue: NeedsLookModel?
+    /// (F3a) Library care, when the editor was opened from its fake FLAC list - nil from anywhere else.
+    var care: CareRunModel?
 
-    init(target: Target, queue: NeedsLookModel? = nil) {
+    init(target: Target, queue: NeedsLookModel? = nil, care: CareRunModel? = nil) {
         self.target = target
         self.queue = queue
+        self.care = care
     }
+
+    /// The editor was opened from a page that wants it back (Needs a look's queue, Library care's list): on the Mac,
+    /// pushed over it (MacSidebar.editMove).
+    var returns: Bool { queue != nil || care != nil }
 
     /// One opening each: the same request is the same opening.
     static func == (one: AlbumEditRequest, other: AlbumEditRequest) -> Bool { one.id == other.id }
@@ -58,6 +68,8 @@ final class EditAlbumModel {
     let scan: LibraryScanModel
     /// Needs a look's page, in queue mode.
     @ObservationIgnored private(set) weak var queue: NeedsLookModel?
+    /// (F3a) Library care, opened from its fake FLAC list: told what became of the folder, as the queue is.
+    @ObservationIgnored private weak var care: CareRunModel?
     /// (slice 6) The folder a delete took, in queue mode: the sheet says so (AlbumEdit.status), and stays.
     private(set) var deletedPath: String?
     /// The id bridge's answer - nil before it answers, and when it couldn't.
@@ -127,6 +139,7 @@ final class EditAlbumModel {
         self.target = target
         self.scan = scan ?? LibraryScanModel()
         queue = request.queue
+        care = request.care
         self.client = client
         self.admin = admin
         self.online = online
@@ -907,7 +920,10 @@ final class EditAlbumModel {
     private func told(from: String, deleted: Bool = false, filesChanged: Bool = true) {
         guard samePerson else { return }
         navigation?.managed()
-        queue?.heard(NeedsLook.FolderChange(from: from, album: deleted ? nil : album, deleted: deleted))
+        let change = NeedsLook.FolderChange(from: from, album: deleted ? nil : album, deleted: deleted)
+        queue?.heard(change)
+        // (F3a) Library care's fake FLAC list: its row followed through a rename, or marked deleted
+        care?.heard(change)
         guard filesChanged else { return }
         Task {
             try? await Task.sleep(for: .milliseconds(AlbumEdit.settleMs))

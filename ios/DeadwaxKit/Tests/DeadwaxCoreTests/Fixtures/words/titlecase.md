@@ -62,6 +62,8 @@ Not in it: server settings' choices and group names, which arrive from the serve
 | ArtistWords.title | Artists | Artists |
 | ArtistWords.title | Your artists | Your Artists |
 | ArtistWords.title | All artists | All Artists |
+| AudioCheck.short | Check · 212 | Check · 212 |
+| AudioCheck.title | Fake FLACs | Fake FLACs |
 | AutoDownloadWords.downloadingTitle | Your library | Your Library |
 | AutoDownloadWords.downloadingTitle | The collection | The Collection |
 | AutoDownloadWords.header | Your library | Your Library |
@@ -252,6 +254,8 @@ Not in it: server settings' choices and group names, which arrive from the serve
 | LibraryCare.rescanTitle | Rescan | Rescan |
 | LibraryCare.rescanning | Rescanning… | Rescanning… |
 | LibraryCare.runsTitle | Covers, CD art and lyrics | Covers, CD Art and Lyrics |
+| LibraryCare.runsTitle | Covers, CD art, lyrics and fake FLACs | Covers, CD Art, Lyrics and Fake FLACs |
+| LibraryCare.runsTitle | Fake FLACs | Fake FLACs |
 | LibraryCare.startLabel | Get covers · 3 | Get Covers · 3 |
 | LibraryCare.startLabel | Get CD art · 3 | Get CD Art · 3 |
 | LibraryCare.startLabel | Get lyrics · 3 | Get Lyrics · 3 |
@@ -607,6 +611,11 @@ Not in it: server settings' choices and group names, which arrive from the serve
 | AlbumSort.label | Year, oldest first | Year, Oldest First |
 | ArtistOrder.label | Name | Name |
 | ArtistOrder.label | Most albums | Most Albums |
+| AudioCheck.Group.title | Flagged | Flagged |
+| AudioCheck.Group.title | Borderline | Borderline |
+| AudioCheck.Group.title | An odd song | An Odd Song |
+| AudioCheck.Group.title | Couldn't be read | Couldn't Be Read |
+| AudioCheck.Group.title | Couldn't be checked | Couldn't Be Checked |
 | CandidateSort.label | Best match | Best Match |
 | CandidateSort.label | Highest quality | Highest Quality |
 | CandidateSort.label | Largest first | Largest First |

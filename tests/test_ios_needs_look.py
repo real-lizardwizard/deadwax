@@ -258,7 +258,9 @@ def test_every_write_asks_the_count_again_and_tells_the_page():
     edit = app_file("Edit", "EditAlbumModel.swift")
     told = swift_like(edit, "told")
     assert "navigation?.managed()" in told
-    assert "queue?.heard(NeedsLook.FolderChange(from: from, album: deleted ? nil : album, deleted: deleted))" in told
+    # (F3a) the one change told to Needs a look's queue and to Library care's fake FLAC list alike
+    assert "let change = NeedsLook.FolderChange(from: from, album: deleted ? nil : album, deleted: deleted)" in told
+    assert "queue?.heard(change)" in told and "care?.heard(change)" in told
     # an apply, Tags' apply, the cover alone, a Get (wrote), a delete (gone), a mark (mark) - each tells
     assert "told(from: before.path)" in swift_like(edit, "wrote")
     assert "told(from: before.path, deleted: true)" in swift_like(edit, "gone")

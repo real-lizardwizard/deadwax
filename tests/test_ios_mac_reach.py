@@ -375,7 +375,8 @@ def test_the_frame_stacks_are_the_macs_with_its_own_routes():
 
 def test_mac_routes_says_every_route_once_each_to_its_area():
     cases = app_route_cases()
-    assert len(cases) == 31, cases
+    # (F3a) .fakeFlacs the 32nd
+    assert len(cases) == 32, cases
     routes = bare(app_sources()["Mac/Frame/MacRoutes.swift"])
     switch = body(routes, "switch route {")
     said = re.findall(r"^\s*case \.(\w+)\b[^:]*: (Mac\w+)\.page\(for: \.(\w+)\b", switch, re.M)
@@ -408,7 +409,9 @@ PHONES_PAGES = {"downloads", "serverAddress", "debug", "eq", "gettingAlbums", "p
                 "changePassword"}
 #? (R13) the routes each slice gave a Mac page of its own in place of the phone's, and the page - (R12) Needs a look's
 MACS_OWN = {"libraryCare": "MacLibraryCarePage()", "heldByNobody": "MacLibraryCarePage()", "eventLog": "MacEventLogPage()",
-            "needsALook": "MacNeedsALook()"}
+            "needsALook": "MacNeedsALook()",
+            # (F3a) Fake FLACs: a box in Library care on the Mac, as In nobody's library is
+            "fakeFlacs": "MacLibraryCarePage()"}
 
 
 def normalised(line: str) -> tuple[str, str]:
@@ -458,6 +461,7 @@ def test_every_area_page_is_still_the_phones_own():
         assert areas["Manage/MacManage.swift"][case] == page, case
     assert phone["libraryCare"] == "LibraryCareScreen().readableOnMac()"
     assert phone["heldByNobody"] == "HeldByNobodyScreen().readableOnMac()"
+    assert phone["fakeFlacs"] == "FakeFlacsScreen().readableOnMac()"
     assert phone["eventLog"] == "EventLogScreen().readableOnMac()"
     assert phone["needsALook"] == "NeedsLookScreen().readableOnMac()"
     # (R10) Edit an album: the phone's Choose the folder, the Mac's one page of folders and editor

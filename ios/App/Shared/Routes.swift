@@ -108,6 +108,9 @@ enum AppRoute: Hashable {
     /// (Phase 8, slice 7) Library care > In nobody's library (HeldByNobodyScreen): the albums nobody has and the flagged
     /// downloads - an admin's, with logins on.
     case heldByNobody
+    /// (F3a) Library care > Fake FLACs (FakeFlacsScreen): what the last fake FLAC check found, each row opening Edit
+    /// album on its folder. The Mac draws it in Library care's own box, so its route opens Library care.
+    case fakeFlacs
     /// (Phase 8, slice 8) Settings > Manage > Server settings (ServerSettingsScreen): Connections, the organizing verdict
     /// and the groups of settings under Library, Downloads and Connections - the drafts held by the app
     /// (ServerSettingsModel).
@@ -838,6 +841,7 @@ final class AppNavigation {
         case .needsALook: return .manage(.queue)
         case .libraryCare: return .manage(.care)
         case .heldByNobody: return .under(.care)
+        case .fakeFlacs: return .under(.care)
         case .people: return .manage(.people)
         case .person: return .under(.people)
         case .serverSettings: return .manage(.settings)
@@ -1050,8 +1054,9 @@ final class AppNavigation {
             stack.removeAll { (route: AppRoute) -> Bool in route == .chooseFolder }
         } else if stack.last != .chooseFolder {
             stack.removeAll { (route: AppRoute) -> Bool in route == .chooseFolder }
-            let how = request.queue != nil ? MacSidebar.StackMove.open
-                : MacSidebar.managingMove(stack.map(Self.sidebarPage), .edit)
+            // pushed over the page it was opened from, when that page wants it back (Needs a look's queue, F3a's Library
+            // care list - App Design's ruling 10): Back is that page again
+            let how = MacSidebar.editMove(stack.map(Self.sidebarPage), returns: request.returns)
             MacSidebar.put(AppRoute.chooseFolder, how, on: &stack, kept: kept(stack))
         }
         you = stack
@@ -1335,6 +1340,7 @@ extension View {
                 case .needsALook: NeedsLookScreen().readableOnMac()
                 case .libraryCare: LibraryCareScreen().readableOnMac()
                 case .heldByNobody: HeldByNobodyScreen().readableOnMac()
+                case .fakeFlacs: FakeFlacsScreen().readableOnMac()
                 case .serverSettings: ServerSettingsScreen().readableOnMac()
                 case .serverSettingsGroup(let id): ServerSettingsGroupScreen(id: id).readableOnMac()
                 case .eventLog: EventLogScreen().readableOnMac()
