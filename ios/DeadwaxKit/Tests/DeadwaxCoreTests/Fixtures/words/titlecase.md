@@ -62,7 +62,10 @@ Not in it: server settings' choices and group names, which arrive from the serve
 | ArtistWords.title | Artists | Artists |
 | ArtistWords.title | Your artists | Your Artists |
 | ArtistWords.title | All artists | All Artists |
+| AudioCheck.checking | Checking for fake FLACs · 4 of 212 | Checking for Fake FLACs · 4 of 212 |
+| AudioCheck.checkingShort | Checking · 4 of 212 | Checking · 4 of 212 |
 | AudioCheck.short | Check · 212 | Check · 212 |
+| AudioCheck.startLabel | Check for fake FLACs · 212 | Check for Fake FLACs · 212 |
 | AudioCheck.title | Fake FLACs | Fake FLACs |
 | AutoDownloadWords.downloadingTitle | Your library | Your Library |
 | AutoDownloadWords.downloadingTitle | The collection | The Collection |
@@ -616,6 +619,7 @@ Not in it: server settings' choices and group names, which arrive from the serve
 | AudioCheck.Group.title | An odd song | An Odd Song |
 | AudioCheck.Group.title | Couldn't be read | Couldn't Be Read |
 | AudioCheck.Group.title | Couldn't be checked | Couldn't Be Checked |
+| AudioCheck.label | Check for fake FLACs | Check for Fake FLACs |
 | CandidateSort.label | Best match | Best Match |
 | CandidateSort.label | Highest quality | Highest Quality |
 | CandidateSort.label | Largest first | Largest First |

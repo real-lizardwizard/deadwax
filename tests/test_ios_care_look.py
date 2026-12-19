@@ -393,13 +393,17 @@ def test_the_mac_narrows_the_scan_once_a_render():
     # a render: one LibraryCare.Snapshot now, passed down (CarePagesTests holds its answers CareRuns')
     mac = code(MAC_CARE)
     assert mac.count("LibraryCare.Snapshot(") == 1
+    # (F3a) the check's targets, its Check and its count from the same snapshot
     assert ("let snapshot = LibraryCare.Snapshot(care.runs, care.scan.albums, allowed: parts.bulk, "
-            "online: reachability.online)") in flat(mac)
+            "online: reachability.online, checkAllowed: parts.audio, cannot: care.cannotCheck)") in flat(mac)
     for again in ("care.targets(", "care.startOpen(", "care.scopeNote", "LibraryCare.narrow(", "runs.targets(",
                   "runs.startOpen("):
         assert again not in mac, again
-    for view in ("MacCareTools", "MacRunsBox", "MacKindRow"):
+    for view in ("MacCareTools", "MacRunsBox", "MacKindRow", "MacCheckRow"):
         assert "let snapshot: LibraryCare.Snapshot" in struct(mac, view), view
+    # (F3a) the check's never narrowed again: the snapshot's targets, Check and folders with FLACs
+    for again in ("care.checkTargets", "care.checkOpen(", "care.checkLine ", "care.checkNote)", "runs.checkTargets("):
+        assert again not in mac, again
 
 
 def test_getting_never_applies_a_release():
@@ -433,7 +437,7 @@ def test_the_mac_routes_to_its_own_pages():
 
 
 def test_the_macs_rows_take_the_row_size():
-    for path, rows in ((MAC_CARE, ("MacHeldAlbumRow", "MacFlagRow")), (MAC_LOG, ("MacLogRow",))):
+    for path, rows in ((MAC_CARE, ("MacHeldAlbumRow", "MacFlagRow", "MacFoundRow")), (MAC_LOG, ("MacLogRow",))):
         source = code(path)
         for row in rows:
             drawn = flat(struct(source, row))
@@ -719,6 +723,100 @@ def test_the_macs_toolbars_fold_to_every_page():
     assert narrowest <= beside, narrowest
 
 
+def test_the_macs_check_folds_into_the_toolbar_on_every_page():
+    # (F3a, ruling 6) L1 every button and Check for Fake FLACs · N; L2 the Gets' pop-up and Check beside it (hidden while
+    # a Get runs), the check lit in their place while it runs; L3 the same, its lit words short; L4 the one pop-up
+    page, smallest, beside = _mac_widths()
+    care = (CORE / "LibraryCare.swift").read_text(encoding="utf-8")
+    button = lambda words, weight="medium": _width(words, 12.5, weight) + 2 * 11  # noqa: E731
+    popup = lambda words: _width(words, 12.5) + 6 + 8 + 2 * 11  # noqa: E731
+    rescan, groove = button(core_word("rescanLibrary")), 12
+    gets = [button(f"{label} · 140") for label in re.findall(r'case \.\w+: return "(Get [^"]+)"', care)]
+    check = button("Check for Fake FLACs · 1400")
+    stop = max(button("Stop after this album"), button("Stopping after 1401 of 1400"))
+    lit_long = button("Checking for Fake FLACs · 1400 of 1400", "semibold")
+    lit_short = button("Checking · 1400 of 1400", "semibold")
+
+    def bar(*parts: float) -> float:
+        return sum(parts) + 6 * (len(parts) - 1) + 2 * 12
+
+    assert bar(rescan, groove, *gets, check, 8) <= page
+    assert bar(rescan, groove, popup(core_word("getMenu")), check, 8) <= beside
+    assert bar(rescan, groove, lit_long, 8, stop) > smallest, "the long words need L3 at the smallest window"
+    assert bar(rescan, groove, lit_short, 8, stop) <= beside
+    assert popup(core_word("menuLabel")) + 2 * 12 <= beside
+    tools = flat(struct(code(MAC_CARE), "MacCareTools"))
+    assert tools.count("if parts.rescan && (parts.bulk || check) { MacGroove() }") == 2
+    assert "if check { checkButton(short: false) } Spacer(minLength: 8) stop } folded(short: false) folded(short: true)" in tools
+    assert "if check && care.runs.under == nil { checkButton(short: short) }" in tools
+    assert ("if let under = care.runs.under { lit(under.kind, under.run) } else if care.runs.checking == nil { "
+            "DWPopUp(words: LibraryCare.getMenu.titled) {") in tools
+    # lit while it runs, pressing nothing - VoiceOver hears the whole words when they are short, untitled as every
+    # spoken label is (test_ios_title_case)
+    assert ("Button((short ? AudioCheck.checkingShort(checking.run) : AudioCheck.checking(checking.run)).titled) {} "
+            ".buttonStyle(DWButtonStyle(kind: .on)) .allowsHitTesting(false) .accessibilityRemoveTraits(.isButton) "
+            ".accessibilityLabel(AudioCheck.checking(checking.run))") in tools
+    # Check never before it may start (Core's snapshot), none on a server that can't; Stop after the album out, once
+    assert tools.count(".disabled(!snapshot.checkOpen)") == 2 and tools.count("care.startCheck()") == 2
+    assert "} else if !care.cannotCheck {" in tools and "if check && !care.cannotCheck {" in tools
+    assert tools.count("care.stopCheck()") == 2 and tools.count(".disabled(care.runs.checkStopping)") == 2
+    assert ("return LibraryCare.toolbarStop(BulkTargets.Run(total: now.run.total, done: now.run.done), stopping: "
+            "runs.checkStopping)") in tools
+
+
+def test_the_macs_check_row_status_bar_and_found_box():
+    mac = flat(code(MAC_CARE))
+    # the runs' box for the Gets or the check, headed by what it holds; what the last run found in a box under it
+    assert ("if parts.bulk || care.checkShown { MacRunsBox(online: online, rescanShown: parts.rescan, bulk: parts.bulk, "
+            "snapshot: snapshot) }") in mac
+    assert ("if care.checkShown, let found = care.runs.checkFound, AudioCheck.listed(found) > 0 { "
+            "MacFoundBox(found: found) }") in mac
+    runs = flat(struct(code(MAC_CARE), "MacRunsBox"))
+    assert "MacGroupBox(legend: LibraryCare.runsTitle(bulk: bulk, audio: care.checkShown), ground: DWPalette.bg) {" in runs
+    assert "if bulk { ForEach(BulkTargets.kinds" in runs
+    assert "if care.checkShown { MacCheckRow(online: online, snapshot: snapshot) }" in runs
+    # (ruling 5) the names' column 76: Fake FLACs on one line at 13 semibold, every kind's name in the same column
+    assert _number(code(MAC_CARE), "nameWidth") == 76 and _width("Fake FLACs", 13, "semibold") <= 76
+    row = flat(struct(code(MAC_CARE), "MacCheckRow"))
+    assert ("Text(AudioCheck.title.titled) .font(Typeface.Mac.text(.base).weight(.semibold)) "
+            ".foregroundStyle(DWPalette.text) .frame(width: MacCareLook.nameWidth, alignment: .leading)") in row
+    assert "Button(AudioCheck.startLabel(count: targets.count).titled) { care.startCheck() }" in row
+    assert row.count("snapshot.checkOpen") == 2 and ".disabled(!snapshot.checkOpen)" in row
+    assert ".accessibilityElement(children: .ignore)" in row
+    assert ".accessibilityHint(care.checkNote(targets: targets, withFlacs: snapshot.withFlacs))" in row
+    # why it can't check and why it waits: one Text each, drawn by one ForEach
+    assert "let under: [String] = [note, waiting].compactMap { $0 }" in row
+    assert "ForEach(under, id: \\.self) { (words: String) in Text(words) .font(Typeface.Mac.text(.label))" in row
+    assert "Button(AudioCheck.startLabel(count: targets.count)) { care.startCheck() }" in row
+    assert "if !runs.checkStopping { Button(stop) { care.stopCheck() } }" in row
+    kind = flat(struct(code(MAC_CARE), "MacKindRow"))
+    assert ("?? (runs.checking != nil && targets?.isEmpty == false ? LibraryCare.waiting(behind: AudioCheck.title) "
+            ": nil)") in kind
+    # (ruling 7) the status bar: the check's count only where it can check, while no Get runs (Core's status)
+    assert ("check: (shown: care.checkShown && !care.cannotCheck, count: snapshot.checkTargets?.count), "
+            "checkRun: care.runs.checking?.run)") in mac
+    # 11.5 regular, each fact 10 either side, a rule between, 4 at each end: a library of 140 fits the smallest window
+    # idle, a Get running and the check running (4-digit counts are cut there, as a Get's run already was)
+    page, smallest, beside = _mac_widths()
+    fact = lambda words: _width(words, 11.5, "regular") + 2 * 10  # noqa: E731
+
+    def status(*facts: str) -> float:
+        return sum(fact(words) for words in facts) + len(facts) - 1 + 2 * 4
+
+    shown = ("140 album folders", "140 without a cover", "140 without CD art", "140 without lyrics")
+    for last in ("140 albums to check", "Run: 140 of 140", "Check: 140 of 140"):
+        assert status(*shown, last) <= smallest, last
+    # the box: a table for each thing found, its rows opening Edit album pushed over this page, a deleted one inert
+    found = flat(struct(code(MAC_CARE), "MacFoundBox"))
+    assert "MacGroupBox(legend: AudioCheck.title, ground: DWPalette.bg) {" in found
+    assert 'MacCareTable(columns: ["\\(group.title.titled) \\u{b7} \\(listed.count)"], widths: [nil]) {' in found
+    rows = flat(struct(code(MAC_CARE), "MacFoundRow"))
+    assert ("guard !row.deleted else { return } navigation.editAlbum(AlbumEditRequest(target: .folder(row.path), "
+            "care: care))") in rows
+    assert ".disabled(row.deleted)" in rows and ".help(row.path)" in rows
+    assert ".macCareRow(rowSize, striped: striped, least: MacCareLook.flagRow)" in rows
+
+
 def test_the_macs_boxes_take_two_columns_only_where_they_fit():
     # Flagged downloads' row is the widest of a column: the Album's least, The flag, and Add for them and Dismiss (12's
     # small buttons, 8 either side, 6 apart) in their cell's 10 either side - in its box's 12 either side and edge
@@ -729,8 +827,15 @@ def test_the_macs_boxes_take_two_columns_only_where_they_fit():
     buttons = small(add, "semibold") + 6 + small(dismiss) + 2 * 10
     assert buttons <= _number(mac, "flagButtonsWidth"), buttons
     flags = _number(mac, "albumLeast") + _number(mac, "flagWidth") + _number(mac, "flagButtonsWidth")
-    # a run's row: its name, Stop after this album (the widest button), and room for the meter's line between
+    # a run's row: its name, Stop after this album (the widest button), and room for the meter's line between - (F3a)
+    # and the check's, on one line: its name, its longest line and Check for Fake FLACs · 1400 - or, on a server that
+    # can't check, no button and the first sentence of why
     runs = _number(mac, "nameWidth") + 10 + 150 + 10 + small("Stop after this album")
+    lines = ("1400 albums to check", "Every album checked", "No FLACs to check", "Checking the library…")
+    check = max(_number(mac, "nameWidth") + 10 + max(_width(line, 13, "regular") for line in lines) + 10
+                + small("Check for Fake FLACs · 1400"),
+                _number(mac, "nameWidth") + 10 + _width("This server can't check FLAC files.", 13, "regular"))
+    assert check <= _number(mac, "albumLeast") + _number(mac, "flagWidth") + _number(mac, "flagButtonsWidth"), check
     column = max(flags, runs) + 2 * 12 + 2
     need = 2 * column + _number(mac, "columnGap") + 2 * _number(mac, "pageSide")
     threshold = _number(mac, "twoColumns")

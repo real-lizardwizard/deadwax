@@ -574,6 +574,10 @@ Mac/Manage/MacEventLogPage.swift | EventLog.label(part) | table: EventLog.label
 Mac/Manage/MacEventLogPage.swift | EventLog.tryAgain | table: EventLog.tryAgain
 Mac/Manage/MacLibraryCarePage.swift | (care.runs.rescanning ? LibraryCare.rescanning : LibraryCare.rescanLibrary) | table: LibraryCare.rescanning
 Mac/Manage/MacLibraryCarePage.swift | (care.runs.rescanning ? LibraryCare.rescanning : LibraryCare.rescanLibrary) | table: LibraryCare.rescanning
+Mac/Manage/MacLibraryCarePage.swift | (short ? AudioCheck.checkingShort(checking.run) : AudioCheck.checking(checking.run)) | table: AudioCheck.checkingShort
+Mac/Manage/MacLibraryCarePage.swift | AudioCheck.startLabel(count: targets.count) | table: AudioCheck.startLabel
+Mac/Manage/MacLibraryCarePage.swift | AudioCheck.title | table: AudioCheck.title
+Mac/Manage/MacLibraryCarePage.swift | AudioCheck.title | table: AudioCheck.title
 Mac/Manage/MacLibraryCarePage.swift | Held.addForThem | table: Held.addForThem
 Mac/Manage/MacLibraryCarePage.swift | Held.dismiss | table: Held.dismiss
 Mac/Manage/MacLibraryCarePage.swift | Held.flagged | table: Held.flagged
@@ -582,7 +586,7 @@ Mac/Manage/MacLibraryCarePage.swift | LibraryCare.getMenu | table: LibraryCare.g
 Mac/Manage/MacLibraryCarePage.swift | LibraryCare.getting(kind, run) | table: LibraryCare.getting
 Mac/Manage/MacLibraryCarePage.swift | LibraryCare.menuLabel | table: LibraryCare.menuLabel
 Mac/Manage/MacLibraryCarePage.swift | LibraryCare.rescanTitle | table: LibraryCare.rescanTitle
-Mac/Manage/MacLibraryCarePage.swift | LibraryCare.runsTitle | table: LibraryCare.runsTitle
+Mac/Manage/MacLibraryCarePage.swift | LibraryCare.runsTitle(bulk: bulk, audio: care.checkShown) | table: LibraryCare.runsTitle
 Mac/Manage/MacLibraryCarePage.swift | LibraryCare.startLabel(kind, count: targets.count) | table: LibraryCare.startLabel
 Mac/Manage/MacLibraryCarePage.swift | LibraryCare.toolbarStop(under.run, stopping: care.runs.stopping(under.kind)) | table: LibraryCare.toolbarStop
 Mac/Manage/MacLibraryCarePage.swift | LibraryCare.toolbarStop(under.run, stopping: care.runs.stopping(under.kind)) | table: LibraryCare.toolbarStop
@@ -590,9 +594,15 @@ Mac/Manage/MacLibraryCarePage.swift | LibraryCare.toolbarStop(under.run, stoppin
 Mac/Manage/MacLibraryCarePage.swift | LibraryCare.tryAgain | table: LibraryCare.tryAgain
 Mac/Manage/MacLibraryCarePage.swift | LibraryCare.tryAgain | table: LibraryCare.tryAgain
 Mac/Manage/MacLibraryCarePage.swift | LibraryCare.tryAgain | table: LibraryCare.tryAgain
+Mac/Manage/MacLibraryCarePage.swift | Self.checkWords(snapshot.checkTargets) | table: AudioCheck.label, AudioCheck.startLabel
+Mac/Manage/MacLibraryCarePage.swift | Self.checkWords(targets) | table: AudioCheck.label, AudioCheck.startLabel
 Mac/Manage/MacLibraryCarePage.swift | Self.getWords(kind, targets: targets) | table: LibraryCare.label, LibraryCare.startLabel
 Mac/Manage/MacLibraryCarePage.swift | Self.getWords(kind, targets: targets) | table: LibraryCare.label, LibraryCare.startLabel
+Mac/Manage/MacLibraryCarePage.swift | group.title | table: AudioCheck.Group.title
 Mac/Manage/MacLibraryCarePage.swift | more | table: Held.showLabel
+Mac/Manage/MacLibraryCarePage.swift | stop | table: LibraryCare.toolbarStop
+Mac/Manage/MacLibraryCarePage.swift | stop | table: LibraryCare.toolbarStop
+Mac/Manage/MacLibraryCarePage.swift | stop | table: LibraryCare.toolbarStop
 Mac/Manage/MacNeedsALook.swift | EditWords.album | table: EditWords.album
 Mac/Manage/MacNeedsALook.swift | EditWords.artist | table: EditWords.artist
 Mac/Manage/MacNeedsALook.swift | EditWords.discard | table: EditWords.discard

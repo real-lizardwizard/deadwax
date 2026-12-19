@@ -62,7 +62,10 @@ struct TitleCaseTableTests {
         ("ArtistWords.sortLabel", [ArtistWords.sortLabel]),
         ("ArtistWords.title", [false, true].flatMap { (p: Bool) in AlbumScope.allCases.map { ArtistWords.title($0, personal: p) } }),
         // (F3a) the fake FLAC check's buttons and its page
+        ("AudioCheck.checking", [AudioCheck.checking(Self.checkRun)]),
+        ("AudioCheck.checkingShort", [AudioCheck.checkingShort(Self.checkRun)]),
         ("AudioCheck.short", [AudioCheck.short(count: 212)]),
+        ("AudioCheck.startLabel", [AudioCheck.startLabel(count: 212)]),
         ("AudioCheck.title", [AudioCheck.title]),
         ("AutoDownloadWords.downloadingTitle", AlbumScope.allCases.map(AutoDownloadWords.downloadingTitle)),
         ("AutoDownloadWords.header", AlbumScope.allCases.map(AutoDownloadWords.header)),
@@ -484,6 +487,7 @@ struct TitleCaseTableTests {
         ("AlbumSort.label", AlbumSort.allCases.map(\.label)),
         ("ArtistOrder.label", ArtistOrder.allCases.map(\.label)),
         ("AudioCheck.Group.title", AudioCheck.Group.allCases.map(\.title)),
+        ("AudioCheck.label", [AudioCheck.label]),
         ("CandidateSort.label", CandidateSort.allCases.map(\.label)),
         ("DownloadChoice.label", DownloadChoice.allCases.map(\.label)),
         ("EQWords.Correction.find", [EQWords.Correction.findHeadphones, EQWords.Correction.chooseOne]),
@@ -623,6 +627,13 @@ struct TitleCaseTableTests {
         ("ArtistImageKind.label (the server's)", ["Square image", "Banner", "Background", "Logo", "Wide image", "Clear art"]),
         ("CreditsLine.label (the server's written lines)", ["Written by", "Music by", "Words by"]),
     ]
+
+    /// (F3a) A check under way: 3 albums of 212 done.
+    static let checkRun: AudioCheck.Run = {
+        var run = AudioCheck.start(212)
+        run.done = 3
+        return run
+    }()
 
     /// The EQ's correction as its row reports it, where it is the choice's own words: None, Pasted, Your own filters.
     static let correctionValues: [String] = {
