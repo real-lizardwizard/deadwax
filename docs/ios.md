@@ -68,7 +68,8 @@ password](#change-password)). Then **People**, for an admin: unlocked with your 
 Navidrome account with its permissions, a password reset, the admin role and Remove, Add a person, and the names
 deadwax keeps things for with no account (see [People](#people)). And last, nothing in the app takes you to the web
 app any more: what was left of the way out to it is gone, and the app's only links out are to MusicBrainz, AutoEq on
-GitHub and the Sharing deadwax guide (see [Manage](#manage)).
+GitHub and the Sharing deadwax guide (see [Manage](#manage)). Since 19 Dec Library care has the web app's **Check for
+fake FLACs** too, and what it found (see [Library care](#library-care)).
 
 **Nothing of Phase 2, the lyrics, the EQ, the turntable, play history, your library downloaded,
 playlists, artists, songs, Search, Requests, Get or Manage has been seen on an iPhone yet.** It's built and tested on a Mac,
@@ -1215,7 +1216,8 @@ The rest of the differences:
     for theirs; "Quitting deadwax stops it - open deadwax again, and running it again carries on." for Re-time). ⌘Q
     doesn't ask first: deadwax's own Quit could ask, but quitting from the Dock, by logging out or restarting can't
     be asked about in an app like this one, so the page says it instead - and the run stops there. Started again, a run
-    takes only the albums still without, and Re-time leaves an album already at the lead as it is.
+    takes only the albums still without, and Re-time leaves an album already at the lead as it is. The fake FLAC
+    check stops the same way, but its page doesn't say so yet; started again, it checks only the songs not checked.
 - **The Mac's Now Playing** - in Control Center and the menu bar - shows the song, its artist and cover, and whether
   it's playing or paused; its buttons, the keyboard's media keys (F7, F8, F9) and AirPods' presses play, pause and
   skip, as the lock screen's do on the phone.
@@ -3913,7 +3915,7 @@ for someone who may use it:
 | --- | --- | --- |
 | **Edit an Album** | Edit albums or Look after the library | **Choose the Folder**, in the app: every album folder deadwax's library has, with a search at the top - tap one and [Edit album](#edit-album) opens for it. It's the way to a folder Navidrome doesn't list. An album's top **•••** has **Edit Album** too ([An album's page](#an-albums-page)). |
 | **Needs a Look** | Look after the library | [**Needs a Look**](#needs-a-look), in the app: the albums that need fixing and the new downloads nobody has looked at, worked through one after another in Edit album. How many albums it lists is at the row's right. |
-| **Library Care** | Look after the library or Edit albums | [**Library Care**](#library-care), in the app: Rescan (Look after the library's), and covers, CD art and lyrics fetched for every album without (Edit albums') - and, with logins on, In nobody's library. |
+| **Library Care** | Look after the library or Edit albums | [**Library Care**](#library-care), in the app: Rescan and Check for fake FLACs (Look after the library's; the check with deadwax 3.0.8 or later), and covers, CD art and lyrics fetched for every album without (Edit albums') - and, with logins on, In nobody's library. |
 | **People** | an admin, with logins on | [**People**](#people), in the app: unlocked with your own Navidrome password, every Navidrome account - each with its permissions, Reset password…, Make admin and Remove… - Add a person, and the names deadwax keeps things for with no account. |
 | **Server Settings** | Settings and the log | [**Server Settings**](#server-settings), in the app: whether deadwax reaches MusicBrainz, slskd and Navidrome, and every setting of the server's, a group to a page, saved together. |
 | **Event Log** | Settings and the log | [**Event Log**](#event-log), in the app: what deadwax has said since it started - the last 500 lines - newest first, each new line as deadwax logs it. |
@@ -4058,13 +4060,11 @@ can't be closed and the page stays under anything opened over it, as Edit an alb
 
 **Library Care** (Settings > Manage > Library Care) is the web app's Library care on the phone: **Rescan**, for
 someone with **Look after the library**, and the runs that fetch **covers, CD art and lyrics** for every album
-without, for someone with **Edit albums** - an admin, or everyone while logins are off, has both. It's a page pushed
-on Settings. Each part shows only for whoever has it, and the line at the top names only those: "Rescan the library
-after changing tags in another program, and fill in missing covers, CD art and lyrics across many albums at once -
-one album at a time, and Stop ends a run after the album it's on." with both; with Rescan alone, "Rescan reads every
-file of the library again - use it after changing tags in another program."; with the runs alone, "Fill in missing
-covers, CD art and lyrics across many albums at once - one album at a time, and Stop ends a run after the album it's
-on."
+without, for someone with **Edit albums** - an admin, or everyone while logins are off, has both - and, with deadwax
+3.0.8 or later, **Check for fake FLACs**, Look after the library's too. It's a page pushed on Settings. Each part
+shows only for whoever has it: Rescan's group, then the runs' group, headed by what it holds - **Covers, CD Art and
+Lyrics**, **Fake FLACs**, or **Covers, CD Art, Lyrics and Fake FLACs** with both - then, with logins on, The
+Collection. (There is no line at the top saying what the page holds; the groups' headings do.)
 
 "Reading the library" while deadwax reads it; if that fails, "Couldn't read the library." with **Try Again**; when
 deadwax has no library to read (`LIBRARY_PATH` unset or missing), it says so instead. Then:
@@ -4087,6 +4087,16 @@ deadwax has no library to read (`LIBRARY_PATH` unset or missing), it says so ins
   Archive…"). A cover is fetched for an album matched to a release with no cover, CD art for one matched to a release
   with no disc picture from deadwax yet, lyrics for one with no lyrics at all. Under the three: "One album at a time,
   and nothing else about an album changes. The screen stays on while a run is under way and this page shows."
+- **Fake FLACs** (Look after the library, deadwax 3.0.8 or later): a row in the same group, after the three, for the
+  web app's **Check for fake FLACs** - a FLAC that is really a lossy copy, 24-bit in name only, or hi-res stretched
+  from a CD. It acts on the albums Narrow to leaves, and says how many it would check, short: "212 albums to check"
+  ("1 album to check"), "Every album checked" once each has been, or "No FLACs to check" when none of them holds a
+  FLAC - and **Check · N** (VoiceOver: "Check for fake FLACs · 212", and what it will do as the web app says it: "212
+  album folders with a FLAC not checked yet in the whole library. About a minute of each song is read…"). It only
+  reads the files: nothing is changed, moved or removed. deadwax keeps what it measured, so a run checks only songs
+  not checked yet - one stopped part way, or an album that took too long, carries on next time. On a deadwax without
+  what the check needs, the row says "This server can't check FLAC files." with no button, and under it which
+  libraries deadwax is running without (for whoever runs deadwax) or "Tell whoever runs deadwax.".
 
 **A run** fetches one album at a time, each through the same step as that album's own **Get** in [Edit
 album](#edit-album). While it runs, its row has a meter and where it is - "3 of 12 · Post · Björk", the third album
@@ -4098,17 +4108,43 @@ again. Needs a look's count follows each album a run saved something for. After 
 reads the library again before offering that run again - "Checking the library…" for that moment - so its button
 never comes back over the albums it has just done.
 
-**One run at a time on the phone** (the web app runs the three at once): while one goes, the others' buttons are
-dimmed, with "One run at a time - this one can start once Covers has finished." under them. The run is the app's, not
+**The check** goes the same way, one album at a time: its meter, where it is ("3 of 212 · Post · Björk"), **Stop**
+and **Stopping…**. Each album may take a while - deadwax reads every song not checked yet - so the app waits for it
+by its songs: 15 seconds a song and a minute and a half more, never under 2 minutes nor over 15. An album that takes
+longer counts as not answered; deadwax keeps what it measured, and the next run carries on. When it ends it says what
+it found, as the web app does ("Checked 212 albums: 3 look lossy, 1 borderline." - or "nothing found"; "2 couldn't be
+checked - run it again to try them again."), VoiceOver reads it, and it stays until the next check. Three albums in a
+row deadwax doesn't answer end it: "deadwax stopped answering, so the check ended here."; a deadwax that can't check
+ends it at once. When it listed anything, a row under it - "4 albums listed" - opens **Fake FLACs**: a group for each
+thing it found - **Flagged**, **Borderline**, **An Odd Song**, **Couldn't Be Read**, **Couldn't Be Checked** - each
+with how many, and in each the albums, each with deadwax's own line of what was found ("Every song has nothing above
+16.0 kHz. An MP3 of about 128 kbps stops there; a CD rip doesn't."). Tap one to open Edit album on its folder: rename it there and its row follows the folder; delete it and the
+row stays, marked **Deleted**, opening nothing. Needs a look's count follows once a check that measured anything ends.
+
+**One run at a time on the phone** (the web app runs the three at once): while one goes - the check too - the others'
+buttons are dimmed, with "One run at a time - this one can start once Covers has finished." (or "once Fake FLACs has
+finished") under them. The run is the app's, not
 the page's: go back to Settings, or to another tab, and it carries on, its result still there when you come back. **The
 screen stays on** while a run goes and Library care is in front (the note under the three says so) - and only then. **A run stops after the album it's on** when the app goes to the
 background (lock the phone, or switch apps: iOS stops an app soon after), when deadwax goes out of reach, when your
 session ends, or when an admin takes Edit albums away (deadwax refuses the next album - counted as failed - and the run
-stops there) - and says so after its result: "Got 14 covers. Stopped at 14 of 60. It stopped as the app went to the
+stops there; for the check, Look after the library: "It stopped: running it needs Look after the library, which an
+admin hasn't given you.") - and says so after its result: "Got 14 covers. Stopped at 14 of 60. It stopped as the app went to the
 background - Get covers carries on." (With Edit albums gone, the runs go from the page, and only VoiceOver says it.)
 Start it again and it takes only the albums still without, since it asks again which those are. When your session
 ends, nothing is read under the sign-in; sign in again and Library care reads the library again. Signing out stops a
 run before its next album, and the next person's Library care starts afresh.
+
+**On the Mac**, Library care is its own page (see [The Mac app](#the-mac-app)), and the check is a row in the runs'
+box, its name in the same column as the Gets'. Its button is in the toolbar after the Gets, **Check for Fake FLACs ·
+212**, lit while it runs - "Checking for Fake FLACs · 3 of 212", or "Checking · 3 of 212" in a narrow window
+(VoiceOver hears the whole) - with **Stop After This Album** at the right. In a narrower window, where the Gets fold
+into one **Get** pop-up, the check's button is beside it, hidden while a Get runs (it couldn't start then; its row
+says why), and in the narrowest it's an item of the **Library Care** pop-up. The status bar says how many albums the
+check would take ("212 albums to check") while no Get runs, and "Check: 3 of 212" at its right while the check runs.
+What it found is a **Fake FLACs** box under the runs: a table for each thing it found, headed by how many, each album
+with its line under it and its folder under the pointer. Click one and Edit album opens on that folder over Library
+care, and its back comes back to the box.
 
 **In Nobody's Library** (with logins on, for someone with Look after the library) is a row under the runs, in **The
 Collection** with **Flagged Downloads** - each with its count, and both opening the same page of its own: how many albums nobody has in their library ("3 albums nobody has in their library", or "Every album
@@ -12224,15 +12260,15 @@ anywhere yet**: built on James's Mac without signing, never drawn on a screen.
 deadwax 3.0.10 gave the web app's Library care a run that checks FLAC files for lossy copies and fake hi-res, **Check
 for fake FLACs**, and Look after the library opens it. So People's words for that permission name it now, as the web
 app's do: "Delete albums, move an artist's albums, Needs a look, Rescan, Check for fake FLACs, In nobody's library."
-The run itself is only the web page's for now: the apps' Library care is as it was, and they get the check later.
+The run itself was the web page's alone then; the apps' Library care has it since (checks 1299-1324).
 App 0.13 (a build after 15 Dec), any deadwax. **Not verified anywhere yet**: built on James's Mac without signing,
 never drawn on a screen.
 
 - **1204 The words, and nothing else new.** (Both.) **Not done yet.** In People, open someone who isn't an admin. On
   the Mac, hold the pointer over **Look after the library**: it says the line above. On Green Anole, then on Ethan's
   phone (or "not done yet"), after TestFlight's next build, with VoiceOver on: the Look after the library switch's
-  hint says the same. Then open Library care: no Check for fake FLACs anywhere, and the runs are still headed Covers,
-  CD art and lyrics - that's expected until the apps get the check. Say if the line is cut short anywhere.
+  hint says the same. (Library care's Fake FLACs row, with deadwax 3.0.8 or later, is checks 1299-1324's.) Say if the
+  line is cut short anywhere.
 
 #### The Mac visualizers' listening (1205-1211)
 
@@ -12735,12 +12771,98 @@ the display kept on have never been looked at. The display is this Mac's own: th
   Spectrum; close without pressing anything, turn it off, open: the Mandala, kept. With Reduce motion on, in full
   screen: the bars go and come back at once, with no slide.
 
+#### Fake FLACs in Library care (1299-1324)
+
+Library care's **Check for fake FLACs**, the web app's fourth run, in the apps (described under [Library
+care](#library-care)): a Fake FLACs row in the runs' group, its run, what it found on a page of its own (a box on the
+Mac), and the Mac's toolbar and status bar. App 0.13 (a build after 19 Dec) with deadwax 3.0.8 or later, as an admin
+unless said. **Not verified anywhere yet, and nobody has seen any of it**: built on James's Mac and run in its tests
+(the web's own rules replayed), never drawn on a screen or run against a real deadwax. The phones: on Green Anole, then
+on Ethan's phone (or "not done yet"), after TestFlight's next build. A check reads each song's sound on deadwax and
+changes nothing; narrow it to a few albums - a whole library takes a long time.
+
+- **1299 The row.** (Both.) **Not done yet - nobody has seen this.** Open Library care: the runs' group (the Mac's
+  box) is headed **Covers, CD Art, Lyrics and Fake FLACs**, and after Lyrics a **Fake FLACs** row - its name on one
+  line - says how many albums it would check ("212 albums to check") with **Check · 212** on the phone, **Check for
+  Fake FLACs · 212** on the Mac. Say if anything is cut short.
+- **1300 Narrow to.** (Both.) **Not done yet - nobody has seen this.** Type an artist with a few albums in Narrow to:
+  the row's count follows, as the Gets' do. Clear it: the whole library's again.
+- **1301 A check.** (Both.) **Not done yet - nobody has seen this.** Narrowed to one album, Check: the row has a meter
+  and "1 of 1 · " and the album, Stop beside it; then it ends and says what it found under the row - "Checked 1 album:
+  nothing found." or what it suspects - and the row says "Every album checked". Compare with the web app's Library
+  care narrowed the same way: the same words.
+- **1302 Stop, and carrying on.** (Both.) **Not done yet - nobody has seen this.** Narrowed to an artist with five or
+  more albums, Check, then Stop after the first: **Stopping…**, that album finishes, and the result ends "Stopped at 2
+  of 5." (or where it was). The count now leaves out what was checked; Check again takes only the rest.
+- **1303 No FLACs.** (Both.) **Not done yet - nobody has seen this.** Narrow to an album of MP3s only: "No FLACs to
+  check", and no button.
+- **1304 One run at a time.** (Both.) **Not done yet - nobody has seen this.** During a check, the Gets' buttons are
+  dimmed and their rows say "One run at a time - this one can start once Fake FLACs has finished."; during Get covers,
+  the check's row says "… once Covers has finished." and Check is dimmed.
+- **1305 What it found.** (The phones.) **Not done yet - nobody has seen this.** After a check that found something,
+  a row under the result says "N albums listed" ("1 album listed"); after one that found nothing there's no such row.
+  Tap it: **Fake FLACs**, a group for each thing found - Flagged, Borderline, An Odd Song, Couldn't Be Read, Couldn't
+  Be Checked - with how many, each album with a line of what was found, as the web app's list under its run says it.
+- **1306 Open an album from the list.** (The phones.) **Not done yet - nobody has seen this.** Tap an album in Fake
+  FLACs: Edit album opens on its folder. Close it: Fake FLACs as it was.
+- **1307 A rename from the list.** (Both.) **Not done yet - nobody has seen this.** On a test album the list shows,
+  apply a release in Edit album that renames its folder. Back in the list, the row opens the folder by its new name.
+- **1308 A delete from the list.** (Both.) **Not done yet - nobody has seen this.** On a test album you can lose,
+  delete it from Edit album opened from the list. Back in the list, its row is still there, dimmed and marked
+  **Deleted**, and tapping (clicking) it opens nothing.
+- **1309 The background.** (The phones.) **Not done yet - nobody has seen this.** During a check of several albums,
+  lock the phone a minute, then come back: it stopped, and the result ends "It stopped as the app went to the
+  background - Check for fake FLACs carries on." Check again carries on.
+- **1310 Out of reach.** (The phones.) **Not done yet - nobody has seen this.** During a check, turn WireGuard off
+  (Wi-Fi off): it stops after the album it's on - "It stopped as deadwax went out of reach - Check for fake FLACs
+  carries on once it's back."
+- **1311 The permission taken away.** (Both.) **Not done yet - nobody has seen this.** As someone with Look after the
+  library who isn't an admin, start a check of several albums; on the Mac (or the web app) take Look after the library
+  away. The check stops after the album it's on: "It stopped: running it needs Look after the library, which an admin
+  hasn't given you." (VoiceOver says it), and the row goes from the page. Give it back.
+- **1312 The check alone.** (Both.) **Not done yet - nobody has seen this.** As someone with Look after the library
+  but not Edit albums: Rescan, then a group headed **Fake FLACs** with Narrow to and the Fake FLACs row - no Gets.
+- **1313 The Gets alone.** (Both.) **Not done yet - nobody has seen this.** As someone with Edit albums but not Look
+  after the library: the group is headed **Covers, CD Art and Lyrics**, with no Fake FLACs row.
+- **1314 VoiceOver.** (The phones.) **Not done yet - nobody has seen this.** With VoiceOver on, the Fake FLACs row is
+  read once - "Fake FLACs, 212 albums to check" - its action **Check for fake FLACs · 212**, its hint what the check
+  will do; during a check its action is Stop after this album. Each album in Fake FLACs is read once, Deleted with it.
+- **1315 Larger text.** (The phones.) **Not done yet - nobody has seen this.** At the largest text sizes the Fake
+  FLACs row stacks - its name, its line, then Check across the row - and nothing is cut.
+- **1316 The screen kept on.** (The phones.) **Not done yet - nobody has seen this.** During a check with Library care
+  in front, the screen doesn't dim; go to another tab and it can, the check going on.
+- **1317 Needs a look's count.** (Both.) **Not done yet - nobody has seen this.** After a check that found something
+  new, Needs a look's count beside its row has gone up, as the web app's has.
+- **1318 The Mac's toolbar.** (Mac only.) **Not done yet - nobody has seen this.** In the window as it opens,
+  Library care's toolbar has Rescan the Library, the three Gets, then **Check for Fake FLACs · 212**. Click it: it
+  lights up - "Checking for Fake FLACs · 1 of 212" - and **Stop After This Album** shows at the right.
+- **1319 The toolbar folded.** (Mac only.) **Not done yet - nobody has seen this.** Narrow the window (or open the side
+  panel): the Gets fold into one **Get** pop-up with the check's button beside it. During a check, the pop-up gives way
+  to the lit check; at the smallest window it reads "Checking · 3 of 212" (VoiceOver: the whole words). Narrower
+  still, **Library Care ▾** has Check for Fake FLACs and, during a check, its Stop.
+- **1320 Folded during a Get.** (Mac only.) **Not done yet - nobody has seen this.** In a narrow window, start Get
+  covers: the check's button goes from the toolbar while the Get runs (the row in the box says why), and comes back
+  when it ends.
+- **1321 The status bar.** (Mac only.) **Not done yet - nobody has seen this.** With nothing running the status bar
+  ends "212 albums to check"; during a Get that goes, and "Run: 1 of 14" is at the right; during a check, "Check: 3 of
+  212" is at the right. Say if anything in it is cut short at the smallest window.
+- **1322 The Fake FLACs box.** (Mac only.) **Not done yet - nobody has seen this.** After a check that found
+  something, a **Fake FLACs** box under the runs: a table for each thing found, its heading saying how many, each
+  album with its line under it; hold the pointer over one and its folder shows.
+- **1323 Open from the box.** (Mac only.) **Not done yet - nobody has seen this.** Click an album in the box: Edit
+  album opens on its folder in Library care's place. Its back brings Library care back, the box as it was.
+- **1324 The name column.** (Mac only.) **Not done yet - nobody has seen this.** In the runs' box, Covers, CD Art,
+  Lyrics and Fake FLACs line up in one column, each name on one line, and the boxes still sit side by side in the
+  window as it opens.
+
 ## What it can't do yet
 
 These are the web app's for now - open deadwax's address in a browser for them, since nothing in the app takes you
-there. Looking after deadwax is the app's own (see [Manage](#manage)), all but one run:
+there. Looking after deadwax is the app's own (see [Manage](#manage)), all but one part of it:
 
-- **Check for fake FLACs**, in Library care, and what it found under a row of Needs a look (since 3.0.10, 15 Dec).
+- **What the fake FLAC check found, under a row of Needs a look** and in Edit album's issues (since 3.0.10, 15 Dec).
+  The app's Library care runs the check and lists what it found (see [Library care](#library-care)); Needs a look
+  and Edit album don't say it yet.
 - **The visualizer on the iPhone**: the web app's, on a desktop. On the Mac the player bar's **Visualizer** shows the
   five drawings, with their options and full screen (see [The Mac app](#the-mac-app)); each opening starts afresh -
   nothing it drew is kept once it closes - and it has no setting of its own for sensitivity to flashing light.

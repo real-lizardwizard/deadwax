@@ -45297,3 +45297,92 @@ bars back), 1292, 1293 (VoiceOver or Switch Control among the keepers; closing a
 them 3 s later if they stay; ⌘-Tab back, and whether they go without a move), 1295 (the bars go 3 s after Space plays
 again, the pointer still over the middle of the picture); the visualizer's description gains the same clauses, and
 "VoiceOver or Switch Control". 1294 is as V4c wrote it.
+
+## Fake FLACs in the apps' Library care, F3a (19 Dec)
+
+James (19 Dec): "put the fake flac check on the apps". The web's Library care has had its fourth run since 3.0.10
+(notes/audio-check.md "F2"); F3a brings that run - and what it found - to the iPhone's and the Mac's Library care. The
+evidence under Needs a look's rows and the editor's issue lines (the web's `evidenceLines`, `audioEvidence`) is F3b's.
+Built from ios at 895a2ba9 on `fake-flac-apps`. Checks 1299-1324; 1204 reworded. No server change, no diff in
+DeadwaxAudio, `ui/` or `src/`. App Design ruled step 1's report (fourteen points, three additions) before the build.
+
+### Core
+
+- **`AudioCheck.swift`** (new): the scan's `audio_check` (each album's and the scan's own) and the route's answer,
+  decoded leniently; `targets` (the web's `audioTargets`, from a scan to trust, never on a server that can't, never
+  while an answer is newer than the scan in hand); the words - the plan (the hint), the server that can't (its first
+  sentence the row's line, the rest a note - the libraries only for `seesDetail`), each group's title, an album's name
+  and line (`foundLine`), the summary (never "genuine"); the run's tally, what one album came to (`adding`,
+  `addingFailed`), a row followed through a rename or marked deleted (`moved`, the web's `foundMoved`, by `WebText.same`);
+  each call's `Step` - answered, failed (away or not, by ErrorWords' kind), cannot (503), forbidden (403); the apps'
+  own words (rulings 2, 3 and 7: "Check · N", "212 albums to check", "Every album checked", "No FLACs to check",
+  "Checking for fake FLACs · 4 of 14" and short, "12 albums listed", "Check: 4 of 14").
+- **The wait** (ruling 8): an album's unchecked songs × 15 s + 90 s, rounded up to the minute, never under 120 s nor
+  over 900 s (`AudioCheck.wait`); `DeadwaxClient.checkAudio` sets it as the request's own timeout. A call past it
+  counts as away; deadwax keeps what it measured (its 204 for a client gone), and the next run carries on. Measured on
+  this Mac's SSD: 0.1-0.14 s a song (src.audio_check.measure_file, warm cache); a NAS was never timed.
+- **`CareRuns`** holds the check beside the Gets: `checking` and `checked`, `running` = either, so one run at a time
+  both ways and `keepsScreenOn` and WorkAwake count it; `nextCheck`, `finishedCheck` and `stopCheck` as the Gets' `next`,
+  `finished` and `stop`; walked once - the list fixed as Check is pressed, never re-read mid-run; a 503 ends it with the
+  album not done; three albums in a row away end it (`CHECK_AWAY`) while some are left; a 403 stops it after the album
+  (ruling 12); the background, out of reach, the session and the permission stop it as they stop a Get, its words
+  `LibraryCare.checkStopped` - Look after the library's own not-allowed sentence (ruling 12). An answered album marks the
+  scan behind (`checkBehind`), cleared by a read begun after it.
+- **`CarePages`**: `runLine`, `runCount`, `runFraction` by counts; the Mac's status bar with the check's count only while
+  no Get runs and "Check: N of M" at its right while it runs (ruling 7); the Snapshot's check targets, Check and FLAC
+  folders, narrowed once. `LibraryCare.runsTitle(bulk:audio:)` the runs' heading (ruling 12: `careLine` stays undrawn).
+- **`Routes.audioCheck`** (125 routes, 120 s by default); **`MacSidebar.editMove`** (ruling 10): an edit opened from a
+  page that wants it back - Needs a look's queue, Library care's list - pushed `.open`.
+- **The exporter** (ruling 11): `export-library-care-vectors.cjs` compiles `lib/audioCheck.ts` too, and writes twelve
+  new sets (seed 9187) - words, plans, cannot, names, answers, runs (each step through CareRuns), summaries, moved,
+  heard, steps, libraries, pages; every older key byte-equal. Trimmed to 729 KB (24 random runs of 7 songs at most).
+- Core sources: 797 added lines against 895a2ba9 (the stop raised from 720 to 800 by App Design), 798 with People's
+  comment in the docs commit.
+
+### App
+
+- **`CareRunModel`**: `checkShown` (Look after the library, and a scan with `audio_check` - ruling 12), `cannotCheck`,
+  the line, the note and the hint (each also from the Mac's snapshot), `startCheck`, `stopCheck`, `driveCheck` (Core's
+  `nextCheck` one album at a time; a 403 asks /me again; once over, Needs a look's count told if it measured anything,
+  the result announced, the screen let go, the library read), each call in a BackgroundHold; `heard` (the editor's
+  listener, ruling 10).
+- **The phone** (`LibraryCareScreen`): the runs' group for `parts.bulk || care.checkShown`, headed
+  `runsTitle(bulk:audio:)`; the Gets' rows for `parts.bulk` alone; a `CheckRow` - its name at its own width (ruling 1,
+  B: the Gets' column stays 62), the line or the meter, Check · N or Stop, the cannot note, waiting both ways, the
+  result; one VoiceOver element. Under it "N albums listed" to **`FakeFlacsScreen`** (`AppRoute.fakeFlacs`; addition
+  2): a PhoneGroup per group found, "Flagged · 3", rows opening Edit album on the folder with Library care's model
+  (`AlbumEditRequest.care`), a deleted row marked and inert.
+- **The editor's listener**: `EditAlbumModel.told` tells `care?.heard(change)` the very change it tells Needs a look's
+  queue. On the Mac `macEditPage` asks `MacSidebar.editMove(…, returns: request.returns)`.
+- **The Mac** (`MacLibraryCarePage`): the names' column 76 (ruling 5 - Fake FLACs is 74.35 at 13 semibold; the flag
+  row stays the widest, so `twoColumns` 1014 holds); `MacCheckRow` in the runs' box; a **Fake FLACs** box under it,
+  a `MacCareTable` per group, its rows buttons opening Edit album (flag row's 44 at least); the toolbar's folds L1-L4
+  (ruling 6): L1 every button and Check for Fake FLACs · N; L2 the Gets' pop-up and Check beside it - hidden while a
+  Get runs, the check lit in the pop-up's place while it runs; L3 the same with "Checking · N of M" (VoiceOver the whole
+  words); L4 the Library care pop-up with Check and its Stop; the groove on `rescan && (bulk || audio)`. The status bar
+  through Core's `status(check:checkRun:)`. `.fakeFlacs` opens Library care on the Mac (MacManage), as In nobody's
+  library does.
+- App sources: 698 added lines against 895a2ba9 (the stop raised from 680 to 720 by App Design, which asked for
+  MacCheckRow's note and waiting lines to be one ForEach first) - 386 in the phone's commit, 312 in the Mac's.
+
+### Pins
+
+AudioCheckTests and AudioCheckVectorTests (Core); tests/test_ios_audio_check.py binds the server's route, body, 503 and
+the wait's constants to the real routes; test_ios_care_look.py's F3a sections (the phone's row and its drive, the
+page and the listener, the Mac's toolbar folds measured at 1060, 660 and 589, the row, the status bar at a library of
+140, the box, the column's fit with the check's row); the route counts in test_ios_contract and test_ios_mac_reach;
+FakeFlacsScreen in the phone-look slices and the flat checks;
+test_ios_title_case: every word the check titles in TitleCaseTableTests' table (AudioCheck's title, short, startLabel,
+checking and checkingShort; its label and Group titles by hand; runsTitle's two new headings), each titled site
+listed in tests/fixtures/ios_titled_sites.txt, and the lit check's VoiceOver label left untitled, as every spoken
+label is. The gate's first run caught those three and test_ios_visual_full_screen's "no 1299" (V4c's fourteen
+checks are counted in their own section now); each was fixed in the commit it belonged to.
+
+### Owed, and not verified
+
+- **The Mac's quit note for the check**: a Get's run says what ⌘Q does (`LibraryCare.quitNote(_:kind:)`, by kind); the
+  check has no words for it in Core, so its page says nothing - the docs say so. A Core word for the fix round.
+- **The status bar at four-digit counts**: a library of 1412 with the check's idle fact is 684 points against the
+  smallest window's 660 (cut, each fact `lineLimit(1)`); a Get running there was already 667 before F3a. It fits at 140.
+- **Never drawn, never run against a real deadwax**: built on James's Mac without signing; the screens, VoiceOver, the
+  toolbar's folds and the wait against a NAS are the checks' (1299-1324).

@@ -283,8 +283,10 @@ def test_the_docs_and_the_checks():
     assert "#### The Mac visualizer when it can't draw, and in full screen (1285-1298)" in docs
     for check in range(1285, 1299):
         assert f"- **{check} " in docs, check
-    assert "- **1299 " not in docs
-    assert docs.count("**Not done yet - nobody has seen this.**") == 14
+    #? (F3a) the next set follows: these fourteen counted in their own section
+    assert "#### Fake FLACs in Library care (1299-1324)" in docs
+    own = docs[docs.index("#### The Mac visualizer when it can't draw"):docs.index("#### Fake FLACs in Library care")]
+    assert own.count("**Not done yet - nobody has seen this.**") == 14
     # 1280 reworded: the last sound, not as left
     assert "Press 1: the curve of the last sound heard, at once - not the curve as you left it" in docs
     assert "each drawing holds what it showed when you left it" not in docs

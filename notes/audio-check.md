@@ -464,3 +464,10 @@ settled by App Design - see "Needs a look's evidence" above.
 - **The ios branch**: its exporters read `ui/src/lib` by pattern. `lib/permissions.ts` (`CareParts.audio`,
   `LINES.library`) and `lib/libraryCare.ts` (`careLine`'s signature, `runsTitle`, `foldersWord` exported) changed,
   and a new `lib/audioCheck.ts` exists; `check-main.sh`'s ios preview was not run here.
+
+## F3a - the apps (19 Dec)
+
+The run, and what it found, in the iPhone's and the Mac's Library care: notes/ios.md "Fake FLACs in the apps' Library
+care, F3a". The rules are this file's F2 ones, ported to Core (`AudioCheck.swift`, `CareRuns`) and replayed against
+`lib/audioCheck.ts` by the care exporter; the apps add a wait per album (its unchecked songs × 15 s + 90 s, 2 to 15
+minutes) where the web's call waits as long as the browser does. The evidence in Needs a look is F3b's.
