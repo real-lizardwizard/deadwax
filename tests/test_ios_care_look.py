@@ -1082,14 +1082,20 @@ def test_the_guide_says_it_and_asks_checks_1335_to_1341():
                   "there, saying so after its result:",
                   "A Get's album is counted as failed - deadwax may have saved it all the same, and the library is read "
                   "again before that run is offered again - and the check's isn't counted: deadwax keeps what it "
-                  "measured, and the next check takes the album.",
+                  "measured, and the next check takes the album if any of it is left.",
+                  # (the fix round, L4) not always "there": a Get's last album, or another stop already waiting
+                  "- unless that album was a Get's last (the run is then complete, and says only what it did), or a "
+                  "stop was already waiting (Stop pressed, or the app gone to the background), whose words are said "
+                  "instead.",
                   "When the status bar's facts don't fit the window, the last of them go, whole - never the album "
                   "folders' count or the run - and VoiceOver still hears them all."):
         assert words in care, words
     assert "a run's status bar is cut short in the smallest window" not in care
     checks = docs[docs.index("#### Fake FLACs in Library care (1299-1324)"):docs.index("#### Fake FLACs in Needs a look")]
-    assert ("turn WireGuard off (Wi-Fi off): within about half a minute the banner shows and the run ends" in checks
-            and "Say how long it took and whether the album was counted." in checks)
+    # (the fix round, L5) the silent case: WireGuard off away from home - at home it may change nothing, and Wi-Fi off
+    # on mobile data leaves the path up
+    assert ("During a check, away from home on mobile data, turn WireGuard off: within about half a minute the banner "
+            "shows and the run ends" in checks and "Say how long it took and whether the album was counted." in checks)
     assert "which may hold for its whole wait" not in checks and "(with four-digit counts a run's is, known)" not in checks
     assert "the bar drops whole facts from its left side's end - see 1338-1340." in checks
     own = docs[docs.index("#### Letting go out of reach, and the Mac's status bar (1335-1341)"):
@@ -1098,6 +1104,20 @@ def test_the_guide_says_it_and_asks_checks_1335_to_1341():
     for check in range(1335, 1342):
         assert f"- **{check} " in own, check
     assert own.count("**Not done yet - nobody has seen this.**") == 7
-    assert "within about half a minute the banner shows and the run ends; say how long it took and whether the album " \
-           "was counted" in own
+    # (the fix round: L5, Q10 - the Mac's Wi-Fi off is the path going, heard at once; M1 - with the network really gone
+    # deadwax never hears the cancel, measures the whole album and keeps it; L3 - a Get's own failure heard before the
+    # path's word counts the next album too; L4 - Get lyrics' "albums")
+    for words in ("Check; while an album is out, away from home on mobile data, turn WireGuard off: within about half a "
+                  "minute the banner shows and the run ends. (On the Mac, turn Wi-Fi off with no cable instead: there "
+                  "the banner shows and the run ends within seconds, as in 1335.) Say how long it took and whether the "
+                  "album was counted",
+                  "Back in reach, Check takes that album again only if deadwax hadn't finished it meanwhile (with the "
+                  "network really gone it carries on and keeps what it measures), reading only its songs not checked "
+                  "yet.",
+                  "The album it was on is counted as failed (its tracks, in lyrics' result) - one album, or two if the "
+                  "next had just begun.",
+                  'ends "Stopped at N of M." (Get lyrics\': "Stopped at N of M albums.")',
+                  "Hide the sidebar (View > Hide Sidebar, ⌃⌘S) or widen the window: a fact gone comes back."):
+        assert words in own, words
+    assert "turn WireGuard off (Wi-Fi off)" not in checks and "turn WireGuard off (on the Mac" not in own
     assert "docker" not in own and "pause" not in own

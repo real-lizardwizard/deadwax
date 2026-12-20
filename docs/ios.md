@@ -4149,12 +4149,14 @@ ends, nothing is read under the sign-in; sign in again and Library care reads th
 run before its next album, and the next person's Library care starts afresh.
 
 **When deadwax goes out of reach**, the app lets go of the album it's on at once, and the run ends there, saying so
-after its result: "It stopped as deadwax went out of reach - Get covers carries on once it's back." A Get's album is
-counted as failed - deadwax may have saved it all the same, and the library is read again before that run is offered
-again - and the check's isn't counted: deadwax keeps what it measured, and the next check takes the album. While an
-album is out, the app asks deadwax every 20 seconds whether it's there, so a deadwax gone silent (WireGuard turned
-off, say) is noticed even with nothing else asking: that question waits 8 seconds for an answer and the app's own
-look 3 more, so the run ends within about half a minute (20 + 8 + 3 seconds) of deadwax going silent.
+after its result: "It stopped as deadwax went out of reach - Get covers carries on once it's back." - unless that album
+was a Get's last (the run is then complete, and says only what it did), or a stop was already waiting (Stop pressed,
+or the app gone to the background), whose words are said instead. A Get's album is counted as failed - deadwax may
+have saved it all the same, and the library is read again before that run is offered again - and the check's isn't
+counted: deadwax keeps what it measured, and the next check takes the album if any of it is left. While an album is
+out, the app asks deadwax every 20 seconds whether it's there, so a deadwax gone silent (WireGuard turned off, say) is
+noticed even with nothing else asking: that question waits 8 seconds for an answer and the app's own look 3 more, so
+the run ends within about half a minute (20 + 8 + 3 seconds) of deadwax going silent.
 
 **On the Mac**, Library care is its own page (see [The Mac app](#the-mac-app)), and the check is a row in the runs'
 box, its name in the same column as the Gets'. Its button is in the toolbar after the Gets, **Check for Fake FLACs ·
@@ -12837,9 +12839,9 @@ changes nothing; narrow it to a few albums - a whole library takes a long time.
 - **1309 The background.** (The phones.) **Not done yet - nobody has seen this.** During a check of several albums,
   lock the phone a minute, then come back: it stopped, and the result ends "It stopped as the app went to the
   background - Check for fake FLACs carries on." Check again carries on.
-- **1310 Out of reach.** (The phones.) **Not done yet - nobody has seen this.** During a check, turn WireGuard off
-  (Wi-Fi off): within about half a minute the banner shows and the run ends - the album it's on let go, not waited
-  for (a build with 1335-1341's) - with "It stopped as deadwax went out of reach - Check for fake FLACs carries on once
+- **1310 Out of reach.** (The phones.) **Not done yet - nobody has seen this.** During a check, away from home on
+  mobile data, turn WireGuard off: within about half a minute the banner shows and the run ends - the album it's on
+  let go, not waited for (a build with 1335-1341's) - with "It stopped as deadwax went out of reach - Check for fake FLACs carries on once
   it's back." Say how long it took and whether the album was counted.
 - **1311 The permission taken away.** (Both.) **Not done yet - nobody has seen this.** As someone with Look after the
   library who isn't an admin, start a check of several albums; on the Mac (or the web app) take Look after the library
@@ -12942,21 +12944,24 @@ build. Narrow the runs to a few albums.
 - **1335 Out of reach during a Get.** (Both.) **Not done yet - nobody has seen this.** Narrowed to a few albums with
   many tracks and no lyrics, Get lyrics; while an album is out, turn on airplane mode (on the Mac, Wi-Fi off with no
   cable): within seconds the banner shows and the run ends - not after the album's wait - with "It stopped as deadwax
-  went out of reach - Get lyrics carries on once it's back." The album it was on is counted as failed. Back in reach,
-  "Checking the library…" shows before Get lyrics is offered again, and it takes only the albums still without.
+  went out of reach - Get lyrics carries on once it's back." The album it was on is counted as failed (its tracks, in
+  lyrics' result) - one album, or two if the next had just begun. Back in reach, "Checking the library…" shows before
+  Get lyrics is offered again, and it takes only the albums still without.
 - **1336 Out of reach during a check.** (Both.) **Not done yet - nobody has seen this.** Narrowed to an artist with a
-  few albums of long songs, Check; while an album is out, turn WireGuard off (on the Mac, Wi-Fi off with no cable):
-  within about half a minute the banner shows and the run ends; say how long it took and whether the album was counted
+  few albums of long songs, Check; while an album is out, away from home on mobile data, turn WireGuard off: within
+  about half a minute the banner shows and the run ends. (On the Mac, turn Wi-Fi off with no cable instead: there the
+  banner shows and the run ends within seconds, as in 1335.) Say how long it took and whether the album was counted
   ("1 couldn't be checked" in the result, or left out of "Stopped at N of M" - either is right, by which the app heard
-  first). Back in reach, Check takes that album again, and reads only its songs not checked yet.
+  first). Back in reach, Check takes that album again only if deadwax hadn't finished it meanwhile (with the network
+  really gone it carries on and keeps what it measures), reading only its songs not checked yet.
 - **1337 Stop is as it was.** (Both.) **Not done yet - nobody has seen this.** During a Get, and again during a check,
   Stop while an album is out: **Stopping…** holds until that album ends, as before - nothing is let go - and the result
-  ends "Stopped at N of M."
+  ends "Stopped at N of M." (Get lyrics': "Stopped at N of M albums.")
 - **1338 The status bar during a run.** (Mac only.) **Not done yet - nobody has seen this.** In the smallest window,
   start a Get on the whole library: the status bar's facts are each whole - none cut mid-word - with the album
   folders' count at the left and "Run: 1 of N" at the right; when they don't all fit, the last of the left's are gone,
-  whole (with four-digit counts, "N without lyrics"). Hide the sidebar (or widen the window): a fact gone comes back.
-  Say the counts it showed.
+  whole (with four-digit counts, "N without lyrics"). Hide the sidebar (View > Hide Sidebar, ⌃⌘S) or widen the
+  window: a fact gone comes back. Say the counts it showed.
 - **1339 Narrowed during a run.** (Mac only.) **Not done yet - nobody has seen this.** During a run, type in Narrow to
   something nearly every album matches: the left starts "N of M album folders", still whole, and the facts after it
   go whole as they must; nothing is cut and "Run: …" stays at the right. Clear it.

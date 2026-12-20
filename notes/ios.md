@@ -45761,10 +45761,69 @@ Every pinned state is at least 3 pt from a boundary (SwiftUI rounds each Text up
   pin and the guide's); no letGo on out of reach; `.letGo` ending nothing (Python and Swift); the bar without
   ViewThatFits; the first facts dropped first (Python and Swift); Library care giving no steps.
 
+### The fix round (19 Dec)
+
+One review of cd2fff5e..b083ff61 - no Blocker, High or Medium in the code - and App Design's rulings: new commits on
+b083ff61, no amends. Sources added against cd2fff5e after it: Core 26 (stop 35), App 72 (stop 75).
+
+- **L1, the heartbeat after a server switch**: `ServerModel.use(new)` calls `personChanged()`, which calls
+  `care.reset()` - and reset cancels no call (ruled and pinned), so an old album out waits on, up to 15 minutes for a
+  check. Its `held`'s beat kept asking the OLD server's `/health` with the old client all that time, through the one
+  shared transport whose listener is Reachability: with the new server out of reach and the old one answering,
+  `heard(true)` would put the banner away every 20 s or so. Now `held` takes the run's `mine` and the beat ends at its
+  next turn once `generation != mine` (it is main-actor, so it reads `generation` directly). **App Design's addition**:
+  the beat must not hold the model past its album - it takes it weakly (`[weak self]`) and reads
+  `self?.generation == mine` without binding self, so nothing holds the model across the health ask, and it ends when
+  the model is gone. (`held` itself, and the call's Task, hold the model for the album's life, as any method does.)
+  A health ask already in flight when the person changes still finishes - 8 s at most - and can tell Reachability
+  once: one answer, not a flap.
+- **L2**: two comments still said reset "lets the album out go" - since this slice "let go" means cancelled, and reset
+  cancels nothing. Now: the album out's answer dropped, its call not cancelled.
+- **L7 (Xcode 26.6)**: LibraryCareTests' heaviest new inference hoisted into a typed `let expected: BulkTargets.Step`.
+- **L6, a cancelled health ask tells Reachability nothing - now pinned**: `URLSessionTransport.send`'s body holds
+  exactly three `heard(` - the non-cancelled URLError's catch (false), HTTPTooLarge's (true) and `if answered` (true) -
+  and no catch-all. The transport is unchanged.
+- **M1, the docs**: with the network really gone the cancel never reaches deadwax - `unless_abandoned` sees only a real
+  disconnect - so deadwax measures the whole album and keeps it, and `AudioCheck.targets` then leaves it out (step 1's
+  own finding, above). 1336: Check takes that album again only if deadwax hadn't finished it meanwhile; the paragraph:
+  the next check takes the album if any of it is left.
+- **L3, 1335's "counted as failed" can be two**: a Get's own URLError reaching the main actor before the path's word
+  counts the album `.unanswered` and `drive` asks for the next - Reachability still online - which is let go a moment
+  later and counted failed too, nothing written. Read in the code: that is as it was before the fix, only sooner - the
+  second album's call then failed on its own (no network) and was counted the same. And Start wrongly skips nothing
+  because of it: a Get's run takes the albums the scan says still lack its kind, asked again at each Start
+  (`CareRuns.targets` -> `BulkTargets.targets` over the scan: no cover, no CD art of deadwax's, no lyrics), and nothing
+  remembers an album that failed - one not written still lacks it, so the next Start takes it. 1335 now says "one
+  album, or two if the next had just begun". **App Design: no `settled()` wait in a Get's drive in this landing.**
+- **L4, "the run ends there, saying so" isn't always so**: an album let go that was a Get's last leaves the run
+  complete - `finish()` keeps the stop only while done < total, so no out-of-reach sentence (the check's let-go album
+  is never counted, so its run is always short and says it); and with a stop already waiting (Stop pressed, the
+  background), `stopUnder` keeps that one, whose words are said. The paragraph says both. 1337: Get lyrics' summary
+  ends "Stopped at N of M albums." (`BulkTargets.summary`), the others' "Stopped at N of M."
+- **L5, 1310 and 1336 on the phone**: "turn WireGuard off (Wi-Fi off)" - at home on the LAN WireGuard off may change
+  nothing, and Wi-Fi off with mobile data leaves the path up. Now: "away from home on mobile data, turn WireGuard off".
+- **Q10, 1336 on the Mac**: Wi-Fi off with no cable is the path going, heard at once as in 1335 - said so in 1336,
+  its own sentence.
+- **1338** names the menu item: View > Hide Sidebar, ⌃⌘S (`MacMenu.Words.hideSidebar`, the `.sidebar` command's
+  shortcut, MacCommands' View group replacing `.sidebar`).
+- **App Design's three additions**: the beat holds the model weakly and ends with it (L1); no `settled()` wait in a
+  Get's drive in this landing (L3); 1338 naming the menu item.
+- **What the review confirmed sound**: the race at reach(false) (`runs.reach` sets the stop before `letGo()` cancels,
+  both on the main actor, so the cancelled call resumes into a run already stopped); VoiceOver hearing the whole row,
+  by the SDK's own doc of `accessibilityRepresentation`; the widths and their formula (one rule between a side's
+  facts, none between the sides); 600 and 660 as the bar's least (MacFrame's smallest window less MacLook's sidebar at
+  its widest and at its start); ⌃⌘S.
+- Pins: the let-go test now holds the beat's generation check and its weak hold (`self` twice in `held`, no `guard let
+  self`) and send's three words; the guide's test the fix round's sentences. Each seen to fail with its code broken,
+  then restored: the beat ignoring the generation; the beat holding the model strongly; the beat binding self for its
+  life (`guard let self`); a catch-all `heard(false)` in send; a cancelled URLError heard as silence; and the guide's
+  M1 and L5 sentences put back as they were.
+
 ### Owed, and not verified
 
 - **Never drawn, never run against a real deadwax or a real network**: the let-go's timing, the banner, the bar's
-  drops and VoiceOver's reading are the checks' (1310, 1321, 1335-1341).
+  drops and VoiceOver's reading are the checks' (1310, 1321, 1335-1341). Nor a server switched while an album is out
+  (L1): the beat's end there is read in the code and pinned, not seen.
 - Assumed: URLSession's async `data(for:)` throwing on a cancelled Task (`.cancelled` or CancellationError - both map
   to the let-go); Catalyst laying out ViewThatFits as AppKit did; `accessibilityRepresentation` read as `.combine` reads
   the row (the headless probe couldn't read SwiftUI's tree); the race on a real phone between the path's word and the
