@@ -45471,8 +45471,9 @@ against 895a2ba9 (stop 815), App 719 (stop 720).
 ### Owed, and not verified
 
 - **The status bar while a run goes at four-digit counts**: cut in the smallest window (667.3 against 660), as a Get's
-  run was before F3a - the bar dropping facts from the left is the fix, owed.
-- **Letting an unanswered call go**: on reach(false), for all four runs together.
+  run was before F3a - the bar dropping facts from the left is the fix. Done: "Library care letting go, and the Mac's
+  status bar (care-fixes, 19 Dec)" below.
+- **Letting an unanswered call go**: on reach(false), for all four runs together. Done there too, with a heartbeat.
 - **Never drawn, never run against a real deadwax**: built on James's Mac without signing; the screens, VoiceOver, the
   toolbar's folds and the wait against a NAS are the checks' (1299-1324).
 
@@ -45605,5 +45606,167 @@ One review - nothing Medium or higher, three Lows - and App Design's ruling: one
 - **Never drawn, never run against a real deadwax**: the rows, the growth at each row size, the selection's colour,
   VoiceOver's reading of the `.ignore` labels and whether Catalyst speaks `.help` are the checks' (1325-1334).
 - The phone's widths are not measured: the card's sentence wraps at the card's width whatever it is.
-- F3a's two owed slices stand: letting an unanswered call go on a loss of reach, and the Mac status bar dropping facts
-  from the left.
+- F3a's two owed slices stood: letting an unanswered call go on a loss of reach, and the Mac status bar dropping facts
+  from the left. Both built next: "Library care letting go, and the Mac's status bar (care-fixes, 19 Dec)".
+
+## Library care letting go, and the Mac's status bar (care-fixes, 19 Dec)
+
+James (19 Dec): "Build both" - F3a's two owed slices (above): Library care letting go of the album out when deadwax goes
+out of reach, for all four runs, and the Mac's status bar never cutting a fact. Built from ios at cd2fff5e (F3b's tip)
+on `care-fixes`, in three commits: the letting go (Core, App, tests), the status bar (Core, App, tests), then the guide
+and these notes. Checks 1335-1341; 1310 and 1321 reworded. No server change; no diff in DeadwaxAudio, `ui/`, `src/`,
+Reachability.swift, Offline.swift or URLSessionTransport.swift. App Design ruled step 1's report (five points, below);
+sources added against cd2fff5e: Core 26 (stop 35), App 70 (stop 75).
+
+### Step 1's findings (read in the code)
+
+- **No run's Task was held anywhere.** `start()` and `startCheck()` started `Task { await drive… }` and dropped the
+  handle; `reset()` only bumps `generation`, an old call running to its end and its answer dropped at `guard mine ==
+  generation`. Stop, the background, the session and the permission all go through Core's `stop`, read by `next` and
+  `nextCheck` before each album.
+- **A cancelled call says nothing to Reachability.** URLSessionTransport's `catch let error as URLError where
+  error.code != .cancelled { heard(false) … }`: a `.cancelled` matches neither catch, so neither `heard(false)` nor
+  `heard(true)`; `DeadwaxClient.send` turns it into `CancellationError` (`APIFailure.isCancellation`).
+- **What a cancellation already gave.** A Get: `BulkTargets.step`'s failure with no status - failed 1 (lyrics, every
+  track), `RetagFlow.outcome` not a 4xx, so `.unanswered`: counted failed, `maybe` set, Needs a look told, the kind
+  behind until a read begun after it lands - exactly the reading, so no new step. The check: `.failed(.other, away:
+  false)`, counted "couldn't be checked" with general words - against the reading, so one new step.
+- **What the server does with a call let go.** `/audio_check` runs under `unless_abandoned` (a disconnect polled every
+  0.5 s): the measuring stops at its next stretch, the songs measured are kept (`asyncio.shield`), the song mid-read is
+  lost, and a 204 goes to nobody. With the network really gone the server never hears, measures the whole album and
+  keeps it. The Gets' routes (`/art/fetch`, `/lyrics/fetch`, `/disc_art/fetch`) have no `unless_abandoned`: they carry on
+  and write - which is why a Get's album let go counts as one that may have written.
+- **The web has nothing to mirror**: useLibraryCare.ts and bulkTargets.ts hold no AbortController, `checkAudio` passes
+  no signal, the web has no reachability, and `.outOfReach` is already the apps' own stop. No vector or exporter change.
+- **What makes Reachability say out of reach**: the path going (NWPathMonitor unsatisfied: `noNetwork` at once); a
+  request unanswered (any URLError but `.cancelled`), which starts OfflineRule's `/health` probe (3 s, its own ephemeral
+  session) - that failing too, two failures, is `unreachable`; a probe failing while already not online. OfflineRule's
+  `tick` probes only while unreachable (`guard reach == .unreachable`) - App Design's own read - so while deadwax is
+  thought in reach nothing asks it anything but what the app happens to ask. A run's album out waits 2 to 15 minutes
+  (the check) or up to 10 (lyrics): a deadwax gone silent with the path still up (WireGuard off) would never be heard
+  while the album held - hence the heartbeat (ruling 1).
+- **`/health` under a check waits on nothing the check holds** (src/app.py: only `poller_task.done()`): no DB, no lock
+  (`_one_at_a_time` is taken only inside the measuring thread), no pool, no disk; the check's work is off the event loop
+  (`to_thread`, and the measuring on its own nice-10 thread). numpy and libsndfile releasing the GIL in their C loops is
+  assumed, not measured, and nothing was timed on a NAS.
+- **The status bar's width is the window less the sidebar** (DesktopFrame): 660 in the smallest window (880) with the
+  sidebar at its 220, **600 with it dragged to its widest (280, MacLook `sidebarMost`)**, 880 with it hidden. F3a's sum
+  counted a divider between the two sides that the bar never draws: 667.3 is 666.3 as drawn. **714.8** (App Design's
+  figure, from the F3a re-read) is a run with Narrow to typed: "1400 of 1400 album folders", four-digit facts, "Run:
+  1400 of 1400" (713.8 drawn). **Idle at five digits with the check's fact (678.6) was cut too, before today - nobody
+  had written it down.** At 600, idle at four digits with the check's fact (642.2), a run at three digits (622.6) and
+  idle at three digits with the check's fact (605.8) were cut as well.
+- **ViewThatFits takes each element of a ForEach as a candidate** (a macOS AppKit SwiftUI probe, scratch, no bundle
+  id, removed): a four-digit run drew all five facts at 880 (669), four at 660 and 600 (539), two at 400 (262); the same
+  narrowed, five at 880 (716), four at 680, 660 and 600 (586). Its Text widths came out rounded up to whole points at
+  scale 1 (108.0 against the font module's 107.2). Catalyst was not probed. A custom Layout was rejected (it can't
+  hide a subview cleanly), and widths in Core (it can't measure fonts).
+
+### The rulings (App Design, 19 Dec)
+
+1. **Fix 1, with a heartbeat**: while an album's call is out the run asks `Routes.health` through the ordinary client
+   every 20 s, the answer unread; a failure tells Reachability as any request's does, its probe follows, and a loss of
+   reach cancels the album. It starts and ends with the album's call, for all four runs, in one per-album helper; no
+   second probe path, nothing in Reachability or OfflineRule changed. Health waits 8 s (it has no wait of its own in
+   `Routes.timeouts`, so the transport's `standardTimeout`). So a silent deadwax is let go within about 20 + 8 + 3 s -
+   the three numbers pinned, and the guide's sentence giving that sum pinned to them. The check's `.letGo` ends the run
+   with its stop, a Stop already pressed staying the stop; a Get's cancel is the existing `.unanswered`.
+2. **The drop order** is App Design's lean: the last of the left's facts goes first. Never the album folders' count,
+   never the run.
+3. **The bar at 600 is pinned with 660**, and idle at five digits recorded as cut before today (above).
+4. **The stops**: Core Sources 35 added lines, App 75, against cd2fff5e - sources only.
+5. **The checks are 1335-1341** (step 1's 1335, 1336 and 1338-1342, closed up). Its 1337 - `docker pause` deadwax - is
+   out: no check asks James to pause his deadwax. The silent case is WireGuard off, which 1310 and 1336 cover, both
+   reworded: "within about half a minute the banner shows and the run ends; say how long it took and whether the album
+   was counted". 1321 points at the status bar's checks, 1338-1340.
+
+### Core
+
+- **`AudioCheck.Step.letGo`** (AudioCheck.swift): `step(failure:admin:)` maps a cancellation to it first. Its one
+  exhaustive switch, `CareRuns.finishedCheck`: `.letGo` counts nothing - done, failed, the tally and the away count
+  untouched, `out` cleared - and sets the stop to `.outOfReach` unless one waits (a Stop pressed stays the stop). Ending
+  the run is required, not tidiness: `nextCheck` takes `albums[run.done]`, so a let-go that didn't end it would ask for
+  the same album again - and any stray cancel would loop. The run's result then says what it had and "It stopped as
+  deadwax went out of reach - Check for fake FLACs carries on once it's back."
+- **The Gets: no new step.** `BulkTargets.step`'s doc says a cancellation is the album out let go as deadwax went out
+  of reach (it said nothing in the app cancels one).
+- **`CareRuns.heartbeat`** = 20 (LibraryCare.swift): the heartbeat's interval.
+- **`LibraryCare.statusSteps(_ leading:)`** (CarePages.swift): every fact, then without the last, down to the first
+  (the album folders') alone; `[[]]` for none. The run at the right isn't in it.
+
+### App
+
+- **`CareRunModel.held(_:client:)`**: each album's call (`fetch` or `check`) runs in a child Task of its own, held as
+  `albumOut` - a ticket and its cancel - for both drive loops. Not the drive Task: cancelling that would stick, and
+  with no stop set every later album would fail at once. The ticket matters because `reset()` lets a new run start
+  while an old call is still out: an old call never clears the new one's hold. Out of reach already when it starts,
+  the call is cancelled at once.
+- **`reachChanged()`** calls `runs.reach(now)` first, then `albumOut?.letGo()` - so the stop is set before the
+  cancelled call resumes (both on the main actor), and `next`/`nextCheck` end the run with the out-of-reach sentence.
+  Stop, the background, the session ending and the permission going still land after the album out; `settled()` is as
+  F3a's fix round left it (it now matters only when the call fails with a URLError before the probe has said).
+- **The heartbeat** is a Task beside the call, inside `held`: sleep `CareRuns.heartbeat`, then `client.health()`,
+  the answer (and any error) dropped, again until the call ends, when it's cancelled. Its failure reaches Reachability
+  through the transport (`heard(false)`), OfflineRule's probe follows, its failure makes deadwax unreachable,
+  `whenChanged` calls `reachChanged`, and the album is let go: **within about 20 + 8 + 3 s of deadwax going silent.**
+  One `/health` every 20 s while an album is out - nothing the check holds (above).
+- **A false alarm needs a real outage of 11 s or more**: a health ask unanswered for its whole 8 s, then the 3 s probe
+  unanswered too (or deadwax's event loop stalled that long). Then the banner shows and the run ends at once - "Stopped
+  at N of M. It stopped as deadwax went out of reach - … carries on once it's back." - and once deadwax answers, the
+  page reads the library again and offers the runs again. **What is lost**: for the check, that album's tally in this
+  run and at most one song's measuring (the server keeps the songs it measured; with the network truly gone it
+  measures the whole album and keeps it), Needs a look's count not told of what it kept from that album until a read;
+  for a Get, the album counted failed though it was likely written, its button waiting for a fresh read, and Start
+  then skipping the album if it was written.
+- **The status bar**: `MacStatusItems.Items.steps` (nil by default), given only by `MacLibraryCarePage.status()`
+  (`LibraryCare.statusSteps(said.leading)`). `MacStatusBar`, given steps, draws `ViewThatFits(in: .horizontal)` over
+  them - SwiftUI's own text widths decide, the first row that fits drawn - with the whole row as its
+  `accessibilityRepresentation` (`.combine`), so VoiceOver hears every fact, a dropped one too; ViewThatFits builds only
+  the row it chose. Without steps the bar draws the one row as before; `row(_:)` is now shared by both branches.
+
+### Measured (the bar after the fix)
+
+ios_fonts at 11.5 regular, each fact its words and 10 either side, a 1 pt rule between the facts of a side, 4 at each
+end. Facts gone at 660 and 600:
+
+| state | drawn | 660 | 600 |
+| --- | --- | --- | --- |
+| idle, 1400, with "1400 to check" | 642.2 | none | "to check" (540.9) |
+| idle, 12000, with "12000 to check" | 678.6 | "to check" (570.1) | the same |
+| a run, 1400 | 666.3 | "without lyrics" (537.2) | the same |
+| a run, 1400 of 1400 (narrowed) | 713.8 | "without lyrics" (584.8) | the same |
+| a run, 12000 | 709.9 | one (573.6) | the same |
+| a run, 12000 of 12000 (narrowed) | 764.7 | one (628.4) | two (484.3) |
+
+Every pinned state is at least 3 pt from a boundary (SwiftUI rounds each Text up to the pixel). Not pinned: a run at
+140 narrowed, 662.8 - 2.8 pt over 660. Folders and the run alone are about 260, so the last row always fits.
+
+### Pins
+
+- Core: `LibraryCareTests.anAlbumLetGoOutOfReachMayHaveWritten` (each kind: `.unanswered`, told, ended out of reach,
+  behind; and 20, no health wait of its own, 3); `AudioCheckTests.aCallLetGoIsNotCountedAndEndsTheRun` (a cancellation
+  and `URLError(.cancelled)` both `.letGo`; not counted, the away count untouched, ended with out of reach or the Stop
+  that waited); `CarePagesTests.theStatusBarsFactsGoWholeTheLastFirst`.
+- test_ios_care_look: `test_deadwax_out_of_reach_lets_the_album_out_go_and_a_heartbeat_hears_it_go` (held's body,
+  the one letGo in reachChanged and none in stop, stopCheck, scene or reset, the heartbeat's loop, `held` once in each
+  drive, 20/8/3 read from the code, health's own wait, the transport's catch, Core's two steps);
+  `test_library_cares_status_bar_drops_whole_facts_never_the_folders_nor_the_run` (the table at 660 and 600 from MacFrame
+  and MacLook, 3 pt clear, the folders' count kept; the three states cut before; ViewThatFits only under `steps`, the
+  representation, Library care the one page giving steps) - replacing F3a's "a run at four digits is still cut";
+  `test_the_guide_says_it_and_asks_checks_1335_to_1341` (the heartbeat's sentence's numbers read against the code, the
+  paragraphs, 1310 and 1321, 1335-1341, no docker pause).
+- test_ios_library_care: "nothing in the app cancels a run's request" and "nothing polled" no longer hold - the three
+  `.cancel()` and the heartbeat's one `Task.sleep` counted.
+- Each seen to fail with its code broken, then restored: the heartbeat asking nothing; the heartbeat at 30 s (the code
+  pin and the guide's); no letGo on out of reach; `.letGo` ending nothing (Python and Swift); the bar without
+  ViewThatFits; the first facts dropped first (Python and Swift); Library care giving no steps.
+
+### Owed, and not verified
+
+- **Never drawn, never run against a real deadwax or a real network**: the let-go's timing, the banner, the bar's
+  drops and VoiceOver's reading are the checks' (1310, 1321, 1335-1341).
+- Assumed: URLSession's async `data(for:)` throwing on a cancelled Task (`.cancelled` or CancellationError - both map
+  to the let-go); Catalyst laying out ViewThatFits as AppKit did; `accessibilityRepresentation` read as `.combine` reads
+  the row (the headless probe couldn't read SwiftUI's tree); the race on a real phone between the path's word and the
+  connection's own failure (either is right: the album counted, or let go); `/health` answering at once under a check
+  on a NAS.

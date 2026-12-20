@@ -1076,7 +1076,8 @@ def test_the_editors_say_the_albums_own_sentence_in_the_hints_place():
 
 def test_the_guide_says_it_and_asks_checks_1325_to_1334():
     docs = re.sub(r"\s+", " ", (REPO / "docs" / "ios.md").read_text(encoding="utf-8"))
-    own = docs[docs.index("#### Fake FLACs in Needs a look (1325-1334)"):docs.index("## What it can't do yet")]
+    # (care-fixes) 1335-1341's section follows it
+    own = docs[docs.index("#### Fake FLACs in Needs a look (1325-1334)"):docs.index("#### Letting go out of reach")]
     assert docs.index("#### Fake FLACs in Library care (1299-1324)") < docs.index("#### Fake FLACs in Needs a look")
     for check in range(1325, 1335):
         assert f"- **{check} " in own, check

@@ -629,7 +629,8 @@ def test_deadwax_out_of_reach_lets_the_album_out_go_and_a_heartbeat_hears_it_go(
     for name in ("drive", "driveCheck"):
         assert flat(body(model, f"private func {name}(_ mine: Int) async {{")).count("await held(Task {") == 1, name
     # a silent deadwax is let go within about 20 + 8 + 3 s: the heartbeat, its wait (health has none of its own, so the
-    # transport's), and OfflineRule's probe - the numbers the guide's sentence gives (test_ios_docs_care_fixes)
+    # transport's), and OfflineRule's probe - the numbers the guide's sentence gives (test_the_guide_says_it_and_asks_
+    # checks_1335_to_1341)
     heartbeat = _number_of(CORE / "LibraryCare.swift", "heartbeat")
     wait = _number_of(APP / "URLSessionTransport.swift", "standardTimeout")
     probe = _number_of(CORE / "Offline.swift", "probeTimeout")
@@ -1044,3 +1045,45 @@ def test_the_phones_rows_fit_a_phone():
     words = (CORE / "CarePages.swift").read_text(encoding="utf-8")
     assert 'if rescanning { return "Reading every file again…" }' in words
     assert 'return age.isEmpty ? groups : "\\(groups) · \\(age)"' in words
+
+
+def test_the_guide_says_it_and_asks_checks_1335_to_1341():
+    # (care-fixes) the guide: out of reach lets the album out go and ends the run, the heartbeat's sentence giving the
+    # three numbers the code has (App Design's ruling 1 - "pin the docs' sentence giving that sum to them"), the Mac's
+    # status bar dropping whole facts, and the checks - 1310 and 1321 reworded, 1335-1341 (no docker pause: ruling 5)
+    docs = re.sub(r"\s+", " ", (REPO / "docs" / "ios.md").read_text(encoding="utf-8"))
+    said = re.search(r"While an album is out, the app asks deadwax every (\d+) seconds whether it's there, so a deadwax "
+                     r"gone silent \(WireGuard turned off, say\) is noticed even with nothing else asking: that question "
+                     r"waits (\d+) seconds for an answer and the app's own look (\d+) more, so the run ends within about "
+                     r"half a minute \((\d+) \+ (\d+) \+ (\d+) seconds\) of deadwax going silent\.", docs)
+    assert said, "the heartbeat's sentence"
+    numbers = (_number_of(CORE / "LibraryCare.swift", "heartbeat"),
+               _number_of(APP / "URLSessionTransport.swift", "standardTimeout"),
+               _number_of(CORE / "Offline.swift", "probeTimeout"))
+    assert tuple(float(n) for n in said.groups()[:3]) == numbers == tuple(float(n) for n in said.groups()[3:])
+    assert sum(numbers) <= 35, "about half a minute"
+    care = docs[docs.index("### Library care"):docs.index("### Server settings")]
+    assert "when deadwax goes out of reach, when your session ends" not in care, "out of reach no longer waits"
+    for words in ("**When deadwax goes out of reach**, the app lets go of the album it's on at once, and the run ends "
+                  "there, saying so after its result:",
+                  "A Get's album is counted as failed - deadwax may have saved it all the same, and the library is read "
+                  "again before that run is offered again - and the check's isn't counted: deadwax keeps what it "
+                  "measured, and the next check takes the album.",
+                  "When the status bar's facts don't fit the window, the last of them go, whole - never the album "
+                  "folders' count or the run - and VoiceOver still hears them all."):
+        assert words in care, words
+    assert "a run's status bar is cut short in the smallest window" not in care
+    checks = docs[docs.index("#### Fake FLACs in Library care (1299-1324)"):docs.index("#### Fake FLACs in Needs a look")]
+    assert ("turn WireGuard off (Wi-Fi off): within about half a minute the banner shows and the run ends" in checks
+            and "Say how long it took and whether the album was counted." in checks)
+    assert "which may hold for its whole wait" not in checks and "(with four-digit counts a run's is, known)" not in checks
+    assert "the bar drops whole facts from its left side's end - see 1338-1340." in checks
+    own = docs[docs.index("#### Letting go out of reach, and the Mac's status bar (1335-1341)"):
+               docs.index("## What it can't do yet")]
+    assert docs.index("#### Fake FLACs in Needs a look (1325-1334)") < docs.index("#### Letting go out of reach")
+    for check in range(1335, 1342):
+        assert f"- **{check} " in own, check
+    assert own.count("**Not done yet - nobody has seen this.**") == 7
+    assert "within about half a minute the banner shows and the run ends; say how long it took and whether the album " \
+           "was counted" in own
+    assert "docker" not in own and "pause" not in own

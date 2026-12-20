@@ -4139,7 +4139,7 @@ buttons are dimmed, with "One run at a time - this one can start once Covers has
 finished") under them. The run is the app's, not
 the page's: go back to Settings, or to another tab, and it carries on, its result still there when you come back. **The
 screen stays on** while a run goes and Library care is in front (the note under the three says so) - and only then. **A run stops after the album it's on** when the app goes to the
-background (lock the phone, or switch apps: iOS stops an app soon after), when deadwax goes out of reach, when your
+background (lock the phone, or switch apps: iOS stops an app soon after), when your
 session ends, or when an admin takes Edit albums away (deadwax refuses the next album - counted as failed - and the run
 stops there; for the check, Look after the library: "It stopped: running it needs Look after the library, which an
 admin hasn't given you.") - and says so after its result: "Got 14 covers. Stopped at 14 of 60. It stopped as the app went to the
@@ -4147,6 +4147,14 @@ background - Get covers carries on." (With Edit albums gone, the runs go from th
 Start it again and it takes only the albums still without, since it asks again which those are. When your session
 ends, nothing is read under the sign-in; sign in again and Library care reads the library again. Signing out stops a
 run before its next album, and the next person's Library care starts afresh.
+
+**When deadwax goes out of reach**, the app lets go of the album it's on at once, and the run ends there, saying so
+after its result: "It stopped as deadwax went out of reach - Get covers carries on once it's back." A Get's album is
+counted as failed - deadwax may have saved it all the same, and the library is read again before that run is offered
+again - and the check's isn't counted: deadwax keeps what it measured, and the next check takes the album. While an
+album is out, the app asks deadwax every 20 seconds whether it's there, so a deadwax gone silent (WireGuard turned
+off, say) is noticed even with nothing else asking: that question waits 8 seconds for an answer and the app's own
+look 3 more, so the run ends within about half a minute (20 + 8 + 3 seconds) of deadwax going silent.
 
 **On the Mac**, Library care is its own page (see [The Mac app](#the-mac-app)), and the check is a row in the runs'
 box, its name in the same column as the Gets'. Its button is in the toolbar after the Gets, **Check for Fake FLACs ·
@@ -4157,7 +4165,8 @@ narrower window, where the Gets fold into one **Get** pop-up, the check's button
 hears the whole); in the narrowest it's an item of the **Library Care** pop-up. While a Get runs the check's button
 isn't there at all (it couldn't start then; its row says why). The status bar says how many the check would take
 ("212 to check") while no Get runs and nothing is typed in Narrow to, and "Run: 3 of 212" at its right while the check
-runs, as a Get's does. With four-digit counts, a run's status bar is cut short in the smallest window. What it found is a **Fake FLACs** box under the runs: a table for each thing it found, headed by how many, each album
+runs, as a Get's does. When the status bar's facts don't fit the window, the last of them go, whole - never the
+album folders' count or the run - and VoiceOver still hears them all. What it found is a **Fake FLACs** box under the runs: a table for each thing it found, headed by how many, each album
 with its line under it and its folder under the pointer. Click one and Edit album opens on that folder over Library
 care, and its back comes back to the box.
 
@@ -12829,9 +12838,9 @@ changes nothing; narrow it to a few albums - a whole library takes a long time.
   lock the phone a minute, then come back: it stopped, and the result ends "It stopped as the app went to the
   background - Check for fake FLACs carries on." Check again carries on.
 - **1310 Out of reach.** (The phones.) **Not done yet - nobody has seen this.** During a check, turn WireGuard off
-  (Wi-Fi off): it stops after the album it's on - which may hold for its whole wait (2 to 15 minutes) if the tunnel's
-  going doesn't break the connection - and ends there, with no second wait: "It stopped as deadwax went out of reach -
-  Check for fake FLACs carries on once it's back." Say how long the album out held.
+  (Wi-Fi off): within about half a minute the banner shows and the run ends - the album it's on let go, not waited
+  for (a build with 1335-1341's) - with "It stopped as deadwax went out of reach - Check for fake FLACs carries on once
+  it's back." Say how long it took and whether the album was counted.
 - **1311 The permission taken away.** (Both.) **Not done yet - nobody has seen this.** As someone with Look after the
   library who isn't an admin, start a check of several albums; on the Mac (or the web app) take Look after the library
   away. The app doesn't know yet, so the next album is still asked for: deadwax refuses it, and it's counted. The
@@ -12866,8 +12875,8 @@ changes nothing; narrow it to a few albums - a whole library takes a long time.
   why) - the toolbar doesn't fold or jump to the narrower layout - and comes back when it ends.
 - **1321 The status bar.** (Mac only.) **Not done yet - nobody has seen this.** With nothing running the status bar
   ends "212 to check"; type in Narrow to and that goes; during a Get it goes too, and "Run: 1 of 14" is at the right;
-  during a check, "Run: 3 of 212" is at the right. Say if anything in it is cut short at the smallest window (with
-  four-digit counts a run's is, known).
+  during a check, "Run: 3 of 212" is at the right. Say if anything in it is cut short; with four-digit counts in the
+  smallest window, the bar drops whole facts from its left side's end - see 1338-1340.
 - **1322 The Fake FLACs box.** (Mac only.) **Not done yet - nobody has seen this.** After a check that found
   something, a **Fake FLACs** box under the runs: a table for each thing found, its heading saying how many, each
   album with its line under it; hold the pointer over one and its folder shows.
@@ -12919,6 +12928,45 @@ a look already shows a sentence under - compare with that page as you go.
 - **1334 From Library care.** (Both.) **Not done yet - nobody has seen this.** In Library care's Fake FLACs, open a
   Flagged album: Edit album shows the sentences the list showed for it, each under its issue - none for an issue
   marked fine, which is under Marked fine.
+
+#### Letting go out of reach, and the Mac's status bar (1335-1341)
+
+Two fixes to Library care (described under [Library care](#library-care)): when deadwax goes out of reach, a run lets
+go of the album it's on at once and ends - and, while an album is out, asks deadwax every 20 seconds whether it's
+there, so a deadwax gone silent is noticed; and the Mac's status bar drops whole facts when they don't fit, rather than
+cutting one. App 0.13 (a build after 19 Dec with these fixes) with deadwax 3.0.8 or later, as an admin. **Not verified
+anywhere yet, and nobody has seen any of it**: built on James's Mac and run in its tests, never drawn on a screen or run
+against a real deadwax. The phones: on Green Anole, then on Ethan's phone (or "not done yet"), after TestFlight's next
+build. Narrow the runs to a few albums.
+
+- **1335 Out of reach during a Get.** (Both.) **Not done yet - nobody has seen this.** Narrowed to a few albums with
+  many tracks and no lyrics, Get lyrics; while an album is out, turn on airplane mode (on the Mac, Wi-Fi off with no
+  cable): within seconds the banner shows and the run ends - not after the album's wait - with "It stopped as deadwax
+  went out of reach - Get lyrics carries on once it's back." The album it was on is counted as failed. Back in reach,
+  "Checking the library…" shows before Get lyrics is offered again, and it takes only the albums still without.
+- **1336 Out of reach during a check.** (Both.) **Not done yet - nobody has seen this.** Narrowed to an artist with a
+  few albums of long songs, Check; while an album is out, turn WireGuard off (on the Mac, Wi-Fi off with no cable):
+  within about half a minute the banner shows and the run ends; say how long it took and whether the album was counted
+  ("1 couldn't be checked" in the result, or left out of "Stopped at N of M" - either is right, by which the app heard
+  first). Back in reach, Check takes that album again, and reads only its songs not checked yet.
+- **1337 Stop is as it was.** (Both.) **Not done yet - nobody has seen this.** During a Get, and again during a check,
+  Stop while an album is out: **Stopping…** holds until that album ends, as before - nothing is let go - and the result
+  ends "Stopped at N of M."
+- **1338 The status bar during a run.** (Mac only.) **Not done yet - nobody has seen this.** In the smallest window,
+  start a Get on the whole library: the status bar's facts are each whole - none cut mid-word - with the album
+  folders' count at the left and "Run: 1 of N" at the right; when they don't all fit, the last of the left's are gone,
+  whole (with four-digit counts, "N without lyrics"). Hide the sidebar (or widen the window): a fact gone comes back.
+  Say the counts it showed.
+- **1339 Narrowed during a run.** (Mac only.) **Not done yet - nobody has seen this.** During a run, type in Narrow to
+  something nearly every album matches: the left starts "N of M album folders", still whole, and the facts after it
+  go whole as they must; nothing is cut and "Run: …" stays at the right. Clear it.
+- **1340 The sidebar at its widest.** (Mac only.) **Not done yet - nobody has seen this.** In the smallest window,
+  drag the sidebar as wide as it goes. With nothing running, the bar ends "N to check" if it fits, or that goes,
+  whole (with four-digit counts it does); during a run, the album folders' count stays at the left and "Run: …" at the
+  right, nothing cut.
+- **1341 VoiceOver.** (Mac only.) **Not done yet - nobody has seen this.** With VoiceOver on and a fact gone from
+  Library care's status bar (1338 or 1340), the bar is read once, every fact in order - the ones gone too. Another
+  page's status bar (Albums, say) is read as before.
 
 ## What it can't do yet
 
