@@ -333,7 +333,10 @@ def test_the_macs_tables_and_status_bar_are_set_on_one_baseline():
     assert ".frame(minWidth: CGFloat(RequestColumns.meterLeast))" in progress
     assert ".centredOnWords(CGFloat(Typeface.Mac.Size.base.rawValue))" in progress
     bar = code_only((APP / "Mac" / "Components" / "MacStatusBar.swift").read_text(encoding="utf-8"))
-    assert "HStack(alignment: .firstTextBaseline, spacing: 0) {\n            facts(items.leading)" in bar
+    # (care-fixes) the row in row(_:), Library care's steps (ViewThatFits) and every other page's bar both drawing it
+    assert ("HStack(alignment: .firstTextBaseline, spacing: 0) {\n            facts(leading)\n            "
+            "Spacer(minLength: 0)\n            facts(items.trailing)") in bar
+    assert bar.count("row(step)") == 1 and bar.count("row(items.leading)") == 2 and bar.count("HStack(") == 1
     assert ".frame(height: 14)\n                    .centredOnWords(CGFloat(Typeface.Mac.Size.label.rawValue))" in bar
     # the walk reaches every cell through the page's cell(...) and MacColumnList's closure: these are its pages
     pages = sorted(str(path.relative_to(APP)) for path in APP.rglob("*.swift") if "MacColumnList(" in path.read_text(
