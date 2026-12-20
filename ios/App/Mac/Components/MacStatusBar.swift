@@ -10,12 +10,19 @@ struct MacStatusBar: View {
     let items: MacStatusItems.Items
 
     var body: some View {
-        // (25 Nov) on the facts' first text baseline: a readout among them (M PLUS 1 Code, its own line shorter than
-        // M PLUS 1's) would sit higher in a centred row. The dividers are centred on the words' line, as they were.
-        HStack(alignment: .firstTextBaseline, spacing: 0) {
-            facts(items.leading)
-            Spacer(minLength: 0)
-            facts(items.trailing)
+        Group {
+            if let steps = items.steps {
+                // (care-fixes) Library care's: whole facts go from the left's end when they don't fit, never one cut -
+                // the first that fits drawn; VoiceOver hears every fact, one gone too
+                ViewThatFits(in: .horizontal) {
+                    ForEach(Array(steps.enumerated()), id: \.offset) { (_: Int, step: [String]) in
+                        row(step)
+                    }
+                }
+                .accessibilityRepresentation { row(items.leading).accessibilityElement(children: .combine) }
+            } else {
+                row(items.leading)
+            }
         }
         // .status: padding 0 4px
         .padding(.horizontal, 4)
@@ -29,6 +36,17 @@ struct MacStatusBar: View {
             }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    /// The facts in a row: `leading` at the left, the page's trailing ones at the right.
+    private func row(_ leading: [String]) -> some View {
+        // (25 Nov) on the facts' first text baseline: a readout among them (M PLUS 1 Code, its own line shorter than
+        // M PLUS 1's) would sit higher in a centred row. The dividers are centred on the words' line, as they were.
+        HStack(alignment: .firstTextBaseline, spacing: 0) {
+            facts(leading)
+            Spacer(minLength: 0)
+            facts(items.trailing)
+        }
     }
 
     private func facts(_ facts: [String]) -> some View {

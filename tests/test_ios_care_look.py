@@ -900,15 +900,12 @@ def test_the_macs_check_row_status_bar_and_found_box():
     for last in ("140 to check", "Run: 140 of 140"):
         assert status(*shown, last) <= smallest, last
     #? (the fix round, Medium 1) idle at four digits fits too: the check's fact "N to check", and left out while Narrow
-    #? to is typed; a RUN at four digits is still cut (666-667, as before F3a) - the bar dropping facts from the left is
-    #? owed
+    #? to is typed (a RUN at four digits was cut, 666-667 - care-fixes' status bar below drops whole facts instead)
     for n in (1400, 9999):
         assert status(f"{n} album folders", f"{n} without a cover", f"{n} without CD art", f"{n} without lyrics",
                       f"{n} to check") <= smallest, n
     narrowed = ("140 of 1400 album folders", "140 without a cover", "140 without CD art", "140 without lyrics")
     assert status(*narrowed) <= smallest
-    assert status("1400 album folders", "1400 without a cover", "1400 without CD art", "1400 without lyrics",
-                  "Run: 1400 of 1400") > smallest
     status_code = flat(body(code(CORE / "CarePages.swift"), "public static func status(folders all: Int,"))
     assert ("if let check, check.shown, under == nil, checkRun == nil, JSText.trim(typed).isEmpty, let count = "
             "check.count { leading.append(AudioCheck.statusFact(count: count)) }") in status_code
@@ -921,6 +918,71 @@ def test_the_macs_check_row_status_bar_and_found_box():
             "care: care))") in rows
     assert ".disabled(row.deleted)" in rows and ".help(row.path)" in rows
     assert ".macCareRow(rowSize, striped: striped, least: MacCareLook.flagRow)" in rows
+
+
+def test_library_cares_status_bar_drops_whole_facts_never_the_folders_nor_the_run():
+    # (care-fixes, App Design's rulings 2 and 3) when the facts don't fit, whole ones go - the left's last first
+    # (LibraryCare.statusSteps), the first that fits drawn by ViewThatFits - never the album folders' count, never the
+    # run at the right; in the smallest window with the sidebar at its width (660) and dragged to its widest (600)
+    look = (CORE / "MacLook.swift").read_text(encoding="utf-8")
+    frame = (CORE / "MacFrame.swift").read_text(encoding="utf-8")
+    smallest = float(re.search(r"public static let smallestWidth: Double = (\d+)", frame).group(1))
+    sidebar = float(re.search(r"public static let sidebarWidth: Double = (\d+)", look).group(1))
+    widest = float(re.search(r"public static let sidebarMost: Double = (\d+)", look).group(1))
+    bars = (smallest - sidebar, smallest - widest)
+    assert bars == (660, 600)
+    fact = lambda words: _width(words, 11.5, "regular") + 2 * 10  # noqa: E731
+
+    def drawn(leading, trailing):
+        # 11.5 regular, 10 either side, a 1 rule between the facts of a side (none between the sides), 4 at each end
+        return sum(fact(words) for words in leading + trailing) + max(0, len(leading) - 1) + max(0, len(trailing) - 1) + 8
+
+    def steps(leading):
+        return [leading[:count] for count in range(len(leading), 0, -1)]
+
+    def gets(n):
+        return [f"{n} without a cover", f"{n} without CD art", f"{n} without lyrics"]
+
+    # the states, and how many facts go at 660 and at 600: idle with the check's fact, a run (a Get's or the check's -
+    # the check's fact is never there while one runs), each whole and with Narrow to typed matching everything
+    states = {
+        "idle 1400": (["1400 album folders", *gets(1400), "1400 to check"], [], (0, 1)),
+        "idle 12000": (["12000 album folders", *gets(12000), "12000 to check"], [], (1, 1)),
+        "run 1400": (["1400 album folders", *gets(1400)], ["Run: 1400 of 1400"], (1, 1)),
+        "run 1400 narrowed": (["1400 of 1400 album folders", *gets(1400)], ["Run: 1400 of 1400"], (1, 1)),
+        "run 12000": (["12000 album folders", *gets(12000)], ["Run: 12000 of 12000"], (1, 1)),
+        "run 12000 narrowed": (["12000 of 12000 album folders", *gets(12000)], ["Run: 12000 of 12000"], (1, 2)),
+    }
+    for name, (leading, trailing, drops) in states.items():
+        widths = [drawn(step, trailing) for step in steps(leading)]
+        for bar, dropped in zip(bars, drops):
+            picked = next(index for index, width in enumerate(widths) if width <= bar)
+            assert picked == dropped, (name, bar, widths)
+            # each pinned state clear of a boundary: SwiftUI rounds each Text up to the pixel, at most half a point
+            assert bar - widths[picked] >= 3 and (picked == 0 or widths[picked - 1] - bar >= 3), (name, bar, widths)
+            assert steps(leading)[picked][0] == leading[0], "the album folders' count never goes"
+    #? cut before care-fixes - a run at four digits (667.3 by the old sum, 666.3 drawn), the same narrowed (the F3a
+    #? re-read's 714.8, 713.8 drawn), and idle at five digits with the check's fact (678.6 - nobody had written it down)
+    assert drawn(states["run 1400"][0], states["run 1400"][1]) > bars[0]
+    assert drawn(states["run 1400 narrowed"][0], states["run 1400 narrowed"][1]) > bars[0]
+    assert drawn(states["idle 12000"][0], []) > bars[0]
+    # Core's order (CarePagesTests holds it), the bar drawing it - ViewThatFits over the steps only when a page gives
+    # them, VoiceOver hearing the whole row - and Library care the only page that gives them
+    core = flat(body(code(CORE / "CarePages.swift"), "public static func statusSteps(_ leading: [String]) -> [[String]] {"))
+    assert ("guard !leading.isEmpty else { return [leading] } return (1...leading.count).reversed().map { (count: Int) "
+            "-> [String] in Array(leading.prefix(count)) }") in core
+    bar = flat(code(APP / "Mac" / "Components" / "MacStatusBar.swift"))
+    assert ("Group { if let steps = items.steps { ViewThatFits(in: .horizontal) { ForEach(Array(steps.enumerated()), "
+            "id: \\.offset) { (_: Int, step: [String]) in row(step) } } .accessibilityRepresentation { "
+            "row(items.leading).accessibilityElement(children: .combine) } } else { row(items.leading) } }") in bar
+    assert ("HStack(alignment: .firstTextBaseline, spacing: 0) { facts(leading) Spacer(minLength: 0) "
+            "facts(items.trailing) }") in bar
+    givers = [path.relative_to(APP).as_posix() for path in APP.rglob("*.swift")
+              if "steps: LibraryCare.statusSteps(" in path.read_text(encoding="utf-8")
+              or re.search(r"Items\([^)]*\bsteps:", path.read_text(encoding="utf-8"))]
+    assert givers == ["Mac/Manage/MacLibraryCarePage.swift"], givers
+    assert ("return MacStatusItems.Items(leading: said.leading, trailing: said.trailing, steps: "
+            "LibraryCare.statusSteps(said.leading))") in flat(code(MAC_CARE))
 
 
 def test_the_macs_boxes_take_two_columns_only_where_they_fit():

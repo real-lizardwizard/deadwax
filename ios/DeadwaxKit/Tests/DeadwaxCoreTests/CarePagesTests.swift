@@ -106,6 +106,17 @@ import Testing
                 == ["Run: 1 of 2"])
     }
 
+    /// (care-fixes) The Mac's status bar drops whole facts when they don't fit: the left's last first, down to the album
+    /// folders' count alone - the order the bar tries them in, the first that fits drawn (test_ios_care_look measures it).
+    @Test func theStatusBarsFactsGoWholeTheLastFirst() {
+        let leading = ["1400 album folders", "1400 without a cover", "1400 without CD art", "1400 without lyrics"]
+        let steps = LibraryCare.statusSteps(leading)
+        #expect(steps == [leading, Array(leading.prefix(3)), Array(leading.prefix(2)), ["1400 album folders"]])
+        #expect(steps.allSatisfy { (step: [String]) -> Bool in step.first == "1400 album folders" })
+        #expect(LibraryCare.statusSteps([LibraryCare.reading]) == [[LibraryCare.reading]])
+        #expect(LibraryCare.statusSteps([]) == [[]])
+    }
+
     @Test func theCollectionsRowsSayTheirCountAndAFlagShort() {
         #expect(Held.spokenRow(Held.title, count: 37) == "In nobody's library, 37")
         #expect(Held.spokenRow(Held.flagged, count: nil) == "Flagged downloads")

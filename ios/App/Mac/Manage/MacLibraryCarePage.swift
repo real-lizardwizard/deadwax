@@ -102,7 +102,8 @@ struct MacLibraryCarePage: View {
                                       loaded: care.scan.loaded, counts: snapshot.counts, under: care.runs.under,
                                       check: (shown: care.checkShown && !care.cannotCheck, count: snapshot.checkTargets?.count),
                                       checkRun: care.runs.checking?.run)
-        return MacStatusItems.Items(leading: said.leading, trailing: said.trailing)
+        // (care-fixes) the bar's facts go whole, the last first, when they don't fit - the folders' count and the run never
+        return MacStatusItems.Items(leading: said.leading, trailing: said.trailing, steps: LibraryCare.statusSteps(said.leading))
     }
 
     // MARK: the page

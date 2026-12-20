@@ -149,6 +149,14 @@ extension LibraryCare {
     /// The status bar's right while a run goes - a Get's or (F3a) the check's: "Run: 4 of 14".
     public static func statusRun(done: Int, total: Int) -> String { "Run: \(runCount(done: done, total: total))" }
 
+    /// (care-fixes) The status bar's left as its facts go when they don't fit the window - every one, then without the
+    /// last, and so on to the album folders' count alone; the bar draws the first that fits, whole facts only. Never
+    /// the folders' count, never the run at the right (App Design's rulings 2 and 3).
+    public static func statusSteps(_ leading: [String]) -> [[String]] {
+        guard !leading.isEmpty else { return [leading] }
+        return (1...leading.count).reversed().map { (count: Int) -> [String] in Array(leading.prefix(count)) }
+    }
+
     /// (R13's review) The scan's facts beside the phone's Rescan the library, short - iLibraryCare's "140 albums · 2 min
     /// ago": the albums and how old the scan is, or what is under way. `facts`' whole line (the tracks, the size, how long
     /// it took) is too long for a line beside the button in the readout face (about 450 points of a row's 200), so it is

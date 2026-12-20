@@ -19,6 +19,9 @@ final class MacStatusItems {
         var leading: [String]
         var trailing: [String] = []
         var readouts: Set<String> = []
+        /// (care-fixes) The left's facts as they go when they don't fit (LibraryCare.statusSteps), the first that fits
+        /// drawn - nil for every page but Library care's, whose bar alone opts in.
+        var steps: [[String]]? = nil
 
         var isEmpty: Bool { leading.isEmpty && trailing.isEmpty }
     }
