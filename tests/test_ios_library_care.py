@@ -226,7 +226,7 @@ def test_the_runs_are_the_apps_and_only_carry_out_what_core_decides():
     # the session ended, or none to ask with: the run stops after the album out (no step of its own for it)
     assert "if server.signInOver != nil || client == nil { runs.sessionEnded() }" in drive
     #? (care-fixes) the album's call held: let go as deadwax goes out of reach, deadwax asked how it is while it's out
-    assert "let step = await held(Task { await fetch(kind, album, with: client) }, client: client)" in drive
+    assert "let step = await held(Task { await fetch(kind, album, with: client) }, client: client, mine: mine)" in drive
     # (slice 7's review) a 403 stops the run (Core's .forbidden) and asks /me again, so the page draws what they may do
     assert "if case .forbidden = step { Task { await server.refreshMe() } }" in drive
     assert drive.index("if case .forbidden = step") < drive.index("if runs.finished(step)")

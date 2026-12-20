@@ -613,7 +613,8 @@ def test_deadwax_out_of_reach_lets_the_album_out_go_and_a_heartbeat_hears_it_go(
     # of reach - Reachability's word, read where the runs are told it - and nowhere else (Stop, the background, the
     # session and the permission still land after it)
     model = code(APP / "Manage" / "CareRunModel.swift")
-    held = flat(body(model, "private func held<Step: Sendable>(_ call: Task<Step, Never>, client: DeadwaxClient) async -> Step {"))
+    held = flat(body(model, "private func held<Step: Sendable>(_ call: Task<Step, Never>, client: DeadwaxClient, mine: Int) "
+                            "async -> Step {"))
     assert ("asked += 1 let ticket = asked albumOut = (ticket, { call.cancel() }) if !reachability.online { "
             "call.cancel() }") in held
     reach = flat(body(model, "func reachChanged() {"))
@@ -623,11 +624,17 @@ def test_deadwax_out_of_reach_lets_the_album_out_go_and_a_heartbeat_hears_it_go(
         assert "letGo" not in flat(body(model, name)), name
     # and while it is out, deadwax asked how it is through the ordinary client every CareRuns.heartbeat seconds - the
     # answer unread (an unanswered one sets off Reachability's probe, the transport's word) - ended with the call
-    assert ("let beat = Task { while !Task.isCancelled { try? await Task.sleep(for: .seconds(CareRuns.heartbeat)) "
-            "guard !Task.isCancelled else { return } _ = try? await client.health() } } let step = await call.value "
-            "beat.cancel() if albumOut?.ticket == ticket { albumOut = nil } return step") in held
+    # (the fix round, L1 and App Design's addition) never past another person: reset() cancels no call, so an old album
+    # out can wait on for minutes - its heartbeat ends at its next turn once the person changed (asking the old server
+    # through the shared transport would tell Reachability of it), and holds the model only weakly, never past its album
+    assert ("let beat = Task { [weak self] in while !Task.isCancelled { try? await Task.sleep(for: "
+            ".seconds(CareRuns.heartbeat)) guard !Task.isCancelled, self?.generation == mine else { return } "
+            "_ = try? await client.health() } } let step = await call.value beat.cancel() if albumOut?.ticket == ticket "
+            "{ albumOut = nil } return step") in held
+    assert held.count("self") == 2 and "guard let self" not in held and "[weak self]" in held
     for name in ("drive", "driveCheck"):
-        assert flat(body(model, f"private func {name}(_ mine: Int) async {{")).count("await held(Task {") == 1, name
+        drive = flat(body(model, f"private func {name}(_ mine: Int) async {{"))
+        assert drive.count("await held(Task {") == 1 and drive.count("}, client: client, mine: mine)") == 1, name
     # a silent deadwax is let go within about 20 + 8 + 3 s: the heartbeat, its wait (health has none of its own, so the
     # transport's), and OfflineRule's probe - the numbers the guide's sentence gives (test_the_guide_says_it_and_asks_
     # checks_1335_to_1341)
@@ -643,6 +650,13 @@ def test_deadwax_out_of_reach_lets_the_album_out_go_and_a_heartbeat_hears_it_go(
     # the transport hears nothing of a call called off: Reachability isn't told the let-go is deadwax silent
     transport = flat((APP / "URLSessionTransport.swift").read_text(encoding="utf-8"))
     assert "} catch let error as URLError where error.code != .cancelled { heard(false) throw error }" in transport
+    # (the fix round, L6) and nothing else in send tells it anything: three words - deadwax silent (any URLError but a
+    # call called off), deadwax answered with too much, deadwax answered - and no catch-all that could hear a cancel
+    send = flat(body(code(APP / "URLSessionTransport.swift"),
+                     "func send(_ request: HTTPRequest) async throws -> HTTPResponse {"))
+    assert send.count("heard(") == 3 and not re.search(r"catch\s*\{", send)
+    assert ("} catch let error as URLError where error.code != .cancelled { heard(false) throw error } catch let error "
+            "as HTTPTooLarge { heard(true) throw error } if answered { heard(true) }") in send
     # Core's steps for a cancellation: a Get's may have written (unanswered), the check's let go - not counted, and the
     # run ends (out of reach, or the stop already waiting)
     audio = flat(code(CORE / "AudioCheck.swift"))
@@ -686,7 +700,7 @@ def test_the_check_is_driven_as_a_run_is():
             "AccessibilityNotification.Announcement(runs.checkResult).post() screen() readIfNeeded(again: false) "
             "return") in drive
     # (care-fixes) the album's call held, as a Get's is: let go as deadwax goes out of reach
-    assert "let step = await held(Task { await check(album, with: client) }, client: client)" in drive
+    assert "let step = await held(Task { await check(album, with: client) }, client: client, mine: mine)" in drive
     # each album through the route, held through the background (cut short there: away - Core's step(failure:))
     check = flat(body(model, "private func check(_ album: ScanAlbum, with client: DeadwaxClient) async"))
     assert "BackgroundHold(named:" in check and "defer { hold.end() }" in check

@@ -22,7 +22,7 @@ import UIKit
 /// Nothing is read while the sign-in is over the app (its 401 would only be said as a failure); once it goes, the page
 /// reads again.
 ///
-/// Another person (`reset`): the run stops before its next album - the album out is let go, its answer dropped -
+/// Another person (`reset`): the run stops before its next album - the album out's answer dropped, its call not cancelled -
 /// nothing of the last person's kept, the screen let sleep.
 ///
 /// (F3a) And the fourth run, the fake FLAC check (`startCheck`, `driveCheck`): Look after the library's, one album a call
@@ -308,7 +308,7 @@ final class CareRunModel {
             switch runs.next(allowed: parts.bulk, online: reachability.online) {
             case .album(let album):
                 guard let kind = runs.under?.kind, let client else { return }
-                let step = await held(Task { await fetch(kind, album, with: client) }, client: client)
+                let step = await held(Task { await fetch(kind, album, with: client) }, client: client, mine: mine)
                 guard mine == generation else { return }
                 if case .forbidden = step { Task { await server.refreshMe() } }
                 if runs.finished(step) { navigation?.managed() }
@@ -377,7 +377,7 @@ final class CareRunModel {
             switch runs.nextCheck(allowed: parts.audio, online: reachability.online) {
             case .album(let album):
                 guard let client else { return }
-                let step = await held(Task { await check(album, with: client) }, client: client)
+                let step = await held(Task { await check(album, with: client) }, client: client, mine: mine)
                 guard mine == generation else { return }
                 if case .forbidden = step { Task { await server.refreshMe() } }
                 runs.finishedCheck(step)
@@ -408,19 +408,19 @@ final class CareRunModel {
 
     // MARK: the album out (care-fixes)
 
-    /// The album out's `call`, held: let go as deadwax goes out of reach (`reachChanged`) - a Get's then counted as one
-    /// that may have written, the check's not counted (Core's steps for a cancellation) - and, while it is out, deadwax
-    /// asked how it is every CareRuns.heartbeat seconds through the ordinary client (the transport's own wait), the
-    /// answer unread: one unanswered sets off Reachability's probe, as any request's does.
-    private func held<Step: Sendable>(_ call: Task<Step, Never>, client: DeadwaxClient) async -> Step {
+    /// The album out's `call`, held: let go as deadwax goes out of reach (`reachChanged`) - a Get's counted as one that
+    /// may have written, the check's not counted (Core's steps for a cancellation) - and while it's out deadwax asked how
+    /// it is every CareRuns.heartbeat seconds through the ordinary client (the transport's own wait), the answer unread:
+    /// one unanswered sets off Reachability's probe. Never past another person (`reset`), nor holding the model.
+    private func held<Step: Sendable>(_ call: Task<Step, Never>, client: DeadwaxClient, mine: Int) async -> Step {
         asked += 1
         let ticket = asked
         albumOut = (ticket, { call.cancel() })
         if !reachability.online { call.cancel() }
-        let beat = Task {
+        let beat = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(CareRuns.heartbeat))
-                guard !Task.isCancelled else { return }
+                guard !Task.isCancelled, self?.generation == mine else { return }
                 _ = try? await client.health()
             }
         }
@@ -432,7 +432,7 @@ final class CareRunModel {
 
     // MARK: another person
 
-    /// The person changed: the run stops where it is (its album out let go), nothing of theirs kept, the screen let
+    /// The person changed: the run stops (its answer dropped, no call cancelled), nothing of theirs kept, the screen let
     /// sleep.
     func reset() {
         generation += 1

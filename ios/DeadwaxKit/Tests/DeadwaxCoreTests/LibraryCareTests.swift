@@ -345,7 +345,8 @@ import Testing
             guard case .album(let album) = runs.next(allowed: true, online: true) else { Issue.record("an album"); return }
             runs.reach(false)
             let step = BulkTargets.step(kind, album, failure: CancellationError())
-            #expect(step == .unanswered(.init(failed: kind == .lyrics ? 10 : 1)), "\(kind)")
+            let expected: BulkTargets.Step = .unanswered(.init(failed: kind == .lyrics ? 10 : 1))
+            #expect(step == expected, "\(kind)")
             let told = runs.finished(step)
             #expect(told, "Needs a look's count told: it may have written (\(kind))")
             let ended = runs.next(allowed: true, online: true)
