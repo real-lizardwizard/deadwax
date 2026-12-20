@@ -395,13 +395,15 @@ public enum AudioCheck {
     }
 
     /// What one album's call came to: its answer; a failure in words, and whether deadwax never answered (`away`); the
-    /// server saying it can check nothing (a 503 - the run ends, the album not done); or (the apps' own) deadwax
-    /// refusing Look after the library (a 403 - counted as a failure, and the run stops after it, as a Get's does).
+    /// server saying it can check nothing (a 503 - the run ends, the album not done); (the apps' own) deadwax
+    /// refusing Look after the library (a 403 - counted as a failure, and the run stops after it, as a Get's does); or
+    /// (the apps' own, care-fixes) the call let go as deadwax went out of reach - nothing counted, and the run ends.
     public enum Step: Sendable, Equatable {
         case answered(AudioCheckAnswer)
         case failed(String, away: Bool)
         case cannot(String)
         case forbidden(String)
+        case letGo
     }
 
     /// An answer, or one with no album in it (a proxy's empty 204): CHECK_CALL_FAILED.
@@ -414,6 +416,8 @@ public enum AudioCheck {
     /// whoever runs it), made a sentence unless it ends in their brackets; a 503 ends the run; never answered, timed out
     /// or unreachable is `away`.
     public static func step(failure error: any Error, admin: Bool) -> Step {
+        // (care-fixes) only deadwax going out of reach cancels a run's call (CareRunModel): let go, not a failure
+        if APIFailure.isCancellation(error) { return .letGo }
         let said = ErrorWords.notice("", error, admin: admin, failed: callFailed, retry: true)
         let words = said.hasSuffix(")") ? said : ErrorWords.asSentence(said)
         let status = (error as? APIFailure)?.answer?.status

@@ -602,6 +602,55 @@ def test_the_phones_check_is_a_fourth_row_its_name_at_its_own_width():
             "AppRoute.fakeFlacs) { SettingsGo { Text(AudioCheck.listedLine(AudioCheck.listed(found))) } }") in care
 
 
+def _number_of(path: Path, name: str) -> float:
+    found = re.search(rf"static let {name}: Double = (\d+)", path.read_text(encoding="utf-8"))
+    assert found, name
+    return float(found.group(1))
+
+
+def test_deadwax_out_of_reach_lets_the_album_out_go_and_a_heartbeat_hears_it_go():
+    # (care-fixes, App Design's ruling 1) every run's album out held in one place: the call let go as deadwax goes out
+    # of reach - Reachability's word, read where the runs are told it - and nowhere else (Stop, the background, the
+    # session and the permission still land after it)
+    model = code(APP / "Manage" / "CareRunModel.swift")
+    held = flat(body(model, "private func held<Step: Sendable>(_ call: Task<Step, Never>, client: DeadwaxClient) async -> Step {"))
+    assert ("asked += 1 let ticket = asked albumOut = (ticket, { call.cancel() }) if !reachability.online { "
+            "call.cancel() }") in held
+    reach = flat(body(model, "func reachChanged() {"))
+    assert "lastOnline = now runs.reach(now) if !now { albumOut?.letGo() } if now { readIfNeeded(again: false) }" in reach
+    assert flat(model).count("albumOut?.letGo()") == 1
+    for name in ("func stop(", "func stopCheck(", "func scene(", "func reset("):
+        assert "letGo" not in flat(body(model, name)), name
+    # and while it is out, deadwax asked how it is through the ordinary client every CareRuns.heartbeat seconds - the
+    # answer unread (an unanswered one sets off Reachability's probe, the transport's word) - ended with the call
+    assert ("let beat = Task { while !Task.isCancelled { try? await Task.sleep(for: .seconds(CareRuns.heartbeat)) "
+            "guard !Task.isCancelled else { return } _ = try? await client.health() } } let step = await call.value "
+            "beat.cancel() if albumOut?.ticket == ticket { albumOut = nil } return step") in held
+    for name in ("drive", "driveCheck"):
+        assert flat(body(model, f"private func {name}(_ mine: Int) async {{")).count("await held(Task {") == 1, name
+    # a silent deadwax is let go within about 20 + 8 + 3 s: the heartbeat, its wait (health has none of its own, so the
+    # transport's), and OfflineRule's probe - the numbers the guide's sentence gives (test_ios_docs_care_fixes)
+    heartbeat = _number_of(CORE / "LibraryCare.swift", "heartbeat")
+    wait = _number_of(APP / "URLSessionTransport.swift", "standardTimeout")
+    probe = _number_of(CORE / "Offline.swift", "probeTimeout")
+    assert (heartbeat, wait, probe) == (20, 8, 3)
+    timeouts = re.search(r"public static let timeouts: \[Endpoint: Double\] = \[([^\]]+)\]",
+                         (CORE / "Routes.swift").read_text(encoding="utf-8")).group(1)
+    assert not re.search(r"\bhealth:", timeouts), "health waits the transport's own"
+    health = flat(body((CORE / "DeadwaxClient.swift").read_text(encoding="utf-8"), "public func health() async throws"))
+    assert "let sent = request(Routes.health) let response = try await send(sent)" in health
+    # the transport hears nothing of a call called off: Reachability isn't told the let-go is deadwax silent
+    transport = flat((APP / "URLSessionTransport.swift").read_text(encoding="utf-8"))
+    assert "} catch let error as URLError where error.code != .cancelled { heard(false) throw error }" in transport
+    # Core's steps for a cancellation: a Get's may have written (unanswered), the check's let go - not counted, and the
+    # run ends (out of reach, or the stop already waiting)
+    audio = flat(code(CORE / "AudioCheck.swift"))
+    assert ("public static func step(failure error: any Error, admin: Bool) -> Step { "
+            "if APIFailure.isCancellation(error) { return .letGo }") in audio
+    finished = flat(body(code(CORE / "LibraryCare.swift"), "public mutating func finishedCheck(_ step: AudioCheck.Step) {"))
+    assert "case .letGo: if now.stop == nil { now.stop = .outOfReach } }" in finished
+
+
 def test_the_check_is_driven_as_a_run_is():
     model = code(APP / "Manage" / "CareRunModel.swift")
     drive = flat(body(model, "private func driveCheck(_ mine: Int) async {"))
@@ -635,6 +684,8 @@ def test_the_check_is_driven_as_a_run_is():
     assert ("case .ended(let measured): if measured { navigation?.managed() } "
             "AccessibilityNotification.Announcement(runs.checkResult).post() screen() readIfNeeded(again: false) "
             "return") in drive
+    # (care-fixes) the album's call held, as a Get's is: let go as deadwax goes out of reach
+    assert "let step = await held(Task { await check(album, with: client) }, client: client)" in drive
     # each album through the route, held through the background (cut short there: away - Core's step(failure:))
     check = flat(body(model, "private func check(_ album: ScanAlbum, with client: DeadwaxClient) async"))
     assert "BackgroundHold(named:" in check and "defer { hold.end() }" in check

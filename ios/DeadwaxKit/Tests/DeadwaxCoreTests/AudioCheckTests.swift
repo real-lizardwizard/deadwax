@@ -297,6 +297,42 @@ import Testing
         }
     }
 
+    /// (care-fixes) deadwax going out of reach lets the album out go: its call cancelled is `.letGo`, never a failure -
+    /// not counted (deadwax keeps what it measured, and the next run takes the album), the away count untouched - and the
+    /// run ends there: out of reach, or a stop already waiting (Stop pressed stays the stop). Never the same album again.
+    @Test func aCallLetGoIsNotCountedAndEndsTheRun() {
+        #expect(AudioCheck.step(failure: CancellationError(), admin: false) == .letGo)
+        #expect(AudioCheck.step(failure: URLError(.cancelled), admin: true) == .letGo)
+        let albums = (0..<5).map { Self.album("Folder \($0)") }
+        let label = AudioCheck.label
+        let waiting: [(String, (inout CareRuns) -> Void, String)] = [
+            ("out of reach", { $0.reach(false) }, " It stopped as deadwax went out of reach - \(label) carries on once it's back."),
+            ("Stop", { $0.stopCheck() }, ""),
+            ("none", { _ in }, " It stopped as deadwax went out of reach - \(label) carries on once it's back."),
+        ]
+        for (name, stop, said) in waiting {
+            var runs = Self.runs()
+            let began = runs.startCheck(albums, allowed: true, online: true, cannot: false)
+            #expect(began)
+            _ = runs.nextCheck(allowed: true, online: true)
+            runs.finishedCheck(.answered(Self.answer(flagged: true)))
+            // one never answered: the away count is one, and a let-go leaves it so
+            _ = runs.nextCheck(allowed: true, online: true)
+            runs.finishedCheck(.failed("deadwax isn't answering.", away: true))
+            guard case .album = runs.nextCheck(allowed: true, online: true) else { Issue.record("\(name): an album"); continue }
+            stop(&runs)
+            runs.finishedCheck(.letGo)
+            let ended = runs.nextCheck(allowed: true, online: true)
+            #expect(ended == .ended(measured: true), "\(name)")
+            #expect(runs.checked?.run.done == 2, "\(name): the album let go is not done")
+            #expect(runs.checked?.run.tally.failed == 1, "\(name): nor failed")
+            #expect(runs.checked?.run.cannot == nil, "\(name): not deadwax stopping answering")
+            #expect(runs.checkResult == "Checked 1 album: 1 looks lossy. 1 couldn't be checked - run it again to try it "
+                    + "again. Stopped at 2 of 5." + said, "\(name)")
+            #expect(runs.checkBehind != nil, "\(name): the answered album leaves the scan behind")
+        }
+    }
+
     @Test func aRefusalStopsTheCheckAsItStopsAGet() {
         // App Design's ruling 12: a 403 counts as the album failed, and the run stops after it
         var runs = Self.runs()

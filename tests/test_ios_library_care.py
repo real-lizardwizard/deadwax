@@ -225,11 +225,14 @@ def test_the_runs_are_the_apps_and_only_carry_out_what_core_decides():
     assert "if runs.finished(step) { navigation?.managed() }" in drive
     # the session ended, or none to ask with: the run stops after the album out (no step of its own for it)
     assert "if server.signInOver != nil || client == nil { runs.sessionEnded() }" in drive
-    assert "let step = await fetch(kind, album, with: client)" in drive
+    #? (care-fixes) the album's call held: let go as deadwax goes out of reach, deadwax asked how it is while it's out
+    assert "let step = await held(Task { await fetch(kind, album, with: client) }, client: client)" in drive
     # (slice 7's review) a 403 stops the run (Core's .forbidden) and asks /me again, so the page draws what they may do
     assert "if case .forbidden = step { Task { await server.refreshMe() } }" in drive
     assert drive.index("if case .forbidden = step") < drive.index("if runs.finished(step)")
-    assert ".cancelled" not in model + CARE, "nothing in the app cancels a run's request"
+    #? (care-fixes) the one call the app cancels is the album out's, and only as deadwax goes out of reach
+    assert ".cancelled" not in model + CARE
+    assert model.count(".cancel()") == 3, "the held call's two (let go, out of reach as it starts) and its heartbeat's"
     assert drive.count("guard mine == generation else { return }") == 1 and "while mine == generation {" in drive
     # each album through the route a single Get uses, held through the background
     fetch = swift_like(model, "fetch")
@@ -270,8 +273,11 @@ def test_the_runs_are_the_apps_and_only_carry_out_what_core_decides():
     assert "runs.suspended()" in swift_like(model, "scene")
     reset = swift_like(model, "reset")
     assert "generation += 1" in reset and "runs = CareRuns()" in reset and "scan = LibraryScanModel()" in reset
-    for polling in ("Task.sleep", "Timer.publish", "Timer.scheduled", "TimelineView"):
+    for polling in ("Timer.publish", "Timer.scheduled", "TimelineView"):
         assert polling not in model, f"nothing polled: {polling}"
+    #? (care-fixes, App Design's ruling 1) but the heartbeat: deadwax asked how it is while an album's call is out, its
+    #? one sleep - held to it in test_ios_care_look's test_deadwax_out_of_reach_lets_the_album_out_go_...
+    assert model.count("Task.sleep") == 1 and "Task.sleep(for: .seconds(CareRuns.heartbeat))" in swift_like(model, "held")
     # the rescan is the scan model's, ticketed as a read is (R12's review: by the one ScanReads, its end told)
     scan = swift_like(app_file("Edit", "LibraryScanModel.swift"), "rescan")
     assert "let ticket = reads.begin()" in scan and "let (fresh, tag) = try await client.rescan()" in scan

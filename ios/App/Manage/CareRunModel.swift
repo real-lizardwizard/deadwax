@@ -15,9 +15,10 @@ import UIKit
 /// when Rescan and Start may go, which albums a run takes, the next album or the run's end, what each album came to, when
 /// Needs a look's count is told, and when the screen stays on. This only carries them out (`drive`, `reading`): asks,
 /// keeps and hands on. Each album's request is held through the app going to the background (BackgroundHold), and the
-/// run stops after it (CareRuns.suspended - the phone's own: iOS suspends the app soon after); deadwax going out of reach,
-/// Edit albums going (/me says so, or deadwax refuses an album with a 403 - /me is then asked again) or the session
-/// ending (the sign-in over the app) stops it the same way. Start carries on: it asks again which albums still lack one.
+/// run stops after it (CareRuns.suspended - the phone's own: iOS suspends the app soon after); Edit albums going (/me
+/// says so, or deadwax refuses an album with a 403 - /me is then asked again) or the session ending (the sign-in over
+/// the app) stops it the same way, and deadwax going out of reach stops it at once (care-fixes, below). Start carries
+/// on: it asks again which albums still lack one.
 /// Nothing is read while the sign-in is over the app (its 401 would only be said as a failure); once it goes, the page
 /// reads again.
 ///
@@ -29,6 +30,11 @@ import UIKit
 /// background the same way - one run at a time among the four (CareRuns), its list walked once. A 503 ends it, three
 /// albums in a row never answered end it, a 403 stops it with /me asked again; Needs a look's count is told once at its
 /// end when it measured anything. Edit album opened from its list tells it what became of the folder (`heard`).
+///
+/// (care-fixes) Every run's album out is held (`held`): deadwax going out of reach lets it go at once - its call
+/// cancelled, the run ended there - rather than waiting for its answer; and while it is out deadwax is asked how it is
+/// every CareRuns.heartbeat seconds, so a deadwax gone silent is heard (the transport tells Reachability, as of any
+/// request). Stop, the background, the session and the permission still land after the album out.
 @MainActor
 @Observable
 final class CareRunModel {
@@ -49,6 +55,9 @@ final class CareRunModel {
     @ObservationIgnored private var active = true
     /// deadwax could be reached, as last heard.
     @ObservationIgnored private var lastOnline = true
+    /// (care-fixes) The album out's call, while one is - its ticket, and how it is let go.
+    @ObservationIgnored private var albumOut: (ticket: Int, letGo: () -> Void)?
+    @ObservationIgnored private var asked = 0
 
     init(server: ServerModel, reachability: Reachability, navigation: AppNavigation) {
         self.server = server
@@ -196,13 +205,14 @@ final class CareRunModel {
         }
     }
 
-    /// deadwax came into reach or went out of it (Reachability): out, a run stops after the album out and the scan on
-    /// screen is how it was; back, it is read again before anything starts.
+    /// deadwax came into reach or went out of it (Reachability): out, the run stops - (care-fixes) the album out let go,
+    /// its call cancelled - and the scan on screen is how it was; back, it is read again before anything starts.
     func reachChanged() {
         let now = reachability.online
         guard now != lastOnline else { return }
         lastOnline = now
         runs.reach(now)
+        if !now { albumOut?.letGo() }
         if now { readIfNeeded(again: false) }
     }
 
@@ -298,7 +308,7 @@ final class CareRunModel {
             switch runs.next(allowed: parts.bulk, online: reachability.online) {
             case .album(let album):
                 guard let kind = runs.under?.kind, let client else { return }
-                let step = await fetch(kind, album, with: client)
+                let step = await held(Task { await fetch(kind, album, with: client) }, client: client)
                 guard mine == generation else { return }
                 if case .forbidden = step { Task { await server.refreshMe() } }
                 if runs.finished(step) { navigation?.managed() }
@@ -367,7 +377,7 @@ final class CareRunModel {
             switch runs.nextCheck(allowed: parts.audio, online: reachability.online) {
             case .album(let album):
                 guard let client else { return }
-                let step = await check(album, with: client)
+                let step = await held(Task { await check(album, with: client) }, client: client)
                 guard mine == generation else { return }
                 if case .forbidden = step { Task { await server.refreshMe() } }
                 runs.finishedCheck(step)
@@ -394,6 +404,30 @@ final class CareRunModel {
         } catch {
             return AudioCheck.step(failure: error, admin: admin)
         }
+    }
+
+    // MARK: the album out (care-fixes)
+
+    /// The album out's `call`, held: let go as deadwax goes out of reach (`reachChanged`) - a Get's then counted as one
+    /// that may have written, the check's not counted (Core's steps for a cancellation) - and, while it is out, deadwax
+    /// asked how it is every CareRuns.heartbeat seconds through the ordinary client (the transport's own wait), the
+    /// answer unread: one unanswered sets off Reachability's probe, as any request's does.
+    private func held<Step: Sendable>(_ call: Task<Step, Never>, client: DeadwaxClient) async -> Step {
+        asked += 1
+        let ticket = asked
+        albumOut = (ticket, { call.cancel() })
+        if !reachability.online { call.cancel() }
+        let beat = Task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(CareRuns.heartbeat))
+                guard !Task.isCancelled else { return }
+                _ = try? await client.health()
+            }
+        }
+        let step = await call.value
+        beat.cancel()
+        if albumOut?.ticket == ticket { albumOut = nil }
+        return step
     }
 
     // MARK: another person

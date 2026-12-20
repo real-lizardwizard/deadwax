@@ -109,10 +109,10 @@ public enum BulkTargets {
     /// What a step's failure came to, as the web counts it - a cover's or CD art's 404 is none to find (a fact about the
     /// release), anything else failed (worth another go); lyrics' every track failed - and, the phone's own, whether it
     /// may have written all the same: deadwax refused it (a 4xx) and wrote nothing, or it never answered, timed out or
-    /// answered a 5xx (`unanswered` - RetagFlow.outcome: the server carries on when the phone goes; a cancellation too,
-    /// though nothing in the app cancels a run's request). And a 403, the phone's own: deadwax refused it because Edit
-    /// albums is no longer this person's - counted as the web counts it (failed), and the run stops after it, where the
-    /// web's carries on through every album left, each refused the same way (`forbidden`).
+    /// answered a 5xx (`unanswered` - RetagFlow.outcome: the server carries on when the phone goes; a cancellation too:
+    /// (care-fixes) the album out let go as deadwax went out of reach). And a 403, the phone's own: deadwax refused it
+    /// because Edit albums is no longer this person's - counted as the web counts it (failed), and the run stops after
+    /// it, where the web's carries on through every album left, each refused the same way (`forbidden`).
     public enum Step: Sendable, Equatable {
         case answered(Outcome)
         case unanswered(Outcome)
@@ -539,6 +539,10 @@ public struct CareRuns: Sendable, Equatable {
 
     public init() {}
 
+    /// (care-fixes) While an album's call is out, deadwax is asked how it is (`/health`) every this many seconds - so a
+    /// deadwax gone silent (WireGuard off, the path still up) is heard, and the album let go: the answer is not read.
+    public static let heartbeat: Double = 20
+
     /// (F3a) A run under way, of any of the four: one at a time.
     public var running: Bool { under != nil || checking != nil }
 
@@ -828,6 +832,8 @@ public struct CareRuns: Sendable, Equatable {
 
     /// The album out came to `step` (`runCheck`'s loop): counted as the web counts it - a 503 ends the run with the album
     /// not done, AWAY_LIMIT albums in a row never answered end it too; a 403 stops it after the album, as a Get's does.
+    /// (care-fixes) Let go as deadwax went out of reach: not counted (deadwax keeps what it measured; the next run takes
+    /// it), and the run ends - a stop already waiting stays the stop.
     public mutating func finishedCheck(_ step: AudioCheck.Step) {
         guard var now = checking, let album = now.out else { return }
         now.out = nil
@@ -844,6 +850,8 @@ public struct CareRuns: Sendable, Equatable {
             now.run = AudioCheck.addingFailed(now.run, album, words)
             now.away = 0
             if now.stop == nil { now.stop = .notAllowed }
+        case .letGo:
+            if now.stop == nil { now.stop = .outOfReach }
         }
         if now.away >= AudioCheck.awayLimit && now.run.done < now.run.total { now.run.cannot = AudioCheck.away }
         checking = now

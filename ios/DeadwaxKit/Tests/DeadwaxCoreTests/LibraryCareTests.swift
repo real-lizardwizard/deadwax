@@ -313,9 +313,9 @@ import Testing
         #expect(idle == Self.ready())
     }
 
-    /// (Slice 7's review) A cancellation - nothing in the app cancels a run's request - is counted as one that never
-    /// answered: failed, as the web counts any throw, and it may have written, so the kind is left behind; the run
-    /// carries on.
+    /// (Slice 7's review) A cancellation is counted as one that never answered: failed, as the web counts any throw, and
+    /// it may have written, so the kind is left behind. ((care-fixes) Only deadwax going out of reach cancels one now,
+    /// and that run ends there - `anAlbumLetGoOutOfReachMayHaveWritten`; a cancellation alone moves no stop.)
     @Test func aCancelledAlbumCountsAsOneThatNeverAnswered() {
         var runs = Self.ready()
         _ = runs.start(.covers, Self.five, allowed: true, online: true)
@@ -332,6 +332,33 @@ import Testing
         _ = runs.next(allowed: true, online: true)
         #expect(runs.result(.covers) == "Got 0 covers. 1 failed - run it again to try it again. Stopped at 2 of 5.")
         #expect(runs.behind[.covers] != nil, "it may have written")
+    }
+
+    /// (care-fixes) deadwax going out of reach lets the album out go (its call cancelled): counted as one that may have
+    /// written - failed, the kind left behind until a read begun after it, Needs a look's count told - and the run ends
+    /// there with the out-of-reach sentence. While it is out, deadwax is asked how it is every 20 s, on the transport's
+    /// own wait (health has none of its own), and Reachability's probe waits 3 s.
+    @Test func anAlbumLetGoOutOfReachMayHaveWritten() {
+        for kind in BulkTargets.kinds {
+            var runs = Self.ready()
+            _ = runs.start(kind, Self.five, allowed: true, online: true)
+            guard case .album(let album) = runs.next(allowed: true, online: true) else { Issue.record("an album"); return }
+            runs.reach(false)
+            let step = BulkTargets.step(kind, album, failure: CancellationError())
+            #expect(step == .unanswered(.init(failed: kind == .lyrics ? 10 : 1)), "\(kind)")
+            let told = runs.finished(step)
+            #expect(told, "Needs a look's count told: it may have written (\(kind))")
+            let ended = runs.next(allowed: true, online: true)
+            #expect(ended == .ended(kind), "\(kind)")
+            #expect(runs.ended[kind]?.stop == .outOfReach, "\(kind)")
+            #expect(runs.ended[kind]?.run.done == 1, "\(kind)")
+            #expect(runs.behind[kind] != nil, "\(kind): its button waits for a read begun after it")
+            #expect(runs.result(kind).hasSuffix("It stopped as deadwax went out of reach - \(LibraryCare.label(kind)) "
+                                                + "carries on once it's back."), "\(kind)")
+        }
+        #expect(CareRuns.heartbeat == 20)
+        #expect(Routes.timeouts[Routes.health] == nil)
+        #expect(OfflineRule.probeTimeout == 3)
     }
 
     /// (Slice 7's review) A 403 is deadwax saying Edit albums is no longer this person's: the album counted as the web
