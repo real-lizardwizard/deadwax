@@ -549,3 +549,273 @@ permission, logins on). Each rule was broken once and seen to fail.
   can still be picked.
 - **The day's zone**: the server's, which in a container without `TZ` is UTC - a refusal late in the evening can
   read as the next day's.
+
+### F4a, commit B - the replace itself (reached by no route yet)
+
+`src/replace_copy.py` gains **the ninth writer to the library**: `plan_replace()` touches nothing, and
+`execute_replace()` makes the plan again itself - never taking one from a caller - then replaces. `replace()` is the
+async door: the execute on a thread, under the release's lock and the album's. Nothing calls any of it yet; commit C
+wires it to the job. It ends in songs being deleted and there is no undo, so this is what it holds itself to.
+
+**What a song is: `audio_id(path)`.** The audio key its loudness and its check are kept under (`s:` and the SHA-256
+of its STREAMINFO, which holds the decoded audio's MD5) - so a retag or a rename never changes it. For a FLAC whose
+encoder left the MD5 empty: `z:` and the same hash. The check's own key for such a file (`f:`) includes the file's
+size and time, which a tag write moves, so it couldn't tell "this is the new song, tagged"; STREAMINFO alone (rate,
+depth, length, frame sizes) can. A `z:` id is never counted as "the same audio".
+
+**The album is named by its path and two snapshots** - `{old song's file name: audio_id}`:
+
+- `old`, taken at the ask (`snapshot(folder)`), is the album as it was. That much was ruled.
+- `new` is the COPY as it was when it was looked at: `plan_replace(..., new=None)` gives it (`plan["new"]`), and
+  the execute requires it. **This second snapshot is this commit's own decision.** It does two things. It binds
+  what replaces to what was checked: a file changed in slskd's folder between the check and the replace refuses
+  ("isn't the file that was checked"). And it makes "finish" a plain rule, with no guessing once the download's
+  files are gone: each song is `done` (its audio is the new id), `pending` (still the old id), or anything else -
+  and anything else replaces nothing ("has changed since you asked").
+
+**The pairing is the organizer's.** The download is found, matched to the release and checked exactly as a filing's
+is (`plan_organization`: the damaged check, the refused files, slskd's folder against the library's), and the old
+song each file would *duplicate* (`duplicate_of` - disc and track for a file of this release, title otherwise) is
+the song it replaces. One for one: a second file claiming a song is `spare` and stays in slskd's folder. A file
+that duplicates nothing is a **gap** - a song the old copy lacked - and is filed under the organizer's own name for
+it, tagged from the release as a filing tags it. The release must resolve to the very folder asked about
+(`resolve_album_dir`), or nothing is replaced.
+
+**The guards, in the order they refuse**, each with whose it is (`refusal.about`), which is what commit C acts on:
+
+| about | what | then |
+| --- | --- | --- |
+| `album` | not an album folder inside the library, named any other way than the library lists it, not all FLAC, a song deadwax can't read, no release id or another one (`folder_problem`, the ask's own); no snapshot of it; a song of `old` that is a link, gone, unreadable then or now, or other audio than at the ask and not the new; a song added while any is still old; the release would be filed into another folder | the job ends with the words, nothing replaced |
+| `server` | slskd's folder and the library overlap; a file isn't the one that was checked; a checked file is gone from slskd's folder; deadwax can't take files out of the download's folder; no room for the new songs beside the old | it can be tried again once put right |
+| `wait` | slskd is still moving the download in | plan again later |
+| `copy` | `damaged` (its songs listed in `plan["damaged"]` - the organizer's check, and a song deadwax can't read as a FLAC, `kind: unreadable`), `not_flac`, `incomplete` - with `why`, copy_refused's code | that source is refused |
+
+A link is refused because it reads as the very same song (its snapshot is unchanged) and a rename over it would
+leave the real file behind somewhere else. Room is asked of the library's own filesystem: every new song sits
+beside its old one until the swap, so about twice the album for a moment.
+
+**`passes(songs, also)`** is pure, over the plan's songs each with the check's verdict of the new song: refused
+for `not_flac`, `incomplete`, `same` (half or more of the songs share an `s:` id with the old - before anything is
+measured), or the finding the copy as an album is flagged for; **replace only when every song was judged and none
+has a finding or is borderline**; otherwise held, saying which (`findings`, `borderline`, `unjudged`). `also` is
+the gaps' verdicts: they are judged with the rest. The album's summary rides along as the evidence.
+
+**Never neither, never both.** The execute, in order:
+
+1. Anything an earlier, stopped run of this job staged is removed (`clear_staged`) - staged songs are always
+   made afresh, so the old songs' tags are read now, not then.
+2. **Stage, by copy.** Each pending song is copied into the album's folder as
+   `.<16 hex of the old name's SHA-256>.deadwax-new-<job>.part`, given the old song's tags, pictures and
+   permissions, checked to be the audio that was CHECKED (the plan's `new_id`), synced, and only then renamed to
+   drop `.part`. The name is hidden, short whatever the song is called, and has no audio extension: the
+   organizer, the scan and Navidrome read none of it as music. Gaps are staged the same way and tagged there
+   from the release, as a filing tags a song. Then the folder is synced. **A failure here removes what was
+   staged and leaves the album exactly as it was.**
+3. **Swap, only once every song is staged whole.** Each old song is looked at once more first (`_moved_on`, see
+   the review below), then one `os.replace` over its exact name. That rename is the only step that removes
+   anything of the old copy. Then each gap is renamed into place (never over a name that has been taken
+   meanwhile, by a file or a link), and the folder synced again. Nothing is tagged once it is in place.
+4. **The download goes last.** Each of its files is removed only once the library holds that very audio under
+   the name it was meant for, and then its folder as a filing's is (`cleanup_source_dirs`: never past music
+   nobody filed - a spare file keeps it).
+
+**What a stop leaves**, each rehearsed with a stop that runs no handler:
+
+| stopped | the album | beside it | the download |
+| --- | --- | --- | --- |
+| while staging (none, or some) | every song old, to the byte | whole staged songs and one `.part` | whole |
+| every song staged | every song old | every song staged | whole |
+| between swaps | some new, the rest old - each there once | the staged songs not yet swapped | whole |
+| every song new, the gap not yet placed | every song new | the gap, whole and tagged | whole |
+| clearing the download | every song new | nothing | part gone |
+
+A second run finishes from every one: it swaps what is still old, places the gap, clears what is left.
+
+**The tags**, as ruled: every Vorbis comment of the old song as it is and in its order - hand edits, a key
+twice, its own spelling - less `replaygain_*` and `r128_*`, and less its channel mask
+(`WAVEFORMATEXTENSIBLE_CHANNEL_MASK` is a comment), for which the new file's own is kept; every picture block. The
+new file keeps its encoder's vendor string, its seek table and cue sheet, and its STREAMINFO. Tested on the bytes:
+the audio frames and STREAMINFO are the download's, the picture blocks the old song's, each comment the old
+song's bytes. Not carried either, since the review: the old song's `ENCODER` comment, which says what made the
+OLD file - the new file's own is kept, as its mask is. (`ENCODERSETTINGS` and the like are carried: only
+`ENCODER` was ruled.)
+
+**The lock.** `routes/library.py`'s `_APPLY_LOCKS`/`_apply_lock` moved to `src/store_index.py` as
+`album_lock(path)` (`_ALBUM_LOCKS`), beside `release_lock`: the same lock an apply and a cover take, now reachable
+by a writer no route owns. The older notes that say `_apply_lock` mean this. `replace()` takes the release's
+lock, then the album's, then (since the second review, below) `songs_lock`; its caller must hold none (asyncio's
+locks don't re-enter).
+
+**Tests**: `tests/test_replace_copy.py`, on real small FLACs (the suite's own encoder), the real organizer and
+mutagen. Every rule above was broken once (64 breaks) and a test failed for each.
+
+### F4a, commit B's review - what an independent read found, and what changed
+
+Eleven findings, reproduced on real FLACs, and one ruling; all taken, each with a test that fails without it.
+
+**H1 - nothing is overwritten unseen.** The plan read each old song, and then came the damaged check and all
+the staging before anything was renamed over it. In that time a tag edit saved was lost under the swap, a song
+given other audio was overwritten, a deleted song came back as the new one (`os.replace` needs no target).
+Now each old song is looked at in the moment before its own swap (`_moved_on`): no link, still a file, its
+audio still the `old` snapshot's, and **the very file whose tags were read** - its inode, size and mtime_ns,
+noted by `_stage` just BEFORE `carry_tags` read it, so an edit that lands during or straight after the read is
+seen too. Anything else stops the run there with words ("stopped after 1 of 3 songs: 02 - Glass.flac was
+changed while the new songs were being put beside it..."): what was swapped stays, what was staged is cleared,
+and a finish plans again - reading the tags as they are now, or refusing an album that is no longer the one
+asked about. And **the hand tag edit's apply and the delete are locked against a replace** (`routes/library.py`),
+so deadwax's own writers can't land in that window at all: an editor that loaded a song before a swap and saved
+after would have written the old file's header over the new one's audio. (By `album_lock` for one commit, which
+made them wait behind an Apply; by `songs_lock` since - the second review, below.)
+
+**M1 - the song staged is the song checked.** `_stage` compared the staged file with the download's file as it
+was at that moment; it now compares with the plan's `new_id`, so a file slskd (or anyone) rewrites between the
+execute's plan and the copy is never staged.
+
+**M2 - one album, one spelling of its path.** The album's lock is kept under the path string, and
+`A/../A/B`, `A//B/`, `./A/B`, a path through a linked artist folder and - on a disk that folds case - `a/b` all
+opened the album under a lock of their own. `listed_path(root, replaces)` is the one spelling: relative to the
+library, resolved, each part as its folder's listing has it. `folder_problem` refuses any other (so the ASK
+refuses it too, in words, before a download is spent on it), and `replace()` refuses it before it takes a lock.
+An album the library reaches only through a linked folder can't be replaced until it is asked about by its
+real path.
+
+**M3 - the locks outlast a cancelled caller.** A thread can't be stopped: cancelling `replace()` only stopped
+the waiting, and let go of both locks while the thread wrote on. The thread's task is shielded and awaited to
+its end however often the caller is cancelled (`_to_its_end`); then the locks are released, the scan is told,
+and the cancellation is raised.
+
+**M4 - a refusal leaves nothing staged.** After a stop, a run that REFUSED (the album changed, the download
+gone) left whole staged songs hidden in the folder for good. Any refusal once the plan has found the folder to
+be the album's (`album_dir`) clears this job's staged names; a refusal before that touches nothing in a folder
+that isn't known to be the album's. So does a stop at the look before a swap, and a swap that fails.
+
+**M5 - a gap is tagged before it is placed.** It was renamed into place, tagged there unsynced, and its source
+removed. Now its `.part` is tagged from the release inside `_stage` (as a song's is given the old tags), synced,
+then renamed whole; nothing is tagged where it lies. `write_tags` forgives a file it can't tag - a filing would
+rather file it untagged - so `_stage` asks afterwards (`tagged_as`) and a gap that couldn't be tagged is not
+placed (it failed the whole staging for one commit; it is left as `spare` since - N2, below). A gap found
+already in place on a finish is left as it is when its tags are the release's
+(`tagged_as`: the release id in its tags, where an album's identity lives - **decided here**: a title someone
+has since edited by hand is still the release's song, and is not written over), else staged again from its
+source and renamed over itself, after the same look as a song's.
+
+**L1 - a link under a gap's name is never the gap.** Read through, it was the very audio, so it was "placed",
+tagged through the link and its source removed. It is now nobody's place (`spare`: the source stays); a link
+put there while the run was busy is not clobbered either, even one to nowhere, and never counts as the library
+holding the song.
+
+**L2 - no id is never the same audio.** A song deadwax finds no STREAMINFO in (a large ID3 block in front of
+the stream: `levels.HEAD_READ`) had the id `None`, and `None == None` passed for "still the old song". An album
+with such a song is refused at the ask and at the plan (`folder_problem`), a snapshot holding a `None` plans
+nothing, and neither `_stage` nor `_moved_on` takes one. A NEW song that can't be read is the copy's `damaged`
+(listed with `kind: unreadable`), not a song it lacks; once checked, it is "not the file that was checked".
+
+**L3 - a staged name is short.** `.<old name>.deadwax-new-<job>.part` was no name at all for a 245-byte song
+name. It is 16 hex of the name's SHA-256 now; `clear_staged` matches exactly that shape for its job, so a
+hidden file of anyone else's that merely ends the same way is left.
+
+**L4 - a cover is nobody's song.** A download that pairs with no song of the album makes the organizer plan its
+cover and logs too (it does so only then); the cover was taken for a gap and the copy refused as `not_flac`. A
+companion is skipped: such a copy is `incomplete`.
+
+**L5 - no snapshot, no replace.** An empty `old` made every song of the copy a "gap" to file beside the old ones.
+
+**Not handled, by ruling:** a cover or a log left in slskd's folder when a stop comes while the download is
+being cleared and every song of it is already gone - the finish has nothing that names that folder any more.
+It is left for whoever tidies slskd's folder.
+
+**Tests**: 37 more in `tests/test_replace_copy.py` (106), one each in `tests/test_track_tags.py` and
+`tests/test_delete.py` for the two routes' lock. Each fix was broken once (47 breaks) and a test failed for
+each; commit B's own 64 breaks were run again against the changed code.
+
+### F4a, commit B's second review - a short lock for the songs, and three smaller things
+
+The reviewer ran its probes again on the fix commit: all eleven fixed, nothing above Low left. Five things came
+of it, the first of them a fault the fix itself had made.
+
+**1. `songs_lock`: a tag edit and a delete must not wait behind an Apply.** H1 had put the hand tag edit's
+apply and the delete behind `album_lock`. **An Apply holds `album_lock` for all of itself, its wait for
+Navidrome's scan included** - `retag_apply` takes it around `_retag_apply`, and `_pause_before_rename` is inside:
+up to `SCAN_WAIT_CAP_SECONDS` (90 s) with Navidrome, or the fixed `RETAG_RENAME_WAIT` (20 s by default, 300 at
+most) without. So a tag edit or a delete made straight after an Apply hung for that long without a word - a
+change to two existing flows that nobody had asked for. Now:
+
+- `songs_lock(path)` (`src/store_index.py`, beside `album_lock`, same key: the album's path) is a SHORT lock,
+  held only while an album's song files are being written or removed. Counted, as `release_lock` is: it goes
+  the moment nobody holds or waits for it.
+- `tags_apply` and `delete` take **`songs_lock` only**. Against an Apply they are exactly as they were before
+  the first fix commit.
+- `replace()` takes the release's lock, `album_lock`, then `songs_lock`, in that order - and **marks the album
+  as being replaced** (`store_index.replacing`, the set `_REPLACING`) from just BEFORE it waits for `songs_lock`
+  until its thread has ended (a `finally`, so a cancelled caller clears it only once `_to_its_end` has returned).
+- `tags_apply` and `delete` ask first (`being_replaced`) and answer **409 at once**: "This album's songs are
+  being replaced just now. Try again in a minute." The ask and the taking of the lock have nothing awaited
+  between them, and the mark is set before the replace starts to wait, so whatever is in the queue ahead of a
+  replace was there before it and whatever comes after is told: nothing ever queues behind a replace, which
+  copies a whole album before it swaps a song. The mark is not set while a replace merely waits behind an Apply.
+
+**2. The artist re-file** (`artist_refile_apply`) holds `songs_lock` for every album it plans to move, taken in
+sorted order, around its execute - and is refused whole with the same 409 if any of them is being replaced,
+asked as each lock is taken (an earlier one may have been waited for), letting go of what it had taken. A
+replace part way through an album would otherwise have seen its folder go, and what it staged go with it.
+
+**3. N1 - the inode's own time.** `_identity` is the inode, size, `st_mtime_ns` and now `st_ctime_ns`: an edit
+of the same length whose mtime was put back (`os.utime`) got past the first three with the same audio, and was
+lost under the swap. Nothing sets ctime back. (It also moves on a chmod or a chown of the old song, either of
+which now stops the run at the look; a finish plans again.)
+
+**4. N2 - a gap that can't be tagged is left, not fatal.** A gap's staged copy has no `.flac` in its name, and
+**mutagen types a file by its name and first bytes**: a FLAC with an ID3v2 block in front of its stream is
+taken for an MP3 it then can't sync to (`HeaderNotFoundError`), so `write_tags` could not tag it and the whole
+staging failed. Such a gap is now nobody's place (`Untaggable`): its `.part` removed, the gap moved from the
+plan's `gaps` to `spare`, its file left in slskd's folder (which then stays), and the songs replaced all the
+same. `_stage` tags only what mutagen types as FLAC and still asks afterwards (`tagged_as`), which now opens the
+file as the FLAC it is whatever it is called. **A SONG's staged copy has no such trouble**, checked and tested:
+`carry_tags` opens both files with `mutagen.flac.FLAC` explicitly, which reads past an ID3v2 block, keeps it on
+save and leaves the audio's id as it was. (Tagging a gap the same way, explicitly as FLAC, would place it rather
+than leave it - but `organizer.write_tags` goes by mutagen's typing, and a second copy of its rules here would
+drift. Left as ruled.)
+
+**5. N4 - the staged copy is looked at too.** Before each swap `_not_the_song(staged, new_id)`: the staged
+file is no link and still the audio that was checked. It was when it was staged, and has waited since under a
+name anyone could write to. A song's, a gap's and a gap made again's alike; a wrong one stops the run as the
+look at the old song does.
+
+**Tests**: `tests/test_replace_copy.py` (114), three each in `tests/test_track_tags.py` and
+`tests/test_delete.py` (the lock held, never behind an Apply, the 409 at once), four in
+`tests/test_artist_refile.py`. Each change was broken once (33 breaks) and a test failed for each; the lock-order
+test fails rather than hangs when the order is wrong.
+
+### NOT verified (F4a, commit B)
+
+- **No real music, no real slskd, no NAS.** The files are a few kilobytes on one local disk: a copy across two
+  mounts, a slow disk, or a library on SMB or NFS (where a rename's atomicity and a folder's sync are the
+  filesystem's word) were not tried. A power cut was not: a stop here is the process ending between steps.
+- **Navidrome keeping a song's id** when the file under the same path and tags changes - the reason the names are
+  kept - is expected, not seen.
+- **mutagen's rewrite of a real, large FLAC** (padding, an ID3 header in front, a 20 MB picture) beyond the test
+  files; the staged song is checked to be the same audio by STREAMINFO, not decoded again.
+- **Ownership**: a staged song is created by deadwax's user with the old song's permission bits; its owner and
+  group are whatever a new file there gets.
+- **Not handled**: after a stop while the download was being cleared, if every one of its songs was already
+  removed, the folder's leftovers (a cover, a log) are not cleared by the finish - nothing names that folder any
+  more. A release kept in two folders never gets this far (refused at the ask).
+- **(review) The look before a swap is a look, not a lock**: between `_moved_on` and the rename is a moment in
+  which a writer that is not deadwax's (a tagger run on the NAS) could still save the old
+  song. deadwax's own writers of songs are behind `album_lock` or `songs_lock`. Whether a filesystem with coarse
+  times (FAT, some network mounts) moves a file's mtime on a same-size save within one tick was not tried: the
+  look also compares the size, the inode, the inode's own time (which such a filesystem may not keep) and the
+  audio.
+- **(review) Behind neither `album_lock` nor `songs_lock`**: lyrics and CD art (they write beside the songs, not
+  the songs), and a filing of another download into the same folder (the release's lock is its). An Apply holds
+  `album_lock` and not `songs_lock`, so a hand tag edit can still land in the middle of an Apply, as it always
+  could. The artist re-file holds `songs_lock` since the second review.
+- **(second review) The routes key both locks and the mark on the path as the request spells it**, as the Apply
+  and the covers always have; a replace keys them on the one listed spelling (`listed_path`). The app sends the
+  scan's own path, which is that spelling - a request that spelled an album's path another way would be locked
+  and asked under another key. Not changed here.
+- **(second review) The 409's words are shown raw** by the pages that manage the library (the editors, Library
+  care), as their other refusals are; nothing in the web app or the apps was changed or looked at for it.
+- **(review) A path the disk folds case for** is refused by the listing on this Mac (APFS); on the server's
+  filesystem such a path simply isn't a folder. The test passes either way and proves the rule only where case
+  folds.

@@ -100,7 +100,8 @@ Moved verbatim from CLAUDE.md (2026-10-07), where it was loaded into every sessi
   scoped to what is on screen, so the facets compose with it, and it reports "no cover on the
   Archive" separately from "the request failed" — the first is a fact about the release and
   nothing can be done, the second is worth trying again.
-- **There are now EIGHT writers to the user's filesystem**, and all but the smallest use the same
+- **There are now NINE writers to the user's filesystem** (the ninth, `replace_copy.py`, since F4: another copy's
+  songs taking the old ones' places - notes/audio-check.md "F4 - Find another copy"), and all but the smallest use the same
   plan/execute split: `organizer.py` files downloads in, `retag.py` corrects albums already
   there (and since v0.9.13 merges a disc folder into its release's), `artist_refile.py` moves an
   artist's albums under their current name (v0.9.14), `track_tags.py` writes tags edited by hand (v0.6.9), `artist_art.py` writes an artist's

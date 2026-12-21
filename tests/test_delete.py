@@ -156,3 +156,91 @@ def test_summary_counts_what_would_go(tmp_path):
     assert sorted(summary["other_files"]) == ["album.cue", "rip.log"]
     assert summary["other_file_count"] == 2
     assert summary["total_bytes"] > 0
+
+
+# ---------------------------------------------------------------- one writer at a time
+
+PATH = "Tame Impala/Currents (2015)"
+
+
+def deleting(tmp_path, monkeypatch):
+    """The delete route as a coroutine to run, for an album just seeded - and the route's module."""
+    from types import SimpleNamespace
+
+    from src import store_index
+    from src.config import Config
+    from src.routes import library as routes
+
+    monkeypatch.setattr(Config, "LIBRARY_PATH", str(tmp_path))
+    monkeypatch.setattr(store_index, "_SONGS_LOCKS", {})
+    monkeypatch.setattr(store_index, "_ALBUM_LOCKS", {})
+    request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace()))
+    return (lambda: routes.delete(request, routes.DeleteRequest(album_path=PATH), user="local")), routes
+
+
+def test_the_route_removes_the_album_under_the_lock_on_its_songs(tmp_path, monkeypatch):
+    """
+    (F4, review H1) The lock a replace of the album holds while it swaps its songs (store_index.songs_lock): a
+    replace part way through put its new songs back into a folder that had been deleted under it.
+    """
+    import asyncio
+
+    from src import store_index
+
+    directory = seed(tmp_path)
+    delete, routes = deleting(tmp_path, monkeypatch)
+    held, removing = [], routes.delete_album
+
+    def watched(*args):
+        entry = store_index._SONGS_LOCKS.get(PATH)
+        held.append(bool(entry) and entry[0].locked())
+        return removing(*args)
+
+    monkeypatch.setattr(routes, "delete_album", watched)
+
+    result = asyncio.run(delete())
+
+    assert result["deleted"] is True and not directory.exists()
+    assert held == [True] and store_index._SONGS_LOCKS == {}
+
+
+def test_the_route_never_waits_behind_an_apply_of_a_release(tmp_path, monkeypatch):
+    """(F4, the second review) An Apply holds the ALBUM's lock through its wait for Navidrome's scan (up to 90 s);
+    a delete takes the short lock on the album's songs and that one only, so it never hangs behind one."""
+    import asyncio
+
+    from src import store_index
+
+    directory = seed(tmp_path)
+    delete, _ = deleting(tmp_path, monkeypatch)
+
+    async def scene():
+        async with store_index.album_lock(PATH):  # an Apply, waiting on Navidrome
+            return await asyncio.wait_for(delete(), 5)
+
+    assert asyncio.run(scene())["deleted"] is True and not directory.exists()
+
+
+def test_the_route_is_refused_at_once_while_the_albums_songs_are_being_replaced(tmp_path, monkeypatch):
+    import asyncio
+
+    from fastapi import HTTPException
+
+    from src import store_index
+
+    directory = seed(tmp_path)
+    delete, _ = deleting(tmp_path, monkeypatch)
+
+    async def scene():
+        #? as replace() has it while its thread runs: marked, and the songs' lock held
+        with store_index.replacing(PATH):
+            async with store_index.songs_lock(PATH):
+                with pytest.raises(HTTPException) as refused:
+                    await asyncio.wait_for(delete(), 5)
+        return refused.value
+
+    refused = asyncio.run(scene())
+
+    assert (refused.status_code, refused.detail) == (409, "This album's songs are being replaced just now. Try again in a minute.")
+    assert len(list(directory.iterdir())) == 3, "and nothing of it was removed"
+    assert asyncio.run(delete())["deleted"] is True

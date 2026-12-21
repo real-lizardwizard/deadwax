@@ -328,3 +328,83 @@ def test_the_apply_route_writes_and_forgets_the_cached_album(tmp_path, monkeypat
     assert response["results"]["written"] == 1
     assert forgotten == [str(directory)]
     assert FLAC(str(directory / NAMES[0]))["discnumber"] == ["1"]
+
+
+def songs_locked(path: str) -> bool:
+    from src import store_index
+
+    entry = store_index._SONGS_LOCKS.get(path)
+    return bool(entry) and entry[0].locked()
+
+
+def test_the_apply_route_plans_and_writes_under_the_lock_on_the_albums_songs(tmp_path, monkeypatch):
+    """
+    (F4, review H1) The lock a replace of the album holds while it swaps its songs (store_index.songs_lock), from
+    the plan to the last write: a hand edit loads a song and saves it whole, and a replace renaming a new song
+    over it between the two would end with the old file's header on the new one's audio.
+    """
+    from src import store_index
+    from src.routes import library as routes
+
+    seed(tmp_path)
+    monkeypatch.setattr(Config, "LIBRARY_PATH", str(tmp_path))
+    monkeypatch.setattr(store_index, "_SONGS_LOCKS", {})
+    held = []
+    planning, writing = routes.plan_tag_edits, routes.execute_tag_edits
+    monkeypatch.setattr(routes, "plan_tag_edits", lambda *args: (held.append(songs_locked(ALBUM)), planning(*args))[1])
+    monkeypatch.setattr(routes, "execute_tag_edits", lambda *args: (held.append(songs_locked(ALBUM)), writing(*args))[1])
+
+    body = routes.TagEditRequest(album_path=ALBUM, edits=[{"filename": NAMES[0], "tags": {"discnumber": "1"}}])
+    assert asyncio.run(routes.tags_apply(no_store(), body))["results"]["written"] == 1
+
+    assert held == [True, True]
+    assert store_index._SONGS_LOCKS == {}, "and the lock is gone once nobody needs it"
+
+
+def test_the_apply_route_never_waits_behind_an_apply_of_a_release(tmp_path, monkeypatch):
+    """
+    (F4, the second review) An Apply holds the ALBUM's lock through its wait for Navidrome's scan, up to 90
+    seconds. A hand edit made straight after one must not hang behind it without a word, as it did for one commit:
+    it takes the short lock on the album's songs, and that one only.
+    """
+    from src import store_index
+    from src.routes import library as routes
+
+    directory = seed(tmp_path)
+    monkeypatch.setattr(Config, "LIBRARY_PATH", str(tmp_path))
+    monkeypatch.setattr(store_index, "_ALBUM_LOCKS", {})
+    body = routes.TagEditRequest(album_path=ALBUM, edits=[{"filename": NAMES[0], "tags": {"discnumber": "1"}}])
+
+    async def scene():
+        async with store_index.album_lock(ALBUM):  # an Apply, waiting on Navidrome
+            return await asyncio.wait_for(routes.tags_apply(no_store(), body), 5)
+
+    assert asyncio.run(scene())["results"]["written"] == 1
+    assert FLAC(str(directory / NAMES[0]))["discnumber"] == ["1"]
+
+
+def test_the_apply_route_is_refused_at_once_while_the_albums_songs_are_being_replaced(tmp_path, monkeypatch):
+    """Never queued behind a replace, which copies a whole album before it swaps a song: 409, in words, now."""
+    from src import store_index
+    from src.routes import library as routes
+
+    directory = seed(tmp_path)
+    before = snapshot(directory)
+    monkeypatch.setattr(Config, "LIBRARY_PATH", str(tmp_path))
+    monkeypatch.setattr(store_index, "_SONGS_LOCKS", {})
+    body = routes.TagEditRequest(album_path=ALBUM, edits=[{"filename": NAMES[0], "tags": {"discnumber": "1"}}])
+
+    async def scene():
+        #? as replace() has it while its thread runs: marked, and the songs' lock held
+        with store_index.replacing(ALBUM):
+            async with store_index.songs_lock(ALBUM):
+                with pytest.raises(HTTPException) as refused:
+                    await asyncio.wait_for(routes.tags_apply(no_store(), body), 5)
+        return refused.value
+
+    refused = asyncio.run(scene())
+
+    assert (refused.status_code, refused.detail) == (409, "This album's songs are being replaced just now. Try again in a minute.")
+    assert snapshot(directory) == before
+    #? and once the replace is done, the same edit goes through
+    assert asyncio.run(routes.tags_apply(no_store(), body))["results"]["written"] == 1

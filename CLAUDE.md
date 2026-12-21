@@ -132,7 +132,11 @@ src/
                    rearrangement rule, names cleaned - see notes/playlists.md.
   store_index.py   keeps the store index in step with every scan and writer, and the "already
                    have it" checks Find, /enqueue and the retries make - see "Already in the
-                   store".
+                   store". And the locks: release_lock (one download of a release at a time), album_lock
+                   (one writer to an album's folder at a time - an apply, a cover, a replace - held through an
+                   Apply's scan wait) and the short songs_lock (an album's song files being written or removed:
+                   a hand tag edit, a delete, an artist re-file, a replace), with being_replaced - asked before
+                   songs_lock is taken, a 409 at once, so nothing queues behind a replace.
   musicbrainz_cache.py  MusicBrainz's answers kept on disk (2.0.0-player.54), under ResponseCache's
                    hour in memory: a SQLite file of its own, successes only, an old answer answered
                    at once and refreshed behind it - see "MusicBrainz answers kept on disk".
@@ -161,10 +165,14 @@ src/
                    audio_check_kept.py keeps the MEASUREMENTS (store.py `audio_check`, by audio key - loudness's own),
                    judges them in memory, checks each filed FLAC (the poller's _check_later) and one album a call
                    (POST /deadwax/library/audio_check). Reads only: not a writer. See notes/audio-check.md.
-  replace_copy.py  Find another copy (F4): the ask's half, which only reads - whether an album folder can be asked
-                   about (folder_problem, folders_problem), who is left out of its Sources and why (left_out and
-                   mark, pure; who_is_left_out reads the store). Find's `replaces` (routes/download.py _replacing).
-                   See notes/audio-check.md "F4 - Find another copy".
+  replace_copy.py  Find another copy (F4). The ask, which only reads: whether an album folder can be asked about
+                   (folder_problem, folders_problem), who is left out of its Sources and why (left_out and mark,
+                   pure; who_is_left_out reads the store) - Find's `replaces` (routes/download.py _replacing). And
+                   the replace, the NINTH writer, same split: a downloaded copy's songs take the old songs' places
+                   one for one (plan_replace, execute_replace, replace under the locks; passes, pure, says whether
+                   a copy may) - staged by copy, the old tags and pictures carried, each old song looked at
+                   again before its one atomic rename (_moved_on). The album by the one path the library lists it
+                   under (listed_path). Reached by no route yet. See notes/audio-check.md "F4 - Find another copy".
   flac_mp4.py      PURE. A FLAC file as an MP4 of the very same frames, no ffmpeg - what makes
                    Safari's seeks land. See "FLAC in an MP4, for Safari". And as a FRAGMENTED
                    MP4, `fmp4_layout()`, for the gapless stream - see "One stream for FLAC".
@@ -410,7 +418,7 @@ ui/                Preact + Vite + TypeScript: the app (src/player/main.tsx -> s
                    ui/src/lab/ is the turntable's test bench at /player/lab/, a third page built
                    in a pass of its own: the real Turntable and deck over signals it makes, set
                    beside an ideal turntable - see notes/turntable-bench.md.
-tests/             6084 tests, all Python, all fixture-driven (+ ui/test/*.sim.cjs scripts)
+tests/             6208 tests, all Python, all fixture-driven (+ ui/test/*.sim.cjs scripts)
 ios/               the native iPhone app (SwiftUI), built on James's Mac, never in the image:
                    DeadwaxKit/ (its Core tested on Linux with swift.org's toolchain in
                    ~/.local/swift, its Audio engine on ios.yml's macOS runner), App/, the
@@ -540,7 +548,7 @@ One line each; the reasoning, and what went wrong before each was made, is in `n
   the folder) and a real dialog: there is no undo.
 - **Getting a cover never requires applying a release** and chooses nothing; replacing art lives in
   the editor; bulk runs are driven from the client, one album at a time.
-- **Eight writers to the filesystem**, plan/execute, previews and writes sharing one tag computation.
+- **Nine writers to the filesystem**, plan/execute, previews and writes sharing one tag computation.
 - **MusicBrainz answers are cached, successes only - in memory and on disk since 2.0.0-player.54**; ask
   for the least that answers, with every saving flag defaulting to the expensive-but-correct way (never
   make trackless the default).
@@ -635,7 +643,7 @@ phone's sheet.
 
 ```bash
 .venv/bin/python -m src.main          # needs .env; the dev one sets DB_PATH=.devdata/jimbrainz.db
-.venv/bin/python -m pytest tests/ -q  # 6084 tests (the audio ones skip without numpy, soxr and soundfile)
+.venv/bin/python -m pytest tests/ -q  # 6208 tests (the audio ones skip without numpy, soxr and soundfile)
 ```
 
 Frontend, from `ui/`. **Needs Node `^20.19.0 || >=22.12.0`** — see `notes/tooling.md`:
@@ -673,7 +681,7 @@ code sees before James's Mac (notes/ios.md).
 
 ## What the tests cannot tell you
 
-All 6084 tests are fixture-driven, and **nothing in the suite has ever talked to a real
+All 6208 tests are fixture-driven, and **nothing in the suite has ever talked to a real
 slskd** - the application now has, once, and the first search it tried was refused. The parts
 most likely to break on deployment are exactly the parts tests can't reach:
 

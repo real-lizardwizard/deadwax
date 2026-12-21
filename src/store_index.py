@@ -40,7 +40,7 @@ import asyncio
 import os
 import unicodedata
 from collections import Counter
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, contextmanager
 from pathlib import Path
 
 from src.config import Config
@@ -661,9 +661,64 @@ async def already_have(store, release: dict, excluding_job_id: int | None = None
 
 # ---------------------------------------------------------------- one at a time
 
+#? One writer to an album's folder at a time, by the album's path as the library spells it: an apply, a
+#? cover fetched or uploaded (routes/library.py), and (F4) another copy's songs taking the old ones' places
+#? (src/replace_copy.py) - held for all of each, an Apply's wait for Navidrome's scan included. Here, not in the route that began it (routes/library.py's _APPLY_LOCKS until F4),
+#? so a writer no route reaches takes the very same lock. One per album ever locked: a dict that only grows.
+_ALBUM_LOCKS: dict[str, asyncio.Lock] = {}
+
+
+def album_lock(album_path: str) -> asyncio.Lock:
+    return _ALBUM_LOCKS.setdefault(album_path, asyncio.Lock())
+
+
+#? (F4, the second review) A SHORT lock, for as long as an album's song files are being written or removed and
+#? no longer: a hand tag edit's apply, a delete, an artist re-file's moves (routes/library.py) and a replace
+#? (src/replace_copy.py). Not album_lock, which an Apply holds through its wait for Navidrome's scan - up to 90
+#? seconds, behind which a tag edit or a delete would hang without a word. Same key as album_lock: the album's
+#? path as the library spells it. path -> [its lock, how many hold it or wait for it], counted as
+#? _RELEASE_LOCKS is, so a lock goes the moment nobody needs it.
+_SONGS_LOCKS: dict[str, list] = {}
+
+
+@asynccontextmanager
+async def songs_lock(album_path: str):
+    entry = _SONGS_LOCKS.get(album_path)
+    if entry is None:
+        entry = _SONGS_LOCKS[album_path] = [asyncio.Lock(), 0]
+    entry[1] += 1
+    try:
+        async with entry[0]:
+            yield
+    finally:
+        entry[1] -= 1
+        if not entry[1] and _SONGS_LOCKS.get(album_path) is entry:
+            del _SONGS_LOCKS[album_path]
+
+
+#? The albums a replace is putting new songs into right now, by path - from before it takes songs_lock until its
+#? thread has ended. The other takers of songs_lock ask (being_replaced) before they take it and answer at once
+#? in words: a replace copies a whole album before it swaps a song, and nothing waits behind that in silence.
+_REPLACING: set[str] = set()
+BEING_REPLACED = "This album's songs are being replaced just now. Try again in a minute."
+
+
+def being_replaced(album_path: str) -> bool:
+    return album_path in _REPLACING
+
+
+@contextmanager
+def replacing(album_path: str):
+    _REPLACING.add(album_path)
+    try:
+        yield
+    finally:
+        _REPLACING.discard(album_path)
+
+
 #? key -> [its lock, how many hold it or wait for it]. Counted so a lock goes the moment nobody
 #? needs it: a lock per release ever downloaded, kept for the life of the process, is a dict
-#? that only grows (routes/library.py's _APPLY_LOCKS does exactly that, one per album).
+#? that only grows (_ALBUM_LOCKS above does exactly that, one per album).
 _RELEASE_LOCKS: dict[str, list] = {}
 
 

@@ -1,4 +1,5 @@
 import asyncio
+from contextlib import AsyncExitStack
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -41,7 +42,8 @@ from src.routes.download import ClientGone, unless_abandoned
 from src.scan_wait import (SCAN_CALL_TIMEOUT_SECONDS, SCAN_MAX_POLLS, SCAN_POLL_SECONDS,
                            SCAN_WAIT_CAP_SECONDS, ScanStatus, WaitState, begin, read_status,
                            scanned_since_hold, step)
-from src.store_index import index_folder, mark_deleted, reconcile_scan, reindex_merged, reindex_moved
+from src.store_index import (BEING_REPLACED, album_lock, being_replaced, index_folder, mark_deleted, reconcile_scan,
+                             reindex_merged, reindex_moved, songs_lock)
 from src.track_tags import execute_tag_edits, plan_tag_edits
 from src.users import LOCAL_USER, current_user, require
 from src import audio_check, audio_check_kept, index_keep, library_ledger
@@ -712,7 +714,7 @@ async def retag_apply(request: Request, body: RetagRequest):
     #? One apply per album at a time (v1.0.2). With the pause before a rename, a second apply of
     #? the same folder could otherwise plan against it mid-way; queued behind the first, it plans
     #? against what the first left - and is refused plainly if the folder has moved.
-    async with _apply_lock(body.album_path):
+    async with album_lock(body.album_path):
         #? (2.0.0-player.51) while it runs, a star Navidrome loses on this album - between the new tags'
         #? scan and the rename - is never read back as its holders unstarring it (src/stars.py)
         retagging = library_ledger.retag_started(body.album_path)
@@ -720,13 +722,6 @@ async def retag_apply(request: Request, body: RetagRequest):
             return await _retag_apply(request, body)
         finally:
             library_ledger.retag_finished(retagging)
-
-
-_APPLY_LOCKS: dict[str, asyncio.Lock] = {}
-
-
-def _apply_lock(album_path: str) -> asyncio.Lock:
-    return _APPLY_LOCKS.setdefault(album_path, asyncio.Lock())
 
 
 async def _retag_apply(request: Request, body: "RetagRequest"):
@@ -1101,7 +1096,7 @@ async def fetch_cover_art(request: Request, body: CoverArtRequest):
     #? (cover removal, 27 Nov) one at a time per album, under the lock an Apply of it takes: a replace deletes a
     #? file, and two at once - two of these, or one beside an Apply's cover - would each plan against a folder the
     #? other is changing
-    async with _apply_lock(body.album_path):
+    async with album_lock(body.album_path):
         return await _save_cover_alone(request, body)
 
 
@@ -1204,7 +1199,7 @@ async def upload_cover_art(request: Request, album_path: str = Query(...), repla
         raise HTTPException(status_code=415, detail=NOT_A_PICTURE)
 
     #? one at a time per album, under the lock an Apply and /art/fetch take: a replace deletes a file
-    async with _apply_lock(album_path):
+    async with album_lock(album_path):
         return await _save_uploaded_cover(request, album_path, replace, (data, mime))
 
 
@@ -1530,6 +1525,13 @@ async def fetch_disc_art(request: Request, body: DiscArtRequest):
     return {"written": results["written"], "source": source}
 
 
+def _unless_being_replaced(album_path: str) -> None:
+    """(F4) 409 at once, in words, while another copy's songs are taking this album's places (replace_copy.replace):
+    asked just before songs_lock is taken, with nothing awaited between, so nothing ever waits behind a replace."""
+    if being_replaced(album_path):
+        raise HTTPException(status_code=409, detail=BEING_REPLACED)
+
+
 class TagEdit(BaseModel):
     #? a bare filename in the album's own folder - anything else is refused, see track_tags
     filename: str
@@ -1578,15 +1580,22 @@ async def tags_apply(request: Request, body: TagEditRequest):
         raise HTTPException(status_code=400, detail="LIBRARY_PATH is not set")
 
     try:
-        plan = await asyncio.to_thread(
-            plan_tag_edits, body.album_path, [edit.model_dump() for edit in body.edits],
-            Config.LIBRARY_PATH,
-        )
+        #? (F4, review H1) under the lock on the album's song files (songs_lock), which a replace holds too: an
+        #? edit loads a song, changes its tags and saves the file whole, and a replace renaming another song over
+        #? it between the two would be left with the old file's header on the new one's audio. Not album_lock: an
+        #? Apply holds that through its wait for Navidrome's scan, and an edit made straight after one hung for it.
+        #? And never queued behind a replace - asked first, answered at once
+        _unless_being_replaced(body.album_path)
+        async with songs_lock(body.album_path):
+            plan = await asyncio.to_thread(
+                plan_tag_edits, body.album_path, [edit.model_dump() for edit in body.edits],
+                Config.LIBRARY_PATH,
+            )
 
-        if plan["source"] is None or plan["problems"]:
-            raise HTTPException(status_code=400, detail="; ".join(plan["problems"]))
+            if plan["source"] is None or plan["problems"]:
+                raise HTTPException(status_code=400, detail="; ".join(plan["problems"]))
 
-        results = await asyncio.to_thread(execute_tag_edits, plan, "apply")
+            results = await asyncio.to_thread(execute_tag_edits, plan, "apply")
 
         #? An in-place tag edit doesn't move the folder's mtime, so without this the library
         #? would go on showing the old values and the edit would look like it had failed - and
@@ -1919,7 +1928,12 @@ async def delete(request: Request, body: DeleteRequest, user: str = Depends(requ
         raise HTTPException(status_code=400, detail="LIBRARY_PATH is not set")
 
     try:
-        result = await asyncio.to_thread(delete_album, Config.LIBRARY_PATH, body.album_path)
+        #? (F4, review H1) under the lock on the album's song files: a replace of this album is never part way
+        #? through its songs when they are removed - it would have put its new ones back into a folder that had
+        #? just been deleted. As a tag edit: not album_lock, and refused at once while a replace is at it
+        _unless_being_replaced(body.album_path)
+        async with songs_lock(body.album_path):
+            result = await asyncio.to_thread(delete_album, Config.LIBRARY_PATH, body.album_path)
 
         if not result["deleted"]:
             raise HTTPException(status_code=400, detail=result["problem"])
@@ -2444,7 +2458,15 @@ async def artist_refile_apply(request: Request, body: ArtistRefileRequest):
         return {"plan": plan, "results": {"moved": [], "failed": [], "pictures_moved": [], "removed_folders": []}}
 
     root = Config.LIBRARY_PATH or ""
-    results = await asyncio.to_thread(execute_artist_refile, plan, root)
+    #? (F4, the second review) each album it moves is held as a tag edit or a delete holds one (songs_lock), in
+    #? sorted order - a replace part way through an album's songs would see its folder go, and what it had put
+    #? beside them go with it - and refused at once, whole, while any of them is being replaced: asked as each
+    #? lock is taken (one before it may have been waited for), and whatever was taken is let go
+    async with AsyncExitStack() as held:
+        for path in sorted({move["path"] for move in plan["moves"]}):
+            _unless_being_replaced(path)
+            await held.enter_async_context(songs_lock(path))
+        results = await asyncio.to_thread(execute_artist_refile, plan, root)
 
     #? every folder that moved is gone from where the cache has it, and has new tags where it
     #? is now - as with a retag, both keys go, and each review row follows its album
