@@ -464,3 +464,88 @@ settled by App Design - see "Needs a look's evidence" above.
 - **The ios branch**: its exporters read `ui/src/lib` by pattern. `lib/permissions.ts` (`CareParts.audio`,
   `LINES.library`) and `lib/libraryCare.ts` (`careLine`'s signature, `runsTitle`, `foldersWord` exported) changed,
   and a new `lib/audioCheck.ts` exists; `check-main.sh`'s ios preview was not run here.
+
+## F4 - Find another copy
+
+The design is `~/Desktop/Code/deadwax-plans/find-another-copy.md` (App Design session; James, 20 Dec 2026: "Build as
+recommended"). An album Needs a look flags as a fake FLAC is asked of Soulseek again, the people whose copy is known
+bad left out of the picking; the copy that comes is checked where slskd put it, never filed; one that passes takes the
+old songs' places one for one, at the same paths, the old tags and pictures carried over. Three slices: F4a the
+server, F4b the web's button, F4c the apps. F4a lands as three commits - A, the ask; B, the writer; C, the job's life
+- and this section is written commit by commit.
+
+### F4a, commit A - the ask: who a copy came from, and Find with `replaces`
+
+Nothing replaces anything yet. What exists after A: deadwax remembers who each album's songs came from, has
+somewhere to remember whose copies were refused, and a Find sent with `replaces` answers the candidates another copy
+would be picked from. `/enqueue` doesn't declare `replaces`, so pydantic drops it and the held pressing refuses the
+ask exactly as before ("already in your library: …") - pinned, so the commit that declares it has to change a test.
+
+**`album_source`** (`src/store.py`): `album_id` (a `store_album` id, so it follows the album through a rename),
+`username`, `directory`, `at`; the key is **the album and the peer**. Written by the filing's own step
+(`poller._organize_if_enabled`, right after `index_folder` gives the id) and only when the filing placed a song
+(`tracks_organized`) - a download whose every song was already there is nobody's source. A manual search's download
+is recorded like any other. Why a table: "clear finished" deletes the job (`delete_jobs`), and the job was the only
+record of the peer. Why a row a peer and not one an album: a download that fills another's gaps leaves an album made
+of two people's files, and both are left out of the next ask. `index_merge` unions the rows in its own transaction,
+beside the holders'. Nothing prunes a row whose album is gone: it is read only by an album's id, so it is dead
+weight of a few bytes, and never wrong.
+
+**`copy_refused`**: `release_mbid`, `username`, `why`, `at`; the key is the release and the peer, the newest refusal
+replacing the one before. **Nothing writes it in A** (commit C does, as it refuses a copy); the methods and the
+reading are here so the ask is whole. `why` is a code, and the words are made on the way out
+(`replace_copy.WHY_WORDS`): `same`, `lossy`, `padded`, `upsampled`, `incomplete`, `not_flac`, `damaged`, `kept`. A
+code this version doesn't know reads "Their copy was refused".
+
+**The fallback**, for an album filed before `album_source` existed: `store.last_filed_from(release)` - the peer of
+the newest job of that release whose status is `organized` and which is still in the list. Used only when the album
+has no `album_source` row at all. When neither knows, the answer says so (`known: false`) in the spec's words:
+"deadwax doesn't know who this copy came from, so nobody is left out." - or, when someone's copy of the release was
+refused before, that only those people are.
+
+**`src/replace_copy.py`** is new, and in A it only reads. `folder_problem(root, path, release)` is why an album
+can't be asked about: not an album folder inside the library (delete's own guards and words), not all FLAC (a new
+FLAC takes an old song's exact name, which an MP3's can't be), carrying no release id ("Apply a release first: …")
+or another release than the one asked for. `folders_problem(paths)` refuses a release kept in more than one folder.
+`left_out(sources, refused, fallback)` and `mark(candidates, people)` are pure: who is left out and why, and the
+candidates with each such person's marked and sorted last. `who_is_left_out` reads the store for them. Commit B
+adds the writer to this module.
+
+**Find** (`POST /deadwax/download/find_candidates`) declares **`replaces`**: the album folder, relative to the
+library. With it (`routes/download.py _replacing`):
+
+- the asker needs **Look after the library as well as Get albums**. The route's own guard is still `request`
+  (tests/test_logins.py ROUTES, unchanged); the second is checked inside with `can`, off the event loop, and
+  refuses with the same 403 sentence a guard gives. An ordinary Find is unchanged.
+- a server that can't check FLACs (numpy or soundfile missing) answers 503 as `auth.Explained`: "This server can't
+  check FLAC files, so it can't look for another copy." for anyone, the missing libraries in `why`. The check is what
+  decides whether a copy replaces the one held, so without it nothing is looked for.
+- the folder's refusals (400 for no such album, 409 for the rest), then the folder is indexed (`index_folder`: its
+  store id is what its sources are kept under, and a folder no scan has seen gets its row now).
+- the pressing **held complete is searched for** - the one early return this skips. A download of the release
+  already under way still stops the search, as for any Find.
+- **FLAC only**: `rank_candidates(..., flac_only=True)` keeps folders whose every audio file is a FLAC, before the
+  limit of fifty is taken, so a FLAC folder is never lost behind fifty MP3 ones. The format preference still applies
+  on top; the page's quality filters are its own.
+- each candidate from someone left out carries **`left_out: {reason, why, words, at}`** - `reason` is `source` or
+  `refused` - and those candidates are **sorted last**, in their own order, never hidden. It is by peer, whatever
+  folder of theirs: a second rip in another folder of the same person is marked too. Someone who is both is the
+  source.
+- the answer gains **`replaces: {path, known, words, people}`**: `words` is the unknown sentence or null; `people`
+  is everyone left out, whether or not they answered this search. Store ids are never sent.
+
+The words are the server's: "The copy you have came from here", and a refusal's with its day - "Their copy looked
+lossy, 20 Dec" (the day in the server's own zone; `at` is sent too, for a page that would rather say it itself).
+
+**Tests**: `tests/test_find_another_copy.py` (the tables, an old database gaining them, the filing through the real
+poller and organizer, the pure rules, the route through the whole app) and one in `tests/test_logins.py` (the second
+permission, logins on). Each rule was broken once and seen to fail.
+
+### NOT verified (F4a, commit A)
+
+- **Nothing ran against a real slskd or a real library**; the peers and their folders are fixtures.
+- **Nothing reads the new fields yet**: no page sends `replaces` or draws `left_out` (F4b, F4c).
+- **Whether marking by peer is too wide**: someone with a good second rip is sorted last with the reason shown. They
+  can still be picked.
+- **The day's zone**: the server's, which in a container without `TZ` is UTC - a refusal late in the evening can
+  read as the next day's.

@@ -110,7 +110,9 @@ src/
                    adopt_local() (an admin's first sign-in) - who is signed in (sessions), and
                    who asked for each download (job_requests - see "Downloads per person"); each
                    person's library (library_membership, user_credentials, library_flags,
-                   library_seed, store_index_scanned - see "Personal libraries").
+                   library_seed, store_index_scanned - see "Personal libraries"); and (F4) who each album's
+                   songs came from (album_source, written at filing) and whose copies of a release were
+                   refused (copy_refused) - see "F4 - Find another copy" in notes/audio-check.md.
   descriptions.py  PURE. An artist's or an album's short description (2.0.13): Navidrome's own read as
                    text first, else Wikipedia's summary by MusicBrainz -> Wikidata -> enwiki; Wikidata's
                    one-line subtitle; kept 30 days (none 3) - see "Descriptions on the artist and album
@@ -159,6 +161,10 @@ src/
                    audio_check_kept.py keeps the MEASUREMENTS (store.py `audio_check`, by audio key - loudness's own),
                    judges them in memory, checks each filed FLAC (the poller's _check_later) and one album a call
                    (POST /deadwax/library/audio_check). Reads only: not a writer. See notes/audio-check.md.
+  replace_copy.py  Find another copy (F4): the ask's half, which only reads - whether an album folder can be asked
+                   about (folder_problem, folders_problem), who is left out of its Sources and why (left_out and
+                   mark, pure; who_is_left_out reads the store). Find's `replaces` (routes/download.py _replacing).
+                   See notes/audio-check.md "F4 - Find another copy".
   flac_mp4.py      PURE. A FLAC file as an MP4 of the very same frames, no ffmpeg - what makes
                    Safari's seeks land. See "FLAC in an MP4, for Safari". And as a FRAGMENTED
                    MP4, `fmp4_layout()`, for the gapless stream - see "One stream for FLAC".
@@ -404,7 +410,7 @@ ui/                Preact + Vite + TypeScript: the app (src/player/main.tsx -> s
                    ui/src/lab/ is the turntable's test bench at /player/lab/, a third page built
                    in a pass of its own: the real Turntable and deck over signals it makes, set
                    beside an ideal turntable - see notes/turntable-bench.md.
-tests/             6045 tests, all Python, all fixture-driven (+ ui/test/*.sim.cjs scripts)
+tests/             6084 tests, all Python, all fixture-driven (+ ui/test/*.sim.cjs scripts)
 ios/               the native iPhone app (SwiftUI), built on James's Mac, never in the image:
                    DeadwaxKit/ (its Core tested on Linux with swift.org's toolchain in
                    ~/.local/swift, its Audio engine on ios.yml's macOS runner), App/, the
@@ -471,7 +477,7 @@ section of that title in notes/: `grep -rn "### X" notes/` finds it.
 | play history that lasts: every song started, per person, kept for ever - the table, the routes, Up Next's list | `notes/play-history.md` |
 | Last.fm: `LASTFM_API_KEY`, the client and its pace, refusals, the kept answers, the match keys and their vectors, the recorder and what it recorded; the artist route (listeners, top songs, similar artists, top albums) and its fold; the radio route and radio_order | `notes/lastfm.md` |
 | song credits: who played what from MusicBrainz - the lookup kept parsed, the four cases, the pairing rule, the band on the album's date, the route (one lookup per key) | `notes/credits.md` |
-| the audio check ("fake" FLACs): a lossy copy saved as FLAC, a padded 24-bit, an upsampled file - the measuring, the thresholds (first guesses), the album rule, what is kept, the route and the scan's `audio_check`, what it can't catch; the web's run in Library care and the evidence in Needs a look (3.0.10) | `notes/audio-check.md` |
+| the audio check ("fake" FLACs): a lossy copy saved as FLAC, a padded 24-bit, an upsampled file - the measuring, the thresholds (first guesses), the album rule, what is kept, the route and the scan's `audio_check`, what it can't catch; the web's run in Library care and the evidence in Needs a look (3.0.10); Find another copy (F4): who a copy came from, whose were refused, Find with `replaces` | `notes/audio-check.md` |
 
 **A change's write-up goes into its area's notes file** (a new file for a new area, added to the
 table above), never here. Add to this file only a rule that holds everywhere.
@@ -629,7 +635,7 @@ phone's sheet.
 
 ```bash
 .venv/bin/python -m src.main          # needs .env; the dev one sets DB_PATH=.devdata/jimbrainz.db
-.venv/bin/python -m pytest tests/ -q  # 6045 tests (the audio ones skip without numpy, soxr and soundfile)
+.venv/bin/python -m pytest tests/ -q  # 6084 tests (the audio ones skip without numpy, soxr and soundfile)
 ```
 
 Frontend, from `ui/`. **Needs Node `^20.19.0 || >=22.12.0`** — see `notes/tooling.md`:
@@ -667,7 +673,7 @@ code sees before James's Mac (notes/ios.md).
 
 ## What the tests cannot tell you
 
-All 6045 tests are fixture-driven, and **nothing in the suite has ever talked to a real
+All 6084 tests are fixture-driven, and **nothing in the suite has ever talked to a real
 slskd** - the application now has, once, and the first search it tried was refused. The parts
 most likely to break on deployment are exactly the parts tests can't reach:
 

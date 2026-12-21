@@ -753,8 +753,11 @@ def rank_candidates(
     expected: dict,
     format_preference: str = "prefer_lossless",
     limit: int = 50,
+    flac_only: bool = False,
 ) -> list[dict]:
-    """Full pipeline: raw slskd responses in, ranked scored candidates out."""
+    """Full pipeline: raw slskd responses in, ranked scored candidates out. `flac_only` (F4, Find another
+    copy) keeps only folders whose every audio file is a FLAC - the one format the audio check judges -
+    before the limit is taken, so a FLAC folder is never lost behind fifty others."""
     candidates = group_files_by_directory(responses)
 
     #? A release known to be ONE disc keeps disc folders apart: a peer's "CD 1" of a two-disc
@@ -768,6 +771,8 @@ def rank_candidates(
 
     if format_preference == "lossless_only":
         scored = [c for c in scored if c["signals"]["format"] > 0]
+    if flac_only:
+        scored = [c for c in scored if c["formats"] == ["flac"]]
 
     scored.sort(key=lambda c: c["score"], reverse=True)
     return scored[:limit]

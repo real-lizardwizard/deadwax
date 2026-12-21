@@ -309,6 +309,8 @@ async def _organize_if_enabled(job: dict, store, slskd_client=None) -> None:
             #? naming an album it can't show you is worse than no badge
             if results.get("tracks_organized"):
                 await _enrol_for_review(job, results, store)
+                #? (F4) who these songs came from, kept past the job's row - Find another copy leaves them out
+                await store.record_album_source(album_id, job.get("username"), job.get("directory"))
                 #? (2.0.0-player.62) its FLAC songs measured for the player's Normalization, in the
                 #? background, so the album's first levelled play waits only for its make
                 measuring = _measure_later(results, store)

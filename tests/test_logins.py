@@ -708,6 +708,44 @@ def test_a_cover_of_your_own_is_edit_albums_and_nothing_is_written_for_anyone_el
         (album / "cover.jpg").unlink()
 
 
+def test_another_copy_is_look_after_the_library_as_well_as_get_albums(on, monkeypatch):
+    """(F4) POST /deadwax/download/find_candidates with `replaces` - Find another copy, which ends in songs being
+    deleted - needs Look after the library beside the route's own Get albums: a 403 in NEEDS' words without it and
+    nothing searched, while an ordinary Find stays Get albums' alone (tests/test_find_another_copy.py holds the
+    rest, logins off)."""
+    monkeypatch.setattr("src.audio_check_kept.missing_libraries", lambda: None)
+    searched = []
+
+    async def search_all(queries, **kwargs):
+        searched.append(list(queries))
+        return []
+
+    on.app.state.slskd_client = SimpleNamespace(search_all=search_all)
+    path = "/deadwax/download/find_candidates"
+    ordinary = {"artist": "Portishead", "album": "Dummy", "release_mbid": "rel-1"}
+    another = {**ordinary, "replaces": "Portishead/Dummy (1994)"}
+
+    assert on.client.post(path, json=another).status_code == 401
+    #? every category but Look after the library, given before he signs in (as the walk's)
+    give(on, "ethan", {category: category != "library" for category in CATEGORIES})
+    ethan = signed_in(on, "ethan")
+    refused = ethan.post(path, json=another)
+    assert refused.status_code == 403
+    assert refused.json()["detail"] == NEEDS.format(label=LABELS["library"], user="ethan")
+    assert searched == []
+    assert ethan.post(path, json=ordinary).status_code == 200 and searched == [["Portishead Dummy"]]
+
+    #? Look after the library without Get albums: the route's own guard refuses it
+    give(on, "ethan", {"request": False, "library": True})
+    assert ethan.post(path, json=another).json()["detail"] == NEEDS.format(label=LABELS["request"], user="ethan")
+    #? with both - and for a Navidrome admin and break-glass - the ask gets as far as the folder, which isn't there
+    give(on, "ethan", {"request": True, "library": True})
+    for who in (ethan, signed_in(on, "james"), signed_in(on, auth.BREAK_GLASS_USER)):
+        answer = who.post(path, json=another)
+        assert (answer.status_code, answer.json()["detail"]) == (400, "that album is not inside the library")
+    assert searched == [["Portishead Dummy"]]
+
+
 def test_an_admin_reaches_the_admin_routes(on):
     james = signed_in(on, "james")
     assert james.get(ME).json() == {"user": "james", "admin": True, "auth": "on", "version": __version__,

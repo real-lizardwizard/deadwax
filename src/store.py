@@ -602,6 +602,32 @@ CREATE TABLE IF NOT EXISTS refused_files (
     at        TEXT NOT NULL,
     PRIMARY KEY (path, size, mtime_ns)
 ) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS album_source (
+    -- (F4, Find another copy) Who an album's songs were downloaded from: the store_album row a filing ended in,
+    -- the peer and their folder, written as the filing's own step (poller._organize_if_enabled). Kept because a
+    -- cleared job is deleted (delete_jobs), and with it went the only record of where an album came from. A
+    -- row a peer: a download that filled another's gaps leaves both, and both are left out of the next ask.
+    -- Follows the album's id through a move, and a merge unions them (index_merge). Read only by Find another
+    -- copy (src/replace_copy.py).
+    album_id   INTEGER NOT NULL,
+    username   TEXT NOT NULL,
+    directory  TEXT,
+    at         TEXT NOT NULL,
+    PRIMARY KEY (album_id, username)
+) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS copy_refused (
+    -- (F4) Peers whose copy of a release deadwax refused, or its listener passed on, when it was fetched to
+    -- replace one already held - so the next ask for that release leaves them out as well. `why` is one of
+    -- replace_copy.WHY_WORDS's codes (same, lossy, padded, upsampled, incomplete, not_flac, damaged, kept); the
+    -- newest refusal of a peer's copy replaces the one before.
+    release_mbid  TEXT NOT NULL,
+    username      TEXT NOT NULL,
+    why           TEXT NOT NULL,
+    at            TEXT NOT NULL,
+    PRIMARY KEY (release_mbid, username)
+) WITHOUT ROWID;
 """
 
 #? (2.0.0-player.51) the states a library entry is held in - waiting or starred - beside `removed`
@@ -1435,6 +1461,102 @@ class JobStore:
         except Exception:
             logger.error("failed to clear finished jobs")
             return 0
+
+    # ===== where an album came from, and whose copies were refused (F4) ========
+    #
+    # album_source and copy_refused in the schema say what each is. Read only by Find another copy
+    # (src/replace_copy.py); each degrades to "nothing known", which leaves nobody out - never a refusal.
+
+    async def record_album_source(self, album_id: int | None, username: str | None, directory: str | None) -> bool:
+        """(F4) This album's songs came from `username`'s `directory` - written as a filing's own step, and the
+        newest word on that peer for the album. Whether it was written."""
+        if not self.available or album_id is None or not username:
+            return False
+
+        def write():
+            with self._connect() as connection:
+                connection.execute(
+                    "INSERT OR REPLACE INTO album_source (album_id, username, directory, at) VALUES (?, ?, ?, ?)",
+                    (int(album_id), username, directory or "", _now()))
+            return True
+
+        try:
+            return await asyncio.to_thread(write)
+        except Exception:
+            logger.error(f"failed to record where album {album_id} came from")
+            return False
+
+    async def album_sources(self, album_id: int | None) -> list[dict]:
+        """(F4) Everyone this album's songs were downloaded from - [{username, directory, at}], newest first."""
+        if not self.available or album_id is None:
+            return []
+
+        def read():
+            with self._connect() as connection:
+                return [dict(row) for row in connection.execute(
+                    "SELECT username, directory, at FROM album_source WHERE album_id = ? ORDER BY at DESC, username",
+                    (int(album_id),))]
+
+        try:
+            return await asyncio.to_thread(read)
+        except Exception:
+            logger.error(f"failed to read where album {album_id} came from")
+            return []
+
+    async def record_copy_refused(self, release_mbid: str | None, username: str | None, why: str) -> bool:
+        """(F4) `username`'s copy of this release was refused, and `why` (a replace_copy.WHY_WORDS code) - the
+        newest word on that peer's copy. Whether it was written."""
+        if not self.available or not release_mbid or not username:
+            return False
+
+        def write():
+            with self._connect() as connection:
+                connection.execute(
+                    "INSERT OR REPLACE INTO copy_refused (release_mbid, username, why, at) VALUES (?, ?, ?, ?)",
+                    (release_mbid, username, why, _now()))
+            return True
+
+        try:
+            return await asyncio.to_thread(write)
+        except Exception:
+            logger.error(f"failed to record the refused copy of {release_mbid}")
+            return False
+
+    async def copies_refused(self, release_mbid: str | None) -> list[dict]:
+        """(F4) The peers whose copy of this release was refused - [{username, why, at}], newest first."""
+        if not self.available or not release_mbid:
+            return []
+
+        def read():
+            with self._connect() as connection:
+                return [dict(row) for row in connection.execute(
+                    "SELECT username, why, at FROM copy_refused WHERE release_mbid = ? ORDER BY at DESC, username",
+                    (release_mbid,))]
+
+        try:
+            return await asyncio.to_thread(read)
+        except Exception:
+            logger.error(f"failed to read the refused copies of {release_mbid}")
+            return []
+
+    async def last_filed_from(self, release_mbid: str | None) -> dict | None:
+        """(F4) The peer of the newest job still in the list that filed this release (`organized`) -
+        {username, directory, at} - for an album filed before album_source existed. None when there is none."""
+        if not self.available or not release_mbid:
+            return None
+
+        def read():
+            with self._connect() as connection:
+                row = connection.execute(
+                    "SELECT username, directory, updated_at AS at FROM jobs WHERE release_mbid = ? "
+                    "AND status = 'organized' ORDER BY updated_at DESC, id DESC LIMIT 1", (release_mbid,)).fetchone()
+                return dict(row) if row is not None else None
+
+        try:
+            return await asyncio.to_thread(read)
+        except Exception:
+            logger.error(f"failed to read who {release_mbid} was last filed from")
+            return None
 
     # ===== who asked for each download (2.0.0-player.49, step 4) ================
     #
@@ -2955,6 +3077,11 @@ class JobStore:
                     "WHERE id = ?", (target["id"], now, now, source["id"]))
                 #? (2.0.0-player.51) merging disc folders unions their holders, in the same transaction
                 self._ledger_union(connection, source["id"], target["id"], now)
+                #? (F4) and who their songs came from
+                connection.execute(
+                    "INSERT OR IGNORE INTO album_source (album_id, username, directory, at) "
+                    "SELECT ?, username, directory, at FROM album_source WHERE album_id = ?",
+                    (target["id"], source["id"]))
                 return target["id"]
 
         try:

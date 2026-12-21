@@ -16,11 +16,11 @@ from src.source_compare import next_source, quality_words, source_facts
 from src.store import (CLEARABLE_STATUSES, FINISHED_STATUSES, OPEN_STATUSES, RETRYABLE_STATUSES,
                        index_transfers_by_user, summarize_transfers)
 from src.store_index import (FILING_STATUSES, already_have, coming_now, describe_job, filing_folder, held_copy,
-                             in_flight, is_whole, other_pressings, release_lock)
-from src import library_ledger
-from src.auth import BREAK_GLASS_USER
+                             in_flight, index_folder, is_whole, library_relative, other_pressings, release_lock)
+from src import audio_check_kept, library_ledger, replace_copy
+from src.auth import BREAK_GLASS_USER, Explained
 from src.pins import album_state
-from src.users import can, current_user, require
+from src.users import can, current_user, needs_words, require
 
 router = APIRouter()
 
@@ -98,6 +98,12 @@ class FindCandidatesRequest(BaseModel):
     #? Declared, as everything here is: pydantic drops an undeclared field without a word, and a manual
     #? question would then be scored as a trackless Get, a wrong album the words found beside the right one.
     manual: bool = False
+    #? (F4) Find another copy: the album folder (relative to the library) whose songs a copy picked from this
+    #? answer would take the places of. With it the search runs though the pressing is held complete, only
+    #? all-FLAC folders are answered, and the people whose copy is known bad are marked and sorted last
+    #? (_replacing). Declared: dropped without a word, this would be an ordinary Find, answering "already in
+    #? your library" and no candidates.
+    replaces: str | None = None
 
 
 class EnqueueFile(BaseModel):
@@ -411,6 +417,34 @@ async def _store_state(request: Request, body: "FindCandidatesRequest", user: st
     return state
 
 
+#? (F4) what Find another copy says on a server that can check no file's sound - the check is what decides
+#? whether a copy replaces the one held, so without it another copy isn't looked for at all
+CANT_CHECK = "This server can't check FLAC files, so it can't look for another copy."
+
+
+async def _replacing(request: Request, body: "FindCandidatesRequest", user: str) -> dict:
+    """
+    (F4) A Find that looks for ANOTHER copy of an album already held (`replaces`): refused in words unless the
+    asker also has Look after the library (it ends in songs being deleted - `request` is the route's own), the
+    server can check FLACs, and the folder can be asked about (replace_copy.folder_problem). Answers the folder
+    and who is left out of its Sources (replace_copy.left_out): {path, known, words, people}.
+    """
+    if not await asyncio.to_thread(can, request, user, "library"):
+        raise HTTPException(status_code=403, detail=needs_words("library", user))
+    missing = audio_check_kept.missing_libraries()
+    if missing is not None:
+        raise Explained(503, CANT_CHECK, f"deadwax is running without {missing}, so it can't check what a file's sound holds")
+    root = Config.LIBRARY_PATH or ""
+    path = (library_relative(root, body.replaces) if root else None) or ""
+    refusal = await asyncio.to_thread(replace_copy.folder_problem, root, path, body.release_mbid)
+    if refusal is not None:
+        raise HTTPException(status_code=refusal.status, detail=refusal.words)
+    store = getattr(request.app.state, "store", None)
+    #? the store's row of the folder - made now if no scan has seen it - is what its sources are kept under
+    album_id = await index_folder(store, root, path)
+    return {"path": path, **await replace_copy.who_is_left_out(store, album_id, body.release_mbid)}
+
+
 #? (2.0.0-player.61) Get albums: what starts a download - search Soulseek, enqueue, join one, the two retries -
 #? needs `request` (src/users.py require): on for everyone by default, so an admin can take it away for a
 #? listen-only account. The store's state, the list, cancelling and clearing your own need nothing more.
@@ -446,6 +480,10 @@ async def find_candidates(request: Request, body: FindCandidatesRequest, user: s
     whether a download would fill in that folder or be filed separately (store_index.
     filing_folder); a download of part of it already running, and other pressings of the album
     held, are notes too.
+
+    With `replaces` (F4, Find another copy - _replacing) the pressing held complete IS searched for: only
+    folders that are all FLAC are answered, each person whose copy is known bad carries `left_out` and is
+    sorted last, and the answer's `replaces` says who they are - or that nobody knows who the copy came from.
     """
     lookup = None
 
@@ -458,8 +496,14 @@ async def find_candidates(request: Request, body: FindCandidatesRequest, user: s
 
         #? before any search starts - a few indexed reads, and per folder held a listing and each
         #? audio file's tags (existing_tracks), in a thread
+        #? (F4) another copy of an album already held: refused here, before anything is searched
+        replacing = await _replacing(request, body, _asker(user)) if body.replaces else None
         store_state = await _store_state(request, body, _asker(user))
-        if store_state["downloading"] or (store_state["held"] and store_state["held"]["complete"]):
+        if replacing is not None and store_state["held"]:
+            refusal = replace_copy.folders_problem(store_state["held"]["paths"])
+            if refusal is not None:
+                raise HTTPException(status_code=refusal.status, detail=refusal.words)
+        if store_state["downloading"] or (replacing is None and store_state["held"] and store_state["held"]["complete"]):
             what = "downloading" if store_state["downloading"] else "in your library"
             logger.info(f"not searching for {body.artist} - {body.album}: it is already {what}",
                         extra={"frontend": True, "src": "slskd"})
@@ -519,7 +563,9 @@ async def find_candidates(request: Request, body: FindCandidatesRequest, user: s
 
         #? in a thread: scoring every folder a search returns is plain CPU, and done on the event
         #? loop it held up every other request - the downloads poll included - while it ran
-        candidates = await asyncio.to_thread(rank_candidates, responses, expected, body.format_preference)
+        #? (F4) another copy is a FLAC one: the check that decides whether it replaces judges nothing else
+        candidates = await asyncio.to_thread(rank_candidates, responses, expected, body.format_preference,
+                                             **({"flac_only": True} if replacing is not None else {}))
 
         if not candidates:
             logger.warning(
@@ -535,6 +581,8 @@ async def find_candidates(request: Request, body: FindCandidatesRequest, user: s
 
         serialized = [_serialize_candidate(c) for c in candidates]
         await _attach_measured_speeds(request, serialized)
+        if replacing is not None:
+            serialized = replace_copy.mark(serialized, replacing["people"])
 
         return {
             #? the first is what goes in the panel's query box, for editing
@@ -548,6 +596,8 @@ async def find_candidates(request: Request, body: FindCandidatesRequest, user: s
             #? (2.1.38) a manual question echoed - the app's word that this server files a manual download by its
             #? own tags, so it offers Get only then; left out otherwise, every other answer as it always was
             **({"manual": True} if body.manual else {}),
+            #? (F4) the folder another copy would replace, and who is left out of these candidates
+            **({"replaces": replacing} if replacing is not None else {}),
         }
 
     except HTTPException:
