@@ -921,7 +921,7 @@ The rest of the differences:
   cover on its own is a button - "Cover of Dummy - show full screen" (Edit album's Release tab's two say their captions
   first: "In the folder, cover of Dummy - show full screen", "This pressing, cover of Dummy - show full screen") - and
   a list row's cover its row's action, **Show Cover Full Screen**; the Library's tiles and rows have none, their covers
-  opening nothing. A CD art
+  opening nothing. Full screen, the picture is read with its zoom and its size, "Not zoomed, 3000 × 3000". A CD art
   picture and a picture in a track (Tags) are read as before - "disc1.jpg - see it full size", "Front cover - see it
   full size" - while the picture loads and after it fails; once it shows, each is also a button, with **Show Cover Full
   Screen** among its actions. **Artists' pictures open
@@ -1950,8 +1950,12 @@ MusicBrainz is away: "MusicBrainz is unreachable right now, so there's nothing t
 the fields by hand." - and the fields still apply.
 
 **Compare Covers** shows the folder's cover ("Current", or "No cover on disk") beside the release's ("From This
-Release", through deadwax). Tap either for it full screen. **Replace Your Cover with This One** - "Deletes your
-current cover and saves this one. Nothing else changes. It can't be undone." - saves the release's cover into the
+Release", through deadwax). Under each is its size in pixels, "1400 × 1400": the folder's its file's own, the release's
+that of the copy deadwax passes on, 1200 pixels at most - "1200 × 1200 · Preview" when the Cover Art Archive may have it
+larger. The one with more pixels is marked **Larger**, as the web app marks it, and neither when they're equal; your own
+is never marked Larger beside a Preview, whose original may have more. Tap either for it full screen. Unless Server
+settings saves covers at full size, a line says the size a save writes: "Saved at 1200 × 1200, as Server settings has
+it." **Replace Your Cover with This One** - "Deletes your current cover and saves this one. Nothing else changes. It can't be undone." - saves the release's cover into the
 folder in place of the one there: "Replaced your cover (cover.png) with this pressing's." - once the old file is gone.
 Its line follows What Apply does' reading of the folder, and where nothing is replaced the button is **Save This
 Cover**: over an image Apply keeps, "This folder already has an image (cdart.png). This one will be saved beside it and
@@ -2005,7 +2009,7 @@ whole - so the phone waits two minutes and more by how much the files hold. An A
 as Release's is (below), and the files read again before Apply comes back on.
 
 **Artwork** is the web app's Artwork tab, its Gets on the page rather than at its foot. **Cover**: the folder's
-cover - tap it to see it full screen - and where it is ("A cover is saved beside the tracks.", "The cover is inside
+cover - tap it to see it full screen, its size in pixels under it ("1400 × 1400", once it has loaded) - and where it is ("A cover is saved beside the tracks.", "The cover is inside
 the files, with none beside them.", or "No cover is saved with the album."). With none, and the album matched to a
 release, **Get Cover** saves the release's front from the Cover Art Archive beside the tracks - "Getting the Cover…"
 while it does - and once the folder has been read again the cover shows, here and on the album page. When the Archive
@@ -3362,9 +3366,15 @@ larger than 30 MB isn't fetched whole - the cover stays at Now Playing's sharpne
 opens at Now Playing's size. Once open, it stays up until you close it, whatever the music does behind it (the next
 song, Lyrics taking the cover's place). The music isn't touched by any of it.
 
+At the bottom, on the black, is the picture's own size in pixels: "3000 × 3000". Nothing is said while the full-size
+picture is still coming; if it can't come, it's the size of the one shown, with "· Preview". Edit Album's pictures say
+theirs the same way full screen - the folder's cover, CD art, a picture inside a track - and a release's cover from
+Compare Covers says "1200 × 1200 · Preview" when the Cover Art Archive may have it larger. A folder's cover too large to
+fetch whole (over 30 MB) stays as its page showed it, with no size.
+
 With VoiceOver, Now Playing's cover reads "Cover of Dummy - show full screen" (a double-tap on one that hasn't loaded
-says so). Full screen, the picture reads "Cover of Dummy, by Portishead" and says how far it's zoomed: swipe up or down
-to zoom, scroll with three fingers to look around while zoomed, and the escape gesture (a two-finger Z) or **Close**
+says so). Full screen, the picture reads "Cover of Dummy, by Portishead" and says how far it's zoomed, then its size
+("Not zoomed, 3000 × 3000"): swipe up or down to zoom, scroll with three fingers to look around while zoomed, and the escape gesture (a two-finger Z) or **Close**
 closes it.
 
 ### The turntable
@@ -13105,6 +13115,40 @@ phone yet**.
 - **1361 Its two covers side by side.** (iPhone.) **Not done yet - nobody has seen this.** Signed in as an admin: **Edit
   Album** on it, **Release**, **Compare Covers**. The cover you have is a square no wider than its half of the page, and
   nothing runs off either side. Close it with nothing changed.
+
+#### A cover's size in pixels (1362-1368)
+
+"Also the iOS app never shows me the resolution of the cover art, even when I edit the album" (23 Dec). The app says it
+now: full screen, in Edit Album's Artwork, and under both of Compare Covers' two, on the iPhone and the Mac. App 0.13 (a
+build after 23 Dec with it) with any deadwax. **Nobody has seen it on a phone or a Mac yet.** Nothing here changes
+anything on deadwax: look, and close.
+
+- **1362 Full screen from Now Playing.** (iPhone.) **Not done yet - nobody has seen this.** Play something and tap its
+  cover. A moment after it sharpens, its size is at the bottom on the black, above the bar at the foot of the screen:
+  "3000 × 3000", say. A tap on the words does what a tap on the cover does. Hold the cover part of the way down: the words
+  fade with the ✕. Let go, zoom in and out again: they stay where they are.
+- **1363 With deadwax out of reach.** (iPhone.) **Not done yet - nobody has seen this.** With an album downloaded and
+  playing, turn on Airplane Mode and tap its cover: a size with "· Preview", the picture's as it is shown. Turn Airplane
+  Mode off, close the cover and open it again: the full size, with no "Preview".
+- **1364 Artwork.** (iPhone, signed in as an admin.) **Not done yet - nobody has seen this.** An album's **Edit Album**,
+  **Artwork**: under the cover, once it has loaded, its size - the same numbers the web app's Edit Album says under
+  "Current". Nothing on the page moves as they come. Tap the cover: the same size at the bottom, full screen. If the
+  album has CD art, tap a disc: its own size.
+- **1365 Compare Covers.** (iPhone, signed in as an admin.) **Not done yet - nobody has seen this.** An album matched to
+  a release: **Edit Album**, **Release**, **Compare Covers**. A size under each cover, the release's most often
+  "1200 × 1200 · Preview". When yours is smaller than that, **Larger** is under the release's; when yours is 1200 or more
+  beside a Preview, there is no **Larger** under either. Tap the release's cover: it opens full screen at once, the same
+  size at the bottom. Unless Server settings saves covers at full size, a line under the button says the size it saves:
+  "Saved at 500 × 500, as Server settings has it." Save nothing.
+- **1366 At the largest text.** (iPhone, signed in as an admin.) **Not done yet - nobody has seen this.** Settings >
+  Accessibility > Display & Text Size > Larger Text, at its largest: 1362, 1364 and 1365 again. No size is cut short or
+  runs off the page, and the ✕ and **Close** can still be tapped.
+- **1367 VoiceOver.** (iPhone.) **Not done yet - nobody has heard this.** Full screen from Now Playing: the picture reads
+  "Cover of …", then "Not zoomed, 3000 × 3000". Swiping right goes on to **Close**, with no stop on the words at the
+  bottom. In Artwork and Compare Covers each cover is read with its size, and the marked one "Larger" after it.
+- **1368 On the Mac.** (Mac, signed in as an admin.) **Not done yet - nobody has seen this.** Edit Album's **Artwork**: the
+  cover's size under it, the same as at the bottom when you click it. Then **Compare with This Pressing…**: a size under
+  each, as in 1365. A cover clicked anywhere else says its size at the bottom as it did.
 
 ## What it can't do yet
 

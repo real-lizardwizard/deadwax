@@ -16,11 +16,13 @@ import UIKit
 /// - A new image (the full size landing over the one drawn) crossfades in where the old one was, the zoom and the
 ///   place looked at kept.
 /// - For VoiceOver the scroll view is the one element: the image, named for its album (`label`), adjustable - a swipe
-///   up or down zooms (CoverZoom.stepped) and its value says the zoom - scrolled about with three fingers when zoomed,
-///   and closed by the escape (two-finger Z), as the close button does.
+///   up or down zooms (CoverZoom.stepped) and its value says the zoom, (23 Dec) then the size line - scrolled about with
+///   three fingers when zoomed, and closed by the escape (two-finger Z), as the close button does.
 struct CoverZoomer: UIViewRepresentable {
     let image: UIImage?
     let label: String
+    /// (23 Dec) The size line while there is one, for VoiceOver: a part of the cover's value.
+    let size: String?
     /// (U7a-3, App Design) What the picture is, for the three-finger scroll's words: an artist's "of the picture".
     let source: CoverSource
     /// How far down the cover is held (points), and whether that is a spring back to rest.
@@ -35,6 +37,7 @@ struct CoverZoomer: UIViewRepresentable {
         host.onDrag = onDrag
         host.onClose = onClose
         host.scroll.accessibilityLabel = label
+        host.scroll.sizeLine = size
         host.source = source
         host.show(image)
     }
@@ -287,6 +290,8 @@ final class CoverZoomHost: UIView, UIScrollViewDelegate {
 /// The zooming scroll view, VoiceOver's one element of the viewer: the image named for its album, its zoom adjustable.
 final class CoverScrollView: UIScrollView {
     weak var host: CoverZoomHost?
+    /// (23 Dec) The size line, said after the zoom.
+    var sizeLine: String?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -300,7 +305,7 @@ final class CoverScrollView: UIScrollView {
     }
 
     override var accessibilityValue: String? {
-        get { CoverViewerWords.zoom(Double(zoomScale)) }
+        get { CoverViewerWords.value(zoom: Double(zoomScale), size: sizeLine) }
         set {}
     }
 

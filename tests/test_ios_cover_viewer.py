@@ -286,7 +286,9 @@ def test_for_voiceover_the_image_is_named_and_zoomable():
     scroll = zoom[zoom.index("final class CoverScrollView"):zoom.index("private final class DismissPanRule")]
     assert "isAccessibilityElement = true" in scroll
     assert "accessibilityTraits = [.image, .adjustable]" in scroll
-    assert "CoverViewerWords.zoom(Double(zoomScale))" in scroll
+    # (23 Dec) its value the zoom, then the size line while there is one (CoverViewerWords.value, Core's)
+    assert "get { CoverViewerWords.value(zoom: Double(zoomScale), size: sizeLine) }" in scroll
+    assert "host.scroll.sizeLine = size" in zoom
     for override in ("accessibilityIncrement()", "accessibilityDecrement()", "accessibilityScroll(_ direction",
                      "accessibilityPerformEscape()"):
         assert f"override func {override}" in scroll, override

@@ -640,6 +640,12 @@ struct ChangesView: View {
 ///
 /// (R20) No List: the two covers side by side on the page's black, a cover not there drawn as its square's hairline with
 /// why inside (no grey fill); its button the purple, the page's width, what it did and its note under it.
+///
+/// (23 Dec - notes/ios.md "The covers' pixels (23 Dec)") Each side says its pixels under its cover - the folder's its
+/// file's own, the pressing's the relay's 1200 as it came (the one the full screen opens, kept once for both: CoverCache's
+/// key is its release and that size), " · Preview" where the Archive may have it larger - and the one with
+/// more is marked "Larger", as the web's comparison does (CoverCompare). And the size a save writes, where Server settings
+/// has one (RetagWords.coverSavedAt).
 struct CompareCoversView: View {
     let model: EditAlbumModel
     let retag: RetagModel
@@ -650,13 +656,16 @@ struct CompareCoversView: View {
     @State private var incoming: UIImage?
     @State private var looked = false
     @State private var full: FullCover?
+    /// (23 Dec) The folder's cover's file's own pixels, once its picture has come.
+    @State private var currentFile: CoverPixels?
 
     var body: some View {
         let release = retag.coverRelease
+        let sizes = coverSizes
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .top, spacing: 12) {
-                    side(label: RetagWords.compareCurrent) {
+                    side(label: RetagWords.compareCurrent, size: sizes.current, larger: sizes.larger == .current) {
                         if album.art.isEmpty {
                             missing(RetagWords.compareNoCover)
                         } else if Platform.mac {
@@ -666,6 +675,7 @@ struct CompareCoversView: View {
                             FolderCover(path: album.path, mtime: album.artMtime, hasArt: true, pixels: 600)
                                 .opensFullSize(.folder(path: album.path, mtime: album.artMtime),
                                                album: album.album.isEmpty ? album.path : album.album, artist: album.artist)
+                                .accessibilityValue(CoverCompare.value(size: sizes.current, larger: sizes.larger == .current))
                         } else {
                             Button {
                                 full = FullCover(source: .folder(album.path, album.artMtime))
@@ -674,9 +684,11 @@ struct CompareCoversView: View {
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel("\(RetagWords.compareCurrent) - \(EditWords.coverFullScreen)")
+                            .accessibilityValue(CoverCompare.value(size: sizes.current, larger: sizes.larger == .current))
                         }
                     }
-                    side(label: retag.selectedId != nil ? RetagWords.compareFromThis : RetagWords.compareFromTagged) {
+                    side(label: retag.selectedId != nil ? RetagWords.compareFromThis : RetagWords.compareFromTagged,
+                         size: sizes.pressing, larger: sizes.larger == .pressing) {
                         if let incoming, let release, Platform.mac {
                             // (U7a) the pressing's front, the one viewer's on the Mac: the Archive's 1200, "Preview" by
                             // Core's rule until deadwax gives the original
@@ -686,6 +698,7 @@ struct CompareCoversView: View {
                                 .preference(key: ShownCover.self, value: incoming)
                                 .opensFullSize(.archive([ArchiveCoverID(.release, release)]),
                                                album: album.album.isEmpty ? album.path : album.album, artist: album.artist)
+                                .accessibilityValue(CoverCompare.value(size: sizes.pressing, larger: sizes.larger == .pressing))
                         } else if let incoming, let release {
                             Button {
                                 full = FullCover(source: .release(release))
@@ -696,6 +709,7 @@ struct CompareCoversView: View {
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel("\(retag.selectedId != nil ? RetagWords.compareFromThis : RetagWords.compareFromTagged) - \(EditWords.coverFullScreen)")
+                            .accessibilityValue(CoverCompare.value(size: sizes.pressing, larger: sizes.larger == .pressing))
                         } else if release == nil {
                             missing(RetagWords.comparePick)
                         } else if looked {
@@ -736,6 +750,13 @@ struct CompareCoversView: View {
                             .font(Typeface.Phone.text(.small))
                             .foregroundStyle(DWPalette.t2)
                             .fixedSize(horizontal: false, vertical: true)
+                        // (23 Dec) the size it is saved at, where that isn't the original's
+                        if let savedAt = RetagWords.coverSavedAt(retag.currentPlan) {
+                            Text(savedAt)
+                                .font(Typeface.Phone.text(.small))
+                                .foregroundStyle(DWPalette.t2)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                     }
                     .padding(.top, CGFloat(PhoneLook.groupAbove))
                 }
@@ -751,11 +772,12 @@ struct CompareCoversView: View {
             looked = false
             guard let release, let client = server.client else { return }
             let got = await CoverCache.shared.loadArchive(client: client, cover: ArchiveCoverID(.release, release),
-                                                          size: ArchiveCoverSize.compare)
+                                                          size: ArchiveCoverSize.hero)
             guard !Task.isCancelled else { return }
             incoming = got
             looked = true
         }
+        .folderCoverFile(album, pixels: 600, into: $currentFile)
         .appCover(item: $full) { (cover: FullCover) in
             FullCoverView(cover: cover)
                 .macSheet()
@@ -765,13 +787,38 @@ struct CompareCoversView: View {
         .coverPresenter()
     }
 
-    private func side<Content: View>(label: String, @ViewBuilder content: () -> Content) -> some View {
+    /// (23 Dec) What is said under each cover - nil until it is known, and for a side with no cover - and the larger.
+    private var coverSizes: (current: String?, pressing: String?, larger: CoverCompare.Side?) {
+        let current = album.art.isEmpty ? nil : currentFile
+        guard retag.coverRelease != nil, let pressing = incoming.flatMap({ CoverPixels(whole: $0) }) else {
+            return (current?.words, nil, nil)
+        }
+        // the Archive never enlarges: one at the size asked may be its original made smaller, one under it is the original's
+        let preview = CoverZoom.preview(.standIn, width: pressing.width, height: pressing.height)
+        return (current?.words, CoverViewerWords.size(pressing, shown: .standIn),
+                CoverCompare.larger(current: current, pressing: pressing, preview: preview))
+    }
+
+    private func side<Content: View>(label: String, size: String?, larger: Bool,
+                                     @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(label.titled)
                 .font(Typeface.Phone.text(.small).weight(.semibold))
                 .foregroundStyle(DWPalette.t2)
                 .accessibilityAddTraits(.isHeader)
             content()
+            // (23 Dec) VoiceOver hears both as the cover's value
+            if let size {
+                Text(size)
+                    .font(Typeface.Phone.mono(.extraSmall))
+                    .foregroundStyle(DWPalette.t3)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityHidden(true)
+            }
+            if larger {
+                DWChip(words: CoverCompare.larger, tone: .good)
+                    .accessibilityHidden(true)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
     }
@@ -806,9 +853,8 @@ private extension View {
     }
 }
 
-/// A cover opened full screen from Compare covers: the folder's as it is, or the pressing's from the relay at its
-/// largest - and (slice 2) a picture inside a track, from a track's page; (slice 3) a CD art picture beside the tracks,
-/// from Artwork.
+/// A cover opened full screen from Compare covers: the folder's as it is, or the pressing's from the relay at its 1200 -
+/// and (slice 2) a picture inside a track, from a track's page; (slice 3) a CD art picture beside the tracks, from Artwork.
 struct FullCover: Identifiable {
     enum Source {
         case folder(String, Double)
@@ -824,13 +870,20 @@ struct FullCover: Identifiable {
 /// The cover, full screen (EditWords.coverFullScreen): on black, fitted, Close at the top - and a tap anywhere closes it.
 /// (R20) The black is the page's (DWPalette.page), Close the look's button - flat accent words on the phone, the Mac's
 /// button on the Mac, where Artwork and Tags open it too.
+///
+/// (23 Dec - notes/ios.md "The covers' pixels (23 Dec)") It says the picture's size at the bottom, as the cover viewer
+/// does: the file's own pixels once it has it, VoiceOver's value of the picture. And it reads the file as that viewer does
+/// - no further than 30 MB, decoded to at most 4096 on its longer side, 64 MB, where it was read and decoded whole however
+/// large it was - a folder's cover past that staying the one its page drew, with no size said: that isn't the file's.
 struct FullCoverView: View {
     let cover: FullCover
 
     @Environment(ServerModel.self) private var server
     @Environment(\.dismiss) private var dismiss
     @State private var image: UIImage?
-    /// A picture fetched for itself (not a cover) that couldn't be.
+    /// (23 Dec) The size line, once the file is in.
+    @State private var line: String?
+    /// The picture couldn't be fetched, and there is none of it to show.
     @State private var failed = false
 
     /// What VoiceOver says of it: a CD art picture by its name, anything else as the cover.
@@ -847,6 +900,7 @@ struct FullCoverView: View {
                     .resizable()
                     .scaledToFit()
                     .accessibilityLabel(label)
+                    .accessibilityValue(line ?? "")
             } else if failed {
                 Text(EditWords.pictureFailed)
                     .font(Typeface.Look.text(.field))
@@ -854,6 +908,9 @@ struct FullCoverView: View {
                     .padding()
             } else {
                 ProgressView()
+            }
+            if let line {
+                CoverSizeLine(words: line)
             }
         }
         .contentShape(Rectangle())
@@ -872,19 +929,43 @@ struct FullCoverView: View {
             guard let client = server.client else { return }
             switch cover.source {
             case .folder(let path, let mtime):
-                image = await FolderCoverCache.shared.load(client: client, path: path, mtime: mtime, pixels: 0)
+                if await show(.folder(path: path, mtime: mtime), client: client) { return }
+                image = FolderCoverCache.shared.drawn(client: client, path: path, mtime: mtime)
+                failed = image == nil
             case .release(let mbid):
-                image = await CoverCache.shared.loadArchive(client: client, cover: ArchiveCoverID(.release, mbid),
-                                                            size: ArchiveCoverSize.hero)
+                // the relay's 1200, whole: its pixels are the file's, " · Preview" where the Archive may have it larger
+                let front = await CoverCache.shared.loadArchive(client: client, cover: ArchiveCoverID(.release, mbid),
+                                                                size: ArchiveCoverSize.hero)
+                image = front
+                failed = front == nil
+                if let front, let pixels = CoverPixels(whole: front) {
+                    line = CoverViewerWords.size(pixels, shown: .standIn)
+                }
             case .picture(let path, let file, let index):
-                let data = try? await client.trackPicture(path: path, file: file, index: index)
-                image = data.flatMap { UIImage(data: $0) }
-                failed = image == nil
+                failed = await !show(.picture(path: path, file: file, index: index), client: client)
             case .discArt(let path, let file):
-                let data = try? await client.libraryDiscArt(path: path, file: file)
-                image = data.flatMap { UIImage(data: $0) }
-                failed = image == nil
+                failed = await !show(.discArt(path: path, file: file), client: client)
             }
         }
+    }
+
+    /// (23 Dec) A file deadwax sends whole, read and decoded as the cover viewer's are - the last one opened kept with its
+    /// (FullCovers), so opening it again asks nothing. False when it didn't come, or no picture came of it.
+    private func show(_ source: CoverSource, client: DeadwaxClient) async -> Bool {
+        let key = FullCovers.key(client, source)
+        var read = FullCovers.shared.bytes(for: key)
+        if read == nil {
+            let picture = try? await client.fullPicture(source)
+            read = picture?.bytes
+        }
+        guard let bytes = read, let decoded = await Task.detached(priority: .userInitiated, operation: {
+            FullCovers.decode(bytes)
+        }).value else { return false }
+        FullCovers.shared.keep(bytes, for: key)
+        image = decoded
+        if let pixels = CoverPixels(file: bytes) {
+            line = CoverViewerWords.size(pixels, shown: .file)
+        }
+        return true
     }
 }

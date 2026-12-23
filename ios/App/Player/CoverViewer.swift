@@ -116,7 +116,8 @@ private struct CoverOpens: ViewModifier {
 /// (U7a) On the Mac, any picture: one that isn't Navidrome's shows the picture drawn where it was clicked, then its full
 /// size from its own route (DeadwaxClient.fullPicture), capped and decoded as Navidrome's is. And the size line at the
 /// bottom, on the black: the file's own pixels ("3000 × 3000", " · Preview" by Core's rule) - nothing while it is asked,
-/// the cover drawn's (a preview) if it never came. Mac only: the phone's Now Playing viewer is as it was.
+/// the cover drawn's (a preview) if it never came. (23 Dec - James: "the iOS app never shows me the resolution of the
+/// cover art") Both devices': the phone's Now Playing viewer had the file and never said it.
 ///
 /// (U7a-1b) The Archive's front: its 1200 at once ("1200 × 1200 · Preview"), then its original as it was uploaded, put
 /// over it as it lands - asked once, waited for CoverZoom.archiveOriginalWait, and called off as the viewer closes.
@@ -156,13 +157,14 @@ struct CoverViewer: View {
 
     var body: some View {
         let ground = shown ? CoverZoom.groundOpacity(dragged: Double(dragged)) : 0
+        let line = sizeLine
         ZStack {
             Palette.page
                 .opacity(ground)
                 .ignoresSafeArea()
                 .accessibilityHidden(true)
             CoverZoomer(image: image, label: CoverViewerWords.image(cover.source, album: cover.album, artist: cover.artist),
-                        source: cover.source, onDrag: held, onClose: close)
+                        size: line, source: cover.source, onDrag: held, onClose: close)
                 .ignoresSafeArea()
                 .opacity(shown ? 1 : 0)
             if image == nil {
@@ -176,15 +178,10 @@ struct CoverViewer: View {
                 .opacity(shown ? ground : 0)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                 .padding(.horizontal, 12)
-            // (U7a) the size line, the Mac's: at the bottom on the black, under the ✕'s opacity, taking no click
-            if let line = sizeLine {
-                Text(line)
-                    .font(Typeface.Look.text(.field))
-                    .foregroundStyle(DWPalette.t2)
-                    .padding(.bottom, CGFloat(CoverZoom.sizeLineBelow))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+            // (U7a) the size line, under the ✕'s opacity - (23 Dec) on both devices
+            if let line {
+                CoverSizeLine(words: line)
                     .opacity(shown ? ground : 0)
-                    .allowsHitTesting(false)
             }
         }
         .statusBarHidden(true)
@@ -216,12 +213,12 @@ struct CoverViewer: View {
         }
     }
 
-    /// (U7a) The size line (App Design's answer 6), the Mac's alone: nothing while the full size is asked; then the file's
-    /// own pixels, " · Preview" when it may not be the original (CoverZoom.preview) - or, with no file come (deadwax out
-    /// of reach, or one past 30 MB), the cover drawn's, which is a preview. (U7a-1b) The Archive's 1200 says its size
-    /// with " · Preview" as soon as it stands in, while its original is asked, and keeps it if that doesn't come.
+    /// (U7a) The size line (App Design's answer 6; both devices' since 23 Dec): nothing while the full size is asked; then
+    /// the file's own pixels, " · Preview" when it may not be the original (CoverZoom.preview) - or, with no file come
+    /// (deadwax out of reach, or one past 30 MB), the cover drawn's, which is a preview. (U7a-1b) The Archive's 1200 says
+    /// its size with " · Preview" as soon as it stands in, while its original is asked, and keeps it if that doesn't come.
     private var sizeLine: String? {
-        guard Platform.mac, asked else { return nil }
+        guard asked else { return nil }
         if let filePixels {
             let width = Int(filePixels.width), height = Int(filePixels.height)
             return CoverViewerWords.size(width: width, height: height,
@@ -338,6 +335,25 @@ struct CoverViewer: View {
     }
 }
 
+/// (23 Dec) The size line's look, in the cover viewer and the editor's (FullCoverView): at the bottom on the black, above
+/// the safe area's edge and so clear of the home indicator, taking no touch - one on it is the cover's - and its words
+/// held at the size the ✕'s are. Hidden from VoiceOver, which hears it as the cover's value and never as a stop of its own.
+struct CoverSizeLine: View {
+    let words: String
+
+    var body: some View {
+        Text(words)
+            .font(Typeface.Look.text(.field))
+            .foregroundStyle(DWPalette.t2)
+            .multilineTextAlignment(.center)
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            .padding(.bottom, CGFloat(CoverZoom.sizeLineBelow))
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
 /// The viewer's ✕, a 44-point target. Its square grows with the text size as the glyph does (`side`, scaled from 36
 /// points), and the viewer holds both at the first accessibility size, so the glyph never outgrows its square nor the
 /// square the corner. (R18 - notes/ios.md "The panel review, R18: sheets, faces and banners (2026-11-26)") On the phone
@@ -443,5 +459,20 @@ final class FullCovers {
         guard width > 0, height > 0 else { return nil }
         let turned = ((properties[kCGImagePropertyOrientation] as? Int) ?? 1) >= 5
         return turned ? CGSize(width: height, height: width) : CGSize(width: width, height: height)
+    }
+}
+
+/// (23 Dec) A cover's pixels as the app has them (Core's CoverPixels).
+extension CoverPixels {
+    /// A file's own, read from its header (OwnPicture.pixelSize: turned the way it says) - nothing of the picture decoded.
+    init?(file bytes: Data) {
+        guard let size = OwnPicture.pixelSize(bytes) else { return nil }
+        self.init(width: size.width, height: size.height)
+    }
+
+    /// A picture's held whole - the Archive's front as the relay sent it, decoded at its own size.
+    init?(whole image: UIImage) {
+        self.init(width: Int((image.size.width * image.scale).rounded()),
+                  height: Int((image.size.height * image.scale).rounded()))
     }
 }
