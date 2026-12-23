@@ -1890,7 +1890,8 @@ doesn't list. Pull down to read the library again.
   one it doesn't answer (or answers with a server error) may still have been kept, so the album is read again and shows
   what deadwax now holds - as an apply that got no answer is. Someone with Edit albums alone sees the
   issues, but not the two buttons - marking an album fine is the library's keeper's call - and someone with Look after
-  the library alone has only Delete in the strip, as in the web app.
+  the library alone has only Delete in the strip, as in the web app. Under the first of the fake FLAC check's issues,
+  [**Find Another Copy**](#find-another-copy).
 
 **Release**, under the strip, is four groups - the release, the fields, the cover and what Apply will do, top to
 bottom - with **Revert** and **Apply** at the foot of the page, staying there under the keyboard while you type:
@@ -3236,8 +3237,8 @@ your request goes, and its ✕ reads "Leave …" to VoiceOver. An admin cancelli
 asked "Cancel this download for everyone? ethan asked for it too." with **Cancel for Everyone**. The card dims at once,
 "cancelling…", until deadwax agrees. Nothing can be cancelled once it's being filed.
 
-**A download that replaces a copy.** One started with **Find another copy** - in the web app, for now - is listed
-here too, and says what it is for: "To replace the copy in your library", under who it's coming from (on the Mac, in
+**A download that replaces a copy.** One started with [**Find Another Copy**](#find-another-copy), here or in the web
+app, is listed here too, and says what it is for: "To replace the copy in your library", under who it's coming from (on the Mac, in
 the row's note). With deadwax 3.0.14 or later; what each state means is in [the downloading
 guide](downloading.md#a-download-that-replaces-a-copy). What it looks like here:
 
@@ -4025,7 +4026,8 @@ names it ("No cover art", "Not matched to MusicBrainz"…) - running onto more l
 text sizes each is a line of its own. Under them, for an album the fake FLAC check flags (deadwax 3.0.8 or later), what
 it measured there - a sentence for each of those issues still to look at, as wide as the card and whole ("Every song
 has nothing above 16.0 kHz. An MP3 of about 128 kbps stops there; a CD rip doesn't."); none for an issue marked fine,
-nor once the card says what became of the album. "Nothing needs a look." when nothing does. Under the cards: "An album leaves
+nor once the card says what became of the album - and [**Find Another Copy**](#find-another-copy), a button of its own.
+"Nothing needs a look." when nothing does. Under the cards: "An album leaves
 this list once its issues are fixed or marked fine." When deadwax has no library to read (`LIBRARY_PATH` unset or missing), it
 says so in the list's place. Pull down to read the library again; it's read again too each time the page shows anew,
 and when deadwax comes back into reach. These words are the page's own: a read Edit album makes that fails says
@@ -4083,7 +4085,8 @@ reached. As the room runs out Show's word goes first, then Marked fine moves int
 Show. The list: Album with its cover and its issues - the first one and "+2" when they don't all fit, every one under
 the pointer with the folder - then Artist and Issues, how many each still has. Under a flagged album's cells, the fake
 FLAC check's sentences, as on the phone: starting under the album's name, whole, the row as tall as they make it (in
-the selection's colour when it's selected), and read after the rest by VoiceOver. Under it: "The count in the sidebar and
+the selection's colour when it's selected), and read after the rest by VoiceOver, then
+[**Find Another Copy**](#find-another-copy). Under it: "The count in the sidebar and
 this list always agree: an album leaves once its issues are fixed or marked fine." Click an album (or reach it with
 the arrow keys and let it rest a moment): its editor opens beside the list in the same run as the phone's, with ‹, "1
 of 3" and **Skip ›** under its chip. Clicking another album while the run lasts steps to it, as Skip does; with
@@ -4171,7 +4174,8 @@ thing it found - **Flagged**, **Borderline**, **An Odd Song**, **Couldn't Be Rea
 with how many, and in each the albums, each with deadwax's own line of what was found ("Every song has nothing above
 16.0 kHz. An MP3 of about 128 kbps stops there; a CD rip doesn't."). Tap one to open Edit album on its folder: rename it there and its row follows the folder; delete it and the
 row stays, marked **Deleted**, opening nothing. Needs a look's count follows once a check that measured anything ends,
-and its rows then say what was measured under each album the check flags (see [Needs a look](#needs-a-look)).
+and its rows then say what was measured under each album the check flags (see [Needs a look](#needs-a-look)). Under each
+album listed that the check still flags, [**Find Another Copy**](#find-another-copy).
 
 **One run at a time on the phone** (the web app runs the three at once): while one goes - the check too - the others'
 buttons are dimmed, with "One run at a time - this one can start once Covers has finished." (or "once Fake FLACs has
@@ -4226,6 +4230,44 @@ or pressed until deadwax is back and the library has been read again. Without Lo
 albums - an admin took them away - it says "This page needs a permission an admin hasn't given you - ask one if you
 need it." and asks nothing. VoiceOver reads each line once; with Reduce Motion on, nothing slides; every line grows
 with the text size.
+
+### Find another copy
+
+**Find Another Copy**, on both devices, looks on Soulseek for the same pressing of an album the fake FLAC check flags,
+from somebody else, and puts its songs in the places of yours if the copy passes the check. **The old songs are deleted,
+and there is no undo.** What "passes" means, what is kept, and what to do before trusting it with an album that matters
+are in [the library guide](library.md#find-another-copy); this is how the app draws it. It needs deadwax 3.0.14 or later.
+
+- **Where the button is**: under the album's card or row in [Needs a Look](#needs-a-look); in Edit album, under the first
+  of the check's issues in Release's Needs a Look; and under the album in the **Fake FLACs** list
+  [Library care](#library-care)'s check leaves. For someone with both **Get albums** and **Look after the library**
+  (everyone while logins are off). There's none on an album marked fine for that issue, none on an album this run of Needs
+  a look has already dealt with, and none when deadwax says it can't check FLACs. It's dimmed while deadwax can't be
+  reached.
+- **"Apply a Release First."** stands in its place for an album that isn't matched to a release: apply one in Release, and
+  the button is there once the library has been read again.
+- **Pressing it** says "Finding…" while the album's pressings are read from MusicBrainz. If they can't be, or the pressing
+  isn't among them any more, it says so under the button. Leave the page meanwhile and nothing opens.
+- **Its sources.** On the phone **Find Another Copy** comes up as a sheet, over Edit album too, which stays open under it
+  with whatever you'd typed. On the Mac it's a page over the one you were on, with **Search Again** in its toolbar. Under
+  the title, the album and pressing; then "Only FLAC copies are shown." and what deadwax says of who your copy came from.
+  The same cards or table, filters and sorts as [Choose a Source](#getting-an-album), starting from your lowest quality.
+  Nothing is ever picked for you here, whatever **When I Tap Get** says, and there's no **Join**: joining somebody's
+  download would replace nothing.
+- **Left out**: somebody your copy came from, or whose copy of this pressing was refused before, is listed last under every
+  sort, their **Get** off, with why in amber.
+- **Get asks first**: a sheet, **Replace this copy of …?**, with the album and what it is now, the copy that would take its
+  place and from whom, what happens to the old songs, what happens if the copy fails, and in red "There is no undo." Under
+  them **Get and Replace**, in red, and **Cancel** at the top. On the Mac Return and Escape are both Cancel, and nothing
+  on the keyboard presses the red button. If another answer comes in under it, from a search made again, the question
+  goes: it was about the list before.
+- **Get and Replace** starts the download and the sources go: the phone and the Mac are back where you pressed the button,
+  with "… is on its way" - over Edit album on the phone, if that's where you were. In [Requests](#requests) its row says
+  "To replace the copy in your library" from the tap, and that is where it's followed, answered or cancelled.
+- While the songs are being replaced, a tag edit's Apply or Delete on that album says "This album's songs are being
+  replaced just now. Try again in a minute.", and changes nothing.
+- **"Nothing was asked for: deadwax couldn't tell which album this copy would replace."** where the sources would be: the
+  deadwax you're signed in to is older than the app. Update it.
 
 ### Server settings
 
@@ -13016,9 +13058,9 @@ build. Narrow the runs to a few albums.
 #### A download that replaces a copy, in Requests (1342-1357)
 
 A download started with the web app's **Find another copy**, as the app's Requests draws it (described under
-[Requests](#requests)). App 0.13 (a build after 23 Dec with it) with deadwax 3.0.18 or later, signed in as an admin. The
-button itself is still the web app's alone, so each of these starts there: in **Needs a look** on the web, Find another
-copy on an album you don't mind being replaced. **Not verified anywhere yet, and nobody has seen any of it**: read in
+[Requests](#requests)). App 0.13 (a build after 23 Dec with it) with deadwax 3.0.18 or later, signed in as an admin. Each
+of these starts from **Find another copy** on an album you don't mind being replaced: in **Needs a look** on the web, or
+in the app from the build that has the button (1369). **Not verified anywhere yet, and nobody has seen any of it**: read in
 the code and run in its tests, never drawn on a screen or run against a real deadwax. The phones: on Green Anole, then
 on Ethan's phone (or "not done yet"), after TestFlight's next build.
 
@@ -13150,6 +13192,68 @@ anything on deadwax: look, and close.
   cover's size under it, the same as at the bottom when you click it. Then **Compare with This Pressing…**: a size under
   each, as in 1365. A cover clicked anywhere else says its size at the bottom as it did.
 
+#### Find Another Copy (1369-1383)
+
+The button, its sources and the question before a Get (described under [Find another copy](#find-another-copy)). App 0.13
+(a build after 23 Dec with it) with deadwax 3.0.18 or later, signed in as an admin. **Not verified anywhere yet, and
+nobody has seen any of it**: read in the code and run in its tests, never drawn on a screen or run against a real deadwax,
+Soulseek or MusicBrainz. The phones: on Green Anole, then on Ethan's phone (or "not done yet"), after TestFlight's next
+build.
+
+**All of these need an album the fake FLAC check flags.** If Needs a Look has none (look under Looks Like a Lossy Copy,
+24-Bit in Name Only and Looks Upsampled in its strip or pop-up), they **may never come up**: say "nothing flagged". None
+of them deletes a song but 1378, which says so; everything before it ends in **Cancel** or in closing the page, and
+nothing is asked of anybody.
+
+- **1369 The button, in three places.** (Both.) **Not done yet - nobody has seen this.** On one flagged album: under its
+  card in **Needs a Look** (on the Mac, under its row's sentences); in **Edit Album**, under the check's line in Needs a
+  Look; and, after a **Check for Fake FLACs** that listed it, under it in **Fake FLACs**. The same small button each time,
+  nothing cut, the thin line under the card or row below it.
+- **1370 A tap on it isn't the row's.** (Both.) **Not done yet - nobody has seen this.** In Needs a Look press the button:
+  "Finding…", then its sources, and Edit album hasn't opened. On the Mac, close them and double-click the button: the
+  album's editor doesn't open beside the list.
+- **1371 Its sources.** (Both.) **Not done yet - nobody has seen this.** On the phone a sheet, on the Mac a page over the
+  one you were on: **Find Another Copy**, the album and pressing (the one your files are matched to), "Only FLAC copies
+  are shown." and a line about who your copy came from. Every copy listed is FLAC. Nothing is picked for you, even with
+  **Pick the Best Source for Me**. Close it, or go Back: you're where you were.
+- **1372 The question, and Cancel.** (Both.) **Not done yet - nobody has seen this.** Press a copy's **Get**: **Replace this
+  copy of …?**, your album, how many songs, what they are and their folder - "FLAC 24/96" or so, though it may say
+  "FLAC · 412 MB" for a moment first - then the copy and who from, two more sentences, and "There is no undo." in red. All
+  of it can be read, scrolling if it must. **Cancel**: the sources are as you left them, and Requests has nothing new.
+- **1373 The keys.** (Mac only.) **Not done yet - nobody has seen this.** Press Get again. **Return**: the question goes,
+  and nothing is in Requests. Get again, and **Escape**: the same.
+- **1374 Search Again keeps to it.** (Both.) **Not done yet - nobody has seen this.** In the sources change a filter and
+  the sort, then **Search Again** with a word changed: still "Only FLAC copies are shown.", and a copy's Get still asks
+  first. Cancel.
+- **1375 Edit Album stays as it was.** (Both.) **Not done yet - nobody has seen this.** In Edit Album on a flagged album,
+  type something in one of Release's fields and don't apply it. Press **Find Another Copy** there, and close the sources:
+  what you typed is still there.
+- **1376 The Mac's page goes with its search.** (Mac only.) **Not done yet - nobody has seen this.** With the sources up
+  from Needs a Look, click **Library Care** in the sidebar, then **Needs a Look**: it's the list, not the sources. Open
+  them again and press ⌘[: the list, and View > Forward is dimmed.
+- **1377 Somebody left out.** (Both.) **Not done yet - nobody has seen this.** **May never come up**: only where deadwax
+  knows who your copy came from, or has refused somebody's, and they're sharing it now. They're last under every sort,
+  "The copy you have came from here" (or why theirs was refused) in amber, and their Get is dimmed.
+- **1378 Get and Replace.** (Either, once.) **Not done yet - nobody has seen this.** **This one can delete the songs you
+  have, and there's no undo**: only on an album you don't mind being replaced. Press **Get and Replace** once: the
+  sources go, you're back where you pressed the button, and "… is on its way" shows - over Edit Album if you were in it on
+  the phone. Requests has the row at once with "To replace the copy in your library" under it. Cancel it there before it
+  has all arrived, and your album is as it was; or leave it, and see 1343 and 1344.
+- **1379 Pressed twice.** (Either.) **Not done yet - nobody has seen this.** With 1378, press the red button twice as
+  fast as you can: one row in Requests, not two.
+- **1380 Already on its way.** (Both.) **Not done yet - nobody has seen this.** While 1378's row is still arriving, press
+  **Find Another Copy** on that album again: "Already downloading" (or "Already downloaded") where the sources would be,
+  and nothing to join or get.
+- **1381 Apply a Release First.** (Both.) **Not done yet - nobody has seen this.** **May never come up**: on a flagged album
+  that is also Not Matched to MusicBrainz. "Apply a Release First." where the button would be, in all three places.
+- **1382 Without the permissions.** (Both.) **Not done yet - nobody has seen this.** Only with logins on, and a person who
+  isn't an admin to sign in as here. With **Look after the library** on and **Get albums** off (People, on the web), open
+  the app as them: Needs a Look has the flagged album and its sentences, and no button.
+- **1383 VoiceOver.** (Both.) **Not done yet - nobody has seen this.** The button reads "Find another copy of …" with the
+  album's name, apart from its card; on the Mac it's among the row's actions. In the question, the title and each
+  sentence are read, "There is no undo." the last, then Get and Replace. In the sources somebody left out reads why, and
+  has no Get among its actions.
+
 ## What it can't do yet
 
 These are the web app's for now - open deadwax's address in a browser for them, since nothing in the app takes you
@@ -13158,8 +13262,6 @@ there. Looking after deadwax isn't among them any more: every managing tool is t
 - **The visualizer on the iPhone**: the web app's, on a desktop. On the Mac the player bar's **Visualizer** shows the
   five drawings, with their options and full screen (see [The Mac app](#the-mac-app)); each opening starts afresh -
   nothing it drew is kept once it closes - and it has no setting of its own for sensitivity to flashing light.
-- **Find another copy**: its button, and choosing the copy, are the web app's. A download started there is followed and
-  answered in the app's [Requests](#requests).
 - **The page following an artist** whose albums [Move albums](#managing-an-artist) moved to their name now.
 - In **Search**, an artist you don't have's page lists their albums, without their description or links, on the
   phone (on the Mac it's an artist's page, About included, still without the links). A search

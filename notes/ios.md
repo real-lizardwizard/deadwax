@@ -46198,3 +46198,106 @@ Mac.
 ### Not verified
 
 Nobody has seen or heard it on a phone or a Mac: docs/ios.md, checks 1362-1368.
+
+## Find Another Copy, the ask (F4c)
+
+The last of F4c's slices (23 Dec): the button in its six places, Sources in its "replaces" mode, and the one question
+before a Get, on the iPhone and the Mac. The web's are F4b's (notes/audio-check.md): app/FindAnother.tsx,
+useFindAnother.ts, Sources.tsx, ReplaceConfirm.tsx. No engine file, nothing under DeadwaxAudio; the app stays 0.13 (13).
+
+It ends in a person's songs being deleted with no undo, so what may be sent is a matter of types in Core
+(**SourcesFind.swift**), never of a check a button makes.
+
+### The one choke point
+
+- **What a search is for is fixed as it is made** (`SourcesFind`: a release, and the `ReplaceTarget` another copy is looked
+  for of, or none). `SourcesSearch` holds it as a `let`, and no run of it - a Get, Search Again, Try Again, deadwax coming
+  back - takes a release or an aim. It is never read off an answer: Find's early answer, for a pressing already on its
+  way, says nothing of a replace.
+- **An answer is read only beside its search** (`SourcesFound`). An ordinary one gives a Get's body, which has no
+  `replaces` whatever its answer carries; another copy's gives no body at all, only a question (`question`), and none for
+  somebody left out, for a card of an earlier list, or where the answer named no folder.
+- **The question's yes gives one consent** (`CopyAsking.yes`, spent by it), which nothing else can make (`CopyConsent`'s init
+  is fileprivate), and `SourcesFind.replace` builds the body from the CONSENT'S own fields: the copy, its files, the
+  runners-up as they were shown when it was asked, the folder. Nothing is read from the list as it stands by then.
+- **And only for the folder the question named**, compared to the code unit (`WebText.same`): Swift's == takes a composed
+  accent for a decomposed one, and those are two folders. What is sent is the server's own string, from its answer's
+  `replaces.path`, never the album's name or the scan's spelling put together again.
+- **One place sends**: SourcesSheet's `send`, the only caller of RequestsModel.enqueue, from an ordinary Get or a pick
+  (`found.get`) and from `replaceCopy`. The Mac's table and its VoiceOver action go through the same `ask`; its menu is
+  empty, and Return and a double-click download nothing, as they always have. No retry builds a download: Another Source,
+  Same Source Again and the answers in Requests are the server's, by the job.
+
+App Design's eight (rulings of 23 Dec), each a test seen red once: a. the consent names its copy; b. nobody left out can be
+asked about; c. the aim outlasts Search Again, a filter, an error and coming back; d. an ordinary search never makes a
+replace; e. no menu item sends; f. a second press of the red button sends nothing; g. two spellings of an accented folder
+are told apart; h. no retry path builds a download. FindAnotherCopyTests has a-d, f and g over the types;
+tests/test_ios_find_another_ask.py holds the App to there being one of each (e, h, and that nothing else makes a body, a
+consent or a question).
+
+### The apps' own ways, on purpose
+
+Ruled by App Design, 23 Dec - not to be "fixed" back to the web's:
+
+1. **The Mac's is a page of its own** (`AppRoute.anotherCopy`, MacAnotherCopyPage), put over the page its button is on. Not
+   the album you don't have's page with its Sources tab: that page's Get the Album would file a second copy beside the
+   first. It has no Get the Album, no Pressing and no store line, and it is there only while its Get is.
+2. **The question is a sheet of ours on both devices**, in Remove a Person's parts: the web's five sentences whole, "There is
+   no undo." in red. **Return and Escape are both Cancel's**, and the red button has no key. (One SwiftUI button holds one
+   shortcut, so Return's is a second Cancel, drawn as nothing.)
+3. **The phone's editor stays open** under Sources, what is typed kept, where the web closes its panel. So the editor can
+   write while a replace is on its way for that very album: that is the case the 409s of "The 409 while an album is being
+   replaced" (above) exist for, and AlbumBeingReplacedTests holds what each says (tests/test_ios_being_replaced.py: nothing
+   in the button's file closes an editor). Tags' Apply and Delete are the two refused at once; a release's Apply and a
+   cover take the album's lock and wait for the replace to end. The app's notice is drawn over the
+   editor too (`EditNotice`), since the tabs' own lies under the sheet.
+4. **No Join in this mode**: joining somebody's Get replaces nothing. The web's box offers it.
+5. **A server that doesn't know how** (before 3.0.12, whose answer names no folder) is said where the sources would be, and
+   no card is drawn: the web draws them and refuses at the Get. A listener reads NOT_ASKED alone; whoever runs deadwax has
+   the web's NO_FOLDER_WHY folded under it, ending "... is the server older than this app?".
+6. **"Starting…" says what it is for** ("To replace the copy in your library") from the tap, where the web's row says so
+   once deadwax has answered.
+7. **The question goes when another answer lands under it**: tighter than the web, whose question may stand over a list it
+   was never asked of. The consent would send the copy it named all the same (a).
+8. **Out of reach, the button is off** with everything else managing, and so is Get and Replace.
+
+The filters and the quality floor apply as in any Get, and nothing of a card's score or facts goes with the download.
+The question's title keeps its sentence case, as every question of the apps does (TitleCase.isQuestion); its buttons are
+in Title Case.
+
+### Core
+
+- **AnotherCopy.swift**: `found` is the web's `anotherGet` - the album's OWN pressing among its release group's, by its
+  files' release id, never the first and never the usual one; a list MusicBrainz broke off is searched for nothing - and
+  `AnotherLookup` its one look-up out (useFindAnother.ts): only the newest press opens anything. Letting a look-up go
+  drops its problem too, where the web's `stop()` keeps it: the apps' pages stay alive under what is put over them.
+- **ScanAlbum.releaseGroupMbid** in a commit of its own (App Design), read leniently: "" on a server that sends none, and
+  the button is then "Apply a Release First.". Fixtures/library/scan.json is a real scan's answer
+  (ios/scripts/scan_answers.py: real FLACs, the server's own route), and ScanAlbumTests decodes that.
+- **`leftOut`**: listed last under every sort, never the best, never among anybody's runners-up; Match and the sorts are
+  otherwise as they were. replace-vectors.json has `anothers` and `folders`, get-vectors.json `lefts`.
+
+### App
+
+- **FindAnother.swift**: `FindAnotherModel` (the look-up, one for the app: the kept pressings first, then MusicBrainz through
+  deadwax), `FindAnotherButton` (the button, or "Apply a Release First.", or nothing), and `FindAnotherHost`, which each of
+  the pages wears: how Sources opens there (`AnotherOpener`: the phone's sheet, the Mac's page), and when a look-up is let
+  go - another tab, page, editor or album in front, or the page gone.
+- **Never inside a row's own press.** The phone's card has it in a foot of its own (PhoneCardFoot), the hairline under both;
+  a Fake FLACs row the same; the Mac's found row beside its button. In the Mac's Needs a look it is under the cells, where a
+  double-click used to open the row: `MacColumnList.buttonsBelow` makes one there nobody's but the button's. VoiceOver,
+  which reads that row as one element, has it among the row's actions.
+- **The Mac's page and its Get go together.** `findAnother` sets the Get, then pushes the page (the push asks whether the Get
+  lasts); `endSources` takes the page off whichever stack holds it (`leaveAnother`); Back ends the Get by the rule every
+  page's Get has. So nobody comes back to a page with no search: Forward leaves it out (MacHistoryStore), and a sidebar
+  row's move is made from the page under it (`macMove`, `macWhere`). Under it the sidebar shows the Manage row it was
+  opened from.
+- **A pressing already on its way** shows the store's box, as in any Get, and `stands` keeps the cards away.
+
+### Not verified
+
+- Nothing here has been drawn on a screen, or run against a real deadwax, slskd or MusicBrainz (docs/ios.md, checks
+  1369-1383). The sheets over the phone's editor (Sources, then the question over it: three deep) above all.
+- That Catalyst gives a hidden button's Return its press while Tab is on the red button: the red button has no key of its
+  own, but Keyboard Navigation's Space presses whatever has the focus, which is macOS's.
+- What a double-click on the Mac's button does was read from the gesture's code, not tried.
