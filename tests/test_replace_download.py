@@ -1513,7 +1513,8 @@ def test_a_rows_words_are_the_replaces_own_and_only_while_they_are_about_where_i
     assert listed["error"] == "Completed, Rejected: /home/slskd/x is not shared"
 
 
-def test_a_copy_refused_with_nobody_left_to_ask_keeps_its_sentence_as_the_rows_words(world, says):
+def test_a_copy_refused_with_nobody_left_to_ask_says_so_in_the_rows_words(world, says):
+    """(3.0.17) The row draws `words` in the error's place and has no answer open, so `words` says how it ended."""
     downloads, music, store = world
     slskd = Slskd()
     job_id = ask(world, alternatives=())
@@ -1524,7 +1525,10 @@ def test_a_copy_refused_with_nobody_left_to_ask_keeps_its_sentence_as_the_rows_w
     listed = row_of(world, slskd, job_id)
     assert listed["error"] == f"The copy from {FIRST} is the same copy you have and there is no other source."
     assert (listed["replaces"]["state"], listed["replaces"]["answers"]) == ("failed", [])
-    assert listed["replaces"]["words"] == f"The copy from {FIRST} is the same copy you have."
+    assert listed["replaces"]["words"] == listed["error"]
+    #? and what the replace keeps of the ask is still there for "another", were a source to turn up
+    kept = job_of(world, job_id)["replaces"]
+    assert kept["path"] and kept["old"] and kept["tries"] == 1
 
 
 def test_retry_after_the_three_asks_nobody_and_says_another_is_the_door(world, says):
