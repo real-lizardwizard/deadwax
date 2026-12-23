@@ -485,7 +485,7 @@ def test_slskds_folder_inside_the_library_replaces_nothing(tmp_path, monkeypatch
     folder = old_album(library)
     old, job = snapshot(folder), new_copy(downloads)
 
-    nothing_written(world, job, old, None, SERVER, "SLSKD_DOWNLOAD_PATH is inside LIBRARY_PATH")
+    nothing_written(world, job, old, None, SERVER, "SLSKD_DOWNLOAD_PATH is inside LIBRARY_PATH", "overlap")
 
 
 def test_a_damaged_copy_is_the_copys_refusal_with_its_songs_named(world):
@@ -548,7 +548,7 @@ def test_the_file_replaced_is_the_file_that_was_checked(world):
     swapped.write_bytes(song(77))
     os.utime(swapped, (stamp, stamp))
 
-    nothing_written(world, job, old, new, SERVER, "02 - Glass.flac in slskd's folder isn't the file that was checked")
+    nothing_written(world, job, old, new, SERVER, "02 - Glass.flac in slskd's folder isn't the file that was checked", "moved")
 
 
 def test_a_download_gone_since_it_was_checked_blames_nobody(world):
@@ -556,7 +556,7 @@ def test_a_download_gone_since_it_was_checked_blames_nobody(world):
     folder, old, job, new = checked(world)
     (downloads / FOLDERS[PEER] / NAMES[1]).unlink()
 
-    nothing_written(world, job, old, new, SERVER, "the copy's 02 - Glass.flac isn't in slskd's folder any more")
+    nothing_written(world, job, old, new, SERVER, "the copy's 02 - Glass.flac isn't in slskd's folder any more", "moved")
 
 
 def test_a_copy_never_checked_is_never_executed(world):
@@ -577,7 +577,7 @@ def test_a_download_folder_deadwax_cant_clear_replaces_nothing(world):
     folder, old, job, new = checked(world)
     os.chmod(downloads / FOLDERS[PEER], 0o555)
     try:
-        nothing_written(world, job, old, new, SERVER, FOLDERS[PEER])
+        nothing_written(world, job, old, new, SERVER, FOLDERS[PEER], "locked")
     finally:
         os.chmod(downloads / FOLDERS[PEER], 0o755)
 
@@ -592,7 +592,7 @@ def test_no_room_for_the_new_songs_beside_the_old_replaces_nothing(world, monkey
 
     monkeypatch.setattr(replace_copy.shutil, "disk_usage", usage)
 
-    nothing_written(world, job, old, new, SERVER, "beside the old ones until they are swapped")
+    nothing_written(world, job, old, new, SERVER, "beside the old ones until they are swapped", "room")
     assert asked[0] == folder, "asked of the library, where they are staged"
 
 
@@ -1577,7 +1577,7 @@ def test_a_checked_song_deadwax_can_no_longer_read_is_not_the_file_that_was_chec
     source.write_bytes(id3_in_front(source.read_bytes()))
     os.utime(source, (stamp, stamp))
 
-    nothing_written(world, job, old, new, SERVER, "02 - Glass.flac in slskd's folder isn't the file that was checked")
+    nothing_written(world, job, old, new, SERVER, "02 - Glass.flac in slskd's folder isn't the file that was checked", "moved")
 
 
 # ---------------------------------------------------------------- L3: a long name stages

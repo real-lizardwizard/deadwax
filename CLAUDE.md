@@ -112,7 +112,9 @@ src/
                    person's library (library_membership, user_credentials, library_flags,
                    library_seed, store_index_scanned - see "Personal libraries"); and (F4) who each album's
                    songs came from (album_source, written at filing) and whose copies of a release were
-                   refused (copy_refused) - see "F4 - Find another copy" in notes/audio-check.md.
+                   refused (copy_refused), and a download fetched to replace a copy (jobs.replaces_json:
+                   the album as it was at the ask, where the replace stands) - see "F4 - Find another copy"
+                   in notes/audio-check.md.
   descriptions.py  PURE. An artist's or an album's short description (2.0.13): Navidrome's own read as
                    text first, else Wikipedia's summary by MusicBrainz -> Wikidata -> enwiki; Wikidata's
                    one-line subtitle; kept 30 days (none 3) - see "Descriptions on the artist and album
@@ -143,7 +145,12 @@ src/
   saved_index.py   what those answers mention, indexed in the same file (FTS5) and searched under any
                    words - GET /search_musicbrainz/saved, Search's saved rows - see "Search what's
                    saved (2.0.0-player.56)".
-  poller.py        background task: slskd transfers -> job status transitions.
+  poller.py        background task: slskd transfers -> job status transitions. And (F4) a download fetched to
+                   replace a copy: checked where slskd left it instead of filed, then replaced, refused (three an
+                   ask) or held for its listener, whose answers it acts on (_check_replacement, _replace_now,
+                   answer_replacement, resume_replacements) - notes/audio-check.md "F4a, commit C". A pass's
+                   verdict on any download is written only while it is still open, from the source the pass
+                   saw (store.settle_open): one cancelled meanwhile is never filed, checked or retried.
   organizer.py     writes downloads into the library - always a move (2.1.13). Plan/execute split.
   retag.py         the metadata manager's write half - applies a chosen release to an album
                    already on disk. Same plan/execute split, for the same reasons.
@@ -172,7 +179,9 @@ src/
                    one for one (plan_replace, execute_replace, replace under the locks; passes, pure, says whether
                    a copy may) - staged by copy, the old tags and pictures carried, each old song looked at
                    again before its one atomic rename (_moved_on). The album by the one path the library lists it
-                   under (listed_path). Reached by no route yet. See notes/audio-check.md "F4 - Find another copy".
+                   under (listed_path). And the job's side (commit C), pure: every sentence a replace's row can
+                   show, where it stands and which answers are open (row_state, answers, row - /jobs' `replaces`).
+                   See notes/audio-check.md "F4 - Find another copy".
   flac_mp4.py      PURE. A FLAC file as an MP4 of the very same frames, no ffmpeg - what makes
                    Safari's seeks land. See "FLAC in an MP4, for Safari". And as a FRAGMENTED
                    MP4, `fmp4_layout()`, for the gapless stream - see "One stream for FLAC".
@@ -277,7 +286,10 @@ src/
                    it is passed - the album cover's route and the playlist picture's), app.py, json_etag.py (JSON with an ETag and the 304, shared by the library scan and
                    /album_index), same_origin.py (refuses
                    writes another website asks for - see "The 1.0.1 fixes")
-  routes/          search_musicbrainz, download, monitor_slskd, interface_logs (the event log's
+  routes/          search_musicbrainz, download (and F4: /enqueue with `replaces`, and
+                   POST /download/jobs/{id}/replacement, a listener's answer to a copy fetched to replace one -
+                   Look after the library's; see notes/audio-check.md "F4a, commit C"), monitor_slskd,
+                   interface_logs (the event log's
                    stream, and since 2.0.0-player.33 /recent: the last 500 page-bound lines
                    src/logger.py keeps, numbered - see "Server settings and the log in the
                    app"), library,
@@ -418,7 +430,7 @@ ui/                Preact + Vite + TypeScript: the app (src/player/main.tsx -> s
                    ui/src/lab/ is the turntable's test bench at /player/lab/, a third page built
                    in a pass of its own: the real Turntable and deck over signals it makes, set
                    beside an ideal turntable - see notes/turntable-bench.md.
-tests/             6208 tests, all Python, all fixture-driven (+ ui/test/*.sim.cjs scripts)
+tests/             6320 tests, all Python, all fixture-driven (+ ui/test/*.sim.cjs scripts)
 ios/               the native iPhone app (SwiftUI), built on James's Mac, never in the image:
                    DeadwaxKit/ (its Core tested on Linux with swift.org's toolchain in
                    ~/.local/swift, its Audio engine on ios.yml's macOS runner), App/, the
@@ -643,7 +655,7 @@ phone's sheet.
 
 ```bash
 .venv/bin/python -m src.main          # needs .env; the dev one sets DB_PATH=.devdata/jimbrainz.db
-.venv/bin/python -m pytest tests/ -q  # 6208 tests (the audio ones skip without numpy, soxr and soundfile)
+.venv/bin/python -m pytest tests/ -q  # 6320 tests (the audio ones skip without numpy, soxr and soundfile)
 ```
 
 Frontend, from `ui/`. **Needs Node `^20.19.0 || >=22.12.0`** — see `notes/tooling.md`:
@@ -681,7 +693,7 @@ code sees before James's Mac (notes/ios.md).
 
 ## What the tests cannot tell you
 
-All 6208 tests are fixture-driven, and **nothing in the suite has ever talked to a real
+All 6320 tests are fixture-driven, and **nothing in the suite has ever talked to a real
 slskd** - the application now has, once, and the first search it tried was refused. The parts
 most likely to break on deployment are exactly the parts tests can't reach:
 

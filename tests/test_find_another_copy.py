@@ -5,7 +5,7 @@ refused are kept by release (copy_refused), and a Find sent with `replaces` sear
 complete - FLAC folders only, the people whose copy is known bad marked with the reason and sorted last, or
 "unknown" said when nobody knows who the copy came from.
 
-Nothing replaces anything yet: an /enqueue carrying `replaces` is still refused as any second copy is.
+The /enqueue that carries `replaces`, and everything after it, is tests/test_replace_download.py's (commit C).
 
 Real SQLite, real FLACs with real tags in a scratch library (write_flac, as test_store_index.py), the real
 organizer and poller for the filing, the whole app start() builds for the routes (no lifespan, so nothing
@@ -33,7 +33,6 @@ from tests.test_matching import make_file, make_response
 from tests.test_store_index import DUMMY, RELEASE, on_disk
 
 FIND = "/deadwax/download/find_candidates"
-ENQUEUE = "/deadwax/download/enqueue"
 NOON = "2026-12-20T12:00:00+00:00"
 
 
@@ -263,7 +262,8 @@ def test_unknown_is_said_and_only_then():
 
 
 def test_every_refusals_code_has_words():
-    assert set(replace_copy.WHY_WORDS) == {"same", "lossy", "padded", "upsampled", "incomplete", "not_flac", "damaged", "kept"}
+    assert set(replace_copy.WHY_WORDS) == {"same", "lossy", "padded", "upsampled", "incomplete", "not_flac", "damaged", "kept",
+                                           "replaced"}
     assert replace_copy.day("not a time") == "" and replace_copy.day(None) == ""
 
 
@@ -529,19 +529,3 @@ def test_a_download_of_the_release_already_under_way_still_stops_the_search(tmp_
 
     assert slskd.searched == [] and body["candidates"] == []
     assert body["downloading"]["job_id"] == job_id
-
-
-def test_an_enqueue_carrying_replaces_is_still_refused_as_any_second_copy_is(tmp_path, store):
-    """Until the replace is built: `replaces` on /enqueue is dropped, and the held pressing refuses it."""
-    held(tmp_path, store)
-    slskd = Slskd()
-    app = start()
-    app.state.store = store
-    app.state.slskd_client = slskd
-
-    answer = TestClient(app).post(ENQUEUE, json={
-        "username": "bob", "directory": "@@bob\\Portishead\\Dummy", "release": RELEASE, "replaces": DUMMY,
-        "files": [{"filename": f"@@bob\\Portishead\\Dummy\\0{n} Track {n}.flac", "size": 1} for n in (1, 2)]})
-
-    assert (answer.status_code, answer.json()["detail"]) == (409, f"already in your library: {DUMMY}")
-    assert slskd.asked == [] and run(store.jobs_with_status(("queued",))) == []

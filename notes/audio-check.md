@@ -819,3 +819,253 @@ test fails rather than hangs when the order is wrong.
 - **(review) A path the disk folds case for** is refused by the listing on this Mac (APFS); on the server's
   filesystem such a path simply isn't a folder. The test passes either way and proves the rule only where case
   folds.
+
+### F4a, commit C - the replace joined to a download
+
+A and B were reached by nothing: Find could look for another copy, and `replace_copy.replace` could put one in
+place, but no download ever met either. C is the job between them. Nothing in `ui/` or the apps changed: F4b and F4c
+build on what `/jobs` says here.
+
+**The job.** A download fetched to replace a copy is an ordinary job with one more column, `replaces_json`
+(`JOB_COLUMNS`, so a database from before gains it): `path` (the album, as the library lists it), `old`
+(`replace_copy.snapshot` of the folder at the ask), `left_out` (`{peer: reason}` - who was left out of that ask's
+picking), `tries` (copies refused in this ask); once checked, `new` (the copy's snapshot), `files` (its files in
+slskd's folder as `file_identity` records them), `evidence` and `why`; and `state`, what it waits for or ended as.
+There is **no new status**: a replace job goes `queued` / `downloading` like any, `organizing` while it is checked
+(`checking` 1) or replaced (`checking` 0), and then `organized` (replaced), `failed` (a copy refused, as a damaged
+download is) or `complete` with words in `error` and a `state` (it waits, or ended without replacing).
+
+**`/enqueue` with `replaces`** (declared on `EnqueueRequest`) needs Look after the library beside Get albums, is
+refused exactly as a Find for another copy is (`_replacing`, now with `exact`), and also: the path must be the
+listed spelling (400, `replace_copy.OTHER_PATH`), and the server must be one that files (503 `auth.Explained`,
+`CANT_REPLACE`, the two settings named for whoever runs deadwax). Under the release's lock it never joins a
+download (logins on), `already_have(..., replacing=True)` waives **only** the held copy - a download of the release
+already under way still refuses - the folders are looked at once more (`folders_problem`), and the snapshot is taken
+before slskd is asked. Runners-up that aren't all FLAC (`replace_copy.all_flac`) are dropped; the pick itself is
+not refused there - the check refuses it.
+
+**Nobody joins a replace, and nothing offers one.** `store.in_flight_job` skips a job with `replaces` unless asked
+with `replacing`: `in_flight` (so the join at `/enqueue`, `/store_state`, an ordinary Find) never sees it, the join
+route answers 409 `NOT_JOINED`, and `already_have` always asks with `replacing=True` - so while a replace is under
+way every other download of that release, ordinary or not, is refused as "already downloading from X". Both retries
+pass `replacing=bool(job["replaces"])`, and need Look after the library for such a job (`_may_replace`).
+
+**The poller: checked, never filed** (`poller._check_replacement`, from `_organize_if_enabled`). The plan first,
+with `new=None` (`plan_replace` only looks):
+
+| the plan says | what happens |
+| --- | --- |
+| `wait` | `still_arriving`, polled again, as a filing is |
+| the copy's (`damaged`, `not_flac`, `incomplete`) | refused |
+| the album's (it changed since the ask, it is being replaced, it is gone) | the job ends: `complete`, state `ended`, "Nothing was replaced: " and the plan's words |
+| the server's (no room, a folder it can't write) or any exception | the job pauses: `complete`, state `paused`, "This copy is downloaded, but it couldn't be put in place yet: " and the words |
+
+Then `passes(songs)` without verdicts - half the songs being the very audio held refuses it as `same` **before
+anything is measured** - else each song and each gap is checked where it lies (`audio_check_kept.check_file`: kept
+by its audio key, as any check is; one that can't be checked is a song nobody judged) and `passes` decides:
+
+- **replace** -> `_replace_now`: state `replace` and `organizing` (checking 0) are written BEFORE a song moves, then
+  `replace_copy.replace` with no lock held; afterwards `index_folder`, the levels and the check of the songs where
+  they are now (`_measure_later` / `_check_later` take `paths`), and `store.replaced` in one transaction: the
+  album's `album_source` rows become the new peer's alone, each old source (the ask's `left_out` people whose
+  reason is `source`) goes to `copy_refused` as `replaced` ("You replaced their copy"), the job `organized` with
+  the sentence in `replaces.said`. No review enrolment, no `grant_job`: the album, its store id and its holders are
+  what they were.
+- **refused** -> `_refuse_replacement`: ONE transaction (`store.refuse_copy`, which gained `copy_refused`,
+  `replaces` and `status`): the job `failed` with the words, the source's `tried` entry marked `refused: <code>`
+  (and `damaged: <reason>` for a damaged one, so every app draws it as it draws a damaged download), the peer's
+  `copy_refused` row, every file of the copy in `refused_files`, and the notice (`kind` `refused`, or `damaged`),
+  `moving` unless it was the third. Then `_move_on`, which now builds on the notice's own `said` and `kind`.
+- **held** -> `complete`, state `held`, `why` (`findings`, `borderline`, `unjudged`), the evidence
+  (`AlbumVerdict.summary()`), both snapshots and the files kept, and "This copy is waiting for you: ...".
+
+**Three an ask** (`replace_copy.TRIES`). `tries` counts copies refused - by the check, as damaged, or passed on -
+never a peer who declined or a transfer that failed (those never reach the check). The third refusal isn't
+`moving`: the job stays `failed` with "... Three copies were tried and none could replace yours. Your album is
+unchanged." and its transfers are tidied (`_tidy_refused`). `untried_alternatives` skips the `left_out` people
+whatever the client sent.
+
+**"Left where slskd put them"** means exactly this: a refused or passed-on copy's files are not deleted, moved or
+renamed by deadwax. They stay in slskd's download folder under the folder slskd made; their identities (path, size,
+mtime) are in `refused_files`, so no later filing takes them for its own and the next source's files are found
+beside them; the transfers leave slskd's list when the job stops (`tidy_cancelled_transfers`), and partials go only
+with `SLSKD_INCOMPLETE_PATH` set, as for a cancelled download. Clearing them is the listener's, in slskd - as it is
+for a damaged download today. `forget_gone_refusals` forgets the rows, at a start, once the files are
+gone.
+
+**The answers: `POST /deadwax/download/jobs/{job_id}/replacement`** (`require("library")`; body `{answer}`, one of
+`replace`, `another`, `keep`, `finish`; ROUTES has it). Whoever asked for the download, or Everyone's downloads
+(`_job_for`, 404 otherwise). 409 `NOT_REPLACING` for an ordinary download, 409 `NOT_OPEN` for an answer not in
+`replace_copy.answers(job, sources_left)` now, 503 `Explained` for `replace`/`finish` on a server that files
+nothing. Under the release's lock it only RECORDS (`poller.answer_replacement`); the poller's next pass acts
+(`resume_replacements`, after `resume_moves` in every poll), so a request never waits on an album being copied and
+one thing at a time writes to an album:
+
+| answer | open when | what it records |
+| --- | --- | --- |
+| `replace` | `held`, `paused` | `organizing`, state `replace` (or `check`, checking 1, for a copy never checked - a pause before the check) |
+| `another` | `held`, `paused`, `failed`, `cancelled` - and only while a never-tried source is left; also needs Get albums | a copy in hand is given up as `keep` would (`copy_refused` `kept`, its files in `refused_files`), `tries` 0, a `moving` notice: `resume_moves` asks the next source |
+| `keep` | `held`, `paused` | `complete`, state `kept`, "You kept the copy you have.", the peer in `copy_refused` as `kept`, the files in `refused_files`, the transfers tidied |
+| `finish` | `stopped` | as `replace`: the plan is made again, song by song |
+
+**A stop.** `organizing` with `checking` 1 is a check: `check_again` checks it again at start (nothing had moved).
+`organizing` with `checking` 0 is a replace begun: `settle_interrupted_filing` makes it `complete`, state
+`stopped`, with `STOPPED_REPLACING` - never run again unattended; "finish" is its only answer. A replace that
+fails part way (`results["failed"]`, or an exception) is `stopped` the same way with "The replace didn't finish:
+..." and B's own count. An answer recorded and then a stop before the poller's pass is settled by the same two
+rules (state `replace` -> stopped; state `check` -> checked again). A server that stopped filing while the copy came
+(a path unset in the settings) pauses the job with "this server isn't adding downloads to the library just now".
+
+**"Clear finished" never takes a replace that waits** (`store.REPLACE_WAITS`: state `held`, `paused`, `stopped`,
+`check`, `replace`) - in `delete_jobs` and `_finished_in_view` - because the row is the only way to answer it. Kept,
+ended, replaced and failed ones clear like any.
+
+**What `GET /download/jobs` gains** (as first built; `words` and `detail` are as the review below left them - its
+"`replaces`, exactly" is the one to build on). Every row is as it was (`status`, `outcome`, `error`, `notice`, ... -
+`outcome` is still `filed` for `organized`, `failed` for `failed`, null otherwise). Two additions:
+
+- a row whose job replaces a copy has **`replaces`**: `{path, state, why, evidence, words, answers, sources_left}`
+  (`replace_copy.row`) -
+  `state`: `coming`, `checking`, `replacing`, `replaced`, `held`, `paused`, `stopped`, `kept`, `ended`, `moving`
+  (a copy refused, the next source being asked), `failed`, `cancelled` (`row_state`, read from the status first, so
+  a stored state never outlives the status it was written with);
+  `why`: for `held`, `findings` / `borderline` / `unjudged`, else null;
+  `evidence`: for `held`, the checked copy's `AlbumVerdict.summary()` (`flacs`, `judged`, `suspect`, `borderline`,
+  `flagged`, `issues`, `evidence`, ...), else null;
+  `words`: the row's sentence (since the review: always the replace's own, a listener's - never the job's `error`);
+  `answers`: which of `replace`, `another`, `keep`, `finish` the route takes now;
+  `sources_left`: runners-up never tried and not left out.
+  The two snapshots and the files never leave the server (`list_jobs` reads `replaces_json` through
+  `json_remove`).
+- each `earlier_sources` entry of any row may carry **`refused`**: `copy_refused`'s code for a copy refused as a
+  replacement (`same`, `lossy`, `padded`, `upsampled`, `incomplete`, `not_flac`, `damaged`, `kept`); a damaged one
+  also keeps `damaged`, as before.
+
+A refused copy's `notice` is the damaged downloads' shape with `kind: "refused"` (or `damaged`) and `said`, its
+first sentence.
+
+**The words** are named constants in `replace_copy.py` (`COPY_WORDS`, `HELD_WHY`, `THREE_TRIED`, `WAITING`,
+`KEPT_WORDS`, `PASSED_ON`, `DIDNT_ARRIVE`, `NOTHING_REPLACED`, `NOT_YET`, `NOT_FINISHED`, `NOT_FILING`,
+`STOPPED_REPLACING`, `REPLACED_WORDS`, `ADDED_WORDS`) and `routes/download.py` (`CANT_REPLACE`, `NOT_JOINED`,
+`NOT_REPLACING`, `NOT_OPEN`); none is a literal in an `update_status` call, so `ui/test/errors.sim.cjs` reads the
+same sentences it did. In the job's `error`, `NOT_YET` and `NOT_FINISHED` are followed by a colon and the plan's or
+the exception's own words, which can name a path or an exception: the web shows a job's error through `safeWords`,
+which hides such words from a listener. `replaces.words` never carries them (the review, L2).
+
+### NOT verified (F4a, commit C)
+
+- **Nothing here has met a real slskd or real Soulseek.** Every test's slskd is the damaged downloads' fake; the
+  check's verdicts are given by audio (one test uses the real `check_file` over kept rows, none measures real
+  music). Where slskd really leaves a second source's folder beside a refused one, and how long a 24-bit album's
+  check takes inside a poll (the poller waits on it, as it waits on a filing), were not seen.
+- **No client draws any of it.** `replaces` on `/jobs`, the notice's `kind: "refused"` and `said`, and
+  `earlier_sources`' `refused` are read by nothing yet; the web shows a notice of a kind it doesn't know through
+  `safeWords`, the apps were not looked at. The sims that read these files were run and are green with no `ui/`
+  change; that proves the old sentences are where they were, not that the new ones read well on a row.
+- **A second ask while one waits**: a new `/enqueue` with `replaces` is not refused while an earlier replace of the
+  same album is `held` or `stopped` (those are `complete`, not in flight). Whichever replaces first wins; the other
+  ends with "has changed since you asked". A `stopped` one left unfinished while another copy replaces the album
+  was not tried.
+- **`/retry` of a replace job doesn't start a new three** (only `another` does) - and since the review (L3) asks
+  nobody once three were refused. `/retry_same` is not refused there: it fetches the refused copy again, which is
+  checked and refused again.
+- **`docs/` says nothing of any of this** (not this commit's): the 409s, the 503 and the new job states are not in
+  troubleshooting.md.
+- **A listener who never answers**: a held copy waits for ever, its files in slskd's folder and its row out of
+  Clear finished's reach. Nothing times it out.
+
+### F4a, commit C's review - what an independent read found, and what changed
+
+The same reviewer, driving the real poller, store and routes against the fake slskd. Nothing above Medium; all
+taken, each with a test that fails without it.
+
+**M1 - a cancel that landed during a poll pass was overwritten, and the album replaced anyway.** A pass reads its
+open jobs once (`store.open_jobs`), then goes through them; `complete` was written unguarded and the job checked.
+The shape is older than F4 - an ordinary download cancelled in that instant was filed the same way - but a check
+and a replace now run inside the loop, so "that instant" became minutes, and the outcome songs deleted after a
+cancel. `store.settle_open(job_id, status, error, username)` writes the poller's own verdicts - `complete`,
+`failed`, `downloading` - only while the row is still `queued` or `downloading` **and still coming from the source
+this pass saw**, in the statement itself; when it wasn't written, nothing is checked, replaced or filed
+(`complete`), nothing is retried by `AUTO_RETRY_PEER` (`failed`). **This holds for every job, not only a replace:
+an ordinary download cancelled between the pass's read and its own turn is no longer filed, and one that failed in
+that moment is no longer marked failed over the cancel and started again by itself.** The same-source half covers a
+download cancelled and sent to its next source inside the window: what slskd said of the first source's transfers
+finishes nothing. (The ruling named `complete`; `failed` and `downloading` were the same unguarded write in the same
+loop, and were given the same guard.)
+
+**M2 - "finish" that met a server refusal turned a part-replaced album into `paused`**, offering replace, another
+and keep under "nothing was replaced"; "keep" then said "You kept the copy you have" of an album one song new and
+two old. `replace_copy.settled(refusal, new, songs, begun)` (pure) now decides what a refusal that isn't the copy's
+makes of the job: the album's ends it; the server's pauses it - **unless the album already holds new songs
+(`replace_copy.songs_new`, read from the folder's own audio, not from a plan) or the replace had begun** (`begun`,
+kept on the job from the first time it is `stopped`), when it stays `stopped`, "finish" its only answer, and its
+words count the new songs. A job stopped with nothing yet new also stays `stopped` (the ruling's "it came from
+`stopped`"): "0 of this album's 3 songs are the new copy's ...".
+
+**L1** - an album refusal on a finish said "Nothing was replaced" with songs already new. With any new, both the
+sentence and the job's error count them ("1 of this album's 3 songs is the new copy's and the rest are as they
+were") and the plan's ", so nothing was replaced" is taken out of its words.
+
+**L2 - paths and exception text reached a listener's row.** `replaces.words` was the job's `error`, and a paused
+job's error ends in the plan's or an exception's own words (shown: an absolute download path and a folder's mode).
+Now: every state the replace writes keeps **`said`** on the job - a sentence made only of this module's constants,
+counts, the audio check's evidence and a peer's name - and **`detail`**, the plan's or exception's own words.
+`/jobs` sends `said` as `replaces.words`, and `detail` **only to an admin** (`users.is_admin` - with logins off the
+one user is the admin; holding every permission is not being one). The job's `error` column keeps the full text as
+before. The server's refusals carry a `why` for the sentence (`plan_replace`: `overlap`, `moved`, `locked`,
+`room`; the poller's `filing`; None for a failure nobody expected) - `replace_copy.CANT`:
+
+| why | the listener's sentence, after "This copy is downloaded, but it couldn't be put in place yet." |
+| --- | --- |
+| `locked` | deadwax can't move files out of the download folder. |
+| `overlap` | The download folder and the library overlap. |
+| `room` | There isn't enough room beside the album for the new songs. |
+| `moved` | The copy's files aren't where they were when it was checked. |
+| `filing` | This server isn't adding downloads to the library just now. |
+| none | Something went wrong that deadwax didn't expect. |
+
+A copy refused as not whole says so in counts ("it lacks 1 of the album's 3 songs") - the plan's own words name a
+file. `words` is also no longer the job's error for a job that failed as any download does (slskd's words): it is
+null there, and the row's `error` and `notice` say it as on every row.
+
+**L3** - `/retry` after the three asked a fourth source a click. `retry_next_peer` refuses a replace job whose
+`tries` has reached `TRIES` with `replace_copy.AT_THREE`; "another" is the door (it sets `tries` to 0 first).
+
+**L4** - a stop mid-replace left whole staged songs in the album folder until somebody answered "finish".
+`settle_interrupted_filing` now clears them (`poller._clear_staged` -> `replace_copy.clear_staged`): only this
+job's staged names, only in the folder the job names, and only when `listed_path` still gives that very path.
+"finish" stages them again.
+
+**L5** - "another" or "keep" on a copy paused before its files were noted (an exception before the plan, a server
+that wasn't filing) wrote nothing to `refused_files`. `answer_replacement` notes them then (`_files_of`).
+
+**Ruled, and left as they are:** a second ask while one waits stays allowed (whichever replaces first wins; the
+other ends "has changed since you asked" and clears its staged songs); a held copy waits for ever.
+
+**A known limit: the check runs inside the poll loop**, as a filing does. For as long as one copy is being checked
+(each song read and measured) or replaced, the pass is on that job: no other download is marked finished or
+failed, nothing auto-retries, and no answer is acted on. M1 is what makes that safe, not what makes it short. The
+later fix is the check as a task of its own, as the levels and the after-filing check already are.
+
+**`replaces`, exactly** (`GET /deadwax/download/jobs`, on a row whose job replaces a copy; `replace_copy.row`):
+
+| key | what |
+| --- | --- |
+| `path` | the album, relative to the library, as it is listed |
+| `state` | `coming`, `checking`, `replacing`, `replaced`, `held`, `paused`, `stopped`, `kept`, `ended`, `moving`, `failed`, `cancelled` |
+| `why` | `held` only: `findings`, `borderline` or `unjudged`; else null |
+| `evidence` | `held` only: the checked copy's `AlbumVerdict.summary()`; else null |
+| `words` | the replace's own sentence, a listener's: for `held`, `paused`, `stopped`, `kept`, `ended`, `replaced`; for `failed` and `moving` while the job is still at the source whose copy was refused (`notice.from` is the job's peer); else null - the row's `error` and `notice` speak, as on any download |
+| `detail` | **only in an admin's answer** (the key is absent for anyone else): the plan's or an exception's own words for `paused`, `stopped`, `ended`; else null |
+| `answers` | which of `replace`, `another`, `keep`, `finish` the route takes now |
+| `sources_left` | runners-up never tried and not left out |
+
+### NOT verified (F4a, commit C's review)
+
+- **M1's window is closed in the statement, not in time**: a cancel that lands after `complete` is written is
+  refused by the cancel route (a finished download), as before. `check_again`, `file_refused_filings` and
+  `resume_replacements` read their jobs when they run and were not changed.
+- **The listener's sentences were read by nobody but their author**; no client draws `words` or `detail` yet.
+- **`songs_new` reads each song's STREAMINFO** every time a refusal is settled - a handful of small reads; on a
+  slow network library it was not timed.
+- **Whether an admin wants `detail` on a phone** is F4b's and F4c's to decide; the server only sends it.

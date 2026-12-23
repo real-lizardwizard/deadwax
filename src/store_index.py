@@ -566,20 +566,22 @@ def coming_now(job: dict) -> bool:
 
 
 async def in_flight(store, release_mbid: str | None, excluding_job_id: int | None = None,
-                    release: dict | None = None, whole: bool = True) -> dict | None:
+                    release: dict | None = None, whole: bool = True, replacing: bool = False) -> dict | None:
     """
     A job already bringing this release in (store.in_flight_job), or None. `whole` asks for one
     bringing the WHOLE pressing - fetching at least as many files as the release has audio
     tracks - which is what stops Find and refuses (since 2.0.0-player.49, for anyone else: joins) a
     download; `whole=False` for any, for the note that a download of part of it is running. A
     `complete` job only counts while organizing is on; a `failed` one only while its retry is pending.
+    (F4) A download fetched to replace a copy already held is answered only with `replacing`: nothing offers
+    one to join, and an ordinary Find never stops at one.
     """
     if not _usable(store) or not release_mbid:
         return None
     covering = len(audio_tracks(release or {})) if whole else 0
     try:
         return await store.in_flight_job(release_mbid, excluding_job_id, filing=Config.organizing_enabled(),
-                                         covering=covering, retry_pending=retry_pending())
+                                         covering=covering, retry_pending=retry_pending(), replacing=replacing)
     except Exception as e:
         logger.warning(f"could not look for a download of {release_mbid} in flight: {e}")
         return None
@@ -637,20 +639,27 @@ def in_flight_words(job: dict) -> str:
     return f"already downloading from {peer}"
 
 
-async def already_have(store, release: dict, excluding_job_id: int | None = None) -> str | None:
+async def already_have(store, release: dict, excluding_job_id: int | None = None,
+                       replacing: bool = False) -> str | None:
     """
     Why a download of this release shouldn't start - the whole pressing is downloading already,
     or the library holds all of it - or None to go ahead. For /enqueue and the retries, under
     release_lock. A job for PART of it (a lone disc folder) refuses nothing: it will never bring
     the rest. A release with no release id is never checked, as before any of this existed.
+
+    `replacing` (F4): the download is fetched to REPLACE the copy held, so that the library holds all of it is
+    no reason - the one refusal waived, here and in both retries. One already under way still refuses, and a
+    replace under way refuses every other download of its release, ordinary or not.
     """
     release_mbid = (release.get("release_mbid") or "").strip()
     if not release_mbid:
         return None
     try:
-        job = await in_flight(store, release_mbid, excluding_job_id, release)
+        job = await in_flight(store, release_mbid, excluding_job_id, release, replacing=True)
         if job is not None:
             return in_flight_words(job)
+        if replacing:
+            return None
         held = await held_copy(store, Config.LIBRARY_PATH or "", release_mbid, release)
         if held is not None and held["complete"]:
             return f"already in your library: {held['path']}"

@@ -17,12 +17,14 @@ from pathlib import Path
 from src.api.slskd_endpoint import is_slskd_down
 from src.config import Config
 from src.flac_check import damage_reason
+from src import audio_check_kept, replace_copy
 from src.library import note_library_changed
 from src.audio_check_kept import check_filed
 from src.levels import measure_filed
 from src.library_ledger import grant_job
 from src.logger import logger
 from src.lyrics import fetch_album_lyrics
+from src.matching import AUDIO_EXTENSIONS, file_extension
 from src.organizer import (file_identity, organize_job, plan_organization, remove_empty_incomplete_dirs,
                            remove_incomplete_downloads)
 from src.peer_speed import RateAccumulator, measured_rate, observe
@@ -57,6 +59,8 @@ async def poll_downloads_once(
     """
     #? (damaged downloads, review) first, any refused copy whose move to its next source a stop cut off
     await resume_moves(store, slskd_client)
+    #? (F4) and any replace whose listener has said to go on
+    await resume_replacements(store, slskd_client)
 
     open_jobs = await store.open_jobs()
 
@@ -108,8 +112,11 @@ async def poll_downloads_once(
             if job_id not in _ARRIVING:
                 logger.info(f"finished downloading {label}", extra={"frontend": True, "src": "slskd"})
             await _settle_peer_speed(job, store, rate_samples)
-            await store.update_status(job_id, "complete")
-            await _organize_if_enabled(job, store, slskd_client)
+            #? (F4, C's review M1) this pass read its jobs once, and a filing or a check before this job's turn
+            #? can take minutes: a download cancelled (or moved to another source) since is not finished, and
+            #? nothing of it is checked, replaced or filed - decided in the statement that writes `complete`
+            if await store.settle_open(job_id, "complete", username=job.get("username")):
+                await _organize_if_enabled(job, store, slskd_client)
             continue
 
         #? Nothing is still moving and not everything arrived. Reaching a terminal status here
@@ -141,7 +148,7 @@ async def poll_downloads_once(
 
         if job["status"] == "queued" and summary["progress"] > 0:
             logger.info(f"downloading {label}", extra={"frontend": True, "src": "slskd"})
-            await store.update_status(job_id, "downloading")
+            await store.settle_open(job_id, "downloading", username=job.get("username"))
 
 
 async def _fail(slskd_client, store, job: dict, error: str) -> None:
@@ -156,8 +163,10 @@ async def _fail(slskd_client, store, job: dict, error: str) -> None:
     if pending:
         retry_pending_started(job["id"])
     try:
-        await store.update_status(job["id"], "failed", error)
-        await _auto_retry(slskd_client, store, job)
+        #? (C's review M1) only a download still open, from the source this pass saw: one cancelled since stays
+        #? cancelled, and is not started again by AUTO_RETRY_PEER
+        if await store.settle_open(job["id"], "failed", error, job.get("username")):
+            await _auto_retry(slskd_client, store, job)
     finally:
         if pending:
             retry_pending_finished(job["id"])
@@ -254,6 +263,15 @@ async def _organize_if_enabled(job: dict, store, slskd_client=None) -> None:
     needs `slskd_client`; without one it is refused and left failed.
     """
     if not Config.organizing_enabled():
+        if job.get("replaces"):
+            #? (F4) nothing can be put in place: it waits, saying so, for "replace" once the server files again
+            await _settle_replacement(store, job, job["replaces"],
+                                      {"about": replace_copy.SERVER, "why": "filing", "words": replace_copy.NOT_FILING})
+        return
+
+    if job.get("replaces"):
+        #? (F4) fetched to replace an album already held: checked where slskd left it, never filed
+        await _check_replacement(job, store, slskd_client)
         return
 
     #? (damaged downloads, review) `organizing` with `checking` set while the songs are checked - nothing moved, so a
@@ -451,7 +469,10 @@ async def _move_on(slskd_client, store, job: dict) -> None:
     notice = job.get("notice") or {}
     peer = notice.get("from") or job.get("username") or ""
     reason = notice.get("reason") or ""
-    said = _said(peer, reason)
+    #? (F4) a copy refused for another reason than damage carries its own first sentence, and its kind
+    said = notice.get("said") or _said(peer, reason)
+    about = {"kind": notice.get("kind") or "damaged", "from": peer, "reason": reason,
+             **({"said": notice["said"]} if notice.get("said") else {})}
     label = f"{job.get('artist')} - {job.get('album')}"
     if slskd_client is None:
         logger.warning(f"{label}: {said}. It moves to its next source at the next poll.",
@@ -464,7 +485,7 @@ async def _move_on(slskd_client, store, job: dict) -> None:
             compared = await _compare_move(store, job, outcome)
             text = f"{said}. {moved_words(compared)}" if compared else f"{said}. Now coming from {outcome['username']}."
             await _say_damaged(store, job, {
-                "kind": "damaged", "text": text, "from": peer, "to": outcome["username"], "reason": reason,
+                **about, "text": text, "to": outcome["username"],
                 **({key: compared[key] for key in NOTICE_KEYS} if compared else {}),
             })
             return
@@ -480,8 +501,7 @@ async def _move_on(slskd_client, store, job: dict) -> None:
                        if outcome.get("slskd_down") else
                        f"{said}, and the sources asked next wouldn't send it; asking the next.")
             if notice.get("text") != waiting:
-                await _say_damaged(store, job, {"kind": "damaged", "text": waiting, "from": peer, "to": None,
-                                                "reason": reason, "moving": True})
+                await _say_damaged(store, job, {**about, "text": waiting, "to": None, "moving": True})
             return
         if not before:
             text = f"{said} and there is no other source."
@@ -491,19 +511,27 @@ async def _move_on(slskd_client, store, job: dict) -> None:
         else:
             text = f"{said} and no other source would send it."
         await store.update_status(job["id"], "failed", text)
-        await _say_damaged(store, job, {"kind": "damaged", "text": text, "from": peer, "to": None, "reason": reason})
+        await _say_damaged(store, job, {**about, "text": text, "to": None})
         #? the refused attempt tidied as a cancelled one is - the move does the same when it moves
-        try:
-            await tidy_cancelled_transfers(slskd_client, [job])
-            await asyncio.to_thread(remove_incomplete_downloads, Config.SLSKD_INCOMPLETE_PATH or "",
-                                    job.get("files") or [], job.get("directory") or "")
-        except Exception as e:
-            logger.warning(f"couldn't tidy the refused download of {label}: {e}")
+        await _tidy_refused(slskd_client, job)
     except Exception as e:
-        logger.error(f"couldn't move {label} on from the damaged copy from {peer}: {e}",
+        logger.error(f"couldn't move {label} on from the refused copy from {peer}: {e}",
                      extra={"frontend": True, "src": "slskd"})
     finally:
         retry_pending_finished(job["id"])
+
+
+async def _tidy_refused(slskd_client, job: dict) -> None:
+    """A refused attempt tidied as a cancelled one is: its settled transfers out of slskd's list, its partials gone
+    where SLSKD_INCOMPLETE_PATH is set. What it downloaded stays where slskd put it. Never raises."""
+    if slskd_client is None:
+        return
+    try:
+        await tidy_cancelled_transfers(slskd_client, [job])
+        await asyncio.to_thread(remove_incomplete_downloads, Config.SLSKD_INCOMPLETE_PATH or "",
+                                job.get("files") or [], job.get("directory") or "")
+    except Exception as e:
+        logger.warning(f"couldn't tidy the refused download of {job.get('artist')} - {job.get('album')}: {e}")
 
 
 #? (damaged downloads, review) what the moved notice carries of the comparison - as /jobs' next_source does
@@ -571,6 +599,272 @@ async def _say_damaged(store, job: dict, notice: dict) -> None:
                    extra={"frontend": True, "src": "slskd"})
 
 
+# ================================================================ a download that replaces a copy (F4)
+#
+# notes/audio-check.md "F4 - Find another copy". A finished download whose job carries `replaces` is never
+# filed: it is CHECKED where slskd left it, and then - by what the check says - replaces the album's songs
+# (replace_copy.replace), is refused and the next source asked, or waits for its listener. This is the only
+# code that starts a replace: a listener's answer is recorded (answer_replacement) and acted on by the poller's
+# next pass (resume_replacements), so one thing at a time writes to an album.
+
+FRONT = {"frontend": True, "src": "slskd"}
+
+
+def _files_of(job: dict, refused) -> list[list]:
+    """Every file of the copy in slskd's folder, as a filing would find them (songs unchecked) and as
+    file_identity() records them: what a refusal puts in refused_files."""
+    return _identities(plan_organization(job, Config.SLSKD_DOWNLOAD_PATH, Config.LIBRARY_PATH, False, refused))
+
+
+async def _verdict(store, path: str):
+    """One song of the copy checked where it lies, and kept by its audio key as any check is - or None for one
+    that couldn't be: a song nobody judged, for which the copy waits for its listener."""
+    try:
+        return (await audio_check_kept.check_file(store, path))[0]
+    except Exception as e:
+        logger.info(f"{path} couldn't be checked ({getattr(e, 'why', None) or e})")
+        return None
+
+
+async def _check_replacement(job: dict, store, slskd_client=None) -> None:
+    """
+    A finished download fetched to replace an album, checked instead of filed. The plan first (replace_copy.
+    plan_replace, the copy only looked at): `wait` is polled again as a filing's is; a refusal that is the COPY's
+    (damaged, not all FLAC, not every song) refuses it; the album's or the server's settles the job in the plan's
+    own words. Then each song of the copy is checked where it lies - unless half of them are the very audio
+    already held, which is known before anything is measured - and replace_copy.passes decides: replace (now),
+    refused, or held for whoever asked, with the evidence on the job. Never raises.
+    """
+    replaces = {key: value for key, value in job["replaces"].items() if key not in replace_copy.OF_THE_CHECK}
+    label = f"{job.get('artist')} - {job.get('album')}"
+    await store.begin_filing_check(job["id"])
+    try:
+        refused = await store.refused_files()
+        plan = await asyncio.to_thread(replace_copy.plan_replace, job, replaces.get("path") or "",
+                                       replaces.get("old") or {}, None, Config.SLSKD_DOWNLOAD_PATH,
+                                       Config.LIBRARY_PATH, refused)
+        refusal = plan["refusal"]
+        if refusal and refusal["about"] == replace_copy.WAIT:
+            _ARRIVING.add(job["id"])
+            await store.still_arriving(job["id"])
+            return
+        _ARRIVING.discard(job["id"])
+        replaces["files"] = await asyncio.to_thread(_files_of, job, refused)
+        if refusal and refusal["about"] == replace_copy.COPY:
+            reason = refusal["words"]
+            if refusal["why"] == "damaged":
+                songs = sum(1 for f in job.get("files") or [] if file_extension(f.get("filename") or "") in AUDIO_EXTENSIONS)
+                reason = damage_reason([d.get("kind") for d in plan["damaged"]], songs) or reason
+            elif refusal["why"] == "incomplete":
+                reason = replace_copy.lacking_words(plan)  # (review L2) in counts: the plan's own words name a file
+            await _refuse_replacement(slskd_client, store, job, replaces, refusal["why"], reason)
+            return
+        if refusal:
+            await _settle_replacement(store, job, replaces, refusal)
+            return
+        songs, gaps = plan["songs"], plan["gaps"]
+        decision = replace_copy.passes(songs)
+        if decision["why"] != "same":
+            verdicts = {entry["source"]: await _verdict(store, entry["source"]) for entry in songs + gaps}
+            decision = replace_copy.passes([{**song, "verdict": verdicts[song["source"]]} for song in songs],
+                                           [verdicts[gap["source"]] for gap in gaps])
+        if decision["decision"] == replace_copy.REFUSED:
+            await _refuse_replacement(slskd_client, store, job, replaces, decision["why"],
+                                      replace_copy.refusal_reason(decision))
+            return
+        replaces.update(new=plan["new"], evidence=decision["album"])
+        if decision["decision"] == replace_copy.HELD:
+            words = replace_copy.held_words(decision["why"], decision["album"])
+            await store.replacement(job["id"], {**replaces, "state": replace_copy.HELD, "why": decision["why"],
+                                                "said": words}, "complete", words)
+            logger.warning(f"{label}: the copy from {job.get('username')} wasn't put in place. {words}", extra=FRONT)
+            return
+        await _replace_now({**job, "replaces": replaces}, store)
+    except Exception as e:
+        logger.error(f"checking the copy of {label} failed: {e}", extra=FRONT)
+        detail = f"{type(e).__name__}: {e}"
+        await store.replacement(job["id"], {**replaces, "state": replace_copy.PAUSED, "said": replace_copy.paused_said(),
+                                            "detail": detail}, "complete",
+                                replace_copy.with_words(replace_copy.NOT_YET, detail))
+
+
+async def _replace_now(job: dict, store) -> None:
+    """
+    The replace itself, for a copy that passed or whose listener said to (`replaces` carries both snapshots).
+    Written as begun BEFORE a song moves, so a stop from here is a stop mid-replace (settle_interrupted_filing),
+    with `new` kept for "finish". Afterwards, as after a filing: the index reads the folder, the songs' levels
+    are measured and their check summed up - but nothing is enrolled for review and nobody is granted anything:
+    the album, its store id and its holders are what they were. Who its songs came from is the new peer alone,
+    and each of the old copy's sources is remembered as `replaced`. Never raises.
+    """
+    replaces = {**job["replaces"], "state": replace_copy.GO}
+    peer, label = job.get("username") or "", f"{job.get('artist')} - {job.get('album')}"
+
+    async def stopped(detail: str) -> None:
+        words = replace_copy.with_words(replace_copy.NOT_FINISHED, detail)
+        said = replace_copy.stopped_said(*await _songs_new(replaces))
+        await store.replacement(job["id"], {**replaces, "state": replace_copy.STOPPED, "begun": True, "said": said,
+                                            "detail": detail}, "complete", words)
+        logger.error(f"{label}: {words}", extra=FRONT)
+
+    await store.replacement(job["id"], replaces, "organizing")
+    try:
+        results = await replace_copy.replace(job, replaces.get("path") or "", replaces.get("old") or {},
+                                             replaces.get("new") or {}, Config.SLSKD_DOWNLOAD_PATH,
+                                             Config.LIBRARY_PATH, await store.refused_files())
+        if results["refusal"]:
+            await _settle_replacement(store, job, replaces, results["refusal"])
+            return
+        if results["failed"]:
+            await stopped(results["failed"])
+            return
+        plan = results["plan"]
+        album_id = await index_folder(store, Config.LIBRARY_PATH, plan["album_dir"])
+        paths = [path for path in [str(Path(plan["album_dir"]) / song["old"]) for song in plan["songs"]]
+                 + [gap["target"] for gap in plan["gaps"]] if Path(path).is_file()]
+        _check_later({}, store, _measure_later({}, store, paths), paths)
+        said = replace_copy.replaced_words(results, peer)
+        sources = [name for name, why in (replaces.get("left_out") or {}).items() if why == replace_copy.SOURCE]
+        await store.replaced(job["id"], album_id, _job_release(job)["release_mbid"], peer, job.get("directory"),
+                             sources, {"path": replaces.get("path"), "state": replace_copy.REPLACED, "said": said})
+        logger.info(f"{label}: {said}", extra=FRONT)
+    except Exception as e:
+        await stopped(f"{type(e).__name__}: {e}")
+
+
+async def _songs_new(replaces: dict) -> tuple[int, int]:
+    """How many of the album's songs are the new copy's now, of how many (replace_copy.songs_new) - (0, n) if the
+    folder can't be read."""
+    old = replaces.get("old") or {}
+    try:
+        return await asyncio.to_thread(replace_copy.songs_new, Config.LIBRARY_PATH, replaces.get("path"), old,
+                                       replaces.get("new") or {})
+    except Exception:
+        return 0, len(old)
+
+
+async def _settle_replacement(store, job: dict, replaces: dict, refusal: dict) -> None:
+    """
+    A refusal that isn't the copy's (replace_copy.settled): the ALBUM's ends the job - it isn't the album that
+    was asked about - and the server's pauses it, for its listener to try again; but (C's review, M2) a replace
+    that had begun, or an album that already holds new songs, stays `stopped` with "finish" its only answer, and
+    its words count the new songs (L1). The row's sentence is a listener's (`said`); the plan's own words are
+    `detail`, and in the job's error as before (L2).
+    """
+    new, songs = await _songs_new(replaces)
+    state, said, words = replace_copy.settled(refusal, new, songs, bool(replaces.get("begun")))
+    await store.replacement(job["id"], {**replaces, "state": state, "said": said, "detail": refusal["words"],
+                                        **({"begun": True} if state == replace_copy.STOPPED else {})}, "complete", words)
+    logger.warning(f"{job.get('artist')} - {job.get('album')}: {words}", extra=FRONT)
+
+
+async def _refuse_replacement(slskd_client, store, job: dict, replaces: dict, why: str, reason: str | None = None,
+                              keep: bool = False, tries: int | None = None) -> None:
+    """
+    The copy a replace fetched, refused: by the check (`why` is copy_refused's code, `reason` its evidence), or
+    by its listener (`kept`). ONE transaction, as a damaged download's refusal is (store.refuse_copy): the job
+    failed with the words, the source's `tried` entry saying why, the peer in copy_refused, every file of the
+    copy in refused_files - so no later job files it, and the next source's files are found beside it - and the
+    notice, `moving` unless this was the ask's third (replace_copy.TRIES; `tries` given starts a new count) or
+    the listener is keeping theirs (`keep`: the job complete, nothing moved). Then the move (_move_on), which a
+    stop before it leaves to the next poll, as ever; without `slskd_client` it is left to it. Never raises.
+    """
+    peer = job.get("username") or ""
+    said = replace_copy.copy_said(peer, why, reason)
+    tries = int(replaces.get("tries") or 0) + 1 if tries is None else tries
+    last = keep or tries >= replace_copy.TRIES
+    text = replace_copy.KEPT_WORDS if keep else f"{said}. {replace_copy.THREE_TRIED}" if last else f"{said}."
+    mark = {"refused": why, **({"damaged": reason} if why == "damaged" else {})}
+    tried = [dict(entry) for entry in job.get("tried") or [{"username": peer, "directory": job.get("directory")}]]
+    for entry in reversed(tried):
+        if entry.get("username") == peer:
+            entry.update(mark)
+            break
+    else:
+        tried.append({"username": peer, "directory": job.get("directory"), **mark})
+    notice = None if keep else {"kind": "damaged" if why == "damaged" else "refused", "text": text, "said": said,
+                                "from": peer, "to": None, "reason": reason or "", "at": time.time(),
+                                **({} if last else {"moving": True})}
+    kept = {**{key: value for key, value in replaces.items() if key not in replace_copy.OF_THE_CHECK},
+            "tries": tries, "said": text, **({"state": replace_copy.KEPT} if keep else {})}
+    status = "complete" if keep else "failed"
+    if not await store.refuse_copy(job["id"], text, tried, notice, [tuple(i) for i in replaces.get("files") or []],
+                                   peer, copy_refused=(_job_release(job)["release_mbid"], why), replaces=kept,
+                                   status=status):
+        return
+    logger.warning(f"{job.get('artist')} - {job.get('album')}: {text}", extra=FRONT)
+    refused_job = {**job, "status": status, "error": text, "tried": tried, "notice": notice, "replaces": kept}
+    if last:
+        await _tidy_refused(slskd_client, refused_job)
+    else:
+        await _move_on(slskd_client, store, refused_job)
+
+
+def _clear_staged(job: dict) -> int:
+    """(C's review L4) The whole songs a replace caught by a stop left staged beside the album's, removed at the
+    start rather than left until "finish" (hidden names with no audio file's extension, but an album's worth
+    of disk): only this job's names (replace_copy.clear_staged), only in the album folder
+    the job names, and only when that path is still the one the library lists it under. Never raises."""
+    root, path = Config.LIBRARY_PATH or "", (job.get("replaces") or {}).get("path") or ""
+    try:
+        if root and path and replace_copy.listed_path(root, path) == path:
+            return replace_copy.clear_staged(Path(root) / path, job.get("id"))
+    except Exception as e:
+        logger.warning(f"couldn't clear what the stopped replace of {job.get('album')} left staged: {e}")
+    return 0
+
+
+async def answer_replacement(store, slskd_client, job: dict, answer: str) -> None:
+    """
+    A listener's answer to a download that replaces a copy, recorded. The route has made sure it is open
+    (replace_copy.answers) and holds the release's lock, so nothing here asks slskd for a download.
+
+    `replace` and `finish` are only recorded: the poller's next pass checks the copy (one never checked - the
+    server couldn't then) or replaces (resume_replacements). `another` gives up the copy in hand, if there is one
+    - its peer remembered as `kept`, its files refused - and starts a new three; the move is the next pass's
+    (resume_moves). `keep` ends it: the peer remembered, the download left where slskd put it, never filed.
+    """
+    replaces, peer = dict(job.get("replaces") or {}), job.get("username") or ""
+    if answer in ("keep", "another") and job.get("status") == "complete" and not replaces.get("files"):
+        #? (C's review L5) a copy paused before its files were noted (the check never got that far): noted now,
+        #? so giving it up puts them in refused_files as any refused copy's are
+        try:
+            replaces["files"] = await asyncio.to_thread(_files_of, job, await store.refused_files())
+        except Exception as e:
+            logger.warning(f"couldn't note the files of the copy of {job.get('album')} from {peer}: {e}")
+    if answer in ("replace", "finish"):
+        check = not replaces.get("new")
+        await store.replacement(job["id"], {**replaces, "state": replace_copy.CHECK if check else replace_copy.GO},
+                                "organizing", checking=check)
+    elif answer == "keep":
+        await _refuse_replacement(slskd_client, store, job, replaces, "kept", keep=True)
+    elif job.get("status") == "complete":
+        await _refuse_replacement(None, store, job, replaces, "kept", tries=0)
+    else:
+        #? refused or failed already, nothing in hand to give up: a new count, and the move
+        was = job.get("notice") or {}
+        said = was.get("said") if was.get("from") == peer and was.get("said") else replace_copy.DIDNT_ARRIVE.format(peer=peer)
+        notice = {"kind": was.get("kind") or "refused", "text": f"{said}.", "said": said, "from": peer, "to": None,
+                  "reason": was.get("reason") or "", "moving": True, "at": time.time()}
+        await store.refuse_copy(job["id"], job.get("error") or f"{said}.", job.get("tried") or [], notice, [], peer,
+                                replaces={**replaces, "tries": 0, "said": f"{said}."})
+
+
+async def resume_replacements(store, slskd_client=None) -> int:
+    """Replaces whose listener has said to go on (answer_replacement), checked or replaced now - at the start of
+    every poll, one after another. How many. Never raises."""
+    due = await store.replacements_due() if Config.organizing_enabled() else []
+    for job in due:
+        try:
+            if job["replaces"].get("state") == replace_copy.CHECK:
+                await _check_replacement(job, store, slskd_client)
+            else:
+                await _replace_now(job, store)
+        except Exception as e:
+            logger.error(f"couldn't go on replacing {job.get('artist')} - {job.get('album')}: {e}")
+    return len(due)
+
+
 #? Lyrics lookups in flight. asyncio holds only a WEAK reference to a task, so one nobody keeps
 #? can be collected half way through - the set is what keeps them alive until they finish.
 _lyrics_tasks: set[asyncio.Task] = set()
@@ -592,14 +886,14 @@ def _filed_flacs(results: dict) -> list[str]:
     return paths
 
 
-def _measure_later(results: dict, store):
+def _measure_later(results: dict, store, paths: list[str] | None = None):
     """
     (2.0.0-player.62, Normalization's Part B) The FLAC songs just filed measured for the player's
     Normalization from their local files - a TASK, like the lyrics: on a low-priority thread of its own
     (src/levels.py measure_filed), never holding up the poller. Reads the files and writes only deadwax's
-    database: not a writer to the library. Never raises.
+    database: not a writer to the library. Never raises. (F4) `paths`: the songs a replace put in place.
     """
-    paths = _filed_flacs(results)
+    paths = _filed_flacs(results) if paths is None else paths
     if not paths:
         return None
     task = asyncio.create_task(measure_filed(store, paths))
@@ -608,7 +902,7 @@ def _measure_later(results: dict, store):
     return task
 
 
-def _check_later(results: dict, store, after=None):
+def _check_later(results: dict, store, after=None, paths: list[str] | None = None):
     """
     (3.0.8, notes/audio-check.md) The FLAC songs just filed checked for being "fake" - a lossy copy saved as
     FLAC, a 24-bit file padded out, a hi-res file upsampled - and what was measured kept: a TASK, as the
@@ -617,7 +911,7 @@ def _check_later(results: dict, store, after=None):
     check then reads them from memory the loudness has just filled. Reads the files and writes only
     deadwax's database: not a writer to the library. Never raises, never holds up the poller.
     """
-    paths = _filed_flacs(results)
+    paths = _filed_flacs(results) if paths is None else paths
     if not paths:
         return None
 
@@ -770,6 +1064,10 @@ def untried_alternatives(job: dict) -> list[dict]:
     offline is the likeliest to do it again, and the point of the next peer is a different one.
     """
     tried_users = {t.get("username") for t in job.get("tried") or []} | {job.get("username")}
+    #? (F4) and, for a copy fetched to replace one, everyone left out of that ask's picking - who the copy held
+    #? came from, whose copy was refused before - whatever list the client sent (it keeps only FLAC folders:
+    #? routes/download.py enqueue)
+    tried_users |= set((job.get("replaces") or {}).get("left_out") or ())
     return [a for a in job.get("alternatives") or [] if a.get("username") not in tried_users]
 
 
@@ -853,7 +1151,13 @@ async def retry_next_peer(slskd_client, store, job: dict) -> dict:
     """
     async with release_lock(job_lock_key(job)):
         job, problem = await _fresh_job(store, job, same_peer=False)
-        problem = problem or await already_have(store, _job_release(job), excluding_job_id=job.get("id"))
+        #? (F4) a job replacing the copy held is never refused for the library holding it
+        problem = problem or await already_have(store, _job_release(job), excluding_job_id=job.get("id"),
+                                                replacing=bool(job.get("replaces")))
+        if not problem and int((job.get("replaces") or {}).get("tries") or 0) >= replace_copy.TRIES:
+            #? (C's review L3) three copies of this ask were refused: a click on Retry is not a fourth -
+            #? "another" (the replacement route) starts a new three
+            problem = replace_copy.AT_THREE
         if problem:
             return {"moved": False, "username": None, "directory": None,
                     "left": len(untried_alternatives(job)), "problem": problem}
@@ -933,7 +1237,9 @@ async def retry_same_peer(slskd_client, store, job: dict) -> dict:
     """
     async with release_lock(job_lock_key(job)):
         job, problem = await _fresh_job(store, job)
-        problem = problem or await already_have(store, _job_release(job), excluding_job_id=job.get("id"))
+        #? (F4) a job replacing the copy held is never refused for the library holding it
+        problem = problem or await already_have(store, _job_release(job), excluding_job_id=job.get("id"),
+                                                replacing=bool(job.get("replaces")))
         if problem:
             return {"retried": False, "username": job.get("username"), "files": 0, "problem": problem}
         return await _ask_same_peer(slskd_client, store, job)
@@ -1129,6 +1435,14 @@ async def settle_interrupted_filing(store) -> int:
         #? check_again checks and files it
         stuck = [job for job in await store.jobs_with_status(("organizing",)) if not job.get("checking")]
         for job in stuck:
+            if job.get("replaces"):
+                #? (F4) a replace caught part done is never run again unattended: its row says so, and its
+                #? listener's "finish" makes the plan again, song by song
+                await asyncio.to_thread(_clear_staged, job)
+                await store.replacement(job["id"], {**job["replaces"], "state": replace_copy.STOPPED, "begun": True,
+                                                    "said": replace_copy.STOPPED_REPLACING}, "complete",
+                                        replace_copy.STOPPED_REPLACING)
+                continue
             await store.update_status(job["id"], "complete", INTERRUPTED_FILING)
         if stuck:
             logger.warning(
@@ -1157,7 +1471,7 @@ async def check_again(store, slskd_client=None) -> int:
         return 0
     for job in caught:
         try:
-            if Config.organizing_enabled():
+            if Config.organizing_enabled() or job.get("replaces"):
                 logger.info(f"checking {job.get('artist')} - {job.get('album')} again: deadwax stopped while it was "
                             f"being checked", extra={"frontend": True, "src": "slskd"})
                 await _organize_if_enabled(job, store, slskd_client)

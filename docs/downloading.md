@@ -471,6 +471,9 @@ at once, its cover and title faded, and the transfers are removed from slskd's o
 `SLSKD_INCOMPLETE_PATH` is set, the half-finished file slskd was writing is deleted as well;
 otherwise slskd keeps it, which is its normal behaviour.
 
+A download you cancel just as its last file arrives stays cancelled: it isn't added to your library, and it
+isn't started again from another user (since 3.0.14; before, one cancelled in that moment could still be filed).
+
 A download that has finished can't be cancelled, even from a question left open while its last file arrived: once
 it is being added to your library, or is there, deadwax refuses the cancel ("This download has finished and is
 being added to your library, or already is: there's nothing to cancel.") and the album is filed as usual.

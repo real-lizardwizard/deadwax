@@ -57,6 +57,7 @@ WHY_WORDS = {
     "not_flac": "Their copy wasn't all FLAC",
     "damaged": "Their copy was damaged",
     "kept": "You kept yours over their copy",
+    "replaced": "You replaced their copy",
 }
 UNKNOWN_WHY = "Their copy was refused"
 UNKNOWN_SOURCE = "deadwax doesn't know who this copy came from, so nobody is left out."
@@ -335,7 +336,8 @@ def tagged_as(path, release: dict) -> bool:
 
 PENDING, DONE = "pending", "done"
 #? whose a refusal is: the ALBUM's (it isn't what it was at the ask - the job ends), the COPY's (that source is
-#? refused, with copy_refused's code), the SERVER's (folders or room - it can be tried again), or only WAIT
+#? refused, with copy_refused's code), the SERVER's (folders or room - it can be tried again; its `why` is which,
+#? for a listener's sentence: overlap, moved, locked, room - CANT), or only WAIT
 ALBUM, COPY, SERVER, WAIT = "album", "copy", "server", "wait"
 
 
@@ -399,7 +401,7 @@ def plan_replace(job: dict, replaces: str, old: dict, new: dict | None, download
     #? the download: found, matched and checked as a filing's
     filing = plan_organization(job, download_root, library_root, True, refused)
     if filing.get("overlap"):
-        return refuse(SERVER, f"{filing['overlap']}, so nothing was replaced")
+        return refuse(SERVER, f"{filing['overlap']}, so nothing was replaced", "overlap")
     if filing.get("arriving"):
         return refuse(WAIT, "slskd is still moving the download into its folder")
     if filing.get("damaged"):
@@ -478,22 +480,22 @@ def plan_replace(job: dict, replaces: str, old: dict, new: dict | None, download
         return refuse(COPY, f"{len(not_flac)} of its songs {'is' if len(not_flac) == 1 else 'are'} not FLAC", "not_flac")
     if unchecked:
         return refuse(SERVER, f"{Path(unchecked[0]).name} in slskd's folder isn't the file that was checked, so nothing "
-                              f"was replaced")
+                              f"was replaced", "moved")
     lacking = [song["old"] for song in plan["songs"] if song["state"] is None]
     gone = [name for name in lacking if name in (new or {})]
     if gone:
-        return refuse(SERVER, f"the copy's {gone[0]} isn't in slskd's folder any more, so nothing was replaced")
+        return refuse(SERVER, f"the copy's {gone[0]} isn't in slskd's folder any more, so nothing was replaced", "moved")
     if lacking:
         return refuse(COPY, f"it has no {lacking[0]}" + (f" (and {len(lacking) - 1} more)" if len(lacking) > 1 else ""),
                       "incomplete")
     locked = [folder for folder in plan["source_dirs"] if not can_move_out_of(Path(folder))]
     if locked:
-        return refuse(SERVER, "; ".join(why_cannot_move_out_of(folder) for folder in locked))
+        return refuse(SERVER, "; ".join(why_cannot_move_out_of(folder) for folder in locked), "locked")
     needed = sum(os.path.getsize(entry["source"]) for entry in pending)
     free = shutil.disk_usage(directory).free
     if needed > free:
         return refuse(SERVER, f"the new songs need {_megabytes(needed)} beside the old ones until they are swapped, "
-                              f"and the library has {_megabytes(free)} free")
+                              f"and the library has {_megabytes(free)} free", "room")
     plan["ok"] = True
     return plan
 
@@ -767,3 +769,201 @@ async def replace(job: dict, replaces: str, old: dict, new: dict, download_root:
     if cancelled is not None:
         raise cancelled
     return work.result()
+
+
+# ================================================================ the replace joined to a download: its row
+
+#? how many copies one ask has refused before it stops by itself ("Try another source" starts a new count)
+TRIES = 3
+#? what a job's replaces_json `state` says it waits for or ended as (store.py JOB_COLUMNS): these and HELD. CHECK
+#? and GO are a listener's answer waiting for the poller's next pass
+CHECK, GO, PAUSED, STOPPED, KEPT, ENDED, REPLACED = "check", "replace", "paused", "stopped", "kept", "ended", "replaced"
+#? what a check adds to replaces_json, dropped when the job moves to another source
+OF_THE_CHECK = ("state", "why", "evidence", "new", "files", "said", "detail", "begun")
+
+#? EVERY SENTENCE A ROW CAN SHOW, in a listener's words. (C's review, L2) /jobs' `replaces.words` is made ONLY of
+#? these, counts, the audio check's evidence and a peer's name - kept on the job as `said`. Whatever the plan or
+#? an exception said in its own words (a path, a folder's mode, an exception's name) is `detail`, an admin's
+#? alone, and in the job's `error` as before.
+#? "The copy from glassbeads ..." - a refused copy's lead, by copy_refused's code; its evidence follows in brackets
+COPY_WORDS = {
+    "same": "is the same copy you have",
+    "lossy": "looks lossy",
+    "padded": "is 24-bit in name only",
+    "upsampled": "looks upsampled",
+    "incomplete": "is missing songs",
+    "not_flac": "isn't all FLAC",
+    "damaged": "was damaged",
+}
+PASSED_ON = "You passed on the copy from {peer}"
+DIDNT_ARRIVE = "The copy from {peer} didn't arrive"
+THREE_TRIED = "Three copies were tried and none could replace yours. Your album is unchanged."
+WAITING = "This copy is waiting for you"
+HELD_WHY = {
+    "findings": "{count} of its {songs} songs {look} like a fake FLAC, too few to refuse it",
+    "borderline": "{count} of its {songs} songs {cut} off where the best lossy files do, and plenty of real masters",
+    "unjudged": "{count} of its {songs} songs couldn't be checked",
+}
+REPLACED_WORDS = "Replaced {songs} with the copy from {peer}."
+ADDED_WORDS = "Replaced {songs} with the copy from {peer}, and added {added} your copy lacked."
+KEPT_WORDS = "You kept the copy you have."
+NOTHING_REPLACED = "Nothing was replaced"
+NOT_YET = "This copy is downloaded, but it couldn't be put in place yet"
+NOT_FINISHED = "The replace didn't finish"
+NOT_FILING = "this server isn't adding downloads to the library just now"
+#? why a copy couldn't be put in place, by the plan's `why` for a refusal that is the server's - None for one
+#? nobody expected (an exception, a failure part way)
+CANT = {
+    "locked": "deadwax can't move files out of the download folder.",
+    "overlap": "The download folder and the library overlap.",
+    "room": "There isn't enough room beside the album for the new songs.",
+    "moved": "The copy's files aren't where they were when it was checked.",
+    "filing": "This server isn't adding downloads to the library just now.",
+    None: "Something went wrong that deadwax didn't expect.",
+}
+LACKS = "it lacks {count} of the album's {songs} songs"
+HOW_FAR = "{new} of this album's {songs} songs {are} the new copy's and the rest are as they were."
+FINISH = "Finish replacing to do the rest."
+NOT_AS_ASKED = "This album isn't as it was when you asked."
+NOT_AS_BEGUN = "The album isn't as it was when the replace began, so it stops here."
+AT_THREE = "three copies have been tried for this album - try another source to start again"
+STOPPED_REPLACING = ("deadwax stopped while it was replacing this album's songs. Each song is there once, old or "
+                     "new. Finish replacing to do the rest.")
+
+
+def copy_said(peer: str, why: str, reason: str | None = None) -> str:
+    """ "The copy from glassbeads looks lossy (every song has nothing above 16 kHz ...)" - a refused copy's
+    sentence, without its full stop: what the row, the log and the move to the next source all start with."""
+    said = PASSED_ON.format(peer=peer) if why == "kept" else f"The copy from {peer} {COPY_WORDS[why]}"
+    return f"{said} ({reason.rstrip('.')})" if reason else said
+
+
+def refusal_reason(decision: dict) -> str | None:
+    """The evidence a copy was refused on, in the audio check's own sentence (passes()'s `album`) - None for a
+    refusal that needed none: the same audio."""
+    return ((decision.get("album") or {}).get("evidence") or {}).get(audio_check.ISSUE_OF.get(decision.get("why")))
+
+
+def held_words(why: str, album: dict | None) -> str:
+    """Why a copy waits for its listener, with what was counted (passes()'s `why` and `album`)."""
+    album = album or {}
+    songs = album.get("flacs") or 0
+    count = {"findings": album.get("suspect"), "borderline": album.get("borderline"),
+             "unjudged": songs - (album.get("judged") or 0)}.get(why) or 0
+    return f"{WAITING}: " + HELD_WHY[why].format(count=count, songs=songs, look="looks" if count == 1 else "look",
+                                                cut="cuts" if count == 1 else "cut") + "."
+
+
+def with_words(lead: str, words: str) -> str:
+    """A lead and the plan's own words as one sentence: "Nothing was replaced: 02 - Glass.flac has changed ..."."""
+    return f"{lead}: {words}" + ("" if words.endswith(".") else ".")
+
+
+def songs_new(library_root: str, replaces: str, old: dict, new: dict) -> tuple[int, int]:
+    """(C's review, M2) How many of the album's songs are the new copy's audio now, of how many - read from the
+    folder (each song's STREAMINFO), so it is right whatever a plan made of it. Reads only."""
+    folder = Path(library_root or "") / (replaces or "")
+    return (sum(1 for name, was in (old or {}).items()
+                if (new or {}).get(name) and new[name] != was and audio_id(folder / name) == new[name]), len(old or {}))
+
+
+def how_far(new: int, songs: int) -> str:
+    return HOW_FAR.format(new=new, songs=songs, are="is" if new == 1 else "are")
+
+
+def lacking_words(plan: dict) -> str:
+    """A copy that isn't whole, in counts (the plan's own words name a file)."""
+    return LACKS.format(count=sum(1 for song in plan["songs"] if song["state"] is None), songs=len(plan["songs"]))
+
+
+def paused_said(why: str | None = None) -> str:
+    return f"{NOT_YET}. {CANT.get(why, CANT[None])}"
+
+
+def stopped_said(new: int, songs: int, why: str | None = None, cause: bool = True) -> str:
+    """A replace cut short, for a listener: how many songs are new, why it couldn't go on, and what to do."""
+    return " ".join([f"{NOT_FINISHED}.", how_far(new, songs), *([CANT.get(why, CANT[None])] if cause else []), FINISH])
+
+
+def settled(refusal: dict, new: int, songs: int, begun: bool) -> tuple[str, str, str]:
+    """
+    (C's review, M2, L1, L2) What a refusal that isn't the copy's makes of the job - pure: (the state, the
+    listener's sentence, the job's `error` with the plan's own words). The ALBUM's ends it; the server's pauses
+    it - unless the album already holds new songs or the replace had begun (`begun`: it was stopped before),
+    when it stays `stopped`, "finish" its only answer: "keep" would call a part-replaced album the copy you
+    have. Either way, with songs already new the words count them and never say "nothing was replaced".
+    """
+    words = refusal["words"] if not new else refusal["words"].replace(", so nothing was replaced", "")
+    if refusal["about"] == ALBUM:
+        if new:
+            return ENDED, f"{how_far(new, songs)} {NOT_AS_BEGUN}", with_words(how_far(new, songs).rstrip("."), words)
+        return ENDED, f"{NOTHING_REPLACED}. {NOT_AS_ASKED}", with_words(NOTHING_REPLACED, words)
+    if new or begun:
+        return (STOPPED, stopped_said(new, songs, refusal.get("why")),
+                with_words(f"{NOT_FINISHED}. {how_far(new, songs).rstrip('.')}", words))
+    return PAUSED, paused_said(refusal.get("why")), with_words(NOT_YET, words)
+
+
+def replaced_words(results: dict, peer: str) -> str:
+    """What a finished replace says: how many songs are the new copy's, and how many it added."""
+    def songs(count: int) -> str:
+        return f"{count} song{'' if count == 1 else 's'}"
+
+    done = results["replaced"] + results["already"]
+    if results["filled"]:
+        return ADDED_WORDS.format(songs=songs(done), peer=peer, added=songs(results["filled"]))
+    return REPLACED_WORDS.format(songs=songs(done), peer=peer)
+
+
+def all_flac(files: list[dict]) -> bool:
+    """Whether a candidate's files (each {filename}) are a FLAC copy: some audio, and every audio file a FLAC."""
+    kinds = [kind for kind in (file_extension(file.get("filename") or "") for file in files or []) if kind in AUDIO_EXTENSIONS]
+    return bool(kinds) and set(kinds) == {"flac"}
+
+
+def row_state(job: dict) -> str:
+    """
+    Where a download that replaces a copy stands, for its row - pure, from the job as the store has it:
+    `coming` (queued or downloading), `checking`, `replacing`, `replaced`; `held` (the copy waits for its
+    listener), `paused` (the server couldn't check or place it - it can be tried again), `stopped` (a replace cut
+    short, part done or not), `kept`, `ended` (the album isn't what it was at the ask); `moving` (a copy refused,
+    the next source being asked), `failed` (refused or failed, and nothing asked next) and `cancelled`.
+    """
+    status, kept = job.get("status"), (job.get("replaces") or {}).get("state")
+    if status == "organizing":
+        return "checking" if job.get("checking") else "replacing"
+    if status == "organized":
+        return REPLACED
+    if status == "failed":
+        return "moving" if (job.get("notice") or {}).get("moving") else "failed"
+    if status == "complete":
+        return kept if kept in (HELD, PAUSED, STOPPED, KEPT, ENDED) else "checking"
+    return "cancelled" if status == "cancelled" else "coming"
+
+
+def answers(job: dict, sources_left: int) -> list[str]:
+    """Which answers POST /download/jobs/{id}/replacement takes for this job now - pure. `another` only while a
+    source is left that was never tried: it gives up the copy in hand."""
+    another = ["another"] if sources_left else []
+    return {HELD: ["replace", *another, "keep"], PAUSED: ["replace", *another, "keep"], STOPPED: ["finish"],
+            "failed": another, "cancelled": another}.get(row_state(job), [])
+
+
+def row(job: dict, sources_left: int, admin: bool = False) -> dict:
+    """
+    What GET /download/jobs says of a download that replaces a copy, beside the row every download has.
+
+    `words` is the replace's own sentence for the state the row is in, always a listener's (`said`): of a copy
+    held, paused, stopped, kept, ended or replaced; of a copy refused, while the job is still at that source
+    (`failed`, `moving` - the notice is from the job's peer). None otherwise: a download coming, or one that failed
+    as any download does, says so the way every row does (`error`, `notice`). `detail` - the plan's or an
+    exception's own words, which can name a path - is there for an admin only.
+    """
+    replaces, state = job.get("replaces") or {}, row_state(job)
+    waits = state in (HELD, PAUSED, STOPPED, KEPT, ENDED, REPLACED)
+    refused = state in ("failed", "moving") and (job.get("notice") or {}).get("from") == job.get("username")
+    return {"path": replaces.get("path"), "state": state, "why": replaces.get("why") if state == HELD else None,
+            "evidence": replaces.get("evidence") if state == HELD else None,
+            "words": replaces.get("said") if waits or refused else None,
+            **({"detail": replaces.get("detail") if waits else None} if admin else {}),
+            "answers": answers(job, sources_left), "sources_left": sources_left}
