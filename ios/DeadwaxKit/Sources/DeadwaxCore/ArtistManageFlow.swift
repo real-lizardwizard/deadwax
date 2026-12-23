@@ -318,6 +318,10 @@ public struct ArtistRefileFlow: Sendable, Equatable {
         public let failures: [String]
         public let moved: Int
         public let emptied: [String]
+
+        /// What VoiceOver is told: everything the page then draws - what moved, then each failure, the refusal that
+        /// stopped it among them, a line each.
+        public var said: String { ([text] + failures).joined(separator: "\n") }
     }
 
     /// What an apply that never answered leaves to find out: the name whose answer never came, the albums its preview

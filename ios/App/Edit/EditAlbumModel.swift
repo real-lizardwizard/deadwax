@@ -532,7 +532,8 @@ final class EditAlbumModel {
                 AccessibilityNotification.Announcement(said).post()
             }
         case .refused:
-            break
+            // the sentence drawn under the fields, as a refused delete's is
+            if let said = tags.applyError { AccessibilityNotification.Announcement(said).post() }
         }
         // a refusal wrote nothing: read only when a gap meanwhile asked for it
         guard tags.flow.needsRead else { return }

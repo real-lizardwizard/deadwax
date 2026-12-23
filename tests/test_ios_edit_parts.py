@@ -117,6 +117,9 @@ def test_the_tag_apply_holds_a_background_task_reads_again_and_stops_at_a_sign_o
     assert "client.tagsApply(body, bytes: tags.editingFiles.reduce(0) { $0 + $1.size })" in apply
     assert apply.index("guard samePerson else { return }") < apply.index("await lookUp()")
     assert "AccessibilityNotification.Announcement(EditWords.mayHaveFinished).post()" in apply
+    # a refusal's sentence is heard too, as a refused delete's is
+    refused = apply[apply.index("case .refused:"):apply.index("guard tags.flow.needsRead")]
+    assert "if let said = tags.applyError { AccessibilityNotification.Announcement(said).post() }" in refused
     assert apply.index("guard tags.flow.needsRead else { return }") < apply.index("await lookUp()")
     assert "if outcome != .refused { wrote(before: before) }" in apply
     # the files read again whenever the folder is: a write, a gap, Look again

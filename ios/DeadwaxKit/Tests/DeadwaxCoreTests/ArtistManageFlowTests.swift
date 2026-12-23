@@ -517,6 +517,8 @@ import Testing
         #expect(!refused)
         #expect(flow.outcome?.text == "Moved 1 album into Ye/.")
         #expect(flow.outcome?.failures == ["MusicBrainz could not be reached just now."])
+        #expect(flow.outcome?.said == "Moved 1 album into Ye/.\nMusicBrainz could not be reached just now.",
+                "VoiceOver hears why it stopped, not only what moved")
         #expect(flow.wrote == 1)
 
         var lost = ArtistRefileFlow(ask, online: true)

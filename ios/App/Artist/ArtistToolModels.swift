@@ -313,7 +313,7 @@ final class ArtistMoveModel {
         let again = flow.moveEnded(applied: applied, stopped: stopped)
         // a move carries the pictures along into their folder now: drawn again wherever they are
         if flow.wrote > before { ArtistFolderVersions.shared.wrote(client, path: toFolder) }
-        AccessibilityNotification.Announcement(again ? EditWords.mayHaveFinished : flow.outcome?.text ?? "").post()
+        AccessibilityNotification.Announcement(again ? EditWords.mayHaveFinished : flow.outcome?.said ?? "").post()
         guard samePerson else { return }
         if flow.wrote > before { onMoved?() }
         // (slice 6) a write anywhere in managing, or one that may have been: Needs a look's count asked again
