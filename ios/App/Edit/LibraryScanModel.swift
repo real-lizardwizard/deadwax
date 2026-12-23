@@ -237,7 +237,7 @@ final class FolderCoverCache {
     }
 }
 
-/// A folder's cover, square (FolderCoverCache): the empty square while it loads and for a folder with none. Hidden
+/// A folder's cover, square whatever shape it is (FolderCoverCache, PictureFill.swift): the empty square while it loads and for a folder with none. Hidden
 /// from VoiceOver - the row or the header says what it is.
 struct FolderCover: View {
     let path: String
@@ -254,25 +254,18 @@ struct FolderCover: View {
     var body: some View {
         let key = server.client.map { FolderCoverCache.key($0, path: path, mtime: mtime, pixels: pixels) } ?? ""
         let shown = image ?? (key.isEmpty ? nil : FolderCoverCache.shared.cached(key))
-        ZStack {
-            Rectangle().fill(Palette.coverEmpty)
-            if let shown {
-                Image(uiImage: shown)
-                    .resizable()
-                    .scaledToFill()
+        Rectangle().fill(Palette.coverEmpty)
+            .aspectRatio(1, contentMode: .fit)
+            .filled(by: shown)
+            .accessibilityHidden(true)
+            // (U7a) the picture shown, for the Mac's click over it (ShownCover) - read nowhere on the phone
+            .preference(key: ShownCover.self, value: shown)
+            .task(id: key) {
+                image = nil
+                guard hasArt, let client = server.client else { return }
+                let got = await FolderCoverCache.shared.load(client: client, path: path, mtime: mtime, pixels: pixels)
+                guard !Task.isCancelled else { return }
+                image = got
             }
-        }
-        .aspectRatio(1, contentMode: .fit)
-        .clipped()
-        .accessibilityHidden(true)
-        // (U7a) the picture shown, for the Mac's click over it (ShownCover) - read nowhere on the phone
-        .preference(key: ShownCover.self, value: shown)
-        .task(id: key) {
-            image = nil
-            guard hasArt, let client = server.client else { return }
-            let got = await FolderCoverCache.shared.load(client: client, path: path, mtime: mtime, pixels: pixels)
-            guard !Task.isCancelled else { return }
-            image = got
-        }
     }
 }

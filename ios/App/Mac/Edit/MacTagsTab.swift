@@ -819,20 +819,14 @@ private struct MacPictureRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            ZStack {
-                DWPalette.card
-                if let image {
-                    Image(uiImage: image)
-                        .resizable()
-                        .scaledToFill()
-                }
-            }
-            .frame(width: 40, height: 40)
-            .clipShape(DWCorners.coverShape)
-            .overlay(DWCorners.coverShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
-            .accessibilityHidden(true)
-            // (U7a) the picture shown, for the one viewer to open on
-            .preference(key: ShownCover.self, value: image)
+            Rectangle().fill(DWPalette.card)
+                .filled(by: image)
+                .frame(width: 40, height: 40)
+                .clipShape(DWCorners.coverShape)
+                .overlay(DWCorners.coverShape.strokeBorder(MacPalette.coverEdge, lineWidth: 1))
+                .accessibilityHidden(true)
+                // (U7a) the picture shown, for the one viewer to open on
+                .preference(key: ShownCover.self, value: image)
             VStack(alignment: .leading, spacing: 2) {
                 Text(picture.label)
                     .foregroundStyle(DWPalette.text)

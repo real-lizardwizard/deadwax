@@ -118,11 +118,9 @@ private struct OwnPictureQuestion: View {
                     }
                     column(OwnPicture.Words.yourPicture,
                            size: OwnPicture.Words.size(width: ready.width, height: ready.height, bytes: ready.bytes.count)) {
-                        ZStack {
-                            Rectangle().fill(Palette.coverEmpty)
-                            if let mine { Image(uiImage: mine).resizable().scaledToFill() }
-                        }
-                        .frame(width: Self.side, height: Self.side).clipShape(DWCorners.coverShape)
+                        Rectangle().fill(Palette.coverEmpty)
+                            .filled(by: mine)
+                            .frame(width: Self.side, height: Self.side).clipShape(DWCorners.coverShape)
                     }
                 }
                 Text(OwnPicture.Words.body(ready.kind, replaces: asked.replaces))

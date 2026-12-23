@@ -356,16 +356,11 @@ struct ArtistFolderPicture: View {
         let shown = image ?? (key.isEmpty ? nil : ArtistPictureCache.shared.cached(key))
         ZStack {
             Rectangle().fill(Palette.coverEmpty)
-            if let shown {
-                if round {
-                    Image(uiImage: shown)
-                        .resizable()
-                        .scaledToFill()
-                } else {
-                    Image(uiImage: shown)
-                        .resizable()
-                        .scaledToFit()
-                }
+                .filled(by: round ? shown : nil)
+            if let shown, !round {
+                Image(uiImage: shown)
+                    .resizable()
+                    .scaledToFit()
             }
         }
         .aspectRatio(square ? 1 : 16 / 9, contentMode: .fit)

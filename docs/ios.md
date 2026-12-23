@@ -3347,6 +3347,9 @@ that names no album has it in grey, and it goes nowhere), with the whole width t
 - **Close** at the top left, or a swipe down from the top of Now Playing, closes it. The top stops growing at the
   largest standard text size; past it, touch and hold one of its buttons to see it large.
 
+**The cover** is a square as wide as the scrubber. One that isn't square - a scan with its sleeve's strip, say - is shown
+by its middle, cut to the square, as every cover in the app is; full screen has the whole of it.
+
 **Tap the cover** to see it full screen, on black, as large as Navidrome has it: the cover Now Playing shows comes at
 once, and the full-size picture takes its place as it arrives. Pinch to zoom (as far as 3 times for an ordinary cover,
 further for a large one, up to 8), double-tap to zoom in where you tapped and again to zoom back out, and drag to look
@@ -13083,6 +13086,25 @@ The rest can be brought about from the web app and this one.
   - An artist's **Move Albums**: what moved is said first, then why it stopped. **May never come up**: it needs an album
     being replaced at that moment, or **Look after the library** taken from the person signed in here while the page is
     open.
+
+#### A cover that isn't square (1358-1361)
+
+A cover scanned with its sleeve's strip is wider than it is tall, and Now Playing was cut off at both sides by it: "Woah,
+the play screen is broken on iOS" (23 Dec). Every cover is drawn square now, whatever its picture's shape. App 0.13 (a
+build after 23 Dec with it) with any deadwax. Measured on the Mac with the app's own code; **nobody has seen it on a
+phone yet**.
+
+- **1358 Now Playing, with that album.** (iPhone.) **Not done yet - nobody has seen this.** Play a song of Tame Impala's
+  The Slow Rush, the one with the strip on its cover, and open Now Playing. The title and artist are whole, Shuffle and
+  Repeat are both all on the screen, and so are the buttons at the foot. The cover is a square, as wide as the scrubber,
+  showing its picture's middle. Tap it: full screen, the whole picture is there, strip and all.
+- **1359 A square cover is as it was.** (iPhone.) **Not done yet - nobody has seen this.** An ordinary album in Now
+  Playing: its cover's size and place, and the blurred cover behind it all, are what they were.
+- **1360 Its tile in the Library.** (Both.) **Not done yet - nobody has seen this.** In Albums, as a grid: The Slow Rush's
+  cover is the size of the ones beside it and touches none of them. Tap the album on either side of it: that one opens.
+- **1361 Its two covers side by side.** (iPhone.) **Not done yet - nobody has seen this.** Signed in as an admin: **Edit
+  Album** on it, **Release**, **Compare Covers**. The cover you have is a square no wider than its half of the page, and
+  nothing runs off either side. Close it with nothing changed.
 
 ## What it can't do yet
 

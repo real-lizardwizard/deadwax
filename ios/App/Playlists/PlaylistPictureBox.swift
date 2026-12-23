@@ -74,13 +74,11 @@ struct PlaylistPictureBox: View {
     /// The picture chosen, else the playlist's cover - or, with Remove Picture pressed, its mark on the empty square.
     @ViewBuilder private var cover: some View {
         if model.chosen != nil {
-            ZStack {
-                Rectangle().fill(Palette.coverEmpty)
-                if let mine { Image(uiImage: mine).resizable().scaledToFill() }
-            }
-            .frame(width: side, height: side).clipShape(DWCorners.coverShape)
-            .overlay { if let edge { DWCorners.coverShape.strokeBorder(lit ? DWPalette.acc : edge, lineWidth: 1) } }
-            .accessibilityHidden(true)
+            Rectangle().fill(Palette.coverEmpty)
+                .filled(by: mine)
+                .frame(width: side, height: side).clipShape(DWCorners.coverShape)
+                .overlay { if let edge { DWCorners.coverShape.strokeBorder(lit ? DWPalette.acc : edge, lineWidth: 1) } }
+                .accessibilityHidden(true)
         } else {
             PlaylistCover(id: model.removing ? nil : model.playlist?.coverArt, side: side, pixels: CoverSize.hero)
                 .overlay { if let edge { DWCorners.coverShape.strokeBorder(lit ? DWPalette.acc : edge, lineWidth: 1) } }

@@ -46055,3 +46055,66 @@ the download has left behind, in the words above. replace-vectors.json has the w
 - An answer still waiting on the release's lock when the app gives up after 60 s brings the buttons back with the timeout
   sentence, though deadwax may still take it later; a second press then gets the 409's own sentence (App Design: left as
   it is).
+
+## A cover that isn't square (23 Dec)
+
+James, with a screenshot from his phone: "Woah, the play screen is broken on iOS. Prioritize that". Now Playing's cover
+face, Tame Impala's The Slow Rush: the whole column wider than the screen and centred, so the title, Shuffle and Repeat and
+the bottom row were cut off at both sides and the cover ran past them. The cover is a scan with its obi strip, wider than it
+is tall. App Design traced it and measured it; the rest is this landing's.
+
+### The cause
+
+CoverImage was a ZStack of the empty square and `Image.resizable().scaledToFill()`, in `.aspectRatio(1, contentMode: .fit)`
+and `.clipped()`. `scaledToFill()` answers a size LARGER than it is offered for a picture of another shape; a stack takes its
+largest child's size; `aspectRatio(.fit)` only proposes a square, and `clipped()` cuts what is drawn to the size it has. So
+a cover 1.2 times as wide as it is tall made CoverImage 497 by 414 in a column of 345, and Now Playing's column, which has no
+width of its own, 414. It had been so since the first CoverImage (f736efee, 10 Nov): any cover that isn't square, and
+deadwax passes Navidrome's picture on in its own shape.
+
+### The fix
+
+`filled(by:)`, ios/App/Shared/PictureFill.swift: the place is the layout, and the picture is drawn in its **overlay**, which
+can't size anything. What is past the edges is cut off - and, by `contentShape`, not touched: `clipped()` leaves a view's
+touches where the uncut picture was, so a very wide cover swallowed taps meant for what was beside it (seen in the
+measurement, not reported by anyone). A wide or tall cover shows its middle, as the web's covers do; the whole picture is
+what the full-size viewer shows, as before.
+
+Nothing else of CoverImage changed: the picture handed to the Mac's click (ShownCover), hidden from VoiceOver, its load and
+its letting go.
+
+### Every place a picture fills
+
+| where | what it did with a picture that isn't square |
+| --- | --- |
+| CoverImage in Now Playing (the phone; no frame of its own) | widened the whole page: James's |
+| CoverImage in a Library tile (LibraryTile, both devices; its column's width and no height) | a cover past its column, over the tile beside it: 204 across in 170 |
+| ArchiveCover at the head of an album you don't have (GroupView, the phone; `maxWidth` alone) | a tall front was taller than its square; a wide one cut at the width and taller too |
+| FolderCover in Compare Covers (half the page's width and no height) | wider than its half |
+| the three everywhere else: rows, the mini player, the queue, the heads of the other pages | framed, and clipped after the frame: drawn right. Its touches reached past it (above) |
+| DiscArtPicture (ArtworkLyricsPages.swift) | the same: framed, and its circle came out the frame's size either way |
+| PictureRow (TagsPages.swift), MacPictureRow (MacTagsTab.swift), OwnPictureSheet, PlaylistPictureBox | the same: framed, clipped after the frame |
+| ArtistFolderPicture, round (ArtistToolsModel.swift) | the same, clipped to a circle after the frame; its other shape is fitted whole and never grew |
+
+Looked at and left: Now Playing's Backdrop (`scaledToFill()` on CoverImage, inside a GeometryReader, framed and clipped; it
+covers the screen as before); the turntable's label and CD art (layers, `resizeAspectFill` inside bounds that mask); the
+full-size viewer, Compare Covers' other side and the artist images, which fit their pictures whole; the lock screen's, which
+the system lays out.
+
+### Held by
+
+tests/test_ios_cover_square.py:
+
+- from the source, anywhere: nothing under ios/App says `scaledToFill()` or `contentMode: .fill` but the modifier and the
+  Backdrop; the modifier is the overlay form; the nine places that go through it, each in its own words.
+- **measured, on a Mac with swiftc** (skipped elsewhere, GitHub's Linux included): ios/scripts/cover-square/main.swift is
+  compiled with PictureFill.swift itself and lays out Now Playing's column, a tile on a page that scrolls, a row's frame
+  and the backdrop, in SwiftUI, for a square, a wide, a tall and a very wide picture; draws each; and clicks beside it. The
+  old form is measured with it, so a measurement that can't see the fault fails. About 10 seconds. Its clicks go to a window
+  5000 points off the screen that shows nothing, from a program that never comes to the front.
+
+It is SwiftUI on macOS and not on iOS: the layout rules are one, but no phone was measured.
+
+### Not verified
+
+Nobody has seen it on a phone: docs/ios.md, checks 1358-1361.

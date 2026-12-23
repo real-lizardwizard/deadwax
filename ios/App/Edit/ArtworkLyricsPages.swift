@@ -352,31 +352,24 @@ struct DiscArtPicture: View {
     @State private var image: UIImage?
 
     var body: some View {
-        ZStack {
-            DiscFace()
-            if let image {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFill()
+        DiscFace()
+            .filled(by: image)
+            .clipShape(Circle())
+            .accessibilityHidden(true)
+            // (U7a) the picture shown, for the Mac's click over it (ShownCover) - read nowhere on the phone
+            .preference(key: ShownCover.self, value: image)
+            .task(id: "\(path)|\(file)") {
+                image = nil
+                guard let client = server.client,
+                      let data = try? await client.libraryDiscArt(path: path, file: file),
+                      let raw = UIImage(data: data) else { return }
+                let side: CGFloat = 360
+                let scale = min(side / max(raw.size.width, raw.size.height, 1), 1)
+                let thumb = await raw.byPreparingThumbnail(ofSize: CGSize(width: raw.size.width * scale,
+                                                                         height: raw.size.height * scale)) ?? raw
+                guard !Task.isCancelled else { return }
+                image = thumb
             }
-        }
-        .aspectRatio(1, contentMode: .fit)
-        .clipShape(Circle())
-        .accessibilityHidden(true)
-        // (U7a) the picture shown, for the Mac's click over it (ShownCover) - read nowhere on the phone
-        .preference(key: ShownCover.self, value: image)
-        .task(id: "\(path)|\(file)") {
-            image = nil
-            guard let client = server.client,
-                  let data = try? await client.libraryDiscArt(path: path, file: file),
-                  let raw = UIImage(data: data) else { return }
-            let side: CGFloat = 360
-            let scale = min(side / max(raw.size.width, raw.size.height, 1), 1)
-            let thumb = await raw.byPreparingThumbnail(ofSize: CGSize(width: raw.size.width * scale,
-                                                                     height: raw.size.height * scale)) ?? raw
-            guard !Task.isCancelled else { return }
-            image = thumb
-        }
     }
 }
 

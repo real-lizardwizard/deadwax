@@ -588,7 +588,7 @@ FLAT = {
     # and its tags' hairlines, a picture's empty square on the card's face (a picture's, R1c) and its hairline; Edit
     # tags' black and its fields' rows' hairline
     TAGS: ["DWRule: DWPalette.rowRule", "DWRule: DWPalette.rowRule", "background: DWPalette.page",
-           "DWRule: DWPalette.groupRule", "DWRule: DWPalette.groupRule", "ZStack: DWPalette.card",
+           "DWRule: DWPalette.groupRule", "DWRule: DWPalette.groupRule", "fill: DWPalette.card",
            "DWRule: DWPalette.groupRule", "background: DWPalette.page", "DWRule: DWPalette.groupRule"],
     # the cover's empty square (a picture's face); a wait's hairline; the empty disc and its hole, a picture's face
     ART: ["fill: DWPalette.card", "DWRule: DWPalette.groupRule", "fill: DWPalette.card", "strokeBorder: DWPalette.line",
