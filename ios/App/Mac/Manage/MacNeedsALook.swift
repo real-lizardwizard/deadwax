@@ -112,6 +112,8 @@ struct MacNeedsALook: View {
             await model.pulled()
         }
         .modifier(NeedsLookLife(model: model))
+        // (F4c) Find Another Copy - a row's, or the editor's beside it - opens its sources on a page over this one
+        .modifier(FindAnotherHost(about: editor?.album?.path))
         // typed work isn't lost by closing the window, nor by Back: Discard is asked for every other way it could go
         .modifier(MacEditHolding(model: editor))
         .task(id: Opening(id: navigation.macEdit(on: .needsALook)?.id, step: model.steps,
@@ -121,7 +123,9 @@ struct MacNeedsALook: View {
         .task(id: selected) {
             guard let key = selected, key != current else { return }
             try? await Task.sleep(nanoseconds: Self.rest)
-            guard !Task.isCancelled else { return }
+            // (F4c) never from under another copy's sources, pressed for while the pick rested: a session begun there
+            // would open Edit an album over them - picked as they go
+            guard !Task.isCancelled, navigation.shownStack.last?.isAnotherCopy != true else { return }
             pick(key)
         }
         // the album open, selected: as a step moves it, and back on it when a step is refused
@@ -316,7 +320,11 @@ private struct MacNeedsLookList: View {
     /// (U4b) A row's right-click's page: the editor and what follows a mark.
     let rowMenu: MacFolderRowHost
 
+    @Environment(ServerModel.self) private var server
     @Environment(Reachability.self) private var reachability
+    @Environment(FindAnotherModel.self) private var another
+    @Environment(AppNavigation.self) private var navigation
+    @Environment(\.anotherOpener) private var opener
     @Environment(\.macRowSize) private var rowSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -513,17 +521,20 @@ private struct MacNeedsLookList: View {
                           voice: { (row: NeedsLook.DrawnRow) -> MacRowVoice in
                               MacRowVoice(label: NeedsLookWords.row(row, chips: chipWords(row), current: row.key == open,
                                                                     evidence: NeedsLookPage.evidence(row)),
-                                          actions: [])
+                                          actions: anotherActions(row))
                           },
                           // (U6a) its albums named for type to select; its selection the editor's album beside it,
                           // never let go by Escape
                           key: "needs-a-look",
                           named: { (row: NeedsLook.DrawnRow) -> String in NeedsLook.title(row.album) },
-                          // (F3b) the audio check's sentences under the row's cells, the row growing to hold them
+                          // (F3b) the audio check's sentences under the row's cells, the row growing to hold them -
+                          // (F4c) then Find Another Copy, whose press is never the row's
                           below: { (row: NeedsLook.DrawnRow, on: Bool) -> AnyView? in
                               let lines = NeedsLookPage.evidence(row)
-                              return lines.isEmpty ? nil : AnyView(evidence(lines, on: on))
+                              let offered = offer(row) != nil
+                              return lines.isEmpty && !offered ? nil : AnyView(under(row, lines, offered: offered, on: on))
                           },
+                          buttonsBelow: true,
                           selected: $selected,
                           open: { (row: NeedsLook.DrawnRow) -> Void in selected = row.id },
                           // (U4b) its right-click - and (U7a) its cover's VoiceOver action, Show Cover Full Screen
@@ -611,6 +622,38 @@ private struct MacNeedsLookList: View {
                     .lineLimit(1)
             }
         }
+    }
+
+    /// (F4c) What this person is offered for a row's album (`ReplaceCopy.offer`) - never on a row a session has said what
+    /// became of, nor while the rows are held after one (NeedsALook.tsx).
+    private func offer(_ row: NeedsLook.DrawnRow) -> ReplaceCopy.Offer? {
+        guard row.mark == nil, model.ending == nil else { return nil }
+        return FindAnotherButton.offer(row.album, checks: model.scan.checksFLACs, access: server.access)
+    }
+
+    /// (F4c) Find Another Copy among a row's actions to VoiceOver, which reads the row as one element: the button's own
+    /// press - none where the button isn't, or is off.
+    private func anotherActions(_ row: NeedsLook.DrawnRow) -> [MacRowAction] {
+        guard offer(row) == .button, reachability.online, !another.finds(row.album.path), let opener else { return [] }
+        return [MacRowAction(words: ReplaceCopy.findAnother.titled) {
+            another.find(row.album) { (request: GetRequest) -> Void in opener.open(request, on: navigation) }
+        }]
+    }
+
+    /// What a row holds under its cells: its evidence, and (F4c) Find Another Copy.
+    private func under(_ row: NeedsLook.DrawnRow, _ lines: [String], offered: Bool, on: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if !lines.isEmpty {
+                evidence(lines, on: on)
+            }
+            if offered {
+                FindAnotherButton(album: row.album, checks: model.scan.checksFLACs)
+                    .padding(.leading, MacNeedsLookLook.cellSide + CGFloat(rowSize.cover) + MacNeedsLookLook.gap)
+                    .padding(.trailing, MacNeedsLookLook.cellSide)
+                    .padding(.bottom, MacNeedsLookLook.evidenceBelow)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// (F3b) A row's evidence, whole, at the title's indent - a cell's 10, the cover, the 8 after it (App Design's ruling

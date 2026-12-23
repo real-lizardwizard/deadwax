@@ -58,6 +58,8 @@ struct MacLibraryCarePage: View {
             }
         }
         .macStatus(status(snapshot))
+        // (F4c) a found row's Find Another Copy opens its sources on a page over this one
+        .modifier(FindAnotherHost())
         .onAppear {
             care.shows()
             visible = true
@@ -778,16 +780,32 @@ private struct MacFoundBox: View {
     }
 }
 
-/// An album the check found something about: its name (Deleted beside it once Edit album deleted it), its evidence.
+/// An album the check found something about: its name (Deleted beside it once Edit album deleted it), its evidence. (F4c)
+/// Find Another Copy under them, in the row and outside its press, by the album as the scan in hand has it.
 private struct MacFoundRow: View {
     let row: AudioCheck.FoundRow
     let striped: Bool
 
     @Environment(\.macRowSize) private var rowSize
     @Environment(CareRunModel.self) private var care
+    @Environment(ServerModel.self) private var server
     @Environment(AppNavigation.self) private var navigation
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            opens
+            if let album = care.scanned(row),
+               FindAnotherButton.offer(album, checks: care.scan.checksFLACs, access: server.access) != nil {
+                MacCareCell(width: nil) {
+                    FindAnotherButton(album: album, checks: care.scan.checksFLACs)
+                        .padding(.bottom, 7)
+                }
+            }
+        }
+        .macCareRow(rowSize, striped: striped, least: MacCareLook.flagRow)
+    }
+
+    private var opens: some View {
         Button {
             guard !row.deleted else { return }
             navigation.editAlbum(AlbumEditRequest(target: .folder(row.path), care: care))
@@ -817,7 +835,6 @@ private struct MacFoundRow: View {
         .disabled(row.deleted)
         .opacity(row.deleted ? DWPalette.off : 1)
         .help(row.path)
-        .macCareRow(rowSize, striped: striped, least: MacCareLook.flagRow)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel([row.name, row.deleted ? NeedsLook.RowMark.deleted.words : nil, row.line.isEmpty ? nil : row.line]
             .compactMap { $0 }.joined(separator: ". "))

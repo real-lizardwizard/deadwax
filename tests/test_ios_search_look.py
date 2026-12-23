@@ -178,7 +178,7 @@ def test_get_opens_the_side_panels_sources_on_the_mac_and_the_sheet_on_the_phone
     sources = body(routes, "func getSources(_ request: GetRequest, from page: GroupRoute) {")
     #? (U8d) asked from the page: MacSourcesGet's "from" a page's (a manual search's is Requests' root)
     #? (Mac Sources on the page, S1) drawn on its page: the panel never opened for it, a drawer over the page put away
-    assert ("macSources?.request.search.close() macSources = MacSourcesGet(from: .page(page), request: request) "
+    assert ("macSources?.request.search.close() macSources = MacSourcesGet(from: .page(.group(page)), request: request) "
             "if MacDock.liesOver(macPanelStyle, macPanel) { macPanel = nil }") in sources
     #? (U8d) through endSources(got:), which tells Requests' toolbar a manual search's end (test_ios_stay_after_get.py)
     assert body(routes, "func endSources() {") == "func endSources() { endSources(got: false) }"
@@ -187,8 +187,8 @@ def test_get_opens_the_side_panels_sources_on_the_mac_and_the_sheet_on_the_phone
     # (U8b) its chips and sort its own from a Get, and handed on to a re-run for another pressing
     # (U8d) where it was asked from a "from" - an album page, or Requests' root (tests/test_ios_manual_search.py)
     # (Mac Sources on the page, S1) and the tab its page shows
-    assert ("struct MacSourcesGet { let from: MacDock.GetFrom<GroupRoute> let request: GetRequest "
-            "let choices: SourcesChoices var tab: MacGet.Tab init(from: MacDock.GetFrom<GroupRoute>, request: GetRequest, "
+    assert ("struct MacSourcesGet { let from: MacDock.GetFrom<AppRoute> let request: GetRequest "
+            "let choices: SourcesChoices var tab: MacGet.Tab init(from: MacDock.GetFrom<AppRoute>, request: GetRequest, "
             "choices: SourcesChoices? = nil, tab: MacGet.Tab = .sources) { self.from = from self.request = request "
             "self.choices = choices ?? SourcesChoices() self.tab = tab } }") in routes
 
@@ -208,7 +208,7 @@ def test_another_pressing_chosen_never_leaves_the_docks_get_for_the_old_one():
     routes = flat(bare(source(ROUTES)))
     chosen = body(routes, "func pressingChosen(_ chosen: String?, on page: GroupRoute, again: () -> GetRequest?) {")
     assert chosen.startswith("func pressingChosen(_ chosen: String?, on page: GroupRoute, again: () -> GetRequest?) { "
-                             "guard let get = macSources, get.from == .page(page) else { return } "
+                             "guard let get = macSources, get.from == .page(.group(page)) else { return } "
                              "switch MacDock.afterPressing(asked: get.request.release.releaseMbid, chosen: chosen) {")
     stands = body(flat(bare(core("MacDock.swift"))), "public static func getStands(asked: String?, chosen: String?)")
     assert "asked != nil && asked == chosen" in stands
@@ -227,7 +227,7 @@ def test_the_tab_goes_when_its_get_page_is_left():
     # made it, its page in front
     moved = body(routes, "private func frontMoved() {")
     assert moved == "private func frontMoved() { editPageGone() wishMoved() getMoved() }"
-    assert ("guard let get = macSources, !MacDock.getLasts(from: get.from.map(AppRoute.group), front: shownStack.last, "
+    assert ("guard let get = macSources, !MacDock.getLasts(from: get.from, front: shownStack.last, "
             "requestsShown: tab == .requests, covered: nowPlayingShown) else { return } endSources()") in \
         body(routes, "private func getMoved() {")
     lasts = flat(bare(core("MacDock.swift")))

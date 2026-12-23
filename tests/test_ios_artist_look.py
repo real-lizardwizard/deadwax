@@ -855,7 +855,9 @@ def test_a_double_click_on_a_rows_buttons_is_theirs():
     columns = flat(bare(source(COLUMN_LIST)))
     line = body(columns, "private func line(_ row: Row, striped: Bool, fit: MacColumnFit) -> some View {")
     #? (U5a) the columns as drawn: a hidden column's place taken by the next, `controls` with it (MacColumnFit)
-    assert ("simultaneousGesture(SpatialTapGesture(count: 2).onEnded { (tap: SpatialTapGesture.Value) -> Void in guard "
+    assert ("simultaneousGesture(SpatialTapGesture(count: 2).onEnded { (tap: SpatialTapGesture.Value) -> Void in "
+            #? (F4c) nor under the cells, on a list whose rows hold a button there
+            "if buttonsBelow, tap.location.y > CGFloat(rowHeight ?? rowSize.rowHeight) { return } guard "
             "MacTable.opens(at: Double(tap.location.x), widths: fit.widths, controls: fit.controls) else { return } "
             "click(MacTable.clicked(row.id, count: 2), row: row) })") in line
     assert "TapGesture(count: 2)" not in line.replace("SpatialTapGesture(count: 2)", "")

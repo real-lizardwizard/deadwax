@@ -129,6 +129,16 @@ enum AppRoute: Hashable {
     /// (Phase 8, slice 11) One of People's accounts, by Navidrome's id (PersonScreen): its permissions, Reset
     /// password…, Make admin or No longer admin, Remove….
     case person(String)
+    /// (F4c) Find Another Copy's sources on the Mac (MacAnotherCopyPage), pushed over the page its button is on - a page of
+    /// its own, there only while its Get is (AppNavigation.findAnother). The phone never pushes it: its sources are a sheet
+    /// over the page (FindAnotherHost).
+    case anotherCopy(AnotherCopyRoute)
+
+    /// (F4c) Another copy's sources on the Mac: there only while its Get is, so never a page to come back to.
+    var isAnotherCopy: Bool {
+        if case .anotherCopy = self { return true }
+        return false
+    }
 
     /// One of People's pages.
     var isPeople: Bool {
@@ -169,6 +179,16 @@ struct GroupRoute: Hashable {
     }
 }
 
+/// (F4c - notes/ios.md "Find Another Copy, the ask (F4c)") The Mac's page of sources for another copy of an album: the
+/// number of the Get it is for (GetRequest's, one no Get has had), what its head says the search is about, and the Manage
+/// page it lies over - whose row the sidebar shows.
+struct AnotherCopyRoute: Hashable {
+    let get: Int
+    /// "Third · CD · 2008 · GB · Island".
+    let subtitle: String
+    let tool: Managing.Tool
+}
+
 /// (R7) The Mac's Get (AppNavigation.macSources), the dock's until S1: the Get, the page it was asked from, its chips,
 /// and sort - the Get's, so they outlast its tab switched away from and back to (SourcesPage's `kept`). (U8b) And
 /// another pressing chosen on its page: the Get run again for it, handed the very same chips, sort and Sample Rate's
@@ -176,16 +196,17 @@ struct GroupRoute: Hashable {
 /// Where it was asked from is a page (`.page`, Get the Album's) or Requests' root (`.requests`, a manual search's).
 /// (Mac Sources on the page, S1 - notes/ios.md "Sources on the album's page (S1, S2)") A page's is drawn on that page,
 /// under its Tracklist | Sources tabs, and the tab shown is the Get's (`tab`): it begins on Sources, and another pressing
-/// chosen keeps it. (S3) A manual search's the same on Requests, under Downloads | Sources.
+/// chosen keeps it. (S3) A manual search's the same on Requests, under Downloads | Sources. (F4c) A page is any of the
+/// app's: the album you don't have's, or another copy's own.
 @MainActor
 struct MacSourcesGet {
-    let from: MacDock.GetFrom<GroupRoute>
+    let from: MacDock.GetFrom<AppRoute>
     let request: GetRequest
     let choices: SourcesChoices
     var tab: MacGet.Tab
 
     /// `choices` nil: a Get's own, new (a default argument can't make one - it isn't on the main actor).
-    init(from: MacDock.GetFrom<GroupRoute>, request: GetRequest, choices: SourcesChoices? = nil,
+    init(from: MacDock.GetFrom<AppRoute>, request: GetRequest, choices: SourcesChoices? = nil,
          tab: MacGet.Tab = .sources) {
         self.from = from
         self.request = request
@@ -588,8 +609,30 @@ final class AppNavigation {
     /// rule an album opened from the player goes by (`openAlbum`). A panel in a column beside the page stays.
     func getSources(_ request: GetRequest, from page: GroupRoute) {
         macSources?.request.search.close()
-        macSources = MacSourcesGet(from: .page(page), request: request)
+        macSources = MacSourcesGet(from: .page(.group(page)), request: request)
         if MacDock.liesOver(macPanelStyle, macPanel) { macPanel = nil }
+    }
+
+    /// (F4c - notes/ios.md "Find Another Copy, the ask (F4c)") Find Another Copy, on the Mac: the sources for `request` on
+    /// a page of their own, put over the page its button is on (App Design's ruling 1: a small page, not the album you
+    /// don't have's, whose Get the Album would download a second copy beside the first). It is there only while its Get is:
+    /// a copy asked for, Back, another page in front or a person changing ends the Get, and the page goes with it
+    /// (`endSources`) - the page the button was on in front again, as it was left. A panel lying over the page is put
+    /// away, as for `getSources`.
+    func findAnother(_ request: GetRequest) {
+        endSources()
+        let page = AppRoute.anotherCopy(AnotherCopyRoute(get: request.id, subtitle: request.subtitle,
+                                                         tool: Self.tool(under: shownStack.last)))
+        // the Get first, then its page: the push is a move of the front, which asks whether the Get lasts (`getMoved`)
+        macSources = MacSourcesGet(from: .page(page), request: request)
+        open(page)
+        if MacDock.liesOver(macPanelStyle, macPanel) { macPanel = nil }
+    }
+
+    /// (F4c) Manage's page the button was on: the row the sidebar shows while its sources are up.
+    private static func tool(under page: AppRoute?) -> Managing.Tool {
+        guard let page, case .manage(let tool) = sidebarPage(page) else { return .care }
+        return tool
     }
 
     /// (Mac Sources on the page, S1) Tracklist or Sources chosen on the page of the Get: the Get's own, kept as another
@@ -622,12 +665,28 @@ final class AppNavigation {
     }
 
     /// (U8d) The dock's Get over, `got` a download asked for from it (`sourcesQueued`) or not (`endSources()`): its
-    /// search let go, Sources gone with it, and a manual search's end said to Requests' toolbar.
+    /// search let go, Sources gone with it, and a manual search's end said to Requests' toolbar. (F4c) Another copy's page
+    /// goes with it, wherever it is (`leaveAnother`).
     private func endSources(got: Bool) {
         guard let ended = macSources else { return }
         macSources = nil
         ended.request.search.close()
         manualOver(ended, got: got)
+        if case .page(let page) = ended.from { leaveAnother(page) }
+    }
+
+    /// (F4c) Another copy's page off its stack, its Get over: on top, the page under it is in front again; a page put over
+    /// it, or another tab shown, it is gone from under it, so nobody comes back to a page with no search. One write of
+    /// each stack that holds it, and none of one that doesn't.
+    private func leaveAnother(_ page: AppRoute) {
+        guard page.isAnotherCopy else { return }
+        func left(_ stack: [AppRoute]) -> [AppRoute]? {
+            stack.contains(page) ? stack.filter { (each: AppRoute) -> Bool in each != page } : nil
+        }
+        if let now = left(library) { library = now }
+        if let now = left(search) { search = now }
+        if let now = left(requests) { requests = now }
+        if let now = left(you) { you = now }
     }
 
     /// (U8d) A manual search's Get over, `got` a download asked for from it or not: said to Requests' toolbar
@@ -666,7 +725,7 @@ final class AppNavigation {
     /// No pressing chosen, or no re-run to be had: the Get ends, as before U8b. No Get for this page - (U8d) a manual
     /// search's is for no page - nothing.
     func pressingChosen(_ chosen: String?, on page: GroupRoute, again: () -> GetRequest?) {
-        guard let get = macSources, get.from == .page(page) else { return }
+        guard let get = macSources, get.from == .page(.group(page)) else { return }
         switch MacDock.afterPressing(asked: get.request.release.releaseMbid, chosen: chosen) {
         case .stands:
             return
@@ -678,7 +737,7 @@ final class AppNavigation {
                 return
             }
             get.request.search.close()
-            macSources = MacSourcesGet(from: .page(page), request: request, choices: get.choices, tab: get.tab)
+            macSources = MacSourcesGet(from: .page(.group(page)), request: request, choices: get.choices, tab: get.tab)
         case .ends:
             endSources()
         }
@@ -697,7 +756,7 @@ final class AppNavigation {
     /// manual search's Requests' root, Now Playing not over it (MacDock.getLasts(from:…)). A page's Get as R7 made it.
     private func getMoved() {
         guard let get = macSources,
-              !MacDock.getLasts(from: get.from.map(AppRoute.group), front: shownStack.last,
+              !MacDock.getLasts(from: get.from, front: shownStack.last,
                                 requestsShown: tab == .requests, covered: nowPlayingShown) else { return }
         endSources()
     }
@@ -762,9 +821,11 @@ final class AppNavigation {
     /// root, a section at its foot, a playlist's page or a Manage page put on its stack. A stack whose pages hold work
     /// (a playlist's Edit, a password or a People write out - as the tab tapped again keeps them) is never cleared under
     /// it: the move then goes no further than that page - and a page put on it never takes such a page's place, nor
-    /// pops it, but opens over it (MacSidebar.put, slice 3's review).
+    /// pops it, but opens over it (MacSidebar.put, slice 3's review). (F4c) Another copy's page in front goes first, as
+    /// its Back takes it: a row's move is made from the page under it, which `macWhere` hands the sidebar.
     func macMove(_ move: MacSidebar.Move) {
         nowPlayingShown = false
+        if shownStack.last?.isAnotherCopy == true { endSources() }
         switch move {
         case .tab(.library) where tab == .library && library.first.map(Self.sidebarPage)?.section != nil:
             // a section at the Library's foot is the view the Library shows (the web's root drawn with the section's
@@ -816,8 +877,10 @@ final class AppNavigation {
         case .requests: tab = .requests
         case .you: tab = .settings
         }
+        // (F4c) another copy's page is no page to move from: a row takes it away first (`macMove`)
+        let settings = you.filter { (route: AppRoute) -> Bool in !route.isAnotherCopy }
         return MacSidebar.Where(tab: tab, page: page, library: library.map(Self.sidebarPage),
-                                settings: you.map(Self.sidebarPage), shown: shownStack.map(Self.sidebarPage))
+                                settings: settings.map(Self.sidebarPage), shown: shownStack.map(Self.sidebarPage))
     }
 
     private static func appTab(_ tab: MacSidebar.Tab) -> AppTab {
@@ -847,6 +910,7 @@ final class AppNavigation {
         case .serverSettings: return .manage(.settings)
         case .serverSettingsGroup: return .under(.settings)
         case .eventLog: return .manage(.log)
+        case .anotherCopy(let another): return .under(another.tool)
         default: return .other
         }
     }
@@ -1347,6 +1411,8 @@ extension View {
                 case .changePassword: ChangePasswordScreen()
                 case .people: PeopleScreen().readableOnMac()
                 case .person(let id): PersonScreen(id: id).readableOnMac()
+                // (F4c) the Mac's alone (MacRoutes): the phone's sources for another copy are a sheet, never pushed
+                case .anotherCopy: EmptyView()
                 }
             }
             .clearsPlayer()

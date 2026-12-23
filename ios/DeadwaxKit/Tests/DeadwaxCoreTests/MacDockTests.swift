@@ -101,9 +101,7 @@ import Testing
                 }
             }
         }
-        // where it was asked from, under the app's own address for a page; Requests' root is Requests' root
-        #expect(page.map { "route:" + $0 } == .page("route:group:a"))
-        #expect(manual.map { "route:" + $0 } == .requests)
+        // where it was asked from: a page is that page alone, and never Requests' root
         #expect(page != manual && MacDock.GetFrom<String>.page("group:b") != page)
     }
 

@@ -42,6 +42,7 @@ struct DeadwaxApp: App {
     @State private var eventLog: EventLogModel
     @State private var people: PeopleModel
     @State private var pins: PinsModel
+    @State private var another: FindAnotherModel
 
     /// The one background session, made before anything else can ask it.
     private static let downloadSession = DownloadSession()
@@ -100,6 +101,8 @@ struct DeadwaxApp: App {
         // (pins in the apps, 27 Nov) the person's pins - one model, asked once and shared by the Library's Albums and
         // Artists, the Mac's sidebar and every Pin control, as the web's usePins is
         let pins = PinsModel(server: server)
+        // (F4c) Find Another Copy's look-up of an album's own pressing: one out at a time, whichever page asked
+        let another = FindAnotherModel(server: server)
         let downloads = DownloadModel(server: server, reachability: reachability, files: files, session: Self.downloadSession)
         player.connect(downloads: downloads, reachability: reachability)
         // Phase 4, slice 3: a write here to a downloaded playlist keeps it in step at once
@@ -139,6 +142,7 @@ struct DeadwaxApp: App {
             eventLog.reset()
             people.reset()
             pins.reset()
+            another.reset()
         }
         _server = State(initialValue: server)
         _player = State(initialValue: player)
@@ -164,6 +168,7 @@ struct DeadwaxApp: App {
         _eventLog = State(initialValue: eventLog)
         _people = State(initialValue: people)
         _pins = State(initialValue: pins)
+        _another = State(initialValue: another)
     }
 
     var body: some Scene {
@@ -193,6 +198,7 @@ struct DeadwaxApp: App {
                 .environment(eventLog)
                 .environment(people)
                 .environment(pins)
+                .environment(another)
                 // (the Mac app) the same models as one value, which a sheet's presenter hands on to the page in it on the
                 // Mac - where a presentation starts with an empty environment (Shared/Presenting.swift)
                 .environment(\.appModels, AppModels(
@@ -219,7 +225,8 @@ struct DeadwaxApp: App {
                     serverSettings: serverSettings,
                     eventLog: eventLog,
                     people: people,
-                    pins: pins))
+                    pins: pins,
+                    another: another))
                 .preferredColorScheme(.dark)
                 .tint(Palette.accent)
                 // (Noto Sans, 15 Nov) the words of every Text and control that sets no font of its own

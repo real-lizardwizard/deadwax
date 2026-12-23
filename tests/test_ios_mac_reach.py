@@ -375,8 +375,8 @@ def test_the_frame_stacks_are_the_macs_with_its_own_routes():
 
 def test_mac_routes_says_every_route_once_each_to_its_area():
     cases = app_route_cases()
-    # (F3a) .fakeFlacs the 32nd
-    assert len(cases) == 32, cases
+    # (F3a) .fakeFlacs the 32nd, (F4c) .anotherCopy the 33rd
+    assert len(cases) == 33, cases
     routes = bare(app_sources()["Mac/Frame/MacRoutes.swift"])
     switch = body(routes, "switch route {")
     said = re.findall(r"^\s*case \.(\w+)\b[^:]*: (Mac\w+)\.page\(for: \.(\w+)\b", switch, re.M)

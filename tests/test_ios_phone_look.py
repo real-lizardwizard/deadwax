@@ -1319,7 +1319,9 @@ FLAT_DRAWS = {
     # on it; unticked, its edge in the third colour - a mark, as the switch's track is, never a raised face
     "Look/DWCheckbox.swift": ["fill: DWPalette.checkFill", "strokeBorder: DWPalette.t3"],
     # a card's hairline under it, a group's rows' under each
-    "Phone/PhoneCard.swift": ["DWRule: DWPalette.cardRule", "DWRule: DWPalette.groupRule", "DWRule: DWPalette.groupRule"],
+    #? (F4c) and the card's again, under its foot where one follows it (PhoneCardFoot): one or the other, never both
+    "Phone/PhoneCard.swift": ["DWRule: DWPalette.cardRule", "DWRule: DWPalette.cardRule", "DWRule: DWPalette.groupRule",
+                              "DWRule: DWPalette.groupRule"],
     # (R10's review) the foot's ground, run on down into the home indicator's room: the page's own black (footFace is
     # made from `.dw.ph`'s ground, held below), so it reads as the page while what scrolls under it doesn't show
     # through - and its hairline over it
@@ -1829,10 +1831,12 @@ P3B_PAGES = {"Playlists/PlaylistPictureBox.swift"}
 #? (the fake FLAC check, F3a) Library care > Fake FLACs on the phone, flat as Library care is: a group for each thing the
 #? check found, its albums on the group's hairlines (tests/test_ios_care_look.py holds what it draws)
 F3A_PAGES = {"Manage/FakeFlacsScreen.swift"}
+#? (F4c - Find Another Copy) its button, in each device's own small face, and the question before a Get
+F4C_PAGES = {"Get/FindAnother.swift", "Get/ReplaceCopySheet.swift"}
 SLICES = (R2_LIBRARY | R3B_PAGES | R4_BARS | R5_PAGES | R4B_FACE | R6_PAGES | R7_PAGES | R9_PAGES | R10_PAGES
           | R11_PAGES | R12_PAGES | R13_PAGES | R14_PAGES | A2_PAGES | A4_PAGES | R16_PAGES | R17_PAGES | R18_PAGES
           | R19_PAGES | R20_PAGES | FLAT_BARS | C2_PAGES | PINS_PAGES | RANDOM_PULL_PAGES | ARTIST_FIND_PAGES
-          | P3A_PAGES | P3B_PAGES | F3A_PAGES)
+          | P3A_PAGES | P3B_PAGES | F3A_PAGES | F4C_PAGES)
 PHONE_PIECES_DRAWN_IN: set[str] = {"Player/NowPlayingSheet.swift", "Player/NowPlayingView.swift",
                                    "Requests/RequestCards.swift", "Requests/RequestsScreen.swift"} | SLICES
 #? (V4a - the Mac's Visualizer button) the visualizer's Done in the look's button, drawn on the Mac alone (DesktopFrame

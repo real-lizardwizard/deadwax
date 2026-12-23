@@ -43,6 +43,9 @@ final class GroupPageModel {
     /// Every album's pressings kept, by its id - Search's evidence of a song on a pressing you hold.
     static var keptReleases: [String: [PageRelease]] { kept.releases }
 
+    /// (F4c) An album's pressings, if they are kept - Find Another Copy's own pressing, asked of nobody again.
+    static func keptAnswer(_ id: String) -> ReleaseGroupAnswer? { kept.kept(id) }
+
     /// Whether an album's pressings are kept (`kept(id)`).
     static func isKept(_ id: String) -> Bool { kept.kept(id) != nil }
 

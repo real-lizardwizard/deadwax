@@ -270,6 +270,8 @@ Edit/TagsPages.swift | TrackInspector.rawTitle(file) | table: TrackInspector.raw
 Edit/TagsPages.swift | section.group.rawValue | table: TrackInspector.Group
 Edit/TagsPages.swift | section.title | table: TagEdit.sections
 Edit/TagsPages.swift | tags.album.album.isEmpty ? tags.album.path : tags.album.album | as is
+Get/FindAnother.swift | (finding ? ReplaceCopy.finding : ReplaceCopy.findAnother) | table: ReplaceCopy.finding
+Get/FindAnother.swift | ReplaceCopy.applyFirst | table: ReplaceCopy.applyFirst
 Get/ReplaceCopySheet.swift | words.action | table: ReplaceCopy.confirmAction
 Get/ReplaceCopySheet.swift | words.cancel | table: ReplaceCopy.confirmCancel
 Get/SourceCardView.swift | SourcesWords.disc(disc.number) | table: SourcesWords.disc
@@ -535,6 +537,7 @@ Mac/Edit/MacTagsTab.swift | TrackInspector.rawTitle(file) | table: TrackInspecto
 Mac/Edit/MacTagsTab.swift | section.group.rawValue | table: TrackInspector.Group
 Mac/Frame/MacPage.swift | MacSidebar.label(.playlists) | table: MacSidebar.label
 Mac/Frame/MacPage.swift | MacSidebar.label(row) | table: MacSidebar.label
+Mac/Frame/MacPage.swift | ReplaceCopy.sourcesTitle | table: ReplaceCopy.sourcesTitle
 Mac/Frame/MacPage.swift | tab.title | table: App: AppTab.title
 Mac/Library/MacAlbumsPage.swift | (foot(mac) ?? library.sort.label) | table: MacListOrders.foot, AlbumSort.label
 Mac/Library/MacAlbumsPage.swift | LibraryColumnWords.album | table: LibraryColumnWords.album
@@ -568,6 +571,7 @@ Mac/Library/MacPlaylistsPage.swift | PlaylistWords.newPlaylistRow | table: Playl
 Mac/Library/MacPlaylistsPage.swift | PlaylistWords.play | table: PlaylistWords.play
 Mac/Library/MacPlaylistsPage.swift | PlaylistWords.tryAgain | table: PlaylistWords.tryAgain
 Mac/Library/MacPlaylistsPage.swift | ShuffleWords.shuffle | table: ShuffleWords.shuffle
+Mac/Manage/MacAnotherCopyPage.swift | ReplaceCopy.sourcesTitle | table: ReplaceCopy.sourcesTitle
 Mac/Manage/MacEventLogPage.swift | EventLog.clearView | table: EventLog.clearView
 Mac/Manage/MacEventLogPage.swift | EventLog.columns[index] | table: EventLog.columns
 Mac/Manage/MacEventLogPage.swift | EventLog.copy | table: EventLog.copy
@@ -614,6 +618,7 @@ Mac/Manage/MacNeedsALook.swift | NeedsLook.tryAgain | table: NeedsLook.tryAgain
 Mac/Manage/MacNeedsALook.swift | NeedsLookPage.issuesColumn | table: NeedsLookPage.issuesColumn
 Mac/Manage/MacNeedsALook.swift | NeedsLookPage.markedFineWords(fine.count) | table: NeedsLookPage.markedFineWords
 Mac/Manage/MacNeedsALook.swift | NeedsLookPage.popUp(chip) | table: NeedsLookPage.popUp
+Mac/Manage/MacNeedsALook.swift | ReplaceCopy.findAnother | table: ReplaceCopy.findAnother
 Mac/Manage/MacNeedsALook.swift | shownWords | table: NeedsLookPage.popUp, NeedsLook.show
 Mac/Manage/MacNeedsALook.swift | shownWords | table: NeedsLookPage.popUp, NeedsLook.show
 Mac/Manage/MacNeedsALook.swift | shownWords | table: NeedsLookPage.popUp, NeedsLook.show

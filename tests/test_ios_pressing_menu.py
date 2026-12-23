@@ -423,7 +423,7 @@ def test_another_pressing_closes_the_old_search_then_runs_again_in_place_never_s
         "func pressingChosen(_ chosen: String?, on page: GroupRoute, again: () -> GetRequest?) { "
         # no dock Get for this page (the phone's always) - (U8d) a manual search's is for no page: nothing - the
         # pull-down changes the page only
-        "guard let get = macSources, get.from == .page(page) else { return } "
+        "guard let get = macSources, get.from == .page(.group(page)) else { return } "
         "switch MacDock.afterPressing(asked: get.request.release.releaseMbid, chosen: chosen) { "
         "case .stands: return "
         # the re-run for exactly the pressing chosen, or the Get ends
@@ -432,7 +432,7 @@ def test_another_pressing_closes_the_old_search_then_runs_again_in_place_never_s
         # the old search closed FIRST: its cards' Get refused from then on - then the same chips handed over, and
         # (Mac Sources on the page, S1) the tab shown with them: under Tracklist the new search begins hidden
         "get.request.search.close() "
-        "macSources = MacSourcesGet(from: .page(page), request: request, choices: get.choices, tab: get.tab) "
+        "macSources = MacSourcesGet(from: .page(.group(page)), request: request, choices: get.choices, tab: get.tab) "
         # no pressing chosen: ends, as before
         "case .ends: endSources() } }")
     follows = chosen[chosen.index("case .follows:"):chosen.index("case .ends:")]
@@ -524,7 +524,7 @@ def test_a_rerun_never_picks_and_never_resets_the_chips_and_a_get_is_as_it_was()
     callers = [path.relative_to(APP).as_posix() for path in APP.rglob("*.swift") if "kind: .rerun" in code(
         path.relative_to(APP).as_posix())]
     assert callers == [GROUP]
-    assert sum(code(path.relative_to(APP).as_posix()).count("GetRequest(id:") for path in APP.rglob("*.swift")) == 4
+    assert sum(code(path.relative_to(APP).as_posix()).count("GetRequest(id:") for path in APP.rglob("*.swift")) == 5   #? (F4c) FindAnother's
     # the chips the floor for a Get only; a re-run keeps them
     appeared = sheet[sheet.index(".onAppear {"):]
     assert appeared.startswith(".onAppear { guard !docked || model.search == nil else { return } "
@@ -549,12 +549,12 @@ def test_the_chips_sort_and_floor_are_handed_over_and_the_edited_words_are_not()
     routes = code(ROUTES)
     #? (U8d) where it was asked from a "from": a page, or a manual search's Requests' root; (Mac Sources on the page,
     #? S1) and the tab its page shows, Sources to begin with
-    assert ("struct MacSourcesGet { let from: MacDock.GetFrom<GroupRoute> let request: GetRequest "
-            "let choices: SourcesChoices var tab: MacGet.Tab init(from: MacDock.GetFrom<GroupRoute>, request: GetRequest, "
+    assert ("struct MacSourcesGet { let from: MacDock.GetFrom<AppRoute> let request: GetRequest "
+            "let choices: SourcesChoices var tab: MacGet.Tab init(from: MacDock.GetFrom<AppRoute>, request: GetRequest, "
             "choices: SourcesChoices? = nil, tab: MacGet.Tab = .sources) { self.from = from self.request = request "
             "self.choices = choices ?? SourcesChoices() self.tab = tab } }") in routes
     # a Get's are its own, as before - (S1) drawn on its page, the side panel never opened for it
-    assert ("macSources?.request.search.close() macSources = MacSourcesGet(from: .page(page), request: request) "
+    assert ("macSources?.request.search.close() macSources = MacSourcesGet(from: .page(.group(page)), request: request) "
             "if MacDock.liesOver(macPanelStyle, macPanel) { macPanel = nil } }") in body(
         routes, "func getSources(_ request: GetRequest, from page: GroupRoute) {")
     # what's kept: the chips, whether one was tapped, the sort and Sample Rate's floor - all SourcesChoices'

@@ -23,7 +23,11 @@ import SwiftUI
 /// readout face, a chevron, and its chips under it, wrapping (each its own line at the accessibility sizes); and under
 /// them what takes an album off the list. No list, no grey row: a card is its words on the page over its hairline.
 /// Edit albums missing, and marks deadwax can't save, are said over it; the lead line went with the drawing.
+///
+/// (F4c - notes/ios.md "Find Another Copy, the ask (F4c)") Under a card the audio check found something about, Find Another
+/// Copy, a button of its own outside the card's tap: Sources over the page, for another copy of that album.
 struct NeedsLookScreen: View {
+    @Environment(ServerModel.self) private var server
     @Environment(Reachability.self) private var reachability
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var model = NeedsLookModel()
@@ -58,6 +62,8 @@ struct NeedsLookScreen: View {
             }
         }
         .modifier(NeedsLookLife(model: model))
+        // (F4c) a row's Find Another Copy opens Sources over the page
+        .modifier(FindAnotherHost())
     }
 
     // MARK: the list
@@ -196,21 +202,37 @@ struct NeedsLookScreen: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// A card: the album's cover, its lines and chips - opening Edit album in queue mode. One element to VoiceOver.
+    /// A card: the album's cover, its lines and chips - opening Edit album in queue mode. One element to VoiceOver. (F4c)
+    /// Under it, outside its tap, Find Another Copy (`another`), a button of its own.
     private func card(_ row: NeedsLook.DrawnRow, current: Bool) -> some View {
         let chips = NeedsLookPage.chips(row, pressed: model.pressed, issueTypes: model.issueTypes)
         let evidence = NeedsLookPage.evidence(row)
-        return Button {
-            model.open(row)
-        } label: {
-            NeedsLookCard(row: row, chips: chips, evidence: evidence)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(NeedsLookWords.row(row, chips: chips.map(\.words), current: current,
-                                                       evidence: evidence))
-                .accessibilityAddTraits(.isButton)
+        let another = offersAnother(row)
+        return VStack(alignment: .leading, spacing: 0) {
+            Button {
+                model.open(row)
+            } label: {
+                NeedsLookCard(row: row, chips: chips, evidence: evidence, ruled: !another)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(NeedsLookWords.row(row, chips: chips.map(\.words), current: current,
+                                                           evidence: evidence))
+                    .accessibilityAddTraits(.isButton)
+            }
+            .buttonStyle(.plain)
+            .disabled(!reachability.online || model.ending != nil)
+            if another {
+                PhoneCardFoot {
+                    FindAnotherButton(album: row.album, checks: model.scan.checksFLACs)
+                }
+            }
         }
-        .buttonStyle(.plain)
-        .disabled(!reachability.online || model.ending != nil)
+    }
+
+    /// (F4c) Find Another Copy under a card: what this person is offered for the album - never on a row a session has said
+    /// what became of, nor while its rows are held after one (NeedsALook.tsx).
+    private func offersAnother(_ row: NeedsLook.DrawnRow) -> Bool {
+        row.mark == nil && model.ending == nil
+            && FindAnotherButton.offer(row.album, checks: model.scan.checksFLACs, access: server.access) != nil
     }
 
     // MARK: Marked fine
@@ -318,11 +340,13 @@ extension NeedsLookPage.ChipKind {
 /// (R12) One album of Needs a look on the phone (iNeedsALook's `.card`): its cover at 48, the album, its artist and
 /// edition, its folder in the readout face, a chevron; under them its chips, wrapping - at the accessibility sizes each a
 /// line of its own words in its colour, so no chip is ever wider than the card. Faded once a session has marked it.
-/// (F3b) Under the chips, the audio check's sentences, each the card's width, whole.
+/// (F3b) Under the chips, the audio check's sentences, each the card's width, whole. (F4c) `ruled` false: Find Another
+/// Copy follows it (PhoneCardFoot), over the card's hairline.
 struct NeedsLookCard: View {
     let row: NeedsLook.DrawnRow
     let chips: [(words: String, kind: NeedsLookPage.ChipKind)]
     var evidence: [String] = []
+    var ruled = true
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -330,7 +354,7 @@ struct NeedsLookCard: View {
         let album = row.album
         // `.ell`, one line each - at the accessibility sizes the album and its artist wrap, so nothing is lost
         let lines = typeSize.isAccessibilitySize ? nil : 1
-        PhoneCard {
+        PhoneCard(ruled: ruled) {
             VStack(alignment: .leading, spacing: NeedsLookLook.cardGap) {
                 HStack(alignment: .center, spacing: NeedsLookLook.coverGap) {
                     FolderCover(path: album.path, mtime: album.artMtime, hasArt: !album.art.isEmpty, pixels: 144)

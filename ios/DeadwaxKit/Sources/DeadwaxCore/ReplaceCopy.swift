@@ -466,13 +466,18 @@ public enum ReplaceCopy {
     public static func offer(releaseMbid: String?, releaseGroupMbid: String?, outstanding: [String], access: Access,
                              checks: Bool = true) -> Offer? {
         guard mayReplace(access), checks else { return nil }
-        let raised = outstanding.contains { (code: String) -> Bool in
-            AudioCheck.issues.contains { (issue: String) -> Bool in WebText.same(issue, code) }
-        }
-        guard raised else { return nil }
+        guard raisedBy(outstanding) != nil else { return nil }
         let release = JSText.trim(releaseMbid ?? "")
         let group = JSText.trim(releaseGroupMbid ?? "")
         return release.isEmpty || group.isEmpty ? .apply : .button
+    }
+
+    /// The issue the button goes under in an editor, which lists them all: the first of the check's still outstanding, so
+    /// an album with two of them has one button (EditPanel.tsx).
+    public static func raisedBy(_ outstanding: [String]) -> String? {
+        outstanding.first { (code: String) -> Bool in
+            AudioCheck.issues.contains { (issue: String) -> Bool in WebText.same(issue, code) }
+        }
     }
 
     /// What VoiceOver hears for the button: which album it is for.

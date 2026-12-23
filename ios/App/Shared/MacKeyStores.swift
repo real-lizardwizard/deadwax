@@ -93,9 +93,12 @@ final class MacHistoryStore {
         sections[tab]?.next(under: Self.stamp(tab, session: session, root: root))
     }
 
-    /// A section's stack moved from `old` to `now`, under the session and Library page in hand.
+    /// A section's stack moved from `old` to `now`, under the session and Library page in hand. (F4c) Another copy's
+    /// sources are no page of it: their Get ended as they went, so Forward never pushes back a page with no search.
     func moved(_ tab: AppTab, from old: [AppRoute], to now: [AppRoute], session: Int, root: LibraryPage?) {
-        sections[tab, default: MacHistory()].moved(from: old, to: now, under: Self.stamp(tab, session: session, root: root))
+        func pages(_ stack: [AppRoute]) -> [AppRoute] { stack.filter { (route: AppRoute) -> Bool in !route.isAnotherCopy } }
+        sections[tab, default: MacHistory()].moved(from: pages(old), to: pages(now),
+                                                   under: Self.stamp(tab, session: session, root: root))
     }
 
     /// The person changed: every section's pages kept under another session dropped at once - their stamps left, so

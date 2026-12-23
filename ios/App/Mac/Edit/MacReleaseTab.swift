@@ -140,6 +140,11 @@ struct MacReleaseTab: View {
                                 .fixedSize()
                             }
                         }
+                        // (F4c) under the first of the check's issues, never while the folder is being written
+                        if code == ReplaceCopy.raisedBy(outstanding) {
+                            FindAnotherButton(album: album, checks: model.scan.checksFLACs)
+                                .disabled(model.marking || model.writing)
+                        }
                     }
                     if !fine.isEmpty {
                         Text(RetagWords.markedFine(fine.map { MetadataQueue.label($0, types) }))

@@ -6,14 +6,29 @@ import SwiftUI
 /// drawing's Sources and sign-in cards are their own slices'. (R1c - notes/ios.md "The redesign, slice R1c: the phone
 /// is flat (2026-11-25)"; James, 25 Nov: "everything should just look like it's part of the interface, not laid on
 /// top") No face: what it holds sits on the page, 14 above and below and none at its sides,
-/// over a hairline (#1c1b22) under the whole card - a row of the page, as `.dw.ph .card` draws it.
+/// over a hairline (#1c1b22) under the whole card - a row of the page, as `.dw.ph .card` draws it. (F4c) `ruled` false: a
+/// card whose foot follows it (PhoneCardFoot), which draws the hairline under both.
 struct PhoneCard<Content: View>: View {
+    var ruled = true
     @ViewBuilder let content: Content
 
     var body: some View {
         content
             // .dw.ph .card: padding 14px 0, border-bottom 1px solid #1c1b22, background none
             .padding(.vertical, CGFloat(PhoneLook.cardPadding))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .overlay(alignment: .bottom) { if ruled { DWRule(colour: DWPalette.cardRule) } }
+    }
+}
+
+/// (F4c) What stands under a card and isn't in its tap: a button of its own (Needs a look's Find Another Copy), over the
+/// card's hairline, the card's own room under it.
+struct PhoneCardFoot<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        content
+            .padding(.bottom, CGFloat(PhoneLook.cardPadding))
             .frame(maxWidth: .infinity, alignment: .leading)
             .overlay(alignment: .bottom) { DWRule(colour: DWPalette.cardRule) }
     }

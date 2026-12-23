@@ -432,8 +432,11 @@ def test_forward_is_per_section_cleared_by_a_push_and_a_sign_out():
     assert ("func next(_ tab: AppTab, session: Int, root: LibraryPage?) -> AppRoute? { "
             "sections[tab]?.next(under: Self.stamp(tab, session: session, root: root)) }") in stores
     assert ("func moved(_ tab: AppTab, from old: [AppRoute], to now: [AppRoute], session: Int, root: LibraryPage?) { "
-            "sections[tab, default: MacHistory()].moved(from: old, to: now, under: Self.stamp(tab, session: session, "
-            "root: root)) }") in stores
+            #? (F4c) another copy's sources left out: that page is there only while its Get is
+            "func pages(_ stack: [AppRoute]) -> [AppRoute] { stack.filter { (route: AppRoute) -> Bool in "
+            "!route.isAnotherCopy } } "
+            "sections[tab, default: MacHistory()].moved(from: pages(old), to: pages(now), "
+            "under: Self.stamp(tab, session: session, root: root)) }") in stores
     # no store-wide session of its own any more: nothing a handler's order could make record the last person's pages
     assert "began(" not in stores and "private var session" not in stores
     # the person changing and a new Library page drop pages at once, leaving the stamps

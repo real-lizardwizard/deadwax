@@ -269,6 +269,8 @@ struct EditAlbumRoot: View {
             }
         }
         .editOutOfReach(!model.online && model.scan.loaded)
+        // (F4c) Find Another Copy opens Sources over the editor, which stays open under it with what is typed
+        .modifier(FindAnotherHost(about: model.album?.path))
     }
 
     /// (R12) A page with no foot of its own: queue mode's bar its foot, alone.
@@ -326,6 +328,9 @@ struct EditAlbumRoot: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .background(DWPalette.page)
+        // (F4c) the app's notice over the editor, above its foot: a copy asked for from here, "on its way" - the one under
+        // the sheet can't be seen
+        .overlay(alignment: .bottom) { EditNotice() }
         switch shown {
         case .release:
             if edit.editors, let retag = model.retag {
@@ -473,7 +478,8 @@ struct EditAlbumRoot: View {
 
     /// Needs a look (metadataQueue.ts): each issue the album still has, its label and hint, and what was marked fine -
     /// with Edit albums, as the web's Release tab shows them; It's fine as it is and Ask about it again only with Look
-    /// after the library too, their routes' permission (AlbumEdit.marksFine) - both, as on the web since 2.1.31.
+    /// after the library too, their routes' permission (AlbumEdit.marksFine) - both, as on the web since 2.1.31. (F4c)
+    /// Find Another Copy under the audio check's own issue.
     @ViewBuilder private func needsALook(_ album: ScanAlbum) -> some View {
         let outstanding = MetadataQueue.outstanding(album)
         let fine = MetadataQueue.markedFine(album)
@@ -498,6 +504,11 @@ struct EditAlbumRoot: View {
                             }
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityElement(children: .combine)
+                            // (F4c) under the first of the check's issues, never while the folder is being written
+                            if code == ReplaceCopy.raisedBy(outstanding) {
+                                FindAnotherButton(album: album, checks: model.scan.checksFLACs)
+                                    .disabled(model.marking || model.writing)
+                            }
                         }
                         if marks, !outstanding.isEmpty {
                             Button {
@@ -532,6 +543,24 @@ struct EditAlbumRoot: View {
                 }
             }
         }
+    }
+}
+
+/// (F4c) The app's notice drawn over the editor (Notice, as MainTabs draws it): the sheet lies over the tabs' own.
+private struct EditNotice: View {
+    @Environment(PlayerModel.self) private var player
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if let notice = player.notice {
+                Notice(text: notice)
+                    .transition(.opacity)
+                    .padding(.horizontal, 8)
+                    .padding(.bottom, 8)
+            }
+        }
+        .animation(.default, value: player.notice)
+        .allowsHitTesting(false)
     }
 }
 

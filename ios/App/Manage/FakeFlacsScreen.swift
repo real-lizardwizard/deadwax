@@ -10,7 +10,8 @@ import SwiftUI
 ///
 /// A row opens Edit album on its folder, carrying Library care's model: what the editor does to the folder comes back
 /// (CareRunModel.heard) - a rename and the row opens the folder as it is now; a delete and the row stays, marked Deleted,
-/// opening nothing. One VoiceOver element a row: its name, its line, Deleted when it is.
+/// opening nothing. One VoiceOver element a row: its name, its line, Deleted when it is. (F4c) Under a row whose album the
+/// scan in hand still has flagged, Find Another Copy, a button of its own: Sources over the page.
 struct FakeFlacsScreen: View {
     @Environment(CareRunModel.self) private var care
 
@@ -43,18 +44,41 @@ struct FakeFlacsScreen: View {
             }
         }
         .navigationTitle(AudioCheck.title.titled)
+        .modifier(FindAnotherHost())
     }
 }
 
 /// An album the check found something about: its name, its line of evidence, the chevron - Edit album on its folder. A
-/// row Edit album has deleted since stays, dimmed and marked, and opens nothing.
+/// row Edit album has deleted since stays, dimmed and marked, and opens nothing. (F4c) Find Another Copy under it, by the
+/// album as the scan in hand has it (CareRunModel.scanned), its hairline under both.
 private struct FoundRowView: View {
     let row: AudioCheck.FoundRow
 
     @Environment(CareRunModel.self) private var care
+    @Environment(ServerModel.self) private var server
     @Environment(AppNavigation.self) private var navigation
 
     var body: some View {
+        let album = offered
+        VStack(alignment: .leading, spacing: 0) {
+            opens(ruled: album == nil)
+            if let album {
+                FindAnotherButton(album: album, checks: care.scan.checksFLACs)
+                    .padding(.bottom, CareLook.rowPad)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .overlay(alignment: .bottom) { DWRule(colour: DWPalette.groupRule) }
+            }
+        }
+    }
+
+    /// The row's album, where this person is offered another copy of it.
+    private var offered: ScanAlbum? {
+        guard let album = care.scanned(row),
+              FindAnotherButton.offer(album, checks: care.scan.checksFLACs, access: server.access) != nil else { return nil }
+        return album
+    }
+
+    private func opens(ruled: Bool) -> some View {
         Button {
             guard !row.deleted else { return }
             navigation.editAlbum(AlbumEditRequest(target: .folder(row.path), care: care))
@@ -82,7 +106,7 @@ private struct FoundRowView: View {
             .padding(.vertical, CareLook.rowPad)
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
-            .overlay(alignment: .bottom) { DWRule(colour: DWPalette.groupRule) }
+            .overlay(alignment: .bottom) { if ruled { DWRule(colour: DWPalette.groupRule) } }
         }
         .buttonStyle(.plain)
         .disabled(row.deleted)

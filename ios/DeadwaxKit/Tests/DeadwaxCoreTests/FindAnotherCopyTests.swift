@@ -383,6 +383,17 @@ import Testing
         #expect(try row(PendingDownload(key: "q", artist: "Portishead", album: "Third", username: "bob")).replace == nil)
     }
 
+    // MARK: the button
+
+    /// In an editor, which lists every issue, one button: under the first of the check's own still outstanding - none for
+    /// an album the check found nothing about, whatever else is wrong with it.
+    @Test func anEditorHasOneButtonUnderTheChecksFirstIssue() {
+        #expect(AudioCheck.issues.count == 3)
+        for issue in AudioCheck.issues { #expect(ReplaceCopy.raisedBy(["no_cover", issue]) == issue) }
+        #expect(ReplaceCopy.raisedBy(["no_cover"] + AudioCheck.issues.reversed()) == AudioCheck.issues.last)
+        #expect(ReplaceCopy.raisedBy(["no_cover", "no_release"]) == nil && ReplaceCopy.raisedBy([]) == nil)
+    }
+
     // MARK: the look-up
 
     /// One look-up at a time: a second press for the same album is the first one still; a press for another lets the first

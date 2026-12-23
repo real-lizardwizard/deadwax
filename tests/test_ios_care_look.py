@@ -125,8 +125,12 @@ def test_the_phones_pages_draw_no_grey_box():
         if draws:
             found[name] = draws
     assert found == R13_DRAWS, found
-    # (F3a) Fake FLACs: its albums' hairlines alone (Deleted is a chip's words, flat on the phone)
-    assert look.drawn(look.phone_path(look.bare(FAKE.read_text(encoding="utf-8")))) == ["DWRule: DWPalette.groupRule"]
+    # (F3a) Fake FLACs: its albums' hairlines alone (Deleted is a chip's words, flat on the phone) - (F4c) under Find
+    # Another Copy where a row has it, else under the row: one or the other
+    fake = look.phone_path(look.bare(FAKE.read_text(encoding="utf-8")))
+    assert look.drawn(fake) == ["DWRule: DWPalette.groupRule"] * 2
+    assert "opens(ruled: album == nil) if let album { FindAnotherButton(" in flat(fake)
+    assert "if ruled { DWRule(colour: DWPalette.groupRule) }" in flat(fake)
     # the matcher sees a face planted on one of the groups
     planted = look.bare("PhoneGroup(legend: x) { Text(y) }.background(DWPalette.panel)")
     assert look.drawn(look.phone_path(planted)) == ["background: DWPalette.panel"]
@@ -726,6 +730,7 @@ def test_the_fake_flacs_page_opens_each_album_and_hears_back():
     assert ("} description: { if let now = care.runs.checking { Text(AudioCheck.checking(now.run)) } }") in page
     assert "listedLine" not in page
     # a row: Edit album on its folder, carrying Library care - a deleted one marked, opening nothing
+    #? (F4c) the row's own press; Find Another Copy under it is a button of its own (tests/test_ios_find_another_ask.py)
     row = flat(struct(code(FAKE), "FoundRowView"))
     assert ("guard !row.deleted else { return } navigation.editAlbum(AlbumEditRequest(target: .folder(row.path), "
             "care: care))") in row

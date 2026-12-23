@@ -73,18 +73,10 @@ public enum MacDock {
 
     /// (U8d - notes/ios.md "Search Soulseek in the side panel, on the Mac (U8d)") Where the dock's Get was asked from:
     /// an album you don't have's page - Get the Album (R7) - or Requests' root, a manual search: Search beside the
-    /// toolbar's Artist and Album fields.
+    /// toolbar's Artist and Album fields. (F4c) Or a page of its own, another copy's, which goes with it.
     public enum GetFrom<Page: Equatable>: Equatable {
         case page(Page)
         case requests
-
-        /// The same, its page under another address (the app's `.group` route for its GroupRoute).
-        public func map<Other: Equatable>(_ address: (Page) -> Other) -> GetFrom<Other> {
-            switch self {
-            case .page(let page): return .page(address(page))
-            case .requests: return .requests
-            }
-        }
     }
 
     /// (U8d) Whether the dock's Get lasts as the front moves, wherever it was asked from: a page's while that page is

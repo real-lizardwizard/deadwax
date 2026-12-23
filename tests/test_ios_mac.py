@@ -1089,6 +1089,8 @@ SHEET_ROOTS = {
     "You/VisualizerDebugSection.swift": 1,
     #? (F4c) the one question before a copy takes an album's place, over Sources - both devices'
     "Get/SourcesSheet.swift": 1,
+    #? (F4c) Sources for another copy, over the page its button is on - the phone's (the Mac's is a page)
+    "Get/FindAnother.swift": 1,
 }
 
 
@@ -1192,7 +1194,8 @@ def test_the_carried_models_are_every_model_the_root_shares():
     root = bare(app["DeadwaxApp.swift"])
     group = root[root.index("WindowGroup {"):root.index(".backgroundTask(")]
     shared = re.findall(r"\.environment\((\w+)\)", group)
-    assert len(shared) == 24 and len(set(shared)) == 24, shared
+    #? 25 since F4c: Find Another Copy's one look-up (FindAnotherModel)
+    assert len(shared) == 25 and len(set(shared)) == 25, shared
     presenting = bare(app[PRESENTING])
     models = presenting[presenting.index("struct AppModels {"):presenting.index("extension EnvironmentValues")]
     fields = re.findall(r"^\s*let (\w+): \w+$", models, re.M)

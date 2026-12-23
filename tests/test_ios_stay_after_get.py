@@ -225,7 +225,9 @@ def test_the_macs_dock_get_ends_and_the_page_stays_in_front():
     assert body(routes, "func endSources() {") == "func endSources() { endSources(got: false) }"
     assert body(routes, "private func endSources(got: Bool) {") == (
         "private func endSources(got: Bool) { guard let ended = macSources else { return } macSources = nil "
-        "ended.request.search.close() manualOver(ended, got: got) }")
+        #? (F4c) and Find Another Copy's own page goes with its Get, the page under it in front again
+        "ended.request.search.close() manualOver(ended, got: got) "
+        "if case .page(let page) = ended.from { leaveAnother(page) } }")
     assert body(routes, "private func manualOver(_ get: MacSourcesGet, got: Bool) {") == (
         "private func manualOver(_ get: MacSourcesGet, got: Bool) { guard get.from == .requests else { return } "
         "manualEnded = ManualGetEnded(count: manualEnded.count + 1, got: got) }")
@@ -352,8 +354,10 @@ def test_the_phones_sheet_holds_its_get_until_it_has_gone():
     assert model.count("held.hold(") == 2 and model.count("held.gone(") == 1 and model.count("held = SheetHold()") == 2
     assert model.count("held.saysRefusalNow(") == 1
     assert "func refused(" not in model
-    for name in ("holdGet(", "holdJoin()", "sheetGone()"):
-        assert using(name) == sorted([GROUP, MODEL]), name
+    #? (F4c) and Find Another Copy's sheet, over any page, held the same way - never a Join, which it hasn't
+    another = "Get/FindAnother.swift"
+    for name, more in (("holdGet(", [another]), ("holdJoin()", []), ("sheetGone()", [another])):
+        assert using(name) == sorted([GROUP, MODEL] + more), name
     core = code("RequestOverlays.swift", CORE)
     assert body(core, "public func refused(_ key: String) -> Bool {") == (
         "public func refused(_ key: String) -> Bool { "

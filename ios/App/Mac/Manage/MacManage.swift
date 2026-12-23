@@ -8,7 +8,8 @@ import SwiftUI
 /// drawn in Library care's boxes, so its route opens Library care - (F3a) as Fake FLACs' does, a box there too. (R14)
 /// People and a person are MacPeoplePage - the list and the person chosen side by side; Server settings and a group of
 /// them MacServerSettingsPage, opened at the group's tab. (R12) Needs a look is MacNeedsALook - the queue and the
-/// album's editor beside it.
+/// album's editor beside it. (F4c) Find Another Copy's sources, put over the one of them its button is on, are
+/// MacAnotherCopyPage.
 @MainActor
 enum MacManage {
     enum Page: Hashable {
@@ -21,6 +22,7 @@ enum MacManage {
         case person(String)
         case serverSettings
         case serverSettingsGroup(String)
+        case anotherCopy(AnotherCopyRoute)
     }
 
     @ViewBuilder static func page(for page: Page) -> some View {
@@ -34,6 +36,7 @@ enum MacManage {
         case .person(let id): MacPeoplePage(chosen: id)
         case .serverSettings: MacServerSettingsPage()
         case .serverSettingsGroup(let id): MacServerSettingsPage(tab: ServerSettings.tab(forGroup: id))
+        case .anotherCopy(let another): MacAnotherCopyPage(route: another)
         }
     }
 }

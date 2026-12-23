@@ -134,6 +134,13 @@ final class CareRunModel {
     /// The server says it can check nothing (`audio_check.available` false): no button, and why.
     var cannotCheck: Bool { scan.answer?.audioCheck?.available == false }
 
+    /// (F4c) The album a found row is about, as the scan in hand has it - what Find Another Copy goes by, so a row whose
+    /// album is gone, or that Edit album deleted, offers nothing (LibraryCare.tsx `scanned`).
+    func scanned(_ row: AudioCheck.FoundRow) -> ScanAlbum? {
+        guard !row.deleted else { return nil }
+        return scan.answer?.album(at: row.path)
+    }
+
     /// The albums the check would take now (nil: Checking the library…, or a server that can't).
     var checkTargets: [ScanAlbum]? { runs.checkTargets(scan.albums, cannot: cannotCheck) }
 

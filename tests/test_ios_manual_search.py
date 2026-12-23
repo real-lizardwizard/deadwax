@@ -86,7 +86,8 @@ def test_the_sources_sheet_is_the_page_in_a_stack_of_its_own():
     #? (Mac Sources on the page, S1) the Mac's album Get draws it on the album's page, under its Tracklist | Sources -
     #? (S3) and the Mac's Requests under its own Downloads | Sources, through the same MacGetSources: the dock's
     #? MacSourcesTab gone with the dock's Sources
-    assert builds == {"Get/SourcesSheet.swift": (0, 1), "Search/GroupView.swift": (1, 0),
+    #? (F4c) and Find Another Copy's, over whichever page its button is on (FindAnotherHost)
+    assert builds == {"Get/SourcesSheet.swift": (0, 1), "Get/FindAnother.swift": (1, 0), "Search/GroupView.swift": (1, 0),
                       "Requests/RequestsScreen.swift": (1, 0), "Mac/Search/MacGetSources.swift": (0, 1)}, builds
     assert "Get/ManualSearchSheet.swift" not in app_sources(), "the form is retired (U8c)"
     #? (U8e's fix round) the album's Gets hand a Join over on its own (onJoined) - (S3) the Mac's one page for both its
@@ -313,7 +314,7 @@ def test_a_manual_get_lasts_while_requests_root_is_in_front():
         "case .requests: return requestsShown && front == nil && !covered } }")
     routes = _flat(_app()[ROUTES])
     assert _body(routes, "private func getMoved() {") == (
-        "private func getMoved() { guard let get = macSources, !MacDock.getLasts(from: get.from.map(AppRoute.group), "
+        "private func getMoved() { guard let get = macSources, !MacDock.getLasts(from: get.from, "
         "front: shownStack.last, requestsShown: tab == .requests, covered: nowPlayingShown) else { return } "
         "endSources() }")
     # asked as every front moves - the tab, each stack - and as Now Playing opens or closes

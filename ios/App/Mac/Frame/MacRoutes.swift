@@ -50,6 +50,7 @@ enum MacRoutes {
         case .person(let id): MacManage.page(for: .person(id))
         case .serverSettings: MacManage.page(for: .serverSettings)
         case .serverSettingsGroup(let id): MacManage.page(for: .serverSettingsGroup(id))
+        case .anotherCopy(let another): MacManage.page(for: .anotherCopy(another))
         }
     }
 }

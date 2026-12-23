@@ -40,19 +40,31 @@ struct MacGetTabs: View {
                       trailing: get.tab == .sources && MacGet.searchesAgain(found) ? AnyView(searchAgain) : nil)
     }
 
-    /// Sources' number: read from the search alone (never its words being typed - Speed B), the store's box as
-    /// SourcesPage draws it.
+    /// Sources' number.
     private var number: Int? {
-        guard let search = get.request.search.search else { return nil }
-        let boxed = search.found.map { (found: SourcesFound) -> Bool in
-            found.stands(floor: settings.floorNow, joins: server.access.can(.request))
-        } ?? false
+        // `return`: `get` first in a computed property is read as its getter
+        return get.foldersFound(floor: settings.floorNow, joins: server.access.can(.request))
+    }
+
+    private var searchAgain: some View { MacSearchAgain(get: get) }
+}
+
+extension MacSourcesGet {
+    /// How many folders this Get found, once Soulseek has answered: read from the search alone (never its words being
+    /// typed - Speed B), the store's box as SourcesPage draws it.
+    func foldersFound(floor: QualityFloor, joins: Bool) -> Int? {
+        guard let search = request.search.search else { return nil }
+        let boxed = search.found.map { (found: SourcesFound) -> Bool in found.stands(floor: floor, joins: joins) } ?? false
         return MacGet.found(pending: search.pending, failed: search.error != nil,
                             folders: search.answer?.candidates.count, boxed: boxed)
     }
+}
 
-    /// Search Again (MacSourcesPage's `.btn.sm`): its words to change opened above the filters, or closed.
-    private var searchAgain: some View {
+/// Search Again (MacSourcesPage's `.btn.sm`): its words to change opened above the filters, or closed.
+struct MacSearchAgain: View {
+    let get: MacSourcesGet
+
+    var body: some View {
         let open = get.choices.againOpen
         return Button(SourcesWords.searchAgain.titled) { get.choices.againOpen.toggle() }
             .buttonStyle(DWButtonStyle(kind: open ? .on : .normal, size: .small))

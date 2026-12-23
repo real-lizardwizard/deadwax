@@ -221,7 +221,10 @@ def test_a_click_a_double_click_and_the_keys_are_as_they_were():
         }""")
     line = flat(member(columns, "private func line(_ row: Row, striped: Bool, fit: MacColumnFit) -> some View {"))
     assert (".onTapGesture { click(MacTable.clicked(row.id, count: 1), row: row) } .simultaneousGesture(SpatialTapGesture"
-            "(count: 2).onEnded { (tap: SpatialTapGesture.Value) -> Void in guard MacTable.opens(at: Double(tap.location.x)"
+            "(count: 2).onEnded { (tap: SpatialTapGesture.Value) -> Void in "
+            #? (F4c) nor under the cells, on a list whose rows hold a button there (Needs a look's Find Another Copy)
+            "if buttonsBelow, tap.location.y > CGFloat(rowHeight ?? rowSize.rowHeight) { return } "
+            "guard MacTable.opens(at: Double(tap.location.x)"
             ", widths: fit.widths, controls: fit.controls) else { return } click(MacTable.clicked(row.id, count: 2), "
             "row: row) })"
             ) in line
@@ -353,9 +356,12 @@ def test_a_kept_sources_holds_nothing_and_ends_nothing_while_hidden():
     # what its page says or does as the search changes ... which are these three: the floor's word, VoiceOver's announcement and deadwax back - any other would need adding
     # ((Mac Sources on the page, S2's review) and `tabShown`, which needs none: it is the tab's own hiding, not the
     # search changing, and it only lets Search Again's cursor go - nothing said, nothing asked)
+    # ((F4c) and `model.landed`, another answer landing, which needs none: it only takes away why the last press of a Get
+    # in a search for another copy couldn't be asked - nothing said, nothing asked)
     page = (APP / "Get" / "SourcesSheet.swift").read_text(encoding="utf-8")
     assert re.findall(r"\.onChange\(of: ([^)]+?)\)? \{", page) == [
-        "settings.settings?.floor", "announcement", "tabShown", "online"]
+        "settings.settings?.floor", "announcement", "tabShown", "online", "model.landed"]
+    assert ".onChange(of: model.landed) { (_: Int, _: Int) -> Void in notAsked = nil }" in flat(page)
     assert (".onChange(of: tabShown) { (_: Bool, shown: Bool) -> Void in if !shown { againFocused = false } }"
             in flat(page))
 
@@ -532,11 +538,13 @@ def test_a_hidden_sources_says_nothing_to_voiceover():
     dropped, not said as Sources shows again: `announcement`'s onChange fires on a change alone."""
     page = code(SOURCES_PAGE)
     assert "@Environment(\\.dockTabShown) private var tabShown" in page
-    assert page.count("Notice.announce(") == 2
+    #? (F4c) the third answers a press of Get and Replace, which no hidden page has
+    assert page.count("Notice.announce(") == 3
+    assert "notAsked = why Notice.announce(why.said)" in flat(member(page, "private func replaceCopy() {"))
     body = flat(member(page[page.index("struct SourcesPage: View {"):page.index("struct SourcesSheet: View {")],
                        "var body: some View {"))
     assert ".onChange(of: announcement) { _, said in if !said.isEmpty, tabShown { Notice.announce(said) } }" in body
-    assert ".onChange(of: online) { _, back in guard back else { if tabShown { Notice.announce(StoreLine.offline) } return }" in body
+    assert ".onChange(of: online) { _, back in notAsked = nil guard back else { if tabShown { Notice.announce(StoreLine.offline) } return }" in body
     # dropped, not kept for later: nothing else hears the tab showing again. ((Mac Sources on the page, S2's review) the
     # fourth hears it hiding alone - Search Again's cursor let go - and says nothing)
     assert page.count("tabShown") == 4
@@ -547,7 +555,7 @@ def test_the_phones_sources_speaks_as_it_was():
     """On the phone - and in a Get's sheet on the Mac - `tabShown` is always true: each outcome is said as it lands,
     and deadwax going is said, as before."""
     page = code(SOURCES_PAGE)
-    assert re.findall(r"Notice\.announce\(([^)]*)\)", page) == ["said", "StoreLine.offline"]
+    assert re.findall(r"Notice\.announce\(([^)]*)\)", page) == ["said", "StoreLine.offline", "why.said"]
     assert "if !said.isEmpty, tabShown { Notice.announce(said) }" in flat(page)
     assert "if tabShown { Notice.announce(StoreLine.offline) } return" in flat(page)
 

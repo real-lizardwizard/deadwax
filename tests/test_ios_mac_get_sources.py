@@ -53,7 +53,7 @@ def test_the_tab_row_and_the_sources_only_while_the_pages_get_is_open():
     page = code(GET_PAGE)
     # the page's Get: AppNavigation's, while it is this page's - a manual search's (Requests') is no page's
     assert flat(member(page, "private var getHere: MacSourcesGet? {")) == (
-        "private var getHere: MacSourcesGet? { guard let get = navigation.macSources, get.from == .page(desk.route) "
+        "private var getHere: MacSourcesGet? { guard let get = navigation.macSources, get.from == .page(.group(desk.route)) "
         "else { return nil } return get }")
     body = flat(member(page, "var body: some View {"))
     # under the hero, across the page's width, measured with it - none with no Get
@@ -68,7 +68,9 @@ def test_the_tab_row_and_the_sources_only_while_the_pages_get_is_open():
     # drawn nowhere else - ((Mac Sources on the page, S3) but Requests, for your own search: the same row and layer)
     users = sorted(path.relative_to(APP).as_posix() for path in APP.rglob("*.swift")
                    if re.search(r"\bMacGet(Sources|Tabs)\(", code(path)) and path != GET_SOURCES)
-    assert users == ["Mac/Requests/MacRequestsPage.swift", "Mac/Search/MacGetPage.swift"], users
+    #? (F4c) and Find Another Copy's own page, with no tabs (tests/test_ios_find_another_ask.py)
+    assert users == ["Mac/Manage/MacAnotherCopyPage.swift", "Mac/Requests/MacRequestsPage.swift",
+                     "Mac/Search/MacGetPage.swift"], users
 
 
 def test_the_tab_row_is_the_gets_own_with_sources_number_and_search_again():
@@ -82,14 +84,18 @@ def test_the_tab_row_is_the_gets_own_with_sources_number_and_search_again():
             "spoken: mine ? MacGet.Words.spokenRequests : MacGet.Words.spoken, ground: DWPalette.bg, count: { (tab: MacGet.Tab) -> Int? in tab == .sources ? found : nil }, inset: inset, "
             "trailing: get.tab == .sources && MacGet.searchesAgain(found) ? AnyView(searchAgain) : nil)") in row
     # the number from the search alone, the store's box as SourcesPage draws it
-    number = flat(member(row, "private var number: Int? {"))
+    #? (F4c) the Get's own rule, which another copy's page asks too (MacSourcesGet.found)
+    assert "get.foldersFound(floor: settings.floorNow, joins: server.access.can(.request))" in flat(
+        member(row, "private var number: Int? {"))
+    number = flat(member(tabs, "func foldersFound(floor: QualityFloor, joins: Bool) -> Int? {"))
     assert ("return MacGet.found(pending: search.pending, failed: search.error != nil, "
             "folders: search.answer?.candidates.count, boxed: boxed)") in number
     #? (F4c) by the answer's own rule (SourcesFound.stands), which SourcesPage draws by: the store's box, or why no copy
     #? of this answer could be asked for
-    assert "found.stands(floor: settings.floorNow, joins: server.access.can(.request))" in number
+    assert "found.stands(floor: floor, joins: joins)" in number
     # one Search Again, the Get's own: it opens the words above the filters, lit while they are open
-    again = flat(member(row, "private var searchAgain: some View {"))
+    assert "private var searchAgain: some View { MacSearchAgain(get: get) }" in row
+    again = flat(member(tabs, "struct MacSearchAgain: View {"))
     assert ("Button(SourcesWords.searchAgain.titled) { get.choices.againOpen.toggle() } "
             ".buttonStyle(DWButtonStyle(kind: open ? .on : .normal, size: .small)) .fixedSize() "
             ".accessibilityValue(open ? SourcesWords.expanded : SourcesWords.collapsed)") in again
@@ -144,7 +150,8 @@ def test_a_get_opens_no_panel_and_puts_away_one_lying_over_its_page():
     # drawer over Requests put away (App Design: as Get the Album does) - with openAlbum's own, three
     manual = flat(member(code(ROUTES), "func getManual(_ request: GetRequest) {"))
     assert "showPanel" not in manual and "if MacDock.liesOver(macPanelStyle, macPanel) { macPanel = nil }" in manual
-    assert routes.count("MacDock.liesOver(macPanelStyle, macPanel)") == 3
+    #? (F4c) and Find Another Copy's page of sources the same - four
+    assert routes.count("MacDock.liesOver(macPanelStyle, macPanel)") == 4
     # the dock's Sources was a manual search's alone after S1: gone with it, and what told the dock a Get was open
     assert "macGetOpen" not in routes and not SOURCES_TAB_GONE.exists()
 

@@ -23,8 +23,9 @@ struct MacPage<Tools: View, Content: View>: View {
 /// canvas titles each window - "Albums", "Back in Black", "AC/DC", "Requests", "Settings".
 ///
 /// - A page pushed on top by its name, while the page knows it: an album's, an artist's, a playlist's, the album you
-///   don't have, a MusicBrainz artist. A playlist's is the playlists list's as it is now (PlaylistsModel's, asked again
-///   after every write), the route's preview only until the list has it - so a rename in Edit renames the window.
+///   don't have, a MusicBrainz artist, (F4c) Find Another Copy's sources. A playlist's is the playlists list's as it is
+///   now (PlaylistsModel's, asked again after every write), the route's preview only until the list has it - so a
+///   rename in Edit renames the window.
 /// - Otherwise the sidebar's row for where the app is (MacSidebar.current - the Library's page its switch shows, a Manage
 ///   page, Requests, Settings; a playlist's row its name in the list).
 /// - Otherwise - Search, which has no row - the tab's own name.
@@ -62,6 +63,7 @@ enum MacTitle {
             name = playlists.first { (listed: Playlist) -> Bool in listed.id == playlist.id }?.name ?? playlist.preview?.name
         case .group(let group): name = group.title ?? group.preview?.title
         case .mbArtist(let artist): name = artist.name
+        case .anotherCopy: name = ReplaceCopy.sourcesTitle.titled
         default: name = nil
         }
         guard let name, !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }

@@ -94,7 +94,7 @@ struct MacGetPage: View {
 
     /// (S1) The Get open for this page - nil for none, or another's (Requests', a manual search's).
     private var getHere: MacSourcesGet? {
-        guard let get = navigation.macSources, get.from == .page(desk.route) else { return nil }
+        guard let get = navigation.macSources, get.from == .page(.group(desk.route)) else { return nil }
         return get
     }
 

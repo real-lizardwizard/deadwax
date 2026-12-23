@@ -100,6 +100,8 @@ struct MacEditWindow: View {
         } action: { (now: Double) -> Void in
             width = now
         }
+        // (F4c) the editor's Find Another Copy opens its sources on a page over this one, what is typed kept under it
+        .modifier(FindAnotherHost(about: model?.album?.path))
         // typed work isn't lost by closing the window, nor by Back: Discard is asked for every other way it could go
         .modifier(MacEditHolding(model: model))
         .task(id: Opening(id: navigation.macEdit?.id, step: navigation.macEdit?.queue?.steps ?? 0,

@@ -1,5 +1,5 @@
 """
-Sources in its other mode, and the one question before a Get, in the apps (F4c - notes/ios.md
+Find Another Copy's button, Sources in its other mode, and the one question before a Get, in the apps (F4c - notes/ios.md
 "Find Another Copy, the ask (F4c)"), read from the apps' own source. It ends in a person's songs being deleted with no
 undo, so what is held here is that there is ONE way to ask for it:
 
@@ -7,6 +7,7 @@ undo, so what is held here is that there is ONE way to ask for it:
   replace's body is made only by Core from a question's one consent (SourcesFind.swift; FindAnotherCopyTests holds what
   each of those types refuses);
 - NO WAY ROUND IT: no menu, no double-click, no VoiceOver action, no retry sends one; a search for another copy stays one;
+- WHERE IT IS OFFERED: six places, for who may, never inside a row's own press;
 - THE QUESTION: Cancel is what the keys press, and the red button has none.
 
 What the apps send is held to the routes' own models. The rules and words are the web's, held case for case by
@@ -21,14 +22,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from src.routes import download as download_route  # noqa: E402
 from tests.test_ios_contract import CORE, fields, struct_in  # noqa: E402
-from tests.test_ios_requests_look import APP, bare, body, core, flat, source  # noqa: E402
+from tests.test_ios_requests_look import APP, bare, body, core, flat, kept, source  # noqa: E402
 
 FIND = "SourcesFind.swift"
 SHEET = "Get/SourcesSheet.swift"
 ASK = "Get/ReplaceCopySheet.swift"
+BUTTON = "Get/FindAnother.swift"
 SEARCH = "Models/SourcesSearch.swift"
 REQUESTS = "Models/RequestsModel.swift"
 TABLE = "Mac/Search/MacSourcesTable.swift"
+PAGE = "Mac/Manage/MacAnotherCopyPage.swift"
+ROUTES = "Shared/Routes.swift"
 
 
 def app_code() -> dict[str, str]:
@@ -130,6 +134,7 @@ def test_the_searchs_aim_is_fixed_and_every_run_of_it_asks_by_it():
     # the pages that open one say which it is as they make it
     makes = {name: re.findall(r"SourcesSearch\(([^()]*(?:\([^()]*\))?)", text) for name, text in app_code().items()
              if "SourcesSearch(" in text}
+    assert makes.pop(BUTTON) == ["find"], "Core's, found by the album's own pressing (AnotherCopy.found)"
     assert makes and all(aim.startswith("SourcesFind(") and "replacing" not in aim or aim == "find"
                          for aims in makes.values() for aim in aims)
     typed = [name for name, aims in makes.items() if "find" in aims]
@@ -213,3 +218,84 @@ def test_the_files_are_read_as_it_opens_and_never_waited_on():
     assert "let words = question.words(files: files)" in sheet
     assert "ProgressView" not in sheet and "ErrorNote" not in sheet
     assert ".disabled(!reachability.online)" in sheet and "files == nil" not in sheet
+
+
+# ---------------------------------------------------------------------------- where it is offered
+
+def test_the_button_is_in_all_six_places_and_each_page_can_open_it():
+    app = app_code()
+    #? the page its button is drawn on, and what gives that page its way to open Sources
+    places = {"Manage/NeedsLookScreen.swift": "Manage/NeedsLookScreen.swift",
+              "Edit/EditAlbumSheet.swift": "Edit/EditAlbumSheet.swift",
+              "Manage/FakeFlacsScreen.swift": "Manage/FakeFlacsScreen.swift",
+              "Mac/Manage/MacNeedsALook.swift": "Mac/Manage/MacNeedsALook.swift",
+              "Mac/Edit/MacReleaseTab.swift": "Mac/Edit/MacEditWindow.swift",
+              "Mac/Manage/MacLibraryCarePage.swift": "Mac/Manage/MacLibraryCarePage.swift"}
+    assert who_calls(app, r"(?<!\w)FindAnotherButton\(") == sorted(places)
+    assert who_calls(app, r"\.modifier\(FindAnotherHost\(") == sorted(places.values())
+    # the editors' under the first of the check's issues, off while the folder is written; the rows' outside the row's press
+    for name in ("Edit/EditAlbumSheet.swift", "Mac/Edit/MacReleaseTab.swift"):
+        assert ("if code == ReplaceCopy.raisedBy(outstanding) { FindAnotherButton(album: album, checks: "
+                "model.scan.checksFLACs) .disabled(model.marking || model.writing) }") in flat(app[name]), name
+    rule = flat(app["Manage/NeedsLookScreen.swift"])
+    assert "row.mark == nil && model.ending == nil && FindAnotherButton.offer(" in rule
+    assert "guard row.mark == nil, model.ending == nil else { return nil }" in flat(app["Mac/Manage/MacNeedsALook.swift"])
+    # a double-click on the button is never the row's
+    assert "buttonsBelow: true," in app["Mac/Manage/MacNeedsALook.swift"]
+    assert ("if buttonsBelow, tap.location.y > CGFloat(rowHeight ?? rowSize.rowHeight) { return }"
+            in app["Mac/Components/MacColumnList.swift"])
+    # a found row by its album as the scan has it now: one deleted, or gone, offers nothing
+    scanned = flat(body(app["Manage/CareRunModel.swift"], "func scanned(_ row: AudioCheck.FoundRow) -> ScanAlbum? {"))
+    assert "guard !row.deleted else { return nil }" in scanned and "return scan.answer?.album(at: row.path)" in scanned
+
+
+def test_the_button_downloads_nothing_and_opens_only_the_newest():
+    text = flat(bare(source(BUTTON)))
+    assert "enqueue(" not in text and "client.releaseGroup(mbid: group)" in text and text.count("try await") == 1
+    assert "guard lookup.ended(number, problem: found.problem), case .search(let find, let subtitle) = found else { return }" \
+        in text
+    # a page that stops showing lets it go, so Sources never opens over another
+    host = text[text.index("struct FindAnotherHost: ViewModifier"):]
+    assert ".onDisappear { another.stop() }" in host and host.count("another.stop()") == 2
+    assert "if next == nil { opener.getting?.search.close() }" in host
+    # out of reach it is off with the rest
+    assert ".disabled(finding || !reachability.online)" in text
+
+
+def test_both_editors_stay_as_they_were_under_the_sources():
+    # the phone's a sheet over the editor, the Mac's a page over it: neither closes it, and the phone's editor draws the
+    # app's notice, which is under its sheet
+    phone = flat(bare(source("Edit/EditAlbumSheet.swift")))
+    assert ".modifier(FindAnotherHost(about: model.album?.path))" in phone
+    assert ".overlay(alignment: .bottom) { EditNotice() }" in phone
+    assert "if let notice = player.notice { Notice(text: notice)" in phone
+    opens = flat(body(bare(source(BUTTON)), "func open(_ request: GetRequest, on navigation: AppNavigation) {"))
+    assert opens == "func open(_ request: GetRequest, on navigation: AppNavigation) { if Platform.mac { " \
+                    "navigation.findAnother(request) } else { getting = request } }"
+
+
+# ---------------------------------------------------------------------------- the Mac's page
+
+def test_the_macs_page_is_there_only_while_its_get_is():
+    routes = bare(source(ROUTES))
+    opened = flat(body(routes, "func findAnother(_ request: GetRequest) {"))
+    # the Get before its page: the push asks whether the Get in hand lasts
+    assert opened.index("macSources = MacSourcesGet(from: .page(page), request: request)") < opened.index("open(page)")
+    assert opened.index("endSources()") < opened.index("let page = AppRoute.anotherCopy(")
+    ended = flat(body(routes, "private func endSources(got: Bool) {"))
+    assert ended.endswith("if case .page(let page) = ended.from { leaveAnother(page) } }")
+    assert ended.index("macSources = nil") < ended.index("leaveAnother(page)")
+    assert "guard page.isAnotherCopy else { return }" in body(routes, "private func leaveAnother(_ page: AppRoute) {")
+    # never one Forward pushes back, nor one a sidebar row moves from
+    assert "from: pages(old), to: pages(now)," in flat(bare(source("Shared/MacKeyStores.swift")))
+    moves = flat(body(routes, "func macMove(_ move: MacSidebar.Move) {"))
+    assert "if shownStack.last?.isAnotherCopy == true { endSources() } switch move {" in moves
+
+
+def test_the_macs_page_has_no_other_get():
+    page = bare(source(PAGE))
+    assert "MacGetSources(get: get)" in page
+    for other in ("getAlbum", "GetTheAlbum", "PressingMenu", "MacPressing", "StoreLineView", "enqueue", "getSources("):
+        assert other not in page, other
+    words = kept(source(PAGE))
+    assert "ReplaceCopy.sourcesTitle.titled" in words and not re.search(r'Text\("', words)

@@ -144,6 +144,9 @@ struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View wh
     /// (U6c-1, answer 7) What a row draws under its cells, inside the row (Requests' note) - handed whether the row is
     /// drawn selected - laid as wide as the columns before the buttons. nil (or nil for a row): its cells alone.
     var below: ((Row, Bool) -> AnyView?)? = nil
+    /// (F4c) What `below` draws holds a button of its own (Needs a look's Find Another Copy): a double-click under the
+    /// cells is that button's, never the row's. False: a double-click anywhere in the row opens it, as every list.
+    var buttonsBelow = false
     /// (U6c-1, answer 8) Its columns never squeezed: a page narrower than their least scrolls its header and rows
     /// sideways together, the name held at the width a drag let it go while they scroll (its fix round, and its
     /// second). False: laid over the page's width, as every list. Not for a list that flows in its page (`flow`): it
@@ -426,6 +429,7 @@ struct MacColumnList<Row: Identifiable, Cell: View, Menu: ViewModifier>: View wh
         // (R6's review) a double-click on a cell's button is the button's: the row opens from its other columns -
         // (U5a) its columns as drawn, a hidden one's place taken by the next
         .simultaneousGesture(SpatialTapGesture(count: 2).onEnded { (tap: SpatialTapGesture.Value) -> Void in
+            if buttonsBelow, tap.location.y > CGFloat(rowHeight ?? rowSize.rowHeight) { return }
             guard MacTable.opens(at: Double(tap.location.x), widths: fit.widths, controls: fit.controls) else { return }
             click(MacTable.clicked(row.id, count: 2), row: row)
         })

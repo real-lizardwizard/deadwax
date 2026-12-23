@@ -35,6 +35,9 @@ final class LibraryScanModel {
     /// ends), which its ladders mean: a failed first read is Try again, not the spinner for good.
     var ended: Bool { answer != nil || failed != nil }
     var albums: [ScanAlbum] { answer?.albums ?? [] }
+    /// (F4c) deadwax can check FLACs, as far as this scan says: only a server saying it can't is one that can't - without
+    /// the check no copy could ever pass, so Find Another Copy isn't offered.
+    var checksFLACs: Bool { answer?.audioCheck?.available != false }
 
     /// The last read's failure in the editor's words (EditWords.said over READ_FAILED's "Couldn't read the library.").
     var failure: String? { failure(saying: EditWords.readFailed) }

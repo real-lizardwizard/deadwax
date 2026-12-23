@@ -42,3 +42,21 @@ def test_every_page_draws_a_refusal():
     move = flat(bare(source("Artist/ArtistMoveSheet.swift")))
     assert re.search(r"ForEach\(Array\(outcome\.failures\.enumerated\(\)\), id: \\\.offset\) \{ "
                      r"\(_: Int, failure: String\) in HoldoutLine\(failure, tone: DWPalette\.amberText\) \}", move)
+
+
+def test_an_editor_left_open_under_sources_is_the_case_it_is_for():
+    """(App Design's ruling 3, 23 Dec) Find Another Copy pressed in an editor leaves it open, its typed work kept: so its
+    own Apply and Delete can meet the replace that was asked for from it. Nothing in the button's file closes an editor,
+    and the pages in it that write to the songs are the two above, on both devices - on the album the button was for."""
+    button = bare(source("Get/FindAnother.swift"))
+    for closes in ("dismiss", "albumEdit =", "macEdit =", "closeEdit", "discard"):
+        assert closes not in button, closes
+    for name, host, pages in (("Edit/EditAlbumSheet.swift", "Edit/EditAlbumSheet.swift", ("TagsListView(", "DeletePage(")),
+                              ("Mac/Edit/MacReleaseTab.swift", "Mac/Edit/MacEditWindow.swift", ())):
+        assert "FindAnotherButton(album: album" in bare(source(name)), name
+        assert ".modifier(FindAnotherHost(about: model" in bare(source(host)).replace("editor?", "model?"), host
+        for page in pages:
+            assert page in bare(source(name)), page
+    mac = bare(source("Mac/Edit/MacAlbumEditor.swift"))
+    for page in ("MacTagsTab(", "MacDeleteTab(", "MacReleaseTab("):
+        assert page in mac, page

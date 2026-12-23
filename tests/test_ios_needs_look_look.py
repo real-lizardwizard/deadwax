@@ -126,7 +126,8 @@ def test_the_phones_card_is_drawn_as_iNeedsALook():
     screen = bare(source(SCREEN))
     card = flat(body(screen, "struct NeedsLookCard: View {"))
     # a PhoneCard: the cover at 48, the album, its artist and edition, the folder in the readout face, the chevron
-    assert card.index("PhoneCard {") < card.index("FolderCover(") < card.index("PhoneChevron()")
+    #? (F4c) `ruled` false where Find Another Copy follows it, over the hairline (PhoneCardFoot)
+    assert card.index("PhoneCard(ruled: ruled) {") < card.index("FolderCover(") < card.index("PhoneChevron()")
     assert ".frame(width: NeedsLookLook.cover, height: NeedsLookLook.cover) .clipShape(Corners.artShape)" in card
     assert "Text(album.path) .font(Typeface.Phone.mono(.extraSmall)) .foregroundStyle(DWPalette.t3) .lineLimit(1)" in card
     assert card.count(".lineLimit(lines)") == 2 and "let lines = typeSize.isAccessibilitySize ? nil : 1" in card
@@ -147,7 +148,7 @@ def test_the_phones_card_is_drawn_as_iNeedsALook():
     # check's sentences, last (App Design's ruling D)
     tap = flat(body(screen, "private func card("))
     assert "let evidence = NeedsLookPage.evidence(row)" in tap
-    assert ("NeedsLookCard(row: row, chips: chips, evidence: evidence) .accessibilityElement(children: .ignore) "
+    assert ("NeedsLookCard(row: row, chips: chips, evidence: evidence, ruled: !another) .accessibilityElement(children: .ignore) "
             ".accessibilityLabel(NeedsLookWords.row(row, chips: chips.map(\\.words), current: current, "
             "evidence: evidence)) .accessibilityAddTraits(.isButton)") in tap
     assert ".disabled(!reachability.online || model.ending != nil)" in tap
@@ -270,7 +271,9 @@ def test_the_macs_page_hosts_the_one_editor_beside_the_queue():
     assert mac.count(".pullToRefresh {") == 1 and "await model.pulled()" in page
     assert "private static let rest: UInt64 = 200_000_000" in mac
     assert (".task(id: selected) { guard let key = selected, key != current else { return } "
-            "try? await Task.sleep(nanoseconds: Self.rest) guard !Task.isCancelled else { return } pick(key) }") in page
+            #? (F4c) nor one begun from under another copy's sources, pressed for as it rested
+            "try? await Task.sleep(nanoseconds: Self.rest) guard !Task.isCancelled, "
+            "navigation.shownStack.last?.isAnotherCopy != true else { return } pick(key) }") in page
 
 
 def test_the_macs_list_is_drawn_as_NeedsALook():
@@ -280,7 +283,8 @@ def test_the_macs_list_is_drawn_as_NeedsALook():
     assert "artistColumn ? [.album, .artist, .issues] : [.album, .issues]" in listing
     assert "width: .fixed(MacNeedsLookLook.artistWidth)" in listing and "width: .fixed(MacNeedsLookLook.issuesWidth)" in listing
     assert ("MacRowVoice(label: NeedsLookWords.row(row, chips: chipWords(row), current: row.key == open, "
-            "evidence: NeedsLookPage.evidence(row)), actions: [])") in listing
+            #? (F4c) Find Another Copy its one action, where the row has the button (tests/test_ios_find_another_ask.py)
+            "evidence: NeedsLookPage.evidence(row)), actions: anotherActions(row))") in listing
     assert ".help(NeedsLookPage.help(row, chips: chips.map(\\.words)))" in listing
     # the title and every chip; else the first and how many more; else the title alone
     assert ("ViewThatFits(in: .horizontal) { titled(title, chips, shown: chips.count) titled(title, chips, shown: 1) "
@@ -973,8 +977,12 @@ def test_the_macs_row_draws_each_sentence_whole_under_its_cells():
     listing = flat(body(mac, "private struct MacNeedsLookList: View {"))
     # under the row's cells, inside the row (MacColumnList's `below`, on its ground and in its one element): none, the
     # row as it was
+    #? (F4c) then Find Another Copy, a button of its own under them
     assert ("below: { (row: NeedsLook.DrawnRow, on: Bool) -> AnyView? in let lines = NeedsLookPage.evidence(row) "
-            "return lines.isEmpty ? nil : AnyView(evidence(lines, on: on)) }") in listing
+            "let offered = offer(row) != nil "
+            "return lines.isEmpty && !offered ? nil : AnyView(under(row, lines, offered: offered, on: on)) }") in listing
+    under = flat(body(mac, "private func under(_ row: NeedsLook.DrawnRow, _ lines: [String], offered: Bool, on: Bool)"))
+    assert "if !lines.isEmpty { evidence(lines, on: on) } if offered { FindAnotherButton(album: row.album, " in under
     # (rulings A, B, G) at the title's indent - a cell's 10, the cover, the 8 after it - in 11.5, t2 and selt on the
     # selection, no chip before it; every line of it, never cut
     drawn = flat(body(mac, "private func evidence(_ lines: [String], on: Bool) -> some View {"))
