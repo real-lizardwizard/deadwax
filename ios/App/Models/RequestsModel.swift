@@ -191,6 +191,12 @@ final class RequestsModel {
         } else if before == .requests {
             period += 1
             letLooksGo()
+            // (F4c) a line saying a download has changed, once the person has seen it as it stands now
+            let left = overlays.left()
+            if left != overlays {
+                overlays = left
+                redraw()
+            }
         }
         if now == .hidden {
             // nothing asked in the background - the look out let go too
@@ -452,11 +458,11 @@ final class RequestsModel {
     /// goes out, every button of it waiting until a look shows the answer taken (dropped after 15 s if none does). Every
     /// rule of it is Core's (RequestOverlays.press, answerFailed, reconcile, letGo): what may be sent, what a failure does,
     /// what the row then says. `row` is the row as it was pressed, which a menu left open may have drawn a while ago: one
-    /// that isn't how the download stands now sends nothing, and a look is asked for.
-    func answer(_ row: RequestRow, _ answer: ReplaceAnswer) {
+    /// that isn't how the download stands now sends nothing, and a look is asked for. `question`: the one it is the yes to.
+    func answer(_ row: RequestRow, _ answer: ReplaceAnswer, over question: ReplaceQuestion? = nil) {
         guard let id = row.jobId, reachability.online, let client = server.client else { return }
         let pressed: Answering
-        switch overlays.press(answer, on: row, jobs: polled) {
+        switch overlays.press(answer, on: row, over: question, jobs: polled) {
         case .ignored:
             return
         case .stale:
@@ -469,7 +475,7 @@ final class RequestsModel {
         redraw()
         write { [weak self] epoch in
             do {
-                _ = try await client.answerReplacement(id, answer)
+                _ = try await client.answerReplacement(id, pressed.answer, seen: pressed.seen)
                 guard let self, epoch == self.epoch else { return }
                 self.kick()
                 self.expire(answering: pressed)

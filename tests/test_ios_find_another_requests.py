@@ -132,18 +132,34 @@ def test_an_answer_is_sent_as_the_route_takes_it(world, says):
     path = "/deadwax/download/jobs/{job_id}/replacement"
     assert f'public static let replacement = Endpoint(method: "POST", path: "{path}", query: [])' in core("Routes.swift")
     assert ("POST", path) in app_routes() and ROUTES[("POST", path)] == "library"
-    assert set(fields("ReplacementBody")) == set(download_route.ReplacementAnswer.model_fields) == {"answer"}
+    assert set(fields("ReplacementBody")) == set(download_route.ReplacementAnswer.model_fields) \
+        == {"answer", "state", "peer"}
     call = swift_function("DeadwaxClient.swift", "answerReplacement")
-    assert "sending: ReplacementBody(answer: answer)" in flat(call)
+    assert "sending: ReplacementBody(answer: answer, seen: seen)" in flat(call)
     (answered,) = returned_literals(download_route.replacement)
     assert set(fields("ReplacementAnswer")) == literal_keys(answered)
-    # its refusals: two 409s and a 503, each a sentence for whoever pressed it, and Get albums' own 403 for `another`
+    # its refusals: three 409s and a 503, each a sentence for whoever pressed it, and Get albums' own 403 for `another`
     raised = inspect.getsource(download_route.replacement)
-    assert re.findall(r"status_code=(\d+)", raised) == ["403", "409", "409"] and "raise Explained(503, CANT_REPLACE" in raised
+    assert re.findall(r"status_code=(\d+)", raised) == ["403", "409", "409", "409"] and "raise Explained(503, CANT_REPLACE" in raised
     slskd = served.Slskd()
     job_id = served.ask(world)
     early = served.answer(world, slskd, job_id, "keep")
     assert (early.status_code, early.json()["detail"]) == (409, download_route.NOT_OPEN)
+
+
+def test_the_refusal_of_a_row_that_changed_is_told_by_deadwaxs_own_words(world, says):
+    # three 409s, and only their words tell them apart: the app's constant is the server's sentence, whole
+    constant = re.search(r'public static let changedSince = "([^"]*)"', core(COPY)).group(1)
+    assert constant == download_route.CHANGED_SINCE
+    assert constant not in (download_route.NOT_OPEN, download_route.NOT_REPLACING)
+    told = flat(bare(core(COPY)))
+    assert "answer.status == 409, let detail = answer.detail" in told
+    assert "return WebText.same(detail, ReplaceCopy.changedSince)" in told
+    # a real answer of the route: a row shown at a peer the download isn't at, refused before whether the answer is open
+    slskd = served.Slskd()
+    job_id = served.ask(world)
+    changed = served.answer(world, slskd, job_id, "keep", state="held", peer="nobody")
+    assert (changed.status_code, changed.json()) == (409, {"detail": constant})
 
 
 # ---------------------------------------------------------------------------- how it is drawn
@@ -190,8 +206,9 @@ def test_replace_anyway_asks_in_the_row_first(name, asks, sends):
             "Notice.announce(ReplaceCopy.replaceAnywayQuestion) } else { " + sends + " }") in answered
     assert "!row.busy" in answered
     now = body(code, "private func replaceNow() {")
-    assert "let live = questioned(requests.board) replacing = nil guard let live, let button = live.question(" in now
-    assert "requests.answer(live, button.answer)" in now
+    # ...and sent as an answer to the copy the question was OPENED over, not to the row as it stands at the yes
+    assert ("let live = questioned(requests.board), asked = replacing replacing = nil guard let live, let asked else { return } "
+            "requests.answer(live, asked.answer, over: asked)") in now
     assert len(calls(code, "requests.answer")) == 2
     # its own state, never the cancel question's: the row AND the copy it was opened over (ReplaceQuestion - the key alone
     # outlives a move to another source), let go as either moves on, whatever the board says next
@@ -250,10 +267,12 @@ def test_the_model_sends_an_answer_and_leaves_every_rule_of_it_to_core():
     # what may be sent, what a failure does and which press a timer drops are RequestOverlays' (FindAnotherRequestsTests):
     # the model keeps the sending, the clock and the looks
     model = flat(bare(source(MODEL)))
-    answer = body(model, "func answer(_ row: RequestRow, _ answer: ReplaceAnswer) {")
+    answer = body(model, "func answer(_ row: RequestRow, _ answer: ReplaceAnswer, over question: ReplaceQuestion? = nil) {")
     assert "reachability.online" in answer[:answer.index("else { return }")]
-    assert ("switch overlays.press(answer, on: row, jobs: polled) { case .ignored: return case .stale: lookAgain() return "
+    assert ("switch overlays.press(answer, on: row, over: question, jobs: polled) { case .ignored: return case .stale: lookAgain() return "
             "case .send(let laid, let press): overlays = laid pressed = press } redraw() write {") in answer
+    # sent with what the press was about, never what the newest look shows
+    assert "try await client.answerReplacement(id, pressed.answer, seen: pressed.seen)" in answer
     # a refusal, or no reply: Core says which, then the board drawn and deadwax asked, whichever it was
     assert ("self.overlays = self.overlays.answerFailed(id, pressed, error, saying: problem, jobs: self.polled) "
             "self.redraw() self.kick() }") in answer
@@ -266,6 +285,9 @@ def test_the_model_sends_an_answer_and_leaves_every_rule_of_it_to_core():
     assert ("guard let question = overlays.question(row, jobs: polled) else { lookAgain() return nil } return question"
             in body(model, "func asking(over row: RequestRow) -> ReplaceQuestion? {"))
     assert body(model, "private func lookAgain() {") == "private func lookAgain() { redraw() kick() }"
+    # Requests left: a line about a change the person has now seen goes
+    assert ("else if before == .requests { period += 1 letLooksGo() let left = overlays.left() "
+            "if left != overlays { overlays = left redraw() } }") in body(model, "func watch(_ now: Watching) {")
     # sent from one place in the app
     assert len(calls(model, "client.answerReplacement")) == 1
     everywhere = [file for file in APP.rglob("*.swift") if "answerReplacement(" in bare(file.read_text(encoding="utf-8"))]

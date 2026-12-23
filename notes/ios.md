@@ -45909,8 +45909,10 @@ DeadwaxAudio; the app stays 0.13 (13).
   lines that stand where a button would. `looksAfter` is false unless a page says otherwise, so a page that forgot it
   would hide the answers, never show them to somebody who can't use them;
   tests/test_ios_find_another_requests.py holds every call to it.
-- **What a row showed as it was pressed** is `ReplaceSeen`: the state, and the peer whose copy it was. A row's key
-  outlives both (the next source's copy is the same download's), so an answer and a question hold on to this.
+- **What a row showed as it was pressed** is `ReplaceSeen` (the web's, its `seenCopy`): the state, and the peer whose copy
+  it was. A row's key outlives both (the next source's copy is the same download's), so an answer and a question hold on
+  to this, and **every answer is sent with it** (`ReplacementBody`, both fields, always: a state this app doesn't know as
+  it came, "" for no peer). deadwax 3.0.18 refuses one its download has left behind; an older deadwax ignores the two.
 - **An answer, from its press to its end, is RequestOverlays' alone** (FindAnotherRequestsTests):
   - `press` says what a press comes to. **Sent**, laid over its row with a number of its own (`Answering.press`).
     **Stale**, when the row pressed isn't how the download stands now: an open menu holds an older row, and `replace` is
@@ -45923,10 +45925,22 @@ DeadwaxAudio; the app stays 0.13 (13).
     connection dropped, `NoAnswer.lost`) isn't a refusal: the row goes on waiting, and `reconcile` says so only if the
     next look shows the answer untaken. A connection never made is a refusal. A Get and an ordinary download's Another
     Source keep `RequestOverlays.unanswered`, which a dropped connection isn't.
+  - **"This download has changed since you looked. Look again, then answer."** is the one refusal said on a row that HAS
+    moved, that being what it is about: also when a look came first and took the press down, never over an answer pressed
+    since. It is told from the other 409s by its words (`ReplaceCopy.changedSince`, held to deadwax's CHANGED_SINCE), and
+    a look is asked for at once, as after every failure. That look shows how the download stands, and the line is tied to
+    THAT (`changed`, then `refusedIn`): it stays while the row does, and goes at the next press, once the row moves on
+    again, or as Requests is left after that look (`left`, from RequestsModel.watch) - the person has then had the row as
+    it is in front of them, and come back later the line wouldn't be true. Left before the look, it waits for it.
+    **The web keeps it until the next answer or retry on that row**, whatever the row comes to meanwhile, so it can stand
+    over a third copy nobody has looked at yet; the apps differ there on purpose. Drawn under Needs Attention alone, as on
+    the web: a row that has gone on to Downloading or Done says how it stands and not this.
   - `letGo` drops the one press whose 15 seconds are up, never a later one of the same answer in the same state.
-- **`questioned`** is the row Replace Anyway's question may still stand on: the page keeps a `ReplaceQuestion` - the key
-  and what the row showed as it was opened - never the cancel question's, and each new board is asked again. Another
-  peer's copy on the same row lets the question go.
+- **`questioned`** is the row Replace Anyway's question may still stand on: the page keeps a `ReplaceQuestion` (the web's
+  `AskedOver` and the row's key) - never the cancel question's - and each new board is asked again. Another peer's copy on
+  the same row, another state, or the answer no longer offered lets the question go (`stands`, the web's `questionStands`,
+  held to it by replace-vectors.json's `questions`), and its yes sends the copy it was OPENED over. An answer on its way
+  on the row lets it go too, where the web hides it meanwhile and may show it again.
 
 ### App
 
@@ -46010,17 +46024,20 @@ Nine findings, three of them medium (1-3). The four in the code (1-4) are rules 
 7. and 8. These notes named a rule that doesn't exist; the exporters' guard had no word of its limit and an open list.
 9. The model held the decisions of 2, 3 and 4, with only source pins on them: they are Core's now.
 
-**Waits for main's 3.0.18**: a board drawn before the first look after coming back. The app put away for an hour comes back
-with its last board, and until deadwax answers the first look the row, the question and the jobs in hand all agree with each
-other and may all be old: rules 1 and 2 compare the row with what the app last heard, and can't tell. Only deadwax can.
-3.0.18 has an answer say the state and the peer of the row it was pressed on, and refuses one the download has left behind;
-until it is here, an answer pressed in that moment is taken for whatever the download stands at now.
+**And main's 3.0.18, which the review brought about**: a board drawn before the first look after coming back. The app put
+away for an hour comes back with its last board, and until deadwax answers the first look the row, the question and the jobs
+in hand all agree with each other and may all be old: rules 1 and 2 compare the row with what the app last heard, and can't
+tell. Only deadwax can. Every answer now says the state and the peer of the row it was pressed on, and deadwax refuses one
+the download has left behind, in the words above. replace-vectors.json has the web's side of it (`peer` on every row,
+`questions`); requests-vectors.json came out as it was.
 
 ### Not verified
 
 - Nothing here has been drawn on a screen, or run against a real deadwax or slskd (docs/ios.md, checks 1342-1357).
 - Whether Catalyst says it came to the front as the Mac app is switched back to, so whether that alone asks for the
   permissions again there: check 1353 quits and opens it instead.
+- "This download has changed since you looked." has only been made to come by the tests: at home it takes an answer given
+  elsewhere in the moment between a look and the press, so no check asks for it.
 - An answer still waiting on the release's lock when the app gives up after 60 s brings the buttons back with the timeout
   sentence, though deadwax may still take it later; a second press then gets the 409's own sentence (App Design: left as
   it is).

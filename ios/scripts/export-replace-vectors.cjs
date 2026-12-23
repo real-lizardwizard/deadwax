@@ -231,6 +231,29 @@ function answered() {
   return out
 }
 
+/** The copy a press is about, and whether a question asked over one still stands: the same download as it may be now. */
+function questions() {
+  const all = ['replace', 'another', 'keep']
+  const held = replaces('held', { answers: all })
+  const ASKED = [null, { answer: 'replace', seen: { state: 'held', peer: 'bob' } }, { answer: 'replace', seen: { state: 'held', peer: '' } },
+    { answer: 'keep', seen: { state: 'held', peer: 'bob' } }, { answer: 'replace', seen: { state: 'paused', peer: 'bob' } }]
+  const NOW_AT = [
+    { about: 'as it was asked', username: 'bob', replaces: held }, { about: "another peer's copy, held too", username: 'sofaking', replaces: held },
+    { about: 'the peer in other letters', username: 'Bob', replaces: held }, { about: 'no peer', username: null, replaces: held },
+    { about: 'the state changed', username: 'bob', replaces: replaces('paused', { answers: all }) },
+    { about: 'being put in place', username: 'bob', replaces: replaces('replacing') },
+    { about: 'the answer no longer offered', username: 'bob', replaces: replaces('held', { answers: ['another', 'keep'] }) },
+    { about: 'a state no server sends', username: 'bob', replaces: replaces(UNKNOWN, { answers: all }) },
+    { about: 'no longer a replace', username: 'bob', replaces: null },
+  ]
+  const out = []
+  for (const now of NOW_AT) {
+    const row = R.replaceRow({ username: now.username, notice: null, replaces: now.replaces })
+    for (const asked of ASKED) out.push({ ...now, asked, seen: row && R.seenCopy(row), stands: R.questionStands(asked, row) })
+  }
+  return out
+}
+
 function notices() {
   const SHOUTED = SAID.replace('bob', 'FLAC_HUNTER')
   const DOWN = `${SAID}. slskd couldn't be reached to ask the next source; it asks again shortly.`
@@ -435,7 +458,7 @@ function changes() {
 function vectors() {
   return {
     words: words(), labels: labels(), heads: heads(), leftOut: leftOut(), offers: offers(), qualities: qualities(), confirms: confirms(),
-    states: states(), buttons: buttons(), counts: counts(), refusals: refusals(), answered: answered(), notices: notices(),
+    states: states(), buttons: buttons(), counts: counts(), refusals: refusals(), answered: answered(), questions: questions(), notices: notices(),
     rows: rows(), boards: boards(), changes: changes(),
   }
 }

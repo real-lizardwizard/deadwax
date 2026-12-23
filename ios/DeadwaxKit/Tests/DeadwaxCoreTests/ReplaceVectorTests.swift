@@ -20,6 +20,7 @@ enum ReplaceVectors {
         let counts: [Counts]
         let refusals: [Refusal]
         let answered: [AnsweredCase]
+        let questions: [QuestionCase]
         let notices: [NoticeCase]
         let rows: [Board]
         let boards: [Board]
@@ -100,6 +101,21 @@ enum ReplaceVectors {
         let replaces: JobReplaces?
         let taken: Bool
     }
+    /// What a row shows of its copy (`seenCopy`), and whether a question asked over one still stands on it.
+    struct QuestionCase: Decodable {
+        struct Seen: Decodable {
+            let state: ReplaceState
+            let peer: String
+            var seen: ReplaceSeen { ReplaceSeen(state: state, peer: peer) }
+        }
+        struct Asked: Decodable { let answer: ReplaceAnswer; let seen: Seen }
+        let about: String
+        let username: String?
+        let replaces: JobReplaces?
+        let asked: Asked?
+        let seen: Seen?
+        let stands: Bool
+    }
     struct NoticeCase: Decodable {
         let status: String
         let error: String?
@@ -111,7 +127,7 @@ enum ReplaceVectors {
     /// A row as the web draws it: every field RequestsVectors.Row has, its notice, and the replace's own part.
     struct Row: Decodable, Equatable, CustomStringConvertible {
         struct Replace: Decodable, Equatable {
-            let state: String
+            let state, peer: String
             let words, detail, counts, note: String?
             let buttons: [Button]
             let same: Bool
@@ -140,7 +156,7 @@ enum ReplaceVectors {
             base = RequestsVectors.Row(row)
             notice = row.noticeIsReason ? nil : row.notice
             replace = row.replace.map { (replace: ReplaceRow) -> Replace in
-                Replace(state: replace.state.rawValue, words: replace.words, detail: replace.detail,
+                Replace(state: replace.state.rawValue, peer: replace.peer, words: replace.words, detail: replace.detail,
                         counts: replace.counts, note: replace.note,
                         buttons: replace.buttons.map { (button: ReplaceCopy.Button) -> Button in Button(button) },
                         same: replace.same, answering: replace.answering?.rawValue)
@@ -274,6 +290,21 @@ enum ReplaceVectors {
         }
         for each in vectors.answered {
             #expect(each.pressed.pressed.taken(by: each.replaces) == each.taken, "\(each.pressed) \(each.replaces?.state.rawValue ?? "null")")
+        }
+    }
+
+    /// `seenCopy` and `questionStands`, over the same download as it may be by the time the question is answered.
+    @Test func whatAPressIsAboutAndWhichQuestionStandsAreTheWebs() throws {
+        let questions = try ReplaceVectors.load().questions
+        #expect(questions.contains { (each: ReplaceVectors.QuestionCase) -> Bool in each.stands })
+        for each in questions {
+            let row: ReplaceRow? = ReplaceCopy.row(DownloadJob(id: 1, status: "complete", username: each.username,
+                                                              replaces: each.replaces))
+            #expect(row?.seen == each.seen?.seen, "\(each.about)")
+            let stands: Bool = each.asked.map { (asked: ReplaceVectors.QuestionCase.Asked) -> Bool in
+                ReplaceQuestion(key: "job-1", answer: asked.answer, seen: asked.seen.seen).stands(on: row)
+            } ?? false
+            #expect(stands == each.stands, "\(each.about): \(each.asked?.seen.peer ?? "nothing asked")")
         }
     }
 

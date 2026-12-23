@@ -829,13 +829,12 @@ struct MacRequestsPage: View {
     }
 
     /// (F4c) The question's Replace Anyway: of the row as the board has it now, and only while it still shows the copy that
-    /// was asked about and still offers it.
+    /// was asked about and still offers it - sent as an answer to the copy the question was opened over.
     private func replaceNow() {
-        let live = questioned(requests.board)
+        let live = questioned(requests.board), asked = replacing
         replacing = nil
-        guard let live, let button = live.question(gets: server.access.can(.request),
-                                                   looksAfter: server.access.can(.library)) else { return }
-        requests.answer(live, button.answer)
+        guard let live, let asked else { return }
+        requests.answer(live, asked.answer, over: asked)
     }
 
     /// Cancel: at once, or with Confirm before cancelling on, asking first.

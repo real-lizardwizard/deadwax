@@ -57,7 +57,9 @@ answers (tests/test_navidrome_artists.py).
 And Phase 6's Requests (notes/ios-specs/phase6-get-requests.md): DownloadJob and JobsAnswer to what /download/jobs
 builds (its merged row, the transfer summary, the runners-up, who asked and the library grant) and to a real answer of
 the route; CancelAnswer, RetryAnswer, RetrySameAnswer and ClearAnswer to what the four writes and the poller's retries
-return, the statuses the phone reads, and the writes' time to answer held above what deadwax may take.
+return, the statuses the phone reads, and the writes' time to answer held above what deadwax may take. And (F4c) an answer
+to a download that replaces a copy: ReplacementBody the route's own three fields, `state` and `peer` always sent though
+the route can do without them - an answer that named no copy could be taken for one nobody was shown.
 
 And Phase 6's Get (slice 2): what a Get sends - GetRelease, GetTrack, FindCandidatesBody, EnqueueBody, its runners-up,
 the folder's files and quality - every field one the routes declare (pydantic drops an undeclared one without a word);
@@ -1723,6 +1725,20 @@ def test_the_four_writes_answer_what_the_app_decodes():
         assert routes[("POST", path)].body_field is None, path
     for name in ("cancelJob", "retryJob", "retryJobSame", "clearJobs"):
         assert "sending:" not in swift_function("DeadwaxClient.swift", name), name
+
+
+def test_an_answer_to_a_replace_always_says_what_its_row_showed():
+    # (F4c, deadwax 3.0.18) left out, `state` and `peer` are compared with nothing, so the app never leaves one out
+    model = download_route.ReplacementAnswer.model_fields
+    sent = fields("ReplacementBody")
+    assert set(sent) == set(model) == {"answer", "state", "peer"}
+    assert {name for name, field in model.items() if field.is_required()} == {"answer"}
+    assert required_fields("ReplacementBody") == {"answer", "state", "peer"}
+    # the row's own two: /jobs' `replaces.state` as it came, and the download's `username`, "" for none
+    body = re.sub(r"\s+", " ", struct_in("ReplaceCopy.swift", "struct ReplacementBody"))
+    assert "state = seen.state.rawValue peer = seen.peer" in body
+    source = inspect.getsource(download_route.replacement)
+    assert "body.state != replace_copy.row_state(job)" in source and 'body.peer != (job.get("username") or "")' in source
 
 
 def test_the_app_waits_for_the_downloads_as_long_as_deadwax_does():

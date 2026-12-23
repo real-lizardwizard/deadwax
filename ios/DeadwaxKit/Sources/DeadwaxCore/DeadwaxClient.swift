@@ -671,10 +671,12 @@ public struct DeadwaxClient: Sendable {
     }
 
     /// (F4c) An answer to a download that replaces a copy: taken down at once and acted on at deadwax's next pass, so the
-    /// next look at the downloads shows it. A 409 is one not open for the download as it stands now, a 503 a server that
-    /// can replace nothing just now, a 403 someone who may not - each in deadwax's words.
-    public func answerReplacement(_ id: Int, _ answer: ReplaceAnswer) async throws -> ReplacementAnswer {
-        try await call(Routes.replacement, path: ["job_id": String(id)], sending: ReplacementBody(answer: answer))
+    /// next look at the downloads shows it. `seen`: what the row it was pressed on showed. A 409 is a download that has
+    /// changed since then (`ReplaceCopy.changedSince`) or one the answer isn't open for as it stands now, a 503 a server
+    /// that can replace nothing just now, a 403 someone who may not - each in deadwax's words.
+    public func answerReplacement(_ id: Int, _ answer: ReplaceAnswer,
+                                  seen: ReplaceSeen) async throws -> ReplacementAnswer {
+        try await call(Routes.replacement, path: ["job_id": String(id)], sending: ReplacementBody(answer: answer, seen: seen))
     }
 
     /// Clear done: the asker's finished downloads taken off their list (with logins off, forgotten).

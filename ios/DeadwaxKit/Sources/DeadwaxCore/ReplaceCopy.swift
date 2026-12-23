@@ -110,9 +110,19 @@ public struct JobReplaces: Decodable, Sendable, Equatable {
     }
 }
 
-/// What `POST /download/jobs/{job_id}/replacement` is sent.
+/// What `POST /download/jobs/{job_id}/replacement` is sent: the answer, and what the row it was pressed on showed - both,
+/// always (deadwax 3.0.18), a state this app doesn't know as it came and "" for no peer. deadwax takes the answer only while
+/// the download still stands there (`ReplaceCopy.changedSince`).
 struct ReplacementBody: Encodable {
     let answer: ReplaceAnswer
+    let state: String
+    let peer: String
+
+    init(answer: ReplaceAnswer, seen: ReplaceSeen) {
+        self.answer = answer
+        state = seen.state.rawValue
+        peer = seen.peer
+    }
 }
 
 /// `POST /download/jobs/{job_id}/replacement`'s answer: taken down at once, acted on at deadwax's next pass. A refusal is
@@ -213,9 +223,9 @@ public struct FindReplaces: Decodable, Sendable, Equatable {
 
 // MARK: an answer on its way
 
-/// (The apps' own) What a row of a download that replaces a copy showed as something was pressed on it: where it stood,
-/// and whose copy it was. A row's key outlives both - the next source's copy is the same download's - so an answer, and
-/// the question before Replace anyway, hold on to this and never to the key alone.
+/// `ReplaceSeen`: what a row of a download that replaces a copy showed as something was pressed on it - where it stood, and
+/// whose copy it was. An answer names no copy, and a row's key outlives both (the next source's copy is the same
+/// download's), so an answer and the question before Replace anyway hold on to this, and every answer is sent with it.
 public struct ReplaceSeen: Sendable, Equatable {
     public let state: ReplaceState
     /// The download's peer, as deadwax sends it; "" for none.
@@ -275,19 +285,45 @@ public struct Answering: Sendable, Equatable {
         if case .offline(let none)? = error as? APIFailure { return none.lost }
         return RequestOverlays.unanswered(error) || (error as? URLError)?.code == .networkConnectionLost
     }
+
+    /// Whether deadwax refused it since the download no longer stands where its row showed - told from its other 409s by its
+    /// words, which are all it sends (`ReplaceCopy.changedSince`).
+    public static func changedSince(_ error: any Error) -> Bool {
+        guard case .answered(let answer)? = error as? APIFailure, answer.status == 409, let detail = answer.detail else {
+            return false
+        }
+        return WebText.same(detail, ReplaceCopy.changedSince)
+    }
 }
 
-/// (The apps' own) What Replace anyway's question is about: the row, and what it showed as the question was opened. Another
-/// peer's copy under the same key is not what was asked about, so the question goes (`RequestsView.questioned`).
+/// `AskedOver`: a question asked on a row before an answer (Replace anyway), and what the row showed as it was opened - the
+/// apps' has the row's key as well, one question a page. Another peer's copy under the same key is not what was asked
+/// about, so the question goes (`RequestsView.questioned`), and its yes sends this.
 public struct ReplaceQuestion: Sendable, Equatable {
     public let key: String
+    public let answer: ReplaceAnswer
     public let seen: ReplaceSeen
 
-    /// Nil for a row that replaces nothing.
-    public init?(_ row: RequestRow) {
-        guard let seen = row.replace?.seen else { return nil }
-        key = row.key
+    init(key: String, answer: ReplaceAnswer, seen: ReplaceSeen) {
+        self.key = key
+        self.answer = answer
         self.seen = seen
+    }
+
+    /// Nil for a row with no answer that asks first.
+    public init?(_ row: RequestRow) {
+        guard let replace = row.replace,
+              let asks = replace.buttons.first(where: { (button: ReplaceCopy.Button) -> Bool in button.asks }) else {
+            return nil
+        }
+        self.init(key: row.key, answer: asks.answer, seen: replace.seen)
+    }
+
+    /// `questionStands`: the row still shows the copy it was opened over - the same state AND the same peer, not only an
+    /// answer still offered, which the next peer's copy has as well - and still takes that answer by asking first.
+    func stands(on row: ReplaceRow?) -> Bool {
+        guard let row, row.seen == seen else { return false }
+        return row.buttons.contains { (button: ReplaceCopy.Button) -> Bool in button.answer == answer && button.asks }
     }
 }
 
@@ -296,7 +332,7 @@ public struct ReplaceQuestion: Sendable, Equatable {
 /// A download that replaces a copy, as its row says it (replaceCopy.ts ReplaceRow).
 public struct ReplaceRow: Sendable, Equatable {
     public var state: ReplaceState
-    /// (The apps' own) The peer whose copy this is, as deadwax sends it; "" for none.
+    /// The peer whose copy this is, as deadwax sends it; "" for none.
     public var peer: String
     /// The replace's own sentence for where it stands, as sent - nil where the row's usual words speak.
     public var words: String?
@@ -313,7 +349,7 @@ public struct ReplaceRow: Sendable, Equatable {
     /// An answer is on its way: every button waits, the one pressed saying what it does.
     public var answering: ReplaceAnswer?
 
-    /// (The apps' own) What a press on this row is about.
+    /// `seenCopy`: what a press on this row is about.
     public var seen: ReplaceSeen { ReplaceSeen(state: state, peer: peer) }
     /// What the download is for, where the row says it (`ReplaceCopy.toReplace`) - drawn before what became of it.
     public var purpose: String? { note == ReplaceCopy.toReplace ? note : nil }
@@ -382,7 +418,7 @@ extension RequestRow {
     /// The answer `asked` is about, while it is this row's and the row shows what it showed as the question was opened:
     /// the same state, the same peer's copy. Nil lets the question go.
     public func question(_ asked: ReplaceQuestion?, gets: Bool, looksAfter: Bool) -> ReplaceCopy.Button? {
-        guard let asked, asked == ReplaceQuestion(self) else { return nil }
+        guard let asked, asked.key == key, asked.stands(on: replace) else { return nil }
         return question(gets: gets, looksAfter: looksAfter)
     }
 }
@@ -572,6 +608,10 @@ public enum ReplaceCopy {
     /// The row's question before Replace anyway, and its other answer.
     public static let replaceAnywayQuestion = "The check wasn't sure of this copy. Replace your songs with it anyway? There is no undo."
     public static let notNow = "Not now"
+    /// deadwax's own 409 for an answer to a row that no longer shows what the download is (CHANGED_SINCE,
+    /// src/routes/download.py), word for word: drawn as sent, and what tells it from its other refusals
+    /// (tests/test_ios_find_another_requests.py holds the two to each other).
+    public static let changedSince = "This download has changed since you looked. Look again, then answer."
     /// What VoiceOver calls the question: "Replace Dummy?" (JobCard.tsx).
     public static func questionLabel(_ title: String) -> String { "Replace \(title)?" }
 

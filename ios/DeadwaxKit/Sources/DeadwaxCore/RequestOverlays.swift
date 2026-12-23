@@ -75,6 +75,9 @@ public struct RequestOverlays: Sendable, Equatable {
     /// (F4c - the apps' own) What a replace's row showed as the press that failed was made, by job: its line in `problems`
     /// is the row's while it shows that, and goes once it moves on.
     public var refusedIn: [Int: ReplaceSeen]
+    /// (F4c - the apps' own) The jobs whose line says the download has changed since it was looked at (`Answering.
+    /// changedSince`). Said although the row has moved, so its `refusedIn` is what the NEXT look shows, set by it.
+    var changed: Set<Int> = []
     /// (F4c - the apps' own) How many answers have been pressed, so each has a number of its own (`Answering.press`).
     var presses = 0
 
@@ -173,9 +176,13 @@ public struct RequestOverlays: Sendable, Equatable {
             guard let job = byId[id] else { return false }
             return !pressed.taken(by: job)
         }
-        for (id, seen) in refusedIn where byId[id]?.replaceSeen != seen {
-            next.refusedIn[id] = nil
-            next.problems[id] = nil
+        for (id, seen) in refusedIn where byId[id]?.replaceSeen != seen { next = next.unsaid(id) }
+        for id in changed where refusedIn[id] == nil {
+            guard let now = byId[id]?.replaceSeen else {
+                next = next.unsaid(id)
+                continue
+            }
+            next.refusedIn[id] = now
         }
         for (id, pressed) in next.answering {
             guard let unheard = pressed.unheard else { continue }
@@ -301,11 +308,14 @@ extension RequestOverlays {
         case ignored
     }
 
-    /// An answer pressed on `row`, as it was drawn, against the downloads as last listed.
-    public func press(_ answer: ReplaceAnswer, on row: RequestRow, jobs: [DownloadJob]) -> Pressed {
-        guard let id = row.jobId, let seen = row.replace?.seen, !row.busy, answering[id] == nil, !retrying.contains(id) else {
+    /// An answer pressed on `row`, as it was drawn, against the downloads as last listed. `question`: the one it is the yes
+    /// to, whose own `seen` the answer is about.
+    public func press(_ answer: ReplaceAnswer, on row: RequestRow, over question: ReplaceQuestion? = nil,
+                      jobs: [DownloadJob]) -> Pressed {
+        guard let id = row.jobId, let shown = row.replace?.seen, !row.busy, answering[id] == nil, !retrying.contains(id) else {
             return .ignored
         }
+        let seen: ReplaceSeen = question?.seen ?? shown
         guard let job = Self.job(id, in: jobs), job.replaceSeen == seen, job.replaces?.answers.contains(answer) == true else {
             return .stale
         }
@@ -326,18 +336,42 @@ extension RequestOverlays {
 
     /// Asked again - an answer, Another source or Same source again: what the last try said is no longer the row's.
     public func asked(_ id: Int) -> RequestOverlays {
+        unsaid(id)
+    }
+
+    /// The row's line gone, and what it was tied to.
+    private func unsaid(_ id: Int) -> RequestOverlays {
         var next = self
         next.problems[id] = nil
         next.refusedIn[id] = nil
+        next.changed.remove(id)
         return next
+    }
+
+    /// Requests has been left. A line saying a download has changed since it was looked at goes once a look has landed and
+    /// the person has had the row as it now stands in front of them: come back later, it wouldn't be true. Before that look
+    /// it stays, and so does every other line.
+    public func left() -> RequestOverlays {
+        changed.filter { (id: Int) -> Bool in refusedIn[id] != nil }
+            .reduce(self) { (next: RequestOverlays, id: Int) -> RequestOverlays in next.unsaid(id) }
     }
 
     /// `pressed` failed with `error`, said as `problem`. A refusal gives the row its buttons back; a reply that never came
     /// (`Answering.unheard`) leaves it waiting, for the next look to say (`reconcile`). A press no longer the row's own - a
-    /// look showed it taken, or it was let go - changes nothing.
+    /// look showed it taken, or it was let go - changes nothing. One refused since the download had changed
+    /// (`Answering.changedSince`) is said whatever a look has shown meanwhile, moving being what it is about - only never
+    /// over an answer pressed since.
     public func answerFailed(_ id: Int, _ pressed: Answering, _ error: any Error, saying problem: RetryProblem,
                              jobs: [DownloadJob]) -> RequestOverlays {
-        guard answering[id]?.press == pressed.press else { return self }
+        let pressedNow: Int? = answering[id]?.press
+        if Answering.changedSince(error), pressedNow == nil || pressedNow == pressed.press {
+            var next = unsaid(id)
+            next.answering[id] = nil
+            next.problems[id] = problem
+            next.changed.insert(id)
+            return next
+        }
+        guard pressedNow == pressed.press else { return self }
         var next = self
         if Answering.unheard(error) {
             next.answering[id]?.unheard = problem

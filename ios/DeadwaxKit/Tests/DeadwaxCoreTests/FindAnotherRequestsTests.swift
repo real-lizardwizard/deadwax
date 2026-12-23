@@ -95,21 +95,36 @@ import Testing
     @Test func anAnswerIsTheRouteItNames() async throws {
         let (deadwax, transport) = client(session: "s.1")
         transport.answer("/deadwax/download/jobs/12/replacement", 200, #"{"status":"ok","answer":"keep"}"#)
-        let answer: ReplacementAnswer = try await deadwax.answerReplacement(12, .keep)
+        let answer: ReplacementAnswer = try await deadwax.answerReplacement(12, .keep, seen: ReplaceSeen(state: .held, peer: "bob"))
         #expect(answer == ReplacementAnswer(answer: .keep))
         #expect(transport.last?.method == "POST" && transport.last?.timeout == 60)
         #expect(transport.last?.url.path == "/deadwax/download/jobs/12/replacement")
-        #expect(try sentJSON(transport.last) == ["answer": .string("keep")])
+        #expect(try sentJSON(transport.last) == ["answer": .string("keep"), "state": .string("held"), "peer": .string("bob")])
+        // both, always: "" for a download with no peer, and a state this app doesn't know as it came
+        _ = try await deadwax.answerReplacement(12, .another, seen: ReplaceSeen(state: ReplaceState(rawValue: "weighing"), peer: ""))
+        #expect(try sentJSON(transport.last) == ["answer": .string("another"), "state": .string("weighing"), "peer": .string("")])
         // refused in words: the row says them
         transport.answer("/deadwax/download/jobs/12/replacement", 409,
                          #"{"detail":"That answer isn't open for this download as it stands now. Look at it again."}"#)
         do {
-            _ = try await deadwax.answerReplacement(12, .replace)
+            _ = try await deadwax.answerReplacement(12, .replace, seen: ReplaceSeen(state: .held, peer: "bob"))
             Issue.record("expected a failure")
         } catch {
             #expect(!RequestOverlays.unanswered(error), "a refusal is an answer")
             let words = ErrorWords.of(error, admin: true, service: .downloads, failed: RequestWords.retryBroke)
             #expect(words.text == "That answer isn't open for this download as it stands now. Look at it again.")
+            #expect(!Answering.changedSince(error))
+        }
+        // and the one that says the row had changed: told by its words, and drawn as sent
+        transport.answer("/deadwax/download/jobs/12/replacement", 409,
+                         #"{"detail":"This download has changed since you looked. Look again, then answer."}"#)
+        do {
+            _ = try await deadwax.answerReplacement(12, .replace, seen: ReplaceSeen(state: .held, peer: "bob"))
+            Issue.record("expected a failure")
+        } catch {
+            #expect(Answering.changedSince(error) && !Answering.unheard(error))
+            let words = ErrorWords.of(error, admin: true, service: .downloads, failed: RequestWords.retryBroke)
+            #expect(words.text == ReplaceCopy.changedSince)
         }
         #expect(RequestOverlays.unanswered(URLError(.timedOut)))
     }
@@ -119,6 +134,10 @@ import Testing
     static let problem = RetryProblem.said(text: "It took too long.", detail: nil)
     static let refusal = APIFailure.answered(APIFailure.Answer(
         status: 409, method: "POST", path: "/download/jobs/1/replacement", detail: "That answer isn't open."))
+
+    static let changed = APIFailure.answered(APIFailure.Answer(
+        status: 409, method: "POST", path: "/download/jobs/1/replacement", detail: ReplaceCopy.changedSince))
+    static let changedLine = RetryProblem.said(text: ReplaceCopy.changedSince, detail: nil)
 
     /// Nothing answered: the connection dropped on the way (`lost`), or was never made.
     static func offline(lost: Bool) throws -> APIFailure {
@@ -245,6 +264,59 @@ import Testing
         let next = try Self.pressing(.replace, on: Self.job(1, Self.paused), over: looked)
         #expect(next.overlays.answerFailed(1, sent.pressed, Self.refusal, saying: Self.problem, jobs: [Self.job(1, Self.paused)])
                 == next.overlays)
+    }
+
+    @Test func aDownloadThatHadChangedIsSaidUntilItHasBeenSeenAsItIs() throws {
+        let bobs = Self.job(1, Self.held), anns = Self.job(1, Self.held, peer: "ann")
+        let sent = try Self.pressing(.keep, on: bobs)
+        // refused on the row as it was drawn: its buttons back, and the sentence
+        let refused = sent.overlays.answerFailed(1, sent.pressed, Self.changed, saying: Self.changedLine, jobs: [bobs])
+        #expect(refused.answering.isEmpty && refused.problems == [1: Self.changedLine])
+        #expect(refused.left() == refused, "Requests left before the look: nobody has seen the row as it is")
+        // the very look that shows the change: still said, over the copy it is at now, and at every look like it
+        let looked = refused.reconcile([anns])
+        #expect(looked.problems == [1: Self.changedLine] && looked.refusedIn == [1: ReplaceSeen(state: .held, peer: "ann")])
+        #expect(looked.reconcile([anns]) == looked)
+        // it goes as Requests is left, once the row has moved on again, and at the next press
+        #expect(looked.left().problems.isEmpty && looked.left().refusedIn.isEmpty)
+        #expect(looked.left().reconcile([anns]).problems.isEmpty, "and doesn't come back")
+        let others: [DownloadJob] = [Self.job(1, Self.paused, peer: "ann"), bobs, Self.job(1, nil), Self.job(2, Self.held)]
+        for moved in others {
+            #expect(looked.reconcile([moved]).problems.isEmpty)
+        }
+        #expect(try Self.pressing(.keep, on: anns, over: looked).overlays.problems.isEmpty)
+        // a row gone, or no longer a replace, by that first look has nobody to tell
+        #expect(refused.reconcile([]).problems.isEmpty && refused.reconcile([Self.job(1, nil)]).problems.isEmpty)
+        #expect(refused.reconcile([]).changed.isEmpty && refused.reconcile([Self.job(1, nil)]).changed.isEmpty)
+    }
+
+    @Test func aChangeALookHasAlreadyShownIsSaidAllTheSame() throws {
+        // the look came first and took the press down; then the refusal: the row has moved, and that is what it says
+        let anns = Self.job(1, Self.held, peer: "ann")
+        let sent = try Self.pressing(.keep, on: Self.job(1, Self.held))
+        let looked = sent.overlays.reconcile([anns])
+        #expect(looked.answering.isEmpty)
+        let refused = looked.answerFailed(1, sent.pressed, Self.changed, saying: Self.changedLine, jobs: [anns])
+        #expect(refused.problems == [1: Self.changedLine] && refused.reconcile([anns]).problems == [1: Self.changedLine])
+        // an answer pressed since on the row as it is now is left alone: it gets a reply of its own
+        let next = try Self.pressing(.keep, on: anns, over: looked)
+        #expect(next.overlays.answerFailed(1, sent.pressed, Self.changed, saying: Self.changedLine, jobs: [anns]) == next.overlays)
+        // leaving Requests takes no other line
+        let other = next.overlays.answerFailed(1, next.pressed, Self.refusal, saying: Self.problem, jobs: [anns])
+        #expect(other.problems == [1: Self.problem] && other.left() == other)
+    }
+
+    @Test func theYesIsAboutTheCopyItsQuestionWasOpenedOver() throws {
+        let bobs = Self.job(1, Self.held), anns = Self.job(1, Self.held, peer: "ann")
+        let asked = try #require(ReplaceQuestion(try Self.row(bobs)))
+        #expect(asked.answer == .replace)
+        guard case .send(_, let pressed) = RequestOverlays.none.press(asked.answer, on: try Self.row(bobs), over: asked, jobs: [bobs]) else {
+            Issue.record("it was sent")
+            return
+        }
+        #expect(pressed.answer == .replace && pressed.seen == asked.seen)
+        // the row and the download both at ann's by now, agreeing with each other and not with the question
+        #expect(RequestOverlays.none.press(.replace, on: try Self.row(anns), over: asked, jobs: [anns]) == .stale)
     }
 
     @Test func theTimerLetsGoOfItsOwnPressAlone() throws {
