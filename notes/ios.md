@@ -46228,9 +46228,19 @@ It ends in a person's songs being deleted with no undo, so what may be sent is a
 - **An answer is read only beside its search** (`SourcesFound`). An ordinary one gives a Get's body, which has no
   `replaces` whatever its answer carries; another copy's gives no body at all, only a question (`question`), and none for
   somebody left out, for a card of an earlier list, or where the answer named no folder.
+- **...and beside the version of the server that gave it** (/me's, handed in by SourcesSheet as each run starts), without
+  which a `SourcesFound` can't be made: before 3.0.14 it names no folder, whatever the answer says (`ReplaceCopy.offered`),
+  so there is no question, no consent and no body. **3.0.12 and 3.0.13** are why: Find names the folder and marks who is
+  left out, and /enqueue drops `replaces` without a word, so a yes there would have been an ordinary download filed beside
+  the copy. 3.0.13 was main's newest, which :experimental is built from, from 20 to 23 December.
 - **The question's yes gives one consent** (`CopyAsking.yes`, spent by it), which nothing else can make (`CopyConsent`'s init
   is fileprivate), and `SourcesFind.replace` builds the body from the CONSENT'S own fields: the copy, its files, the
   runners-up as they were shown when it was asked, the folder. Nothing is read from the list as it stands by then.
+- **And no yes counts until the question has been up for half a second** (`CopyAsking.leastUp`; the build session's rule,
+  App Design's to overrule), so the second tap of a double tap on a copy's Get, landing on the red button, is nothing: not
+  a no either, the question stays. It counts from the question's sheet saying it has come up (`SheetUp`: UIKit's
+  viewDidAppear, as the slide ends), never from the tap, so a slow slide uses none of it, and with no word from the sheet
+  there is no yes at all. The button isn't drawn dim meanwhile. And a question up isn't changed by another press.
 - **And only for the folder the question named**, compared to the code unit (`WebText.same`): Swift's == takes a composed
   accent for a decomposed one, and those are two folders. What is sent is the server's own string, from its answer's
   `replaces.path`, never the album's name or the scan's spelling put together again.
@@ -46263,9 +46273,12 @@ Ruled by App Design, 23 Dec - not to be "fixed" back to the web's:
    cover take the album's lock and wait for the replace to end. The app's notice is drawn over the
    editor too (`EditNotice`), since the tabs' own lies under the sheet.
 4. **No Join in this mode**: joining somebody's Get replaces nothing. The web's box offers it.
-5. **A server that doesn't know how** (before 3.0.12, whose answer names no folder) is said where the sources would be, and
-   no card is drawn: the web draws them and refuses at the Get. A listener reads NOT_ASKED alone; whoever runs deadwax has
-   the web's NO_FOLDER_WHY folded under it, ending "... is the server older than this app?".
+5. **A server that doesn't know how** (before 3.0.14) has the button drawn and off, NOT_ASKED under it, and under that for
+   whoever runs deadwax "Replacing a copy needs deadwax 3.0.14 or later. This server is 3.0.13." (`Offer.tooOld`; the first
+   sentence alone where no version can be read): no look-up that could lead nowhere. The words are the apps' own
+   (`AnotherWords.needs`, App Design's), their 3.0.14 made from the constant the gate is held to. Should Sources be open all
+   the same, NOT_ASKED is said where the sources would be, the web's NO_FOLDER_WHY folded under it for whoever runs deadwax
+   ("... is the server older than this app?"), and no card is drawn: the web draws them and refuses at the Get.
 6. **"Starting…" says what it is for** ("To replace the copy in your library") from the tap, where the web's row says so
    once deadwax has answered.
 7. **The question goes when another answer lands under it**: tighter than the web, whose question may stand over a list it
@@ -46286,18 +46299,32 @@ in Title Case.
   the button is then "Apply a Release First.". Fixtures/library/scan.json is a real scan's answer
   (ios/scripts/scan_answers.py: real FLACs, the server's own route), and ScanAlbumTests decodes that.
 - **`leftOut`**: listed last under every sort, never the best, never among anybody's runners-up; Match and the sorts are
-  otherwise as they were. replace-vectors.json has `anothers` and `folders`, get-vectors.json `lefts`.
+  otherwise as they were. One mark for all of it: `SourcesFound` reads another copy's answer with everyone it leaves out
+  marked on every card of theirs (`markingLeftOut`), whether a card said so or only `replaces.people` did, so no card can
+  have a live Get that does nothing.
+- **ServerVersion** is the one parse of /me's version, for the album files' columns and for this.
+- replace-vectors.json has `anothers` and `folders`, get-vectors.json `lefts`.
 
 ### App
 
 - **FindAnother.swift**: `FindAnotherModel` (the look-up, one for the app: the kept pressings first, then MusicBrainz through
   deadwax), `FindAnotherButton` (the button, or "Apply a Release First.", or nothing), and `FindAnotherHost`, which each of
   the pages wears: how Sources opens there (`AnotherOpener`: the phone's sheet, the Mac's page), and when a look-up is let
-  go - another tab, page, editor or album in front, or the page gone.
+  go - another tab, page, editor or album in front, "Discard changes?" up in an editor, or the page gone. Why one opened
+  nothing is said to VoiceOver by the model, once, however many buttons that album has on the page.
+- **One line for a replace, on both devices.** Its row is held from the press on the red button (`RequestsModel.holdGet`, in
+  the same tap as the enqueue) and its one line said once what covers the page has gone (`sheetGone`): the phone's Sources
+  after the question, the Mac's question alone. deadwax's refusal can land while the question is still sliding away; held
+  only after that, the phone said "didn't start" twice, and the Mac "is on its way" over it. An ordinary Get's words and
+  timing are as they were on both.
+- **/me is asked again** as the app comes to the front (ServerModel.becameActive), as Settings opens or is pulled, and
+  after a song fails to load or some refusals - not when only deadwax comes back with the app left in front. So a button
+  off for an old server can stay off after an update until one of those, and nothing was built for it.
 - **Never inside a row's own press.** The phone's card has it in a foot of its own (PhoneCardFoot), the hairline under both;
   a Fake FLACs row the same; the Mac's found row beside its button. In the Mac's Needs a look it is under the cells, where a
   double-click used to open the row: `MacColumnList.buttonsBelow` makes one there nobody's but the button's. VoiceOver,
-  which reads that row as one element, has it among the row's actions.
+  which reads that row as one element, has it among the row's actions, and what stands under it with the row's words
+  (`ReplaceCopy.offerSpoken`).
 - **The Mac's page and its Get go together.** `findAnother` sets the Get, then pushes the page (the push asks whether the Get
   lasts); `endSources` takes the page off whichever stack holds it (`leaveAnother`); Back ends the Get by the rule every
   page's Get has. So nobody comes back to a page with no search: Forward leaves it out (MacHistoryStore), and a sidebar
@@ -46309,6 +46336,14 @@ in Title Case.
 
 - Nothing here has been drawn on a screen, or run against a real deadwax, slskd or MusicBrainz (docs/ios.md, checks
   1369-1383). The sheets over the phone's editor (Sources, then the question over it: three deep) above all.
-- That Catalyst gives a hidden button's Return its press while Tab is on the red button: the red button has no key of its
-  own, but Keyboard Navigation's Space presses whatever has the focus, which is macOS's.
+- **What Return does with the focus on the red button: not shown.** A scratch Catalyst app with the question's three
+  buttons (23 Dec, macOS 27.2) had Return press the hidden Cancel and Escape the toolbar's with nothing focused, but no
+  Tab and no @FocusState put the focus on the red button there, so nothing is claimed of it. Space presses whatever has the
+  focus with Keyboard Navigation on, the red button included, which is macOS's own way and fine (App Design).
+- That a double tap's second tap can reach the red button at all: the half second is there so that nobody has to find out.
+- **That the question's sheet says it has come up on an iPhone.** Everything rests on it: if `SheetUp` never spoke, the red
+  button would do nothing, and nothing would say why. On the Mac it does: a scratch Catalyst app (23 Dec, macOS 27.2) with
+  `SheetUp`'s own source in a sheet's `.background`, opened twice, heard viewDidAppear once each time, 0.500 and 0.501 s
+  after SwiftUI's onAppear (0.551 and 0.525 s after the sheet was asked for). On a phone it is UIKit's documented order,
+  and not seen: check 1378 says what it would look like.
 - What a double-click on the Mac's button does was read from the gesture's code, not tried.

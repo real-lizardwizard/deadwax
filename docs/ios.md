@@ -4243,7 +4243,9 @@ are in [the library guide](library.md#find-another-copy); this is how the app dr
   [Library care](#library-care)'s check leaves. For someone with both **Get albums** and **Look after the library**
   (everyone while logins are off). There's none on an album marked fine for that issue, none on an album this run of Needs
   a look has already dealt with, and none when deadwax says it can't check FLACs. It's dimmed while deadwax can't be
-  reached.
+  reached - and, on a deadwax older than 3.0.14, dimmed with "Nothing was asked for: deadwax couldn't tell which album this
+  copy would replace." under it, and for whoever runs deadwax "Replacing a copy needs deadwax 3.0.14 or later. This server
+  is 3.0.13.", with its own version. Update deadwax, and leave the app and come back to it if the button doesn't notice.
 - **"Apply a Release First."** stands in its place for an album that isn't matched to a release: apply one in Release, and
   the button is there once the library has been read again.
 - **Pressing it** says "Finding…" while the album's pressings are read from MusicBrainz. If they can't be, or the pressing
@@ -4258,16 +4260,19 @@ are in [the library guide](library.md#find-another-copy); this is how the app dr
   sort, their **Get** off, with why in amber.
 - **Get asks first**: a sheet, **Replace this copy of …?**, with the album and what it is now, the copy that would take its
   place and from whom, what happens to the old songs, what happens if the copy fails, and in red "There is no undo." Under
-  them **Get and Replace**, in red, and **Cancel** at the top. On the Mac Return and Escape are both Cancel, and nothing
-  on the keyboard presses the red button. If another answer comes in under it, from a search made again, the question
-  goes: it was about the list before.
+  them **Get and Replace**, in red, and **Cancel** at the top. For the first half second it's up the red button does
+  nothing, so the second tap of a double tap on Get isn't a yes. On the Mac Return and Escape are both Cancel. With
+  Keyboard Navigation on (System Settings > Keyboard), Space presses whatever has the focus, and that can be the red
+  button; what Return does with the focus there hasn't been shown. If another answer comes in under it, from a search made
+  again, the question goes: it was about the list before.
 - **Get and Replace** starts the download and the sources go: the phone and the Mac are back where you pressed the button,
-  with "… is on its way" - over Edit album on the phone, if that's where you were. In [Requests](#requests) its row says
-  "To replace the copy in your library" from the tap, and that is where it's followed, answered or cancelled.
+  with "… is on its way", or "… didn't start - see Requests" if deadwax has refused it by then - over Edit album on the
+  phone, if that's where you were. In [Requests](#requests) its row says "To replace the copy in your library" from the
+  tap, and that is where it's followed, answered or cancelled.
 - While the songs are being replaced, a tag edit's Apply or Delete on that album says "This album's songs are being
   replaced just now. Try again in a minute.", and changes nothing.
-- **"Nothing was asked for: deadwax couldn't tell which album this copy would replace."** where the sources would be: the
-  deadwax you're signed in to is older than the app. Update it.
+- **"Nothing was asked for: deadwax couldn't tell which album this copy would replace."** under the button, or where the
+  sources would be: the deadwax you're signed in to is older than 3.0.14. Update it.
 
 ### Server settings
 
@@ -12368,7 +12373,8 @@ deadwax 3.0.10 gave the web app's Library care a run that checks FLAC files for 
 for fake FLACs**, and Look after the library opens it. So People's words for that permission name it now, as the web
 app's do: "Delete albums, move an artist's albums, Needs a look, Rescan, Check for fake FLACs, Find another copy (with
 Get albums), In nobody's library." The run itself was the web page's alone then; the apps' Library care has it since
-(checks 1299-1324). **Find another copy** joined the words with deadwax 3.0.16 and is still the web page's alone.
+(checks 1299-1324). **Find another copy** joined the words with deadwax 3.0.16, and the apps have it too since (checks
+1369-1383).
 App 0.13 (a build after 15 Dec), any deadwax. **Not verified anywhere yet**: built on James's Mac without signing,
 never drawn on a screen.
 
@@ -13201,9 +13207,9 @@ Soulseek or MusicBrainz. The phones: on Green Anole, then on Ethan's phone (or "
 build.
 
 **All of these need an album the fake FLAC check flags.** If Needs a Look has none (look under Looks Like a Lossy Copy,
-24-Bit in Name Only and Looks Upsampled in its strip or pop-up), they **may never come up**: say "nothing flagged". None
-of them deletes a song but 1378, which says so; everything before it ends in **Cancel** or in closing the page, and
-nothing is asked of anybody.
+24-Bit in Name Only and Looks Upsampled in its strip or pop-up), they **may never come up**: say "nothing flagged". There
+is one real replace in the whole list, 1378, which can delete songs and says so. 1379 would be another if what it checks
+didn't work, so it says so too. Every other one ends in **Cancel** or in closing the page, and nothing is asked of anybody.
 
 - **1369 The button, in three places.** (Both.) **Not done yet - nobody has seen this.** On one flagged album: under its
   card in **Needs a Look** (on the Mac, under its row's sentences); in **Edit Album**, under the check's line in Needs a
@@ -13235,12 +13241,16 @@ nothing is asked of anybody.
   knows who your copy came from, or has refused somebody's, and they're sharing it now. They're last under every sort,
   "The copy you have came from here" (or why theirs was refused) in amber, and their Get is dimmed.
 - **1378 Get and Replace.** (Either, once.) **Not done yet - nobody has seen this.** **This one can delete the songs you
-  have, and there's no undo**: only on an album you don't mind being replaced. Press **Get and Replace** once: the
-  sources go, you're back where you pressed the button, and "… is on its way" shows - over Edit Album if you were in it on
-  the phone. Requests has the row at once with "To replace the copy in your library" under it. Cancel it there before it
-  has all arrived, and your album is as it was; or leave it, and see 1343 and 1344.
-- **1379 Pressed twice.** (Either.) **Not done yet - nobody has seen this.** With 1378, press the red button twice as
-  fast as you can: one row in Requests, not two.
+  have, and there's no undo**: only on an album you don't mind being replaced. Press a copy's Get, read the question, then
+  press **Get and Replace** twice, as fast as you can: one row in Requests, not two. The sources go, you're back where you
+  pressed the button, and "… is on its way" shows, once - over Edit Album if you were in it on the phone. Requests has the
+  row at once with "To replace the copy in your library" under it. Cancel it there before it has all arrived, and your
+  album is as it was; or leave it, and see 1343 and 1344. **If the red button does nothing however long you wait, tell me**:
+  the sheet never said it had come up.
+- **1379 A double tap on Get.** (Both.) **Not done yet - nobody has seen this.** **This one could delete the songs you have
+  too, with no undo, if what it checks doesn't work**: only on an album you don't mind being replaced. Double-tap a copy's
+  **Get** (double-click it on the Mac), where the red button will be if you can. The question comes up and stays, and
+  Requests has nothing new. **Cancel**.
 - **1380 Already on its way.** (Both.) **Not done yet - nobody has seen this.** While 1378's row is still arriving, press
   **Find Another Copy** on that album again: "Already downloading" (or "Already downloaded") where the sources would be,
   and nothing to join or get.
@@ -13250,7 +13260,8 @@ nothing is asked of anybody.
   isn't an admin to sign in as here. With **Look after the library** on and **Get albums** off (People, on the web), open
   the app as them: Needs a Look has the flagged album and its sentences, and no button.
 - **1383 VoiceOver.** (Both.) **Not done yet - nobody has seen this.** The button reads "Find another copy of …" with the
-  album's name, apart from its card; on the Mac it's among the row's actions. In the question, the title and each
+  album's name, apart from its card; on the Mac it's among the row's actions, and where "Apply a Release First." or why a
+  press opened nothing stands under the row, the row reads it too. In the question, the title and each
   sentence are read, "There is no undo." the last, then Get and Replace. In the sources somebody left out reads why, and
   has no Get among its actions.
 
