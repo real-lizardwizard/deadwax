@@ -94,9 +94,6 @@ final class RequestsModel {
     @ObservationIgnored private var polled: [DownloadJob] = []
     @ObservationIgnored private var overlays = RequestOverlays.none
     @ObservationIgnored private var retryingSame: Set<Int> = []
-    @ObservationIgnored private var retryProblems: [Int: RetryProblem] = [:]
-    /// (F4c) What an answer to a replace says if a look shows it wasn't taken, by job: deadwax's reply never came.
-    @ObservationIgnored private var unheard: [Int: RetryProblem] = [:]
     @ObservationIgnored private var samples = SpeedSamples()
     @ObservationIgnored private var speeds: [Int: Double] = [:]
     /// Each job's status at the last look - nil before the first, so nothing filed before the app asked is news.
@@ -234,8 +231,6 @@ final class RequestsModel {
         polled = []
         overlays = .none
         retryingSame = []
-        retryProblems = [:]
-        unheard = [:]
         pendingKeys = 0
         lastAsked = nil
         held = SheetHold()
@@ -358,16 +353,11 @@ final class RequestsModel {
             search.refreshOwned()
             self.filed += 1
         }
-        let stood = overlays.refusedIn
         let claimed = overlays.claimed(jobs)
         //? (U8e's fix round, finding 4) a Get whose answer never came, its job found at last (`claimed` changes nothing
         //? else): the album you don't have asks the store again, so its line says the download is yours
         if claimed != overlays { downloadsAsked += 1 }
         overlays = claimed.reconcile(jobs)
-        // (F4c) a refused answer's line goes once its row has moved on
-        for id in stood.keys where overlays.refusedIn[id] == nil { retryProblems[id] = nil }
-        // (F4c) an answer deadwax never replied to, and this look shows it wasn't taken: its buttons back, and why
-        for id in overlays.answersLost { givenBack(id, unheard[id] ?? .words(RequestWords.retryBroke)) }
         // (Speed A, fix 6) set only when they change: an observed property set to what it holds still redraws
         if trackingEnabled != answer.trackingEnabled { trackingEnabled = answer.trackingEnabled }
         if failure != nil { failure = nil }
@@ -380,7 +370,7 @@ final class RequestsModel {
         let input = RequestsInput(
             jobs: overlays.visibleJobs(polled), pending: overlays.visiblePending(polled), speeds: speeds,
             cancelling: overlays.cancelling, retrying: overlays.retrying, retryingSame: retryingSame,
-            retryProblems: retryProblems, personal: server.access.hasLibrary, answering: overlays.answering)
+            retryProblems: overlays.problems, personal: server.access.hasLibrary, answering: overlays.answering)
         let next = RequestsView.make(input, now: Int64(Self.nowMs()))
         if answered {
             if spoken != nil {
@@ -427,10 +417,10 @@ final class RequestsModel {
     func retry(_ row: RequestRow, same: Bool) {
         guard let id = row.jobId, !row.busy, overlays.answering[id] == nil, reachability.online,
               let client = server.client else { return }
+        let seen = row.replace?.seen
+        overlays = overlays.asked(id)
         overlays.retrying.insert(id)
         if same { retryingSame.insert(id) } else { retryingSame.remove(id) }
-        retryProblems[id] = nil
-        overlays.refusedIn[id] = nil
         redraw()
         write { [weak self] epoch in
             var problem: RetryProblem?
@@ -450,8 +440,7 @@ final class RequestsModel {
             }
             guard let self, epoch == self.epoch else { return }
             if let problem {
-                self.overlays.retrying.remove(id)
-                self.givenBack(id, problem)
+                self.overlays = self.overlays.retryFailed(id, saying: problem, seen: seen, jobs: self.polled)
                 self.redraw()
             } else {
                 self.kick()
@@ -460,48 +449,56 @@ final class RequestsModel {
     }
 
     /// (F4c) An answer to a download that replaces a copy (useDownloadJobs.ts `answer`): over its row before the request
-    /// goes out, every button of it waiting until a look shows the answer taken (dropped after 15 s if none does). Refused,
-    /// deadwax's words on the row. No reply in time isn't a refusal: the row goes on waiting and a look is asked at once
-    /// (`land`). Never sent for a row already answered or moving - the caller hands the row as the board has it now.
+    /// goes out, every button of it waiting until a look shows the answer taken (dropped after 15 s if none does). Every
+    /// rule of it is Core's (RequestOverlays.press, answerFailed, reconcile, letGo): what may be sent, what a failure does,
+    /// what the row then says. `row` is the row as it was pressed, which a menu left open may have drawn a while ago: one
+    /// that isn't how the download stands now sends nothing, and a look is asked for.
     func answer(_ row: RequestRow, _ answer: ReplaceAnswer) {
-        guard let id = row.jobId, !row.busy, overlays.answering[id] == nil, !overlays.retrying.contains(id),
-              reachability.online, let client = server.client,
-              let state = polled.first(where: { $0.id == id })?.replaces?.state else { return }
-        let pressed = Answering(answer: answer, state: state)
-        overlays.answering[id] = pressed
-        overlays.refusedIn[id] = nil
-        retryProblems[id] = nil
-        unheard[id] = nil
+        guard let id = row.jobId, reachability.online, let client = server.client else { return }
+        let pressed: Answering
+        switch overlays.press(answer, on: row, jobs: polled) {
+        case .ignored:
+            return
+        case .stale:
+            lookAgain()
+            return
+        case .send(let laid, let press):
+            overlays = laid
+            pressed = press
+        }
         redraw()
         write { [weak self] epoch in
             do {
                 _ = try await client.answerReplacement(id, answer)
                 guard let self, epoch == self.epoch else { return }
                 self.kick()
-                self.expire(answering: (id, pressed))
+                self.expire(answering: pressed)
             } catch {
                 guard let self, epoch == self.epoch, !APIFailure.isCancellation(error) else { return }
                 //? in a listener's words, the error's own beside them for whoever runs deadwax
                 let words = ErrorWords.of(error, admin: true, service: .downloads, failed: RequestWords.retryBroke)
                 let problem = RetryProblem.said(text: words.text, detail: words.detail)
-                if RequestOverlays.unanswered(error) {
-                    self.unheard[id] = problem
-                    self.overlays = self.overlays.answerUnheard(id)
-                } else {
-                    self.givenBack(id, problem)
-                    self.redraw()
-                }
+                self.overlays = self.overlays.answerFailed(id, pressed, error, saying: problem, jobs: self.polled)
+                self.redraw()
                 self.kick()
             }
         }
     }
 
-    /// Another source, Same source again or an answer didn't take: its words on the row, its buttons back - and (F4c), on a
-    /// download that replaces a copy, only while the row stands where it did.
-    private func givenBack(_ id: Int, _ problem: RetryProblem) {
-        overlays.answering[id] = nil
-        overlays.refusedIn[id] = polled.first { $0.id == id }?.replaces?.state
-        retryProblems[id] = problem
+    /// (F4c) The question before Replace Anyway, for `row` as it was pressed; nil - and a look asked for - when the download
+    /// stands elsewhere by now.
+    func asking(over row: RequestRow) -> ReplaceQuestion? {
+        guard let question = overlays.question(row, jobs: polled) else {
+            lookAgain()
+            return nil
+        }
+        return question
+    }
+
+    /// (F4c) A row pressed that isn't how its download stands: the board drawn as it is, and deadwax asked now.
+    private func lookAgain() {
+        redraw()
+        kick()
     }
 
     /// Clear done: the finished jobs still drawn and the refused requests off the list at once, the jobs back if it
@@ -618,17 +615,15 @@ final class RequestsModel {
 
     /// An overlay the server never confirms, dropped after `RequestOverlays.ttlSeconds`.
     private func expire(cancelling: [Int] = [], cleared: [Int] = [], pending: [String] = [],
-                        answering: (id: Int, pressed: Answering)? = nil) {
+                        answering: Answering? = nil) {
         write { [weak self] epoch in
             try? await Task.sleep(nanoseconds: UInt64(RequestOverlays.ttlSeconds * 1_000_000_000))
             guard !Task.isCancelled, let self, epoch == self.epoch else { return }
             self.overlays.cancelling.subtract(cancelling)
             self.overlays.cleared.subtract(cleared)
             self.overlays.pending.removeAll { pending.contains($0.key) }
-            //? (F4c) only the answer pressed then: one given since is another's
-            if let answering, self.overlays.answering[answering.id] == answering.pressed {
-                self.overlays.answering[answering.id] = nil
-            }
+            //? (F4c) that press alone, never a later one of the same answer
+            if let answering { self.overlays = self.overlays.letGo(answering) }
             self.redraw()
         }
     }

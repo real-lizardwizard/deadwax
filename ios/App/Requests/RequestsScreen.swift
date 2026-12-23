@@ -41,8 +41,9 @@ struct RequestsScreen: View {
 
     /// The card asking "cancel it?", by its row's key - one at a time.
     @State private var asking: String?
-    /// (F4c) The card asking before Replace Anyway, by its row's key - one at a time, and never the cancel question's.
-    @State private var replacing: String?
+    /// (F4c) The question before Replace Anyway: its card, and the copy it was opened over - one at a time, and never the
+    /// cancel question's.
+    @State private var replacing: ReplaceQuestion?
     /// (U8c) The words in Search Soulseek's boxes - kept here, so a Close leaves them and a Get empties them, and handed
     /// to the boxes as a binding: a letter typed redraws the boxes, never the board.
     @State private var words = ManualSearch.Words()
@@ -77,9 +78,10 @@ struct RequestsScreen: View {
                 withAnimation { proxy.scrollTo(topRow(board), anchor: .top) }
             }
         }
-        // (F4c) the question over a row that has moved on since - answered, held no more, gone - goes with it
+        // (F4c) the question over a row that has moved on since - answered, held no more, another's copy, gone - goes with
+        // it
         .onChange(of: board) { (_: RequestsView, now: RequestsView) -> Void in
-            replacing = questioned(now)?.key
+            if questioned(now) == nil { replacing = nil }
         }
         .navigationTitle(RequestWords.tab.titled)
         .toolbar {
@@ -248,7 +250,7 @@ struct RequestsScreen: View {
         case .attention:
             AttentionCardView(row: row, gets: server.access.can(.request), looksAfter: server.access.can(.library),
                               runs: server.access.seesDetail,
-                              asking: replacing == row.key && questioned(requests.board) != nil,
+                              asking: questioned(requests.board)?.key == row.key,
                               onRetry: { (same: Bool) -> Void in requests.retry(row, same: same) },
                               onAnswer: { (button: ReplaceCopy.Button) -> Void in answered(row, button) },
                               onNotNow: { replacing = nil }, onReplace: replaceNow)
@@ -290,14 +292,16 @@ struct RequestsScreen: View {
     private func answered(_ row: RequestRow, _ button: ReplaceCopy.Button) {
         guard !row.busy else { return }
         if button.asks {
-            replacing = row.key
+            guard let question = requests.asking(over: row) else { return }
+            replacing = question
             Notice.announce(ReplaceCopy.replaceAnywayQuestion)
         } else {
             requests.answer(row, button.answer)
         }
     }
 
-    /// (F4c) The question's Replace Anyway: of the row as the board has it now, and only while it still offers it.
+    /// (F4c) The question's Replace Anyway: of the row as the board has it now, and only while it still shows the copy that
+    /// was asked about and still offers it.
     private func replaceNow() {
         let live = questioned(requests.board)
         replacing = nil

@@ -144,7 +144,7 @@ enum RequestsVectors {
         struct Pressed: Decodable {
             let answer: ReplaceAnswer
             let state: ReplaceState
-            var pressed: Answering { Answering(answer: answer, state: state) }
+            var pressed: Answering { Answering(answer: answer, seen: ReplaceSeen(state: state, peer: "")) }
         }
 
         var input: RequestsInput {

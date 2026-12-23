@@ -213,26 +213,81 @@ public struct FindReplaces: Decodable, Sendable, Equatable {
 
 // MARK: an answer on its way
 
-/// An answer pressed, and the state it was pressed in, until a look at the downloads shows it was taken
+/// (The apps' own) What a row of a download that replaces a copy showed as something was pressed on it: where it stood,
+/// and whose copy it was. A row's key outlives both - the next source's copy is the same download's - so an answer, and
+/// the question before Replace anyway, hold on to this and never to the key alone.
+public struct ReplaceSeen: Sendable, Equatable {
+    public let state: ReplaceState
+    /// The download's peer, as deadwax sends it; "" for none.
+    public let peer: String
+
+    public init(state: ReplaceState, peer: String) {
+        self.state = state
+        self.peer = peer
+    }
+
+    public static func == (a: ReplaceSeen, b: ReplaceSeen) -> Bool {
+        a.state == b.state && WebText.same(a.peer, b.peer)
+    }
+}
+
+extension DownloadJob {
+    /// Where a download that replaces a copy stands now; nil for any other.
+    var replaceSeen: ReplaceSeen? {
+        replaces.map { (replaces: JobReplaces) -> ReplaceSeen in ReplaceSeen(state: replaces.state, peer: username ?? "") }
+    }
+}
+
+/// An answer pressed, and what its row showed as it was, until a look at the downloads shows it was taken
 /// (requestsView.ts Answering).
 public struct Answering: Sendable, Equatable {
     public let answer: ReplaceAnswer
-    public let state: ReplaceState
-    /// (The apps' own) deadwax's reply never came: the row still waits, and the next look at the downloads says whether
-    /// the answer was taken (`RequestOverlays.answersLost`).
-    public var unanswered: Bool
+    public let seen: ReplaceSeen
+    /// (The apps' own) Which press it was: the same answer pressed again in the same state is another one.
+    public let press: Int
+    /// (The apps' own) deadwax's reply never came: what the row says if the next look at the downloads shows the answer
+    /// wasn't taken - until then it waits (`RequestOverlays.reconcile`).
+    public var unheard: RetryProblem?
 
-    public init(answer: ReplaceAnswer, state: ReplaceState, unanswered: Bool = false) {
+    public init(answer: ReplaceAnswer, seen: ReplaceSeen, press: Int = 0, unheard: RetryProblem? = nil) {
         self.answer = answer
-        self.state = state
-        self.unanswered = unanswered
+        self.seen = seen
+        self.press = press
+        self.unheard = unheard
     }
 
     /// `answered`: whether it has been acted on - the row has left the state it was pressed in, no longer takes it, or
     /// replaces nothing any more.
     public func taken(by replaces: JobReplaces?) -> Bool {
         guard let replaces else { return true }
-        return replaces.state != state || !replaces.answers.contains(answer)
+        return replaces.state != seen.state || !replaces.answers.contains(answer)
+    }
+
+    /// ...or (the apps' own) the row is another peer's copy by now, whatever its state.
+    func taken(by job: DownloadJob) -> Bool {
+        taken(by: job.replaces) || job.replaceSeen != seen
+    }
+
+    /// Whether deadwax may have an answer it never replied to: the phone stopped waiting (RequestOverlays.unanswered), or
+    /// the connection dropped with the answer on its way (`NoAnswer.lost`) - never one that was never made. An answer's
+    /// alone: a Get, and an ordinary download's Another source, take a dropped connection as they always have.
+    public static func unheard(_ error: any Error) -> Bool {
+        if case .offline(let none)? = error as? APIFailure { return none.lost }
+        return RequestOverlays.unanswered(error) || (error as? URLError)?.code == .networkConnectionLost
+    }
+}
+
+/// (The apps' own) What Replace anyway's question is about: the row, and what it showed as the question was opened. Another
+/// peer's copy under the same key is not what was asked about, so the question goes (`RequestsView.questioned`).
+public struct ReplaceQuestion: Sendable, Equatable {
+    public let key: String
+    public let seen: ReplaceSeen
+
+    /// Nil for a row that replaces nothing.
+    public init?(_ row: RequestRow) {
+        guard let seen = row.replace?.seen else { return nil }
+        key = row.key
+        self.seen = seen
     }
 }
 
@@ -241,6 +296,8 @@ public struct Answering: Sendable, Equatable {
 /// A download that replaces a copy, as its row says it (replaceCopy.ts ReplaceRow).
 public struct ReplaceRow: Sendable, Equatable {
     public var state: ReplaceState
+    /// (The apps' own) The peer whose copy this is, as deadwax sends it; "" for none.
+    public var peer: String
     /// The replace's own sentence for where it stands, as sent - nil where the row's usual words speak.
     public var words: String?
     /// The plan's or an exception's own words - the server sends them to an admin only.
@@ -256,6 +313,8 @@ public struct ReplaceRow: Sendable, Equatable {
     /// An answer is on its way: every button waits, the one pressed saying what it does.
     public var answering: ReplaceAnswer?
 
+    /// (The apps' own) What a press on this row is about.
+    public var seen: ReplaceSeen { ReplaceSeen(state: state, peer: peer) }
     /// What the download is for, where the row says it (`ReplaceCopy.toReplace`) - drawn before what became of it.
     public var purpose: String? { note == ReplaceCopy.toReplace ? note : nil }
     /// The next source is being asked (`ReplaceCopy.askingNext`) - drawn after what became of it.
@@ -319,15 +378,22 @@ extension RequestRow {
     public func question(gets: Bool, looksAfter: Bool) -> ReplaceCopy.Button? {
         section == .attention && !busy ? ways(gets: gets, looksAfter: looksAfter).asks : nil
     }
+
+    /// The answer `asked` is about, while it is this row's and the row shows what it showed as the question was opened:
+    /// the same state, the same peer's copy. Nil lets the question go.
+    public func question(_ asked: ReplaceQuestion?, gets: Bool, looksAfter: Bool) -> ReplaceCopy.Button? {
+        guard let asked, asked == ReplaceQuestion(self) else { return nil }
+        return question(gets: gets, looksAfter: looksAfter)
+    }
 }
 
 extension RequestsView {
-    /// The row the question was opened on, as the board has it now, while it can still be asked it
-    /// (`RequestRow.question`); nil lets the question go.
-    public func questioned(_ key: String?, gets: Bool, looksAfter: Bool) -> RequestRow? {
-        guard let key else { return nil }
-        let row = rows(.attention).first { (row: RequestRow) -> Bool in row.key == key }
-        return row?.question(gets: gets, looksAfter: looksAfter) == nil ? nil : row
+    /// The row the question was opened over, as the board has it now, while the question may still stand on it
+    /// (`RequestRow.question`); nil lets the question go - another peer's copy on the same row is another question.
+    public func questioned(_ asked: ReplaceQuestion?, gets: Bool, looksAfter: Bool) -> RequestRow? {
+        rows(.attention).first { (row: RequestRow) -> Bool in
+            row.question(asked, gets: gets, looksAfter: looksAfter) != nil
+        }
     }
 }
 
@@ -589,7 +655,7 @@ public enum ReplaceCopy {
         var note: String?
         if state == .coming || stopped { note = toReplace }
         if state == .moving { note = askingNext }
-        return ReplaceRow(state: state, words: RequestWords.said(JSText.trim(replaces.words ?? "")),
+        return ReplaceRow(state: state, peer: job.username ?? "", words: RequestWords.said(JSText.trim(replaces.words ?? "")),
                           detail: RequestWords.said(JSText.trim(replaces.detail ?? "")),
                           counts: state == .held ? countsLine(replaces.evidence) : nil, note: note,
                           buttons: buttons(replaces), same: stopped && !checkRefused(job), answering: answering)

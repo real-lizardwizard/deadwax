@@ -186,20 +186,25 @@ def test_replace_anyway_asks_in_the_row_first(name, asks, sends):
     # an answer that asks opens the question and sends nothing; the question's own button sends it, of the row as the
     # board has it now - and nothing else on the page sends one
     answered = body(code, asks)
-    assert ("if button.asks { replacing = row.key Notice.announce(ReplaceCopy.replaceAnywayQuestion) } else { "
-            + sends + " }") in answered
+    assert ("if button.asks { guard let question = requests.asking(over: row) else { return } replacing = question "
+            "Notice.announce(ReplaceCopy.replaceAnywayQuestion) } else { " + sends + " }") in answered
     assert "!row.busy" in answered
     now = body(code, "private func replaceNow() {")
     assert "let live = questioned(requests.board) replacing = nil guard let live, let button = live.question(" in now
     assert "requests.answer(live, button.answer)" in now
     assert len(calls(code, "requests.answer")) == 2
-    # its own state, never the cancel question's, and let go as the row moves on: whatever the board says next
-    assert "@State private var replacing: String?" in code
-    assert "replacing = questioned(now)?.key" in code
-    closing = code[:code.index("replacing = questioned(now)?.key")]
+    # its own state, never the cancel question's: the row AND the copy it was opened over (ReplaceQuestion - the key alone
+    # outlives a move to another source), let go as either moves on, whatever the board says next
+    assert "@State private var replacing: ReplaceQuestion?" in code
+    letting = "if questioned(now) == nil { replacing = nil }"
+    assert letting in code
+    closing = code[:code.index(letting)]
     assert re.match(r"\.onChange\(of: (requests\.)?board\)", closing[closing.rindex(".onChange("):])
     asked = body(code, "private func questioned(_ board: RequestsView) -> RequestRow? {")
     assert "board.questioned(replacing, " in asked
+    # drawn only on the row Core says it may stand on
+    assert ("asking: questioned(requests.board)?.key == row.key," if name == SCREEN
+            else "row.question(replacing, gets: ") in code
     for cancel in ("tappedCancel", "cancelNow" if name == SCREEN else "confirmed"):
         assert "replacing" not in body(code, f"private func {cancel}(")
 
@@ -241,23 +246,39 @@ def test_what_a_replace_says_is_drawn_as_sent_on_both_devices():
         body(flat(bare(source(CARDS))), "struct JobCardView: View {")
 
 
-def test_an_answer_is_sent_once_and_only_a_look_that_shows_it_untaken_brings_the_buttons_back():
+def test_the_model_sends_an_answer_and_leaves_every_rule_of_it_to_core():
+    # what may be sent, what a failure does and which press a timer drops are RequestOverlays' (FindAnotherRequestsTests):
+    # the model keeps the sending, the clock and the looks
     model = flat(bare(source(MODEL)))
     answer = body(model, "func answer(_ row: RequestRow, _ answer: ReplaceAnswer) {")
-    guard = answer[:answer.index("else { return }")]
-    for part in ("!row.busy", "overlays.answering[id] == nil", "!overlays.retrying.contains(id)", "reachability.online"):
-        assert part in guard, part
-    assert answer.index("overlays.answering[id] = pressed") < answer.index("redraw()") < answer.index("write {")
-    # no reply in time: a look at once, and no refusal said before it
-    assert ("if RequestOverlays.unanswered(error) { self.unheard[id] = problem self.overlays = "
-            "self.overlays.answerUnheard(id) } else { self.givenBack(id, problem) self.redraw() } self.kick()") in answer
+    assert "reachability.online" in answer[:answer.index("else { return }")]
+    assert ("switch overlays.press(answer, on: row, jobs: polled) { case .ignored: return case .stale: lookAgain() return "
+            "case .send(let laid, let press): overlays = laid pressed = press } redraw() write {") in answer
+    # a refusal, or no reply: Core says which, then the board drawn and deadwax asked, whichever it was
+    assert ("self.overlays = self.overlays.answerFailed(id, pressed, error, saying: problem, jobs: self.polled) "
+            "self.redraw() self.kick() }") in answer
+    assert "self.kick() self.expire(answering: pressed) } catch {" in answer
+    # nothing of it decided here: the overlay is read by a retry's guard and the board alone, and never written
+    assert "unanswered" not in answer and "row.busy" not in answer
+    assert model.count("overlays.answering") == 2 and "overlays.answering[id] =" not in model.replace("answering[id] == ", "")
+    assert "if let answering { self.overlays = self.overlays.letGo(answering) }" in model
+    # a row that isn't how its download stands: no question over it either, the board drawn and a look asked
+    assert ("guard let question = overlays.question(row, jobs: polled) else { lookAgain() return nil } return question"
+            in body(model, "func asking(over row: RequestRow) -> ReplaceQuestion? {"))
+    assert body(model, "private func lookAgain() {") == "private func lookAgain() { redraw() kick() }"
+    # sent from one place in the app
     assert len(calls(model, "client.answerReplacement")) == 1
     everywhere = [file for file in APP.rglob("*.swift") if "answerReplacement(" in bare(file.read_text(encoding="utf-8"))]
     assert [file.name for file in everywhere] == ["RequestsModel.swift"]
-    # an ordinary retry never goes out while an answer is on its way
-    assert "overlays.answering[id] == nil" in body(model, "func retry(_ row: RequestRow, same: Bool) {")
+    # Same source again on such a row is said by the same rule: what its row showed as it was pressed
+    retry = body(model, "func retry(_ row: RequestRow, same: Bool) {")
+    assert "overlays.answering[id] == nil" in retry and "let seen = row.replace?.seen" in retry
+    assert "self.overlays.retryFailed(id, saying: problem, seen: seen, jobs: self.polled)" in retry
     # a new person: nothing of the last one's
-    assert "unheard = [:]" in body(model, "func reset() {")
+    assert "overlays = .none" in body(model, "func reset() {")
+    # a dropped connection is an answer's alone to wait on: a Get's rule is as it was
+    overlays = flat(bare(core("RequestOverlays.swift")))
+    assert "public static func unanswered(_ error: any Error) -> Bool { ErrorWords.kind(of: error) == .timeout }" in overlays
 
 
 def test_the_words_this_slice_leaves_undrawn_are_the_next_ones():

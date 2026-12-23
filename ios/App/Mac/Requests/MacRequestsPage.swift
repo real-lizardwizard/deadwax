@@ -73,9 +73,9 @@ struct MacRequestsPage: View {
     /// The row whose Cancel is asking first - kept as the board has it now (RequestFilter.cancellable), and let go
     /// once it can't be cancelled any more.
     @State private var confirming: RequestRow?
-    /// (F4c) The row asking before Replace Anyway, by its key - never the cancel question's - and let go once the row
-    /// stops offering it (RequestsView.questioned).
-    @State private var replacing: String?
+    /// (F4c) The question before Replace Anyway: its row, and the copy it was opened over - never the cancel question's -
+    /// and let go once the row stops offering it or is another's copy (RequestsView.questioned).
+    @State private var replacing: ReplaceQuestion?
     /// (U8d) The words in the toolbar's Artist and Album boxes - kept here, so they outlast Sources ended without a
     /// download asked for, and emptied after one (`manualEnded`); handed to the fields as a binding, so a letter typed
     /// redraws the fields, never the table. (Its fix round) Named for the boxes: no other name on the page is it.
@@ -147,7 +147,7 @@ struct MacRequestsPage: View {
             if let asked = confirming {
                 confirming = RequestFilter.cancellable(asked.key, in: now)
             }
-            replacing = questioned(now)?.key
+            if questioned(now) == nil { replacing = nil }
         }
         .onChange(of: filter) { (_: RequestFilter, now: RequestFilter) -> Void in
             // a selection the filter hides is let go, so Return never opens a row out of sight
@@ -811,8 +811,7 @@ struct MacRequestsPage: View {
 
     /// (F4c) The answer `row` is asking about - Replace Anyway - while it asks.
     private func askedAnswer(_ row: RequestRow) -> ReplaceCopy.Button? {
-        guard row.key == replacing else { return nil }
-        return row.question(gets: server.access.can(.request), looksAfter: server.access.can(.library))
+        row.question(replacing, gets: server.access.can(.request), looksAfter: server.access.can(.library))
     }
 
     /// (F4c) An answer to a download that replaces a copy: sent, or - Replace Anyway - asked in its row first, the
@@ -821,14 +820,16 @@ struct MacRequestsPage: View {
         let ways = row.ways(gets: server.access.can(.request), looksAfter: server.access.can(.library))
         guard !row.busy, let button = ways.answers.first(where: { $0.answer == action.answer }) else { return }
         if button.asks {
-            replacing = row.key
+            guard let question = requests.asking(over: row) else { return }
+            replacing = question
             Notice.announce(ReplaceCopy.replaceAnywayQuestion)
         } else {
             requests.answer(row, button.answer)
         }
     }
 
-    /// (F4c) The question's Replace Anyway: of the row as the board has it now, and only while it still offers it.
+    /// (F4c) The question's Replace Anyway: of the row as the board has it now, and only while it still shows the copy that
+    /// was asked about and still offers it.
     private func replaceNow() {
         let live = questioned(requests.board)
         replacing = nil

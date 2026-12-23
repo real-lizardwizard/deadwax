@@ -69,17 +69,24 @@ public struct RequestOverlays: Sendable, Equatable {
     /// (F4c) Answers to a download that replaces a copy, pressed and not yet seen in its row, by job
     /// (useDownloadJobs.ts `answering`): every button of the row waits while one is here.
     public var answering: [Int: Answering]
-    /// (F4c - the apps' own) Where a replace's row stood as an answer to it (or its Same source again) was refused, by
-    /// job: the refusal's line is the row's while it stands there, and goes once it moves on.
-    public var refusedIn: [Int: ReplaceState]
+    /// (The phone's own) Why a job's Another source, Same source again or answer didn't take, by job: its row's line, until
+    /// it is asked again.
+    public var problems: [Int: RetryProblem]
+    /// (F4c - the apps' own) What a replace's row showed as the press that failed was made, by job: its line in `problems`
+    /// is the row's while it shows that, and goes once it moves on.
+    public var refusedIn: [Int: ReplaceSeen]
+    /// (F4c - the apps' own) How many answers have been pressed, so each has a number of its own (`Answering.press`).
+    var presses = 0
 
     public init(cancelling: Set<Int> = [], cleared: Set<Int> = [], pending: [PendingDownload] = [], retrying: Set<Int> = [],
-                answering: [Int: Answering] = [:], refusedIn: [Int: ReplaceState] = [:]) {
+                answering: [Int: Answering] = [:], problems: [Int: RetryProblem] = [:],
+                refusedIn: [Int: ReplaceSeen] = [:]) {
         self.cancelling = cancelling
         self.cleared = cleared
         self.pending = pending
         self.retrying = retrying
         self.answering = answering
+        self.problems = problems
         self.refusedIn = refusedIn
     }
 
@@ -146,7 +153,9 @@ public struct RequestOverlays: Sendable, Equatable {
 
     /// Every overlay the freshly polled jobs now agree with, dropped: a cancel once its job stops being active or goes, a
     /// clear once it goes, a retry once it is moving again or gone, a request once its job is listed - (F4c) an answer to a
-    /// replace once its row shows it was taken (`Answering.taken`) or is gone.
+    /// replace once its row shows it was taken (`Answering.taken`) or is gone, and the line of one refused once its row has
+    /// moved on. An answer deadwax never replied to that these jobs show wasn't taken - the row where it stood, taking the
+    /// same answer - gives its row its buttons back, and says the reply never came.
     public func reconcile(_ jobs: [DownloadJob]) -> RequestOverlays {
         var byId: [Int: DownloadJob] = [:]
         for job in jobs { byId[job.id] = job }
@@ -162,9 +171,17 @@ public struct RequestOverlays: Sendable, Equatable {
         }
         next.answering = answering.filter { (id: Int, pressed: Answering) -> Bool in
             guard let job = byId[id] else { return false }
-            return !pressed.taken(by: job.replaces)
+            return !pressed.taken(by: job)
         }
-        next.refusedIn = refusedIn.filter { (id: Int, state: ReplaceState) -> Bool in byId[id]?.replaces?.state == state }
+        for (id, seen) in refusedIn where byId[id]?.replaceSeen != seen {
+            next.refusedIn[id] = nil
+            next.problems[id] = nil
+        }
+        for (id, pressed) in next.answering {
+            guard let unheard = pressed.unheard else { continue }
+            next.answering[id] = nil
+            next = next.saying(unheard, on: id, seen: pressed.seen, jobs: jobs)
+        }
         return next
     }
 
@@ -270,19 +287,97 @@ extension RequestOverlays {
 
 // MARK: an answer to a replace - the apps' own (F4c)
 
+/// Every rule of an answer from its press to its end; RequestsModel only sends it, keeps its clock and asks for the looks.
 extension RequestOverlays {
-    /// deadwax's reply to an answer never came (`unanswered`): it may have been taken all the same, so the row goes on
-    /// waiting and the next look says.
-    public func answerUnheard(_ id: Int) -> RequestOverlays {
+    /// What a press comes to.
+    public enum Pressed: Sendable, Equatable {
+        /// Send it: the overlays with it laid over its row, and the press (its `seen` is what the person was looking at).
+        case send(RequestOverlays, Answering)
+        /// The row pressed isn't how the download stands now - a menu left open held an older one: nothing is sent, since
+        /// the same answer may mean another thing by now (`replace` is Try again of a copy that couldn't be placed, and
+        /// Replace anyway of one the check wasn't sure of). A look is asked for instead.
+        case stale
+        /// Nothing to send: not a row to answer, or one already busy.
+        case ignored
+    }
+
+    /// An answer pressed on `row`, as it was drawn, against the downloads as last listed.
+    public func press(_ answer: ReplaceAnswer, on row: RequestRow, jobs: [DownloadJob]) -> Pressed {
+        guard let id = row.jobId, let seen = row.replace?.seen, !row.busy, answering[id] == nil, !retrying.contains(id) else {
+            return .ignored
+        }
+        guard let job = Self.job(id, in: jobs), job.replaceSeen == seen, job.replaces?.answers.contains(answer) == true else {
+            return .stale
+        }
+        var next = asked(id)
+        next.presses += 1
+        let pressed = Answering(answer: answer, seen: seen, press: next.presses)
+        next.answering[id] = pressed
+        return .send(next, pressed)
+    }
+
+    /// The question before Replace anyway, opened over `row` as it was drawn; nil when that isn't how the download stands
+    /// now (`Pressed.stale`), so none is asked about a copy that has gone.
+    public func question(_ row: RequestRow, jobs: [DownloadJob]) -> ReplaceQuestion? {
+        guard let id = row.jobId, let question = ReplaceQuestion(row), answering[id] == nil, !retrying.contains(id),
+              Self.job(id, in: jobs)?.replaceSeen == question.seen else { return nil }
+        return question
+    }
+
+    /// Asked again - an answer, Another source or Same source again: what the last try said is no longer the row's.
+    public func asked(_ id: Int) -> RequestOverlays {
         var next = self
-        next.answering[id]?.unanswered = true
+        next.problems[id] = nil
+        next.refusedIn[id] = nil
         return next
     }
 
-    /// After a look (`reconcile`): the answers whose reply never came and that it shows weren't taken - the row where it
-    /// stood, taking the same answer. Their rows' buttons come back, and say the reply never came.
-    public var answersLost: [Int] {
-        answering.filter { (_: Int, pressed: Answering) -> Bool in pressed.unanswered }.keys.sorted()
+    /// `pressed` failed with `error`, said as `problem`. A refusal gives the row its buttons back; a reply that never came
+    /// (`Answering.unheard`) leaves it waiting, for the next look to say (`reconcile`). A press no longer the row's own - a
+    /// look showed it taken, or it was let go - changes nothing.
+    public func answerFailed(_ id: Int, _ pressed: Answering, _ error: any Error, saying problem: RetryProblem,
+                             jobs: [DownloadJob]) -> RequestOverlays {
+        guard answering[id]?.press == pressed.press else { return self }
+        var next = self
+        if Answering.unheard(error) {
+            next.answering[id]?.unheard = problem
+            return next
+        }
+        next.answering[id] = nil
+        return next.saying(problem, on: id, seen: pressed.seen, jobs: jobs)
+    }
+
+    /// Another source or Same source again didn't take, pressed on a row that showed `seen` (nil for a download that
+    /// replaces nothing): its buttons back, and why.
+    public func retryFailed(_ id: Int, saying problem: RetryProblem, seen: ReplaceSeen?,
+                            jobs: [DownloadJob]) -> RequestOverlays {
+        var next = self
+        next.retrying.remove(id)
+        return next.saying(problem, on: id, seen: seen, jobs: jobs)
+    }
+
+    /// Why a press failed, on its row - on a download that replaces a copy only while the row shows what it showed as it
+    /// was pressed, with nothing pressed on it since: moved on, the line would be about something no longer there.
+    private func saying(_ problem: RetryProblem, on id: Int, seen: ReplaceSeen?, jobs: [DownloadJob]) -> RequestOverlays {
+        var next = self
+        if let seen {
+            guard answering[id] == nil, Self.job(id, in: jobs)?.replaceSeen == seen else { return self }
+            next.refusedIn[id] = seen
+        }
+        next.problems[id] = problem
+        return next
+    }
+
+    /// The press no look has confirmed `ttlSeconds` after deadwax took it, let go - that press alone, never a later one
+    /// of the same answer in the same state.
+    public func letGo(_ pressed: Answering) -> RequestOverlays {
+        var next = self
+        next.answering = answering.filter { (_: Int, each: Answering) -> Bool in each.press != pressed.press }
+        return next
+    }
+
+    private static func job(_ id: Int, in jobs: [DownloadJob]) -> DownloadJob? {
+        jobs.first { (job: DownloadJob) -> Bool in job.id == id }
     }
 }
 
