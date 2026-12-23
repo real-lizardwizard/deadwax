@@ -16,6 +16,7 @@ ScanAlbums.swift, EditClient.swift, Routes.swift) and held to the server's:
 - and that its writes, sent with no Origin or Referer, are what the same-origin guard lets through.
 """
 
+import importlib.util
 import inspect
 import json
 import re
@@ -41,6 +42,7 @@ from tests.test_ios_contract import CORE, coding_keys, returned_keys, swift_func
 from tests.test_retag import RELEASE, seed  # noqa: E402
 
 ALBUM = "Tame Impala/The Slow Rush (2020)"
+REPO = Path(__file__).resolve().parent.parent
 VECTORS = CORE.parent.parent / "Tests" / "DeadwaxCoreTests" / "Fixtures" / "edit" / "edit-vectors.json"
 
 
@@ -160,6 +162,21 @@ def test_the_scan_is_asked_without_its_tracks_and_holds_what_the_phone_reads(cli
     again = client.get("/deadwax/library/albums", params={"tracks": "false"},
                        headers={"If-None-Match": settled.headers["ETag"]})
     assert again.status_code == 304, (answer.json() == settled.json())
+
+
+def test_the_scans_fixture_is_what_the_route_answers_now():
+    # (F4c) the real answer ScanAlbumTests decodes - written again by `.venv/bin/python ios/scripts/scan_answers.py`
+    spec = importlib.util.spec_from_file_location("_scan_answers", REPO / "ios" / "scripts" / "scan_answers.py")
+    helper = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(helper)
+    assert helper.FIXTURE.read_text(encoding="utf-8") == helper.text()
+    assert helper.FIXTURE.read_bytes().isascii()
+    held = json.loads(helper.FIXTURE.read_text(encoding="utf-8"))
+    # what it is for: an album's release group read where its files name one, "" where they don't, absent before
+    groups = {album["path"]: album["release_group_mbid"] for album in held["scan"]["albums"]}
+    assert groups["Portishead/Dummy (1994)"] and groups["Portishead/Third (2008)"] == ""
+    assert "release_group_mbid" not in held["older"]["albums"][0]
+    assert "release_group_mbid" in reads("ScanAlbum")
 
 
 def test_the_preview_holds_what_the_phone_reads(client):

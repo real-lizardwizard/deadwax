@@ -23,6 +23,9 @@ public struct ScanAlbum: Decodable, Sendable, Equatable, Hashable, Identifiable 
     public let edition: String
     /// The release the files name ("" for none).
     public let releaseMbid: String
+    /// (F4c) The album those files name, MusicBrainz's release group (`release_group_mbid`) - "" for none, and from a
+    /// server before the scan sent it: where Find Another Copy looks its pressing up (`ReplaceCopy.offer`).
+    public let releaseGroupMbid: String
     /// "file" (a cover beside the tracks), "embedded" (only inside them) or "" (none).
     public let art: String
     /// When the cover file last changed - what keeps a cover drawn current (`albumArtUrl`'s `v`).
@@ -55,6 +58,7 @@ public struct ScanAlbum: Decodable, Sendable, Equatable, Hashable, Identifiable 
         case path, artist, album, year, edition, art, formats, issues, imported, reviewed
         case originalYear = "original_year"
         case releaseMbid = "release_mbid"
+        case releaseGroupMbid = "release_group_mbid"
         case artMtime = "art_mtime"
         case trackCount = "track_count"
         case discCount = "disc_count"
@@ -69,11 +73,11 @@ public struct ScanAlbum: Decodable, Sendable, Equatable, Hashable, Identifiable 
     }
 
     public init(path: String, artist: String = "", album: String = "", year: String = "", originalYear: String = "",
-                edition: String = "", releaseMbid: String = "", art: String = "", artMtime: Double = 0,
-                trackCount: Int = 0, discCount: Int = 0, formats: [String] = [], lyricsCount: Int = 0,
-                discArt: [String] = [], issues: [String] = [], ignoredIssues: [String] = [], needsAttention: Bool = false,
-                imported: Bool = false, reviewed: Bool = false, severity: Int = 0, discLabel: String = "",
-                totalSize: Double = 0, audioCheck: AudioCheckAlbum? = nil) {
+                edition: String = "", releaseMbid: String = "", releaseGroupMbid: String = "", art: String = "",
+                artMtime: Double = 0, trackCount: Int = 0, discCount: Int = 0, formats: [String] = [],
+                lyricsCount: Int = 0, discArt: [String] = [], issues: [String] = [], ignoredIssues: [String] = [],
+                needsAttention: Bool = false, imported: Bool = false, reviewed: Bool = false, severity: Int = 0,
+                discLabel: String = "", totalSize: Double = 0, audioCheck: AudioCheckAlbum? = nil) {
         self.path = path
         self.artist = artist
         self.album = album
@@ -81,6 +85,7 @@ public struct ScanAlbum: Decodable, Sendable, Equatable, Hashable, Identifiable 
         self.originalYear = originalYear
         self.edition = edition
         self.releaseMbid = releaseMbid
+        self.releaseGroupMbid = releaseGroupMbid
         self.art = art
         self.artMtime = artMtime
         self.trackCount = trackCount
@@ -108,6 +113,7 @@ public struct ScanAlbum: Decodable, Sendable, Equatable, Hashable, Identifiable 
         originalYear = fields.looseField(String.self, .originalYear) ?? ""
         edition = fields.looseField(String.self, .edition) ?? ""
         releaseMbid = fields.looseField(String.self, .releaseMbid) ?? ""
+        releaseGroupMbid = fields.looseField(String.self, .releaseGroupMbid) ?? ""
         art = fields.looseField(String.self, .art) ?? ""
         artMtime = fields.looseField(Double.self, .artMtime) ?? 0
         trackCount = fields.looseField(Int.self, .trackCount) ?? 0

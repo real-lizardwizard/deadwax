@@ -1,0 +1,541 @@
+{
+ "made_from": "GET /deadwax/library/albums?tracks=false over real files (ios/scripts/scan_answers.py)",
+ "scan": {
+  "albums": [
+   {
+    "key": "5a1b2c3d-1111-4aaa-8bbb-000000000003",
+    "artist": "Bjo\u0308rk",
+    "album": "Debut",
+    "year": "1993",
+    "original_year": "",
+    "edition": "",
+    "release_mbid": "5a1b2c3d-1111-4aaa-8bbb-000000000003",
+    "release_group_mbid": "5a1b2c3d-2222-4aaa-8bbb-000000000003",
+    "art": "",
+    "art_mtime": 0,
+    "path": "Bjo\u0308rk/Debut (1993)",
+    "track_count": 1,
+    "disc_count": 0,
+    "discs": [],
+    "disc_titles": {},
+    "albumartist_mbids": [],
+    "lyrics_count": 0,
+    "disc_art": [],
+    "total_size": 1334,
+    "duration": 0.0,
+    "formats": [
+     "flac"
+    ],
+    "untitled_tracks": 0,
+    "modified_at": 1764669600,
+    "mixed_tags": false,
+    "split_discs": false,
+    "disc_label": null,
+    "edition_count": 1,
+    "artist_folders": [],
+    "issues": [
+     "no_original_year",
+     "no_art"
+    ],
+    "audio_check": {
+     "flacs": 1,
+     "checked": 0,
+     "unchecked": 1,
+     "judged": 0,
+     "unreadable": 0,
+     "lossy": 0,
+     "padded": 0,
+     "upsampled": 0,
+     "suspect": 0,
+     "borderline": 0,
+     "flagged": false,
+     "issues": [],
+     "evidence": {}
+    },
+    "ignored_issues": [],
+    "needs_attention": true,
+    "severity": 2,
+    "first_seen": null,
+    "imported": false,
+    "reviewed": false
+   },
+   {
+    "key": "path:Portishead/Bits",
+    "artist": "Portishead",
+    "album": "Bits",
+    "year": "",
+    "original_year": "",
+    "edition": "",
+    "release_mbid": "",
+    "release_group_mbid": "",
+    "art": "",
+    "art_mtime": 0,
+    "path": "Portishead/Bits",
+    "track_count": 1,
+    "disc_count": 0,
+    "discs": [],
+    "disc_titles": {},
+    "albumartist_mbids": [],
+    "lyrics_count": 0,
+    "disc_art": [],
+    "total_size": 1201,
+    "duration": 0.0,
+    "formats": [
+     "flac"
+    ],
+    "untitled_tracks": 0,
+    "modified_at": 1764669600,
+    "mixed_tags": false,
+    "split_discs": false,
+    "disc_label": null,
+    "edition_count": 1,
+    "artist_folders": [],
+    "issues": [
+     "no_release",
+     "no_original_year",
+     "no_year",
+     "no_art"
+    ],
+    "audio_check": {
+     "flacs": 1,
+     "checked": 0,
+     "unchecked": 1,
+     "judged": 0,
+     "unreadable": 0,
+     "lossy": 0,
+     "padded": 0,
+     "upsampled": 0,
+     "suspect": 0,
+     "borderline": 0,
+     "flagged": false,
+     "issues": [],
+     "evidence": {}
+    },
+    "ignored_issues": [],
+    "needs_attention": true,
+    "severity": 3,
+    "first_seen": null,
+    "imported": false,
+    "reviewed": false
+   },
+   {
+    "key": "5a1b2c3d-1111-4aaa-8bbb-000000000001",
+    "artist": "Portishead",
+    "album": "Dummy",
+    "year": "1994",
+    "original_year": "",
+    "edition": "",
+    "release_mbid": "5a1b2c3d-1111-4aaa-8bbb-000000000001",
+    "release_group_mbid": "5a1b2c3d-2222-4aaa-8bbb-000000000001",
+    "art": "",
+    "art_mtime": 0,
+    "path": "Portishead/Dummy (1994)",
+    "track_count": 2,
+    "disc_count": 0,
+    "discs": [],
+    "disc_titles": {},
+    "albumartist_mbids": [],
+    "lyrics_count": 0,
+    "disc_art": [],
+    "total_size": 2669,
+    "duration": 0.0,
+    "formats": [
+     "flac"
+    ],
+    "untitled_tracks": 0,
+    "modified_at": 1764669600,
+    "mixed_tags": false,
+    "split_discs": false,
+    "disc_label": null,
+    "edition_count": 1,
+    "artist_folders": [],
+    "issues": [
+     "no_original_year",
+     "no_art"
+    ],
+    "audio_check": {
+     "flacs": 2,
+     "checked": 0,
+     "unchecked": 2,
+     "judged": 0,
+     "unreadable": 0,
+     "lossy": 0,
+     "padded": 0,
+     "upsampled": 0,
+     "suspect": 0,
+     "borderline": 0,
+     "flagged": false,
+     "issues": [],
+     "evidence": {}
+    },
+    "ignored_issues": [],
+    "needs_attention": true,
+    "severity": 2,
+    "first_seen": null,
+    "imported": false,
+    "reviewed": false
+   },
+   {
+    "key": "5a1b2c3d-1111-4aaa-8bbb-000000000002",
+    "artist": "Portishead",
+    "album": "Third",
+    "year": "2008",
+    "original_year": "",
+    "edition": "",
+    "release_mbid": "5a1b2c3d-1111-4aaa-8bbb-000000000002",
+    "release_group_mbid": "",
+    "art": "",
+    "art_mtime": 0,
+    "path": "Portishead/Third (2008)",
+    "track_count": 1,
+    "disc_count": 0,
+    "discs": [],
+    "disc_titles": {},
+    "albumartist_mbids": [],
+    "lyrics_count": 0,
+    "disc_art": [],
+    "total_size": 1265,
+    "duration": 0.0,
+    "formats": [
+     "flac"
+    ],
+    "untitled_tracks": 0,
+    "modified_at": 1764669600,
+    "mixed_tags": false,
+    "split_discs": false,
+    "disc_label": null,
+    "edition_count": 1,
+    "artist_folders": [],
+    "issues": [
+     "no_original_year",
+     "no_art"
+    ],
+    "audio_check": {
+     "flacs": 1,
+     "checked": 0,
+     "unchecked": 1,
+     "judged": 0,
+     "unreadable": 0,
+     "lossy": 0,
+     "padded": 0,
+     "upsampled": 0,
+     "suspect": 0,
+     "borderline": 0,
+     "flagged": false,
+     "issues": [],
+     "evidence": {}
+    },
+    "ignored_issues": [],
+    "needs_attention": true,
+    "severity": 2,
+    "first_seen": null,
+    "imported": false,
+    "reviewed": false
+   }
+  ],
+  "artists": [
+   {
+    "artist": "Bjo\u0308rk",
+    "album_count": 1,
+    "track_count": 1,
+    "total_size": 1334
+   },
+   {
+    "artist": "Portishead",
+    "album_count": 3,
+    "track_count": 4,
+    "total_size": 5135
+   }
+  ],
+  "library_path": "/music",
+  "problem": null,
+  "album_count": 4,
+  "artist_count": 2,
+  "queue": {
+   "total": 4,
+   "by_issue": {
+    "no_original_year": 4,
+    "no_art": 4,
+    "no_release": 1,
+    "no_year": 1
+   },
+   "new_imports": 0,
+   "ignored_albums": 0
+  },
+  "audio_check": {
+   "available": true,
+   "missing": null,
+   "shape": 1,
+   "flac_albums": 4,
+   "unchecked_albums": 4,
+   "unchecked_songs": 5,
+   "flagged_albums": 0,
+   "borderline_albums": 0,
+   "unreadable_songs": 0
+  },
+  "issue_types": {
+   "no_release": {
+    "label": "Not matched to MusicBrainz",
+    "hint": "These files were never matched to a release on MusicBrainz, so nothing else about them can be checked. Find their release and apply it.",
+    "severity": 3
+   },
+   "no_artist_tag": {
+    "label": "No artist tag",
+    "hint": "Not one file names an artist, so the name shown here comes from the folder. Renaming the folder would rename the album.",
+    "severity": 3
+   },
+   "mixed_tags": {
+    "label": "Mixed tags",
+    "hint": "The files in this folder disagree about which album they belong to - usually two albums are sharing one folder.",
+    "severity": 3
+   },
+   "not_in_navidrome": {
+    "label": "Not in Navidrome",
+    "hint": "Navidrome doesn't list this album, so the app can't show or play it. Navidrome may not have scanned it yet (start a scan in Navidrome), may not be able to read its files (check they can be read by the user Navidrome runs as), or the folder is outside Navidrome's music folder (point Navidrome at the same folder as LIBRARY_PATH).",
+    "severity": 2
+   },
+   "looks_lossy": {
+    "label": "Looks Like a Lossy Copy",
+    "hint": "At least half of this album's songs stop dead at a frequency where MP3 and AAC encoders cut the sound off, and a CD rip tails away instead. It was probably made from a lossy file and saved as FLAC. It is a likelihood, not proof: ignore it if you trust this copy, or get another.",
+    "severity": 2
+   },
+   "padded_24bit": {
+    "label": "24-Bit in Name Only",
+    "hint": "At least half of this album's songs say they are 24-bit and use no more than 16 of the bits: 16-bit files padded out. They sound exactly as the 16-bit copy does and take more room.",
+    "severity": 2
+   },
+   "looks_upsampled": {
+    "label": "Looks Upsampled",
+    "hint": "At least half of this album's songs have a hi-res sample rate and hold nothing above what a CD holds: CD-rate files stretched. They sound as the CD-rate copy does and take more room.",
+    "severity": 2
+   },
+   "split_discs": {
+    "label": "Split across folders",
+    "hint": "This folder holds only some discs of a release whose other discs are in another folder. Applying the release merges them into one.",
+    "severity": 2
+   },
+   "artist_split": {
+    "label": "Artist under two names",
+    "hint": "This artist's albums are in folders under more than one name - usually a rename, like Kanye West and Ye. Move albums to \u2026 on the artist's page moves them all under the name MusicBrainz uses now.",
+    "severity": 2
+   },
+   "misfiled": {
+    "label": "Folder name doesn't match the tags",
+    "hint": "The folder isn't named the way its tags say it should be, so its name and its files tell different stories. Applying a release renames it to match.",
+    "severity": 2
+   },
+   "no_original_year": {
+    "label": "No original year",
+    "hint": "The tags don't record the album's first year - the year its folder is named after. Applying a release writes it.",
+    "severity": 2
+   },
+   "no_year": {
+    "label": "No year",
+    "hint": "No file says when it was released, so this album has no year at all.",
+    "severity": 2
+   },
+   "untitled_tracks": {
+    "label": "Untitled tracks",
+    "hint": "Some files have no title, so the titles shown are their file names. Applying a release writes the real ones.",
+    "severity": 2
+   },
+   "unnumbered_tracks": {
+    "label": "Unnumbered tracks",
+    "hint": "Some files have no track number, so the running order here is alphabetical rather than the album's.",
+    "severity": 1
+   },
+   "no_art": {
+    "label": "No cover art",
+    "hint": "There's no cover beside the tracks and none inside them. Get cover, on the Artwork tab, fetches one from the Cover Art Archive.",
+    "severity": 1
+   }
+  },
+  "navidrome_check": {
+   "state": "unset",
+   "problem": null
+  },
+  "review_tracking_enabled": true
+ },
+ "older": {
+  "albums": [
+   {
+    "key": "5a1b2c3d-1111-4aaa-8bbb-000000000001",
+    "artist": "Portishead",
+    "album": "Dummy",
+    "year": "1994",
+    "original_year": "",
+    "edition": "",
+    "release_mbid": "5a1b2c3d-1111-4aaa-8bbb-000000000001",
+    "art": "",
+    "art_mtime": 0,
+    "path": "Portishead/Dummy (1994)",
+    "track_count": 2,
+    "disc_count": 0,
+    "discs": [],
+    "disc_titles": {},
+    "albumartist_mbids": [],
+    "lyrics_count": 0,
+    "disc_art": [],
+    "total_size": 2669,
+    "duration": 0.0,
+    "formats": [
+     "flac"
+    ],
+    "untitled_tracks": 0,
+    "modified_at": 1764669600,
+    "mixed_tags": false,
+    "split_discs": false,
+    "disc_label": null,
+    "edition_count": 1,
+    "artist_folders": [],
+    "issues": [
+     "no_original_year",
+     "no_art"
+    ],
+    "audio_check": {
+     "flacs": 2,
+     "checked": 0,
+     "unchecked": 2,
+     "judged": 0,
+     "unreadable": 0,
+     "lossy": 0,
+     "padded": 0,
+     "upsampled": 0,
+     "suspect": 0,
+     "borderline": 0,
+     "flagged": false,
+     "issues": [],
+     "evidence": {}
+    },
+    "ignored_issues": [],
+    "needs_attention": true,
+    "severity": 2,
+    "first_seen": null,
+    "imported": false,
+    "reviewed": false
+   }
+  ],
+  "artists": [
+   {
+    "artist": "Bjo\u0308rk",
+    "album_count": 1,
+    "track_count": 1,
+    "total_size": 1334
+   },
+   {
+    "artist": "Portishead",
+    "album_count": 3,
+    "track_count": 4,
+    "total_size": 5135
+   }
+  ],
+  "library_path": "/music",
+  "problem": null,
+  "album_count": 4,
+  "artist_count": 2,
+  "queue": {
+   "total": 4,
+   "by_issue": {
+    "no_original_year": 4,
+    "no_art": 4,
+    "no_release": 1,
+    "no_year": 1
+   },
+   "new_imports": 0,
+   "ignored_albums": 0
+  },
+  "audio_check": {
+   "available": true,
+   "missing": null,
+   "shape": 1,
+   "flac_albums": 4,
+   "unchecked_albums": 4,
+   "unchecked_songs": 5,
+   "flagged_albums": 0,
+   "borderline_albums": 0,
+   "unreadable_songs": 0
+  },
+  "issue_types": {
+   "no_release": {
+    "label": "Not matched to MusicBrainz",
+    "hint": "These files were never matched to a release on MusicBrainz, so nothing else about them can be checked. Find their release and apply it.",
+    "severity": 3
+   },
+   "no_artist_tag": {
+    "label": "No artist tag",
+    "hint": "Not one file names an artist, so the name shown here comes from the folder. Renaming the folder would rename the album.",
+    "severity": 3
+   },
+   "mixed_tags": {
+    "label": "Mixed tags",
+    "hint": "The files in this folder disagree about which album they belong to - usually two albums are sharing one folder.",
+    "severity": 3
+   },
+   "not_in_navidrome": {
+    "label": "Not in Navidrome",
+    "hint": "Navidrome doesn't list this album, so the app can't show or play it. Navidrome may not have scanned it yet (start a scan in Navidrome), may not be able to read its files (check they can be read by the user Navidrome runs as), or the folder is outside Navidrome's music folder (point Navidrome at the same folder as LIBRARY_PATH).",
+    "severity": 2
+   },
+   "looks_lossy": {
+    "label": "Looks Like a Lossy Copy",
+    "hint": "At least half of this album's songs stop dead at a frequency where MP3 and AAC encoders cut the sound off, and a CD rip tails away instead. It was probably made from a lossy file and saved as FLAC. It is a likelihood, not proof: ignore it if you trust this copy, or get another.",
+    "severity": 2
+   },
+   "padded_24bit": {
+    "label": "24-Bit in Name Only",
+    "hint": "At least half of this album's songs say they are 24-bit and use no more than 16 of the bits: 16-bit files padded out. They sound exactly as the 16-bit copy does and take more room.",
+    "severity": 2
+   },
+   "looks_upsampled": {
+    "label": "Looks Upsampled",
+    "hint": "At least half of this album's songs have a hi-res sample rate and hold nothing above what a CD holds: CD-rate files stretched. They sound as the CD-rate copy does and take more room.",
+    "severity": 2
+   },
+   "split_discs": {
+    "label": "Split across folders",
+    "hint": "This folder holds only some discs of a release whose other discs are in another folder. Applying the release merges them into one.",
+    "severity": 2
+   },
+   "artist_split": {
+    "label": "Artist under two names",
+    "hint": "This artist's albums are in folders under more than one name - usually a rename, like Kanye West and Ye. Move albums to \u2026 on the artist's page moves them all under the name MusicBrainz uses now.",
+    "severity": 2
+   },
+   "misfiled": {
+    "label": "Folder name doesn't match the tags",
+    "hint": "The folder isn't named the way its tags say it should be, so its name and its files tell different stories. Applying a release renames it to match.",
+    "severity": 2
+   },
+   "no_original_year": {
+    "label": "No original year",
+    "hint": "The tags don't record the album's first year - the year its folder is named after. Applying a release writes it.",
+    "severity": 2
+   },
+   "no_year": {
+    "label": "No year",
+    "hint": "No file says when it was released, so this album has no year at all.",
+    "severity": 2
+   },
+   "untitled_tracks": {
+    "label": "Untitled tracks",
+    "hint": "Some files have no title, so the titles shown are their file names. Applying a release writes the real ones.",
+    "severity": 2
+   },
+   "unnumbered_tracks": {
+    "label": "Unnumbered tracks",
+    "hint": "Some files have no track number, so the running order here is alphabetical rather than the album's.",
+    "severity": 1
+   },
+   "no_art": {
+    "label": "No cover art",
+    "hint": "There's no cover beside the tracks and none inside them. Get cover, on the Artwork tab, fetches one from the Cover Art Archive.",
+    "severity": 1
+   }
+  },
+  "navidrome_check": {
+   "state": "unset",
+   "problem": null
+  },
+  "review_tracking_enabled": true
+ }
+}
