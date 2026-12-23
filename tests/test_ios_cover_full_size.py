@@ -9,7 +9,8 @@ view saying what it shows (ShownCover) so that only a cover shown opens, Platfor
 itself on the phone - HELPERS), every place the Mac draws a cover carrying its click - a standalone cover VoiceOver's
 button, a row's its named action, a whole row that is its picture's read as itself, a tile's cover its own button with
 the ▶ left to play - the editor's pictures moved from FullCoverView to the one viewer on the Mac (the phone's editor
-keeps it), and the viewer taking any picture by its source, with the size line the Mac's alone. Core's rules
+keeps it), and the viewer taking any picture by its source, with the size line (both devices' since 23 Dec:
+test_ios_cover_pixels.py). Core's rules
 (CoverZoom.opens and showsFull, the preview rule, the words, DeadwaxClient.fullPicture and, since U7a-1b,
 archiveOriginal) are held by CoverViewerTests.swift. Nothing here was seen on the Mac: docs/ios.md's checks 845 on ask
 James. (U7a-2) The Release tab's covers: test_the_cover_boxs_two_covers_open_full_size and its neighbour. (U7a-3 -
@@ -690,22 +691,22 @@ def test_the_archives_original_goes_over_its_1200():
     assert "built.mostBytes = CoverZoom.fullMostBytes" in original
 
 
-def test_the_size_line_is_the_macs_and_on_the_black():
+def test_the_size_line_is_on_the_black():
     viewer = code(VIEWER)
     line = body(viewer, "private var sizeLine: String? {")
-    # the Mac's alone, nothing while the full size is asked
-    assert "guard Platform.mac, asked else { return nil }" in line
+    # nothing while the full size is asked - (23 Dec) on the phone as on the Mac
+    assert "guard asked else { return nil }" in line and "Platform.mac" not in line
     # (U7a-1b) the file's by what it is (a file whole, or the Archive's 1200 standing in); the cover drawn always a preview
     assert "preview: CoverZoom.preview(fileShown, width: width, height: height)" in line
     assert "preview: CoverZoom.preview(.drawn, width: width, height: height)" in line
     assert "CoverViewerWords.size(width: width, height: height," in line
-    drawn = viewer[viewer.index("if let line = sizeLine {"):]
-    drawn = drawn[:drawn.index("}") + 1]
-    # under the ✕'s opacity, at the bottom, taking no click, in tokens
+    # under the ✕'s opacity, at the bottom, taking no click, in tokens - (23 Dec) one view, the editor's viewer's too
+    assert "let line = sizeLine ZStack {" in viewer
+    assert "if let line { CoverSizeLine(words: line) .opacity(shown ? ground : 0) }" in viewer
+    drawn = body(viewer, "struct CoverSizeLine: View {")
     for step in (".font(Typeface.Look.text(.field))", ".foregroundStyle(DWPalette.t2)",
                  ".padding(.bottom, CGFloat(CoverZoom.sizeLineBelow))",
-                 ".frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)",
-                 ".opacity(shown ? ground : 0)", ".allowsHitTesting(false)"):
+                 ".frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)", ".allowsHitTesting(false)"):
         assert step in drawn, step
     core = (CORE / "CoverViewer.swift").read_text(encoding="utf-8")
     assert "public static let sizeLineBelow: Double = 16" in core

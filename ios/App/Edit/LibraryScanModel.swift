@@ -182,12 +182,28 @@ final class LibraryScanModel {
 /// A folder's cover as deadwax's library has it (`/library/art?album=`), kept in memory by the server, the folder, its
 /// art's mtime and the size drawn - a cover replaced has a new mtime, so it is asked again - and never on disk. One
 /// fetch however many views wait; a folder with none (a 404) is nothing, for a minute.
+///
+/// (23 Dec - notes/ios.md "The covers' pixels (23 Dec)") With the picture it keeps its file's own pixels, read from the
+/// header of the bytes the picture was made from (`file`): the size said under a cover costs no second ask and decodes
+/// nothing, and is always the size of the picture shown. A folder's cover is never held here whole any more: the full
+/// screen reads it as the cover viewer does (FullCoverView).
 @MainActor
 final class FolderCoverCache {
     static let shared = FolderCoverCache()
 
-    private let images = NSCache<NSString, UIImage>()
-    private var loading: [String: Task<UIImage?, Never>] = [:]
+    /// A cover as it came: drawn at the size asked, and its file's pixels - nil for a header that names none.
+    private final class Kept: Sendable {
+        let image: UIImage
+        let file: CoverPixels?
+
+        init(image: UIImage, file: CoverPixels?) {
+            self.image = image
+            self.file = file
+        }
+    }
+
+    private let images = NSCache<NSString, Kept>()
+    private var loading: [String: Task<Kept?, Never>] = [:]
     private var failedAt: [String: Date] = [:]
 
     private init() {
@@ -199,45 +215,60 @@ final class FolderCoverCache {
     }
 
     func cached(_ key: String) -> UIImage? {
-        images.object(forKey: key as NSString)
+        images.object(forKey: key as NSString)?.image
     }
 
-    /// The cover drawn at `pixels` on its longer side (0: as it is) - nil for none, or a failure within the minute.
+    /// The cover drawn at `pixels` on its longer side - nil for none, or a failure within the minute.
     func load(client: DeadwaxClient, path: String, mtime: Double, pixels: Int) async -> UIImage? {
+        await kept(client: client, path: path, mtime: mtime, pixels: pixels)?.image
+    }
+
+    /// (23 Dec) That cover's file's own pixels, from the same ask: joined while it is on its way, never one more.
+    func file(client: DeadwaxClient, path: String, mtime: Double, pixels: Int) async -> CoverPixels? {
+        await kept(client: client, path: path, mtime: mtime, pixels: pixels)?.file
+    }
+
+    /// (23 Dec) The largest of the cover held here, at the sizes its two pages that open it draw it (Compare covers' 600,
+    /// Artwork's 360) - for the full screen when its file isn't read (past the viewer's 30 MB, deadwax out of reach).
+    func drawn(client: DeadwaxClient, path: String, mtime: Double) -> UIImage? {
+        for pixels in [600, 360] {
+            if let image = cached(Self.key(client, path: path, mtime: mtime, pixels: pixels)) { return image }
+        }
+        return nil
+    }
+
+    private func kept(client: DeadwaxClient, path: String, mtime: Double, pixels: Int) async -> Kept? {
         let key = Self.key(client, path: path, mtime: mtime, pixels: pixels)
-        if let image = cached(key) { return image }
+        if let held = images.object(forKey: key as NSString) { return held }
         if let at = failedAt[key], Date().timeIntervalSince(at) < CoverCache.againAfter { return nil }
-        let task: Task<UIImage?, Never>
+        let task: Task<Kept?, Never>
         if let asking = loading[key] {
             task = asking
         } else {
-            task = Task<UIImage?, Never> {
-                let data = try? await client.libraryArt(path: path)
-                guard let raw = data.flatMap({ UIImage(data: $0) }) else { return nil }
-                if pixels > 0 {
-                    let side = CGFloat(pixels)
-                    let scale = side / max(raw.size.width, raw.size.height, 1)
-                    let size = CGSize(width: raw.size.width * min(scale, 1), height: raw.size.height * min(scale, 1))
-                    return await raw.byPreparingThumbnail(ofSize: size) ?? raw
-                }
-                return await raw.byPreparingForDisplay() ?? raw
+            task = Task<Kept?, Never> {
+                guard let data = try? await client.libraryArt(path: path), let raw = UIImage(data: data) else { return nil }
+                let file = CoverPixels(file: data)
+                let side = CGFloat(pixels)
+                let scale = side / max(raw.size.width, raw.size.height, 1)
+                let size = CGSize(width: raw.size.width * min(scale, 1), height: raw.size.height * min(scale, 1))
+                return Kept(image: await raw.byPreparingThumbnail(ofSize: size) ?? raw, file: file)
             }
             loading[key] = task
         }
-        let image = await task.value
+        let got = await task.value
         loading[key] = nil
-        if let image {
-            let cost = image.cgImage.map { $0.bytesPerRow * $0.height } ?? 1
-            images.setObject(image, forKey: key as NSString, cost: max(cost, 1))
+        if let got {
+            let cost = got.image.cgImage.map { $0.bytesPerRow * $0.height } ?? 1
+            images.setObject(got, forKey: key as NSString, cost: max(cost, 1))
             failedAt[key] = nil
         } else {
             failedAt[key] = Date()
         }
-        return image
+        return got
     }
 }
 
-/// A folder's cover, square (FolderCoverCache): the empty square while it loads and for a folder with none. Hidden
+/// A folder's cover, square whatever shape it is (FolderCoverCache, PictureFill.swift): the empty square while it loads and for a folder with none. Hidden
 /// from VoiceOver - the row or the header says what it is.
 struct FolderCover: View {
     let path: String
@@ -245,7 +276,7 @@ struct FolderCover: View {
     let mtime: Double
     /// The scan says the folder has a cover: none is asked for when it hasn't.
     let hasArt: Bool
-    /// Its longer side in pixels (0: as it is, for the full screen).
+    /// Its longer side in pixels.
     let pixels: Int
 
     @Environment(ServerModel.self) private var server
@@ -254,25 +285,47 @@ struct FolderCover: View {
     var body: some View {
         let key = server.client.map { FolderCoverCache.key($0, path: path, mtime: mtime, pixels: pixels) } ?? ""
         let shown = image ?? (key.isEmpty ? nil : FolderCoverCache.shared.cached(key))
-        ZStack {
-            Rectangle().fill(Palette.coverEmpty)
-            if let shown {
-                Image(uiImage: shown)
-                    .resizable()
-                    .scaledToFill()
+        Rectangle().fill(Palette.coverEmpty)
+            .aspectRatio(1, contentMode: .fit)
+            .filled(by: shown)
+            .accessibilityHidden(true)
+            // (U7a) the picture shown, for the Mac's click over it (ShownCover) - read nowhere on the phone
+            .preference(key: ShownCover.self, value: shown)
+            .task(id: key) {
+                image = nil
+                guard hasArt, let client = server.client else { return }
+                let got = await FolderCoverCache.shared.load(client: client, path: path, mtime: mtime, pixels: pixels)
+                guard !Task.isCancelled else { return }
+                image = got
             }
-        }
-        .aspectRatio(1, contentMode: .fit)
-        .clipped()
-        .accessibilityHidden(true)
-        // (U7a) the picture shown, for the Mac's click over it (ShownCover) - read nowhere on the phone
-        .preference(key: ShownCover.self, value: shown)
-        .task(id: key) {
-            image = nil
-            guard hasArt, let client = server.client else { return }
-            let got = await FolderCoverCache.shared.load(client: client, path: path, mtime: mtime, pixels: pixels)
+    }
+}
+
+extension View {
+    /// (23 Dec) The folder's cover's file's own pixels put into `file`, for a page that draws the cover at `pixels`
+    /// (FolderCover's own): nothing until its picture has come, and none for a folder without one or a read that failed.
+    /// A new cover is a new mtime - nothing again, then the new one's.
+    func folderCoverFile(_ album: ScanAlbum, pixels: Int, into file: Binding<CoverPixels?>) -> some View {
+        modifier(FolderCoverFile(album: album, pixels: pixels, file: file))
+    }
+}
+
+private struct FolderCoverFile: ViewModifier {
+    let album: ScanAlbum
+    let pixels: Int
+    @Binding var file: CoverPixels?
+
+    @Environment(ServerModel.self) private var server
+
+    func body(content: Content) -> some View {
+        let key = server.client.map { FolderCoverCache.key($0, path: album.path, mtime: album.artMtime, pixels: pixels) } ?? ""
+        content.task(id: "\(album.art)|\(key)") {
+            file = nil
+            guard !album.art.isEmpty, let client = server.client else { return }
+            let got = await FolderCoverCache.shared.file(client: client, path: album.path, mtime: album.artMtime,
+                                                         pixels: pixels)
             guard !Task.isCancelled else { return }
-            image = got
+            file = got
         }
     }
 }

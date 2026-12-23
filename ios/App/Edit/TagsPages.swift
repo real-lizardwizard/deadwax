@@ -466,17 +466,11 @@ struct PictureRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            ZStack {
-                DWPalette.card
-                if let image {
-                    Image(uiImage: image)
-                        .resizable()
-                        .scaledToFill()
-                }
-            }
-            .frame(width: 56, height: 56)
-            .clipShape(Corners.artShape)
-            .accessibilityHidden(true)
+            Rectangle().fill(DWPalette.card)
+                .filled(by: image)
+                .frame(width: 56, height: 56)
+                .clipShape(Corners.artShape)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(picture.label)
                     .font(Typeface.Phone.text(.row))

@@ -11897,7 +11897,8 @@ the player engine has no diff.
   `editorSearch` (no `quick`, as the web's editor; `Routes.editorSearchTimeout` 60 s). Timeouts: the scan 120 s, the
   pressings 60, the preview 60, **the apply 480** (its worst case is 420 - see "After review (16 Nov)" below - with 60
   s on top), **the cover alone 120** (two fetches - the full size's 1200 px fallback - of 10 s to connect and 45 s
-  between chunks), the folder's cover 30, the marks 20. `ArchiveCoverSize.compare` 500.
+  between chunks), the folder's cover 30, the marks 20. `ArchiveCoverSize.compare` 500 (gone since 23 Dec: the hero's
+  1200, see "The covers' pixels").
 - **Managing.swift**: Manage's footer is said of the rows drawn (`footer(loginsOn:online:tools:)`): Edit an album alone
   says nothing, with others "Edit an album is the app's own; the others open in the web app, in Safari.", without it
   the old "These open in the web app, in Safari." `ManagingWords.editLine`, `line(_:)` and `editInWebApp` are gone
@@ -11933,7 +11934,7 @@ preview plans and their apply results. ui/test/iosedit.sim.cjs runs it with `--c
 - **ReleasePage** (a Form: the pressing row pushing Choose a release, the fields with the number pad for the years
   and Done on the keyboard, the cover Toggle and Compare covers…, What Apply does - its row pushing Changes - and
   Apply), **ChooseReleaseView** (`.searchable`, a pull searches again), **ChangesView**, **CompareCoversView** (the
-  folder's cover beside the release's through the relay at 500, a tap full screen at 1200; Replace/Save cover only on
+  folder's cover beside the release's through the relay at 500 - 1200 since 23 Dec - a tap full screen at 1200; Replace/Save cover only on
   once the release's has loaded), `RetagPressingRow`.
 - **ChooseFolderView** / **ChooseFolderScreen** (Settings > Manage > Edit an album, `AppRoute.chooseFolder`): the scan's
   folders by `folderChoices`, searchable; a pick opens the sheet for that folder.
@@ -12074,7 +12075,7 @@ Not verified - only the phone can tell (docs/ios.md checks 320-329): the sheet, 
 draws them; the keyboard on Release (the number pad, Done, a field scrolled above the keyboard); a long apply with the
 phone locked (how long beginBackgroundTask gives, and that the re-read after it shows what deadwax did); Navidrome
 0.64's album id after an applied release (the follow, and a downloaded album shown as gone - spec 16); the Compare
-covers pair at 500 and full screen; VoiceOver and the largest text across the sheet. Nothing has run against a real
+covers pair (at 500 then, 1200 since 23 Dec) and full screen; VoiceOver and the largest text across the sheet. Nothing has run against a real
 deadwax: the routes' answers are the contract test's real routes over a two-file folder, MusicBrainz is the vectors'
 recorded pressings.
 
@@ -46055,3 +46056,145 @@ the download has left behind, in the words above. replace-vectors.json has the w
 - An answer still waiting on the release's lock when the app gives up after 60 s brings the buttons back with the timeout
   sentence, though deadwax may still take it later; a second press then gets the 409's own sentence (App Design: left as
   it is).
+
+## A cover that isn't square (23 Dec)
+
+James, with a screenshot from his phone: "Woah, the play screen is broken on iOS. Prioritize that". Now Playing's cover
+face, Tame Impala's The Slow Rush: the whole column wider than the screen and centred, so the title, Shuffle and Repeat and
+the bottom row were cut off at both sides and the cover ran past them. The cover is a scan with its obi strip, wider than it
+is tall. App Design traced it and measured it; the rest is this landing's.
+
+### The cause
+
+CoverImage was a ZStack of the empty square and `Image.resizable().scaledToFill()`, in `.aspectRatio(1, contentMode: .fit)`
+and `.clipped()`. `scaledToFill()` answers a size LARGER than it is offered for a picture of another shape; a stack takes its
+largest child's size; `aspectRatio(.fit)` only proposes a square, and `clipped()` cuts what is drawn to the size it has. So
+a cover 1.2 times as wide as it is tall made CoverImage 497 by 414 in a column of 345, and Now Playing's column, which has no
+width of its own, 414. It had been so since the first CoverImage (f736efee, 10 Nov): any cover that isn't square, and
+deadwax passes Navidrome's picture on in its own shape.
+
+### The fix
+
+`filled(by:)`, ios/App/Shared/PictureFill.swift: the place is the layout, and the picture is drawn in its **overlay**, which
+can't size anything. What is past the edges is cut off - and, by `contentShape`, not touched: `clipped()` leaves a view's
+touches where the uncut picture was, so a very wide cover swallowed taps meant for what was beside it (seen in the
+measurement, not reported by anyone). A wide or tall cover shows its middle, as the web's covers do; the whole picture is
+what the full-size viewer shows, as before.
+
+Nothing else of CoverImage changed: the picture handed to the Mac's click (ShownCover), hidden from VoiceOver, its load and
+its letting go.
+
+### Every place a picture fills
+
+| where | what it did with a picture that isn't square |
+| --- | --- |
+| CoverImage in Now Playing (the phone; no frame of its own) | widened the whole page: James's |
+| CoverImage in a Library tile (LibraryTile, both devices; its column's width and no height) | a cover past its column, over the tile beside it: 204 across in 170 |
+| ArchiveCover at the head of an album you don't have (GroupView, the phone; `maxWidth` alone) | a tall front was taller than its square; a wide one cut at the width and taller too |
+| FolderCover in Compare Covers (half the page's width and no height) | wider than its half |
+| the three everywhere else: rows, the mini player, the queue, the heads of the other pages | framed, and clipped after the frame: drawn right. Its touches reached past it (above) |
+| DiscArtPicture (ArtworkLyricsPages.swift) | the same: framed, and its circle came out the frame's size either way |
+| PictureRow (TagsPages.swift), MacPictureRow (MacTagsTab.swift), OwnPictureSheet, PlaylistPictureBox | the same: framed, clipped after the frame |
+| ArtistFolderPicture, round (ArtistToolsModel.swift) | the same, clipped to a circle after the frame; its other shape is fitted whole and never grew |
+
+Looked at and left: Now Playing's Backdrop (`scaledToFill()` on CoverImage, inside a GeometryReader, framed and clipped; it
+covers the screen as before); the turntable's label and CD art (layers, `resizeAspectFill` inside bounds that mask); the
+full-size viewer, Compare Covers' other side and the artist images, which fit their pictures whole; the lock screen's, which
+the system lays out.
+
+### Held by
+
+tests/test_ios_cover_square.py:
+
+- from the source, anywhere: nothing under ios/App says `scaledToFill()` or `contentMode: .fill` but the modifier and the
+  Backdrop; the modifier is the overlay form; the nine places that go through it, each in its own words.
+- **measured, on a Mac with swiftc** (skipped elsewhere, GitHub's Linux included): ios/scripts/cover-square/main.swift is
+  compiled with PictureFill.swift itself and lays out Now Playing's column, a tile on a page that scrolls, a row's frame
+  and the backdrop, in SwiftUI, for a square, a wide, a tall and a very wide picture; draws each; and clicks beside it. The
+  old form is measured with it, so a measurement that can't see the fault fails. About 10 seconds. Its clicks go to a window
+  5000 points off the screen that shows nothing, from a program that never comes to the front.
+
+It is SwiftUI on macOS and not on iOS: the layout rules are one, but no phone was measured.
+
+### Not verified
+
+Nobody has seen it on a phone: docs/ios.md, checks 1358-1361.
+
+## The covers' pixels (23 Dec)
+
+James: "Also the iOS app never shows me the resolution of the cover art, even when I edit the album". The Mac's viewer had
+said it since U7a (3 Dec) behind a `Platform.mac`; nothing else in the app said it anywhere. App Design's rulings, built
+here with three changes found in the building and agreed by App Design the same day ("Where it parts from the rulings").
+
+### The four places, on each device
+
+| where | the iPhone, before | the iPhone, now | the Mac, before | the Mac, now |
+| --- | --- | --- | --- | --- |
+| the cover viewer (CoverViewer: Now Playing's cover; on the Mac every cover) | nothing | "3000 × 3000", "· Preview" by CoverZoom.preview, at the bottom on the black | the same line | the same, VoiceOver's as the cover's value rather than a stop of its own |
+| the editor's full screen (FullCoverView: a folder's cover, a picture in a track, CD art, a pressing's front) | nothing | the same line | not used: they open in CoverViewer, which says it | as it was |
+| Edit Album's Artwork | nothing | the cover's file's own pixels under it, "1400 × 1400" | nothing | the same line under the Cover box's cover |
+| Compare Covers (one view, the Mac's a sheet) | nothing | each side's pixels, "Larger" on the one with more, and the size a save writes | nothing | the same, being the same view |
+
+**Left as it was**: the Mac's Release tab, whose Cover box draws the folder's cover and the pressing's as two thumbnails and
+says no size for either. The phone's Release page says none either, so there is nothing the phone gained there; both open
+Compare Covers.
+
+### What is said, and where the rule is
+
+- **The size line** is the viewer's own, on both devices: `guard asked else { return nil }`, CoverViewerWords.size, and
+  CoverSizeLine for its look, which FullCoverView draws too - inside the safe area (clear of the home indicator), no touch,
+  held at `.accessibility1` as the ✕ is.
+- **VoiceOver** has it as the cover's value after its zoom, CoverViewerWords.value: "Not zoomed, 3000 × 3000". The zoom is
+  first because it is what a swipe up or down changes, and iOS reads the value again after one. The words themselves are
+  hidden from it, on every page.
+- **Larger** is CoverCompare.larger, the web's rule (ArtViewer.tsx's `largest`: both known, a strict winner), replayed over
+  81 pairs of sizes by EditVectorTests. The exporter reads the rule out of the component.
+- **"Saved at 1200 × 1200, as Server settings has it."** is RetagWords.coverSavedAt: the tail of the web's button's tooltip.
+  It is in MetadataEditor.tsx, not retagPlan.ts as the ruling thought; the phone's Release page says the size already
+  (coverHint), Compare Covers' line (coverOnlyHint) never did.
+
+### Where it parts from the rulings
+
+- **A pressing's preview is never the smaller.** The web compares two originals. The app's pressing is the relay's copy, 1200
+  at most, so most read "1200 × 1200 · Preview", and by the web's rule a folder's 1400 × 1400 would be marked "Larger"
+  beside an original of 3000. A preview's original has at least its pixels: with more it is Larger for certain, with fewer
+  nothing is said - never "Larger" on the listener's own beside a preview.
+- **The pressing's is asked at 1200, not 500.** `ArchiveCoverSize.compare` is gone; the page asks `ArchiveCoverSize.hero`, as
+  its full screen does. At 500 nearly every pressing would have read "500 × 500 · Preview" and the mark seldom come. CoverCache's
+  key is the server, `archive/release/<mbid>` and the size, so the two asks are now one kept picture, and full screen on the
+  phone asks nothing while the cache holds it. (On the Mac the click opens CoverViewer, on this picture at once, which then
+  asks its own capped 1200 and the original, as before.) It is 1200 × 1200 × 4 decoded, about 5.8 MB, where 500 was 1 MB.
+- **Artwork asks nothing of its own.** The ruling was FolderCoverCache with `pixels: 0`, which fetches the file again and
+  decodes it whole to learn two numbers. The cache now reads the file's header from the bytes it makes the page's
+  picture of, and keeps the numbers with the picture (`file`), so the size costs no fetch and no decode, and is the size of
+  the picture shown. `pixels: 0` had one user, FullCoverView, and is gone.
+
+### What a very large cover costs, by the code
+
+| | before | now |
+| --- | --- | --- |
+| FullCoverView, a folder's cover, CD art or a track's picture | the file read whole however large, and decoded whole: 10,000 × 10,000 is 400 MB | no more than 30 MB read (`mostBytes`, the read called off past it), decoded to 4096 on the longer side at most: 64 MB for a square one |
+| a page's cover (FolderCover, 360 or 600) and its size | the file read whole, with no cap, and drawn down to a thumbnail | the same; the size reads its header alone |
+| Compare Covers' pressing | the relay's 500, 1 MB decoded - and its 1200 besides, once opened full screen | the relay's 1200, about 5.8 MB decoded, one kept picture for both |
+
+FullCoverView reads as the cover viewer does now (DeadwaxClient.fullPicture, FullCovers.decode), and shares the one file it
+keeps (FullCovers, 10 MB at most). A folder's cover whose file isn't read - past 30 MB, or deadwax out of reach - shows the
+one its page drew, with no size: that isn't the file's. With none of those it says EditWords.pictureFailed, where a
+folder's cover or a pressing's that failed used to spin until closed.
+
+**Known, and left by this landing**: a page's own fetch of a folder's cover (FolderCoverCache, `libraryArt`) has no size cap,
+as before. Artwork, Compare Covers and every row that draws a folder's cover read the whole file, whatever its size, to draw
+their thumbnail.
+
+Not measured: what ImageIO itself takes for a moment while it draws a very large file down.
+
+### The viewer when the file never comes
+
+Out of reach of deadwax, or past 30 MB, the viewer says the size of the cover drawn, with " · Preview" - the Mac's rule since
+U7a, kept for the phone. FullCoverView has no such line for a folder's cover: what it falls back on is a page's thumbnail,
+360 or 600, which says nothing of the cover. Zoomed in, or for a very tall picture, the line lies over the picture, as on the
+Mac.
+
+### Not verified
+
+Nobody has seen or heard it on a phone or a Mac: docs/ios.md, checks 1362-1368.

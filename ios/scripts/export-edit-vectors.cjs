@@ -17,7 +17,8 @@
  * and track count, and its sentences - are read out of its source by pattern (the cover box's words are lib/retagPlan.ts's
  * since the cover words' review, run over every cover the scan can read and both ways the tick can be); the expressions are
  * stripped of their types by TypeScript's own transpiler and evaluated as written. A pattern that no longer matches
- * stops this script, naming what moved.
+ * stops this script, naming what moved. (23 Dec) components/ArtViewer.tsx's too, the comparison's: which of the two is
+ * "Larger" by their pixels, and that word (CoverViewer.swift's CoverCompare).
  * Writes ios/DeadwaxKit/Tests/DeadwaxCoreTests/Fixtures/edit/edit-vectors.json.
  *
  * The file names each source it was made from with its sha256 (the libraries whole, the component's pieces), so
@@ -46,6 +47,7 @@ const MADE_BY = 'ios/scripts/export-edit-vectors.cjs'
 const SOURCES = ['lib/albumEdit.ts', 'lib/release.ts', 'lib/retagPlan.ts', 'lib/metadataQueue.ts', 'lib/typedMatch.ts',
   'lib/owned.ts', 'lib/format.ts', 'lib/permissions.ts', 'lib/releasePayload.ts', 'lib/errorWords.ts']
 const EDITOR = 'components/MetadataEditor.tsx'
+const VIEWER = 'components/ArtViewer.tsx'
 const PRESSINGS = ['dummy', 'slow-rush', 'third', 'wish-you-were-here-experience']
 
 const sha256 = (body) => crypto.createHash('sha256').update(body).digest('hex')
@@ -138,6 +140,12 @@ const originalPlaceholderOf = compiled(['fields'], `return (${piece(EDITOR, /pla
 //? the release whose cover the comparison shows, and the cover alone fetches
 const incomingOf = compiled(['selectedId', 'album'], `return (${piece(EDITOR, /const incomingId = (selectedId \?\? \(album\.release_mbid \|\| null\))\n/, "the comparison's release")[1]})`)
 
+//? which of the comparison's two is marked Larger: the viewer's own rule over their sizes, null for one not loaded yet -
+//? the first is the album's cover, the second the release's
+const largerOf = compiled(['sizes', 'images'], `${piece(VIEWER, /const pixels = sizes\.map\([\s\S]*?\n      : -1\n/, 'the larger of the two')[0]}\nreturn largest`)
+//? the size the cover alone is saved at, the tail of its button's tooltip
+const savedAtOf = compiled(['plan'], `return (${piece(EDITOR, /\+ (\(plan\?\.art\.size && plan\.art\.size !== 'full'\n[^\n]*\n\s*: ''\))/, 'the size a cover is saved at')[1]})`)
+
 //? what an apply leaves: its problems that weren't the preview's
 const newProblemsOf = compiled(['results', 'plan'], `return (${piece(EDITOR, /setAppliedProblems\((results\.problems\.filter\(\(problem\) => !plan\?\.problems\.includes\(problem\)\))\)/, "an apply's own problems")[1]})`)
 //? Apply's button: what turns it off
@@ -173,6 +181,7 @@ const words = {
     fromTagged: piece(EDITOR, /label: selectedId \? '[^']*' : "([^"]*)"/, "the comparison's tagged")[1],
     archiveNone: piece(EDITOR, /\? '(The Cover Art Archive has no front cover for this release, or is unreachable)'/, "the comparison's archive none")[1],
     pick: piece(EDITOR, /: '(Pick a release to see its cover)'/, "the comparison's pick")[1],
+    larger: piece(VIEWER, /\{largest && <span class="art-viewer-largest" title="[^"]*">(Larger)<\/span>\}/, "the comparison's larger")[1],
   },
   //? Edit album's own words for the library unread and a 403 (EditWords.readFailed, noPermission): libraryCare.ts's
   //? READ_FAILED as EditPanel says it, and permissions.ts's NO_PERMISSION as every Managing page says it
@@ -659,7 +668,7 @@ function coverPlan(art) {
   const plan = { album_path: 'Portishead/Third (2008)', source: '/music/Portishead/Third (2008)', target: null, target_path: null,
     moves: false, merge: false, merge_detail: null, edition_label: '', files: [], changed_file_count: 1, file_count: 12,
     matched_tracks: 12, expected_tracks: 12, art, problems: [], empty: false }
-  return { body: JSON.stringify(plan), summary: Plan.changeSummary(plan), coverLine: Plan.coverLine(plan), covers: coverBox(plan) }
+  return { body: JSON.stringify(plan), summary: Plan.changeSummary(plan), coverLine: Plan.coverLine(plan), covers: coverBox(plan), savedAt: savedAtOf(plan) }
 }
 
 function coverPlans() {
@@ -715,6 +724,15 @@ const ANSWERS = [
   { written: 'cover.jpg', replaced: 'folder.jpg', removed: 'folder.jpg', problems: ['the old folder.jpg went, and something else was said'] },
 ]
 
+//? (23 Dec) the comparison's two by their pixels, every pair of these - one not loaded yet, the same, one more and one
+//? less, as many pixels the other way round (equal, however they lie) and more pixels in the shorter of two
+const SIZES = [null, [500, 500], [600, 600], [1200, 600], [600, 1200], [1200, 1200], [1199, 1201], [1600, 900], [3000, 3000]]
+function larger() {
+  const loaded = (size) => size && { width: size[0], height: size[1] }
+  return SIZES.flatMap((current) => SIZES.map((pressing) =>
+    ({ current, pressing, larger: largerOf([loaded(current), loaded(pressing)], ['Current', 'From this release']) })))
+}
+
 function plans() {
   const out = []
   for (let n = 0; n < 120; n++) {
@@ -730,6 +748,7 @@ function plans() {
       coverLine: Plan.coverLine(plan),
       applying: Plan.applyingLabel(plan),
       covers: coverBox(plan),
+      savedAt: savedAtOf(plan),
       editionPlaceholder: editionPlaceholderOf(plan),
     })
   }
@@ -741,13 +760,13 @@ function plans() {
       newProblems: newProblemsOf(result, plan) })
   }
   const discs = [[], [1], [2], [1, 2], [1, 2, 3], [10, 2]].map((list) => ({ discs: list, words: Plan.discWords(list) }))
-  const noPlan = { applying: Plan.applyingLabel(null), covers: coverBox(null), editionPlaceholder: editionPlaceholderOf(null) }
+  const noPlan = { applying: Plan.applyingLabel(null), covers: coverBox(null), savedAt: savedAtOf(null), editionPlaceholder: editionPlaceholderOf(null) }
   const saved = []
   for (const answer of ANSWERS) for (const art of ARTS) saved.push({ answer, art, said: Plan.coverSaved(answer, art) })
   const originals = ['', '2008', ' '].map((year) => ({ year, placeholder: originalPlaceholderOf({ year }) }))
   const incoming = []
   for (const selectedId of [null, RELEASE_B]) for (const release of ['', RELEASE_A]) incoming.push({ selectedId, release, incoming: incomingOf(selectedId, { release_mbid: release }) })
-  return { plans: out, coverPlans: coverPlans(), results, discs, noPlan, saved, originals, incoming }
+  return { plans: out, coverPlans: coverPlans(), results, discs, noPlan, saved, originals, incoming, larger: larger() }
 }
 
 /* ===== output: plain ASCII ===== */

@@ -583,6 +583,14 @@ public enum RetagWords {
         return "Save this cover into the album folder, and change nothing else."
     }
 
+    /// (23 Dec) The size the cover alone would be saved at - Server settings', so not always the size of the cover shown:
+    /// the tail of the web's button's tooltip (MetadataEditor.tsx), a sentence of its own here, after `coverOnlyHint`.
+    /// None at full size, where what is saved is the original, and with no preview to say it.
+    public static func coverSavedAt(_ plan: RetagPlan?) -> String? {
+        guard let size = plan?.art.size, !size.isEmpty, size != "full" else { return nil }
+        return "Saved at \(size) \u{00D7} \(size), as Server settings has it."
+    }
+
     /// What the cover alone did with no cover file replaced (`coverWritten`), by the album's `art` before the save:
     /// beside a cover inside the files, shown instead, the files keeping theirs; beside a cover file, the file saved;
     /// with none, this pressing's cover, named (App Design's, 27 Nov).

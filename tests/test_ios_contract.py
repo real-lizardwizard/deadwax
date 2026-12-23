@@ -1278,14 +1278,14 @@ def test_an_albums_pressings_are_read_as_the_route_answers_them():
 
 
 def test_the_cover_relay_is_asked_for_a_kind_and_a_size_it_takes(monkeypatch):
-    # the app's two sizes and two kinds within the relay's Literals - another would be a 422, drawn as the empty cover
+    # the app's two thumbnail sizes and two kinds within the relay's Literals - another would be a 422, drawn as the empty cover
     # for every MusicBrainz album
     monkeypatch.setattr(Config, "AUTH_MODE", None)
     route = app_routes()[("GET", "/deadwax/coverart/{kind}/{mbid}")]
     taken = {field.alias: set(typing.get_args(field.field_info.annotation)) for field in
              route.dependant.query_params + route.dependant.path_params if field.alias in ("kind", "size")}
-    # (Phase 8, slice 1) and Edit album's Compare covers' 500
-    sizes = {str(swift_constant("Routes.swift", "ArchiveCoverSize", name)) for name in ("row", "hero", "compare")}
+    # (23 Dec) Compare covers' is the hero's, its own 500 gone (test_ios_cover_pixels.py)
+    sizes = {str(swift_constant("Routes.swift", "ArchiveCoverSize", name)) for name in ("row", "hero")}
     assert sizes <= taken["size"]
     # (U7a-1b) and the front as it was uploaded, the full-size viewer's (2.1.72's `full`)
     assert swift_string("Routes.swift", "ArchiveCoverSize", "full") == coverart_endpoint.FRONT_ORIGINAL == "full"

@@ -6,8 +6,8 @@ import UIKit
 /// deadwax's relay (`/deadwax/coverart/{kind}/{mbid}`, server 2.1.24), each of `addresses` tried in turn - a pressing's
 /// front, then its album's (`ArchiveCoverID.addresses`) - at one of the relay's sizes (`ArchiveCoverSize`). Kept in
 /// memory by CoverCache as Navidrome's covers are. The empty square while it loads, and for anything but a front: none,
-/// the Archive away, a server before 2.1.24, deadwax out of reach. Square; the caller gives it its frame. Hidden from
-/// VoiceOver - the row or the page says what it is.
+/// the Archive away, a server before 2.1.24, deadwax out of reach. Square whatever shape the picture is
+/// (PictureFill.swift); the caller gives it its frame. Hidden from VoiceOver - the row or the page says what it is.
 struct ArchiveCover: View {
     let addresses: [ArchiveCoverID]
     let size: Int
@@ -34,33 +34,26 @@ struct ArchiveCover: View {
         // the load's id: the key, and whether deadwax can be reached - so a front that failed while it couldn't asks once
         // more as it comes back (CoverCache.reach); what is drawn stays under the key alone, never blanked going offline
         let asking = "\(key)|\(reachability.online)"
-        ZStack {
-            Rectangle().fill(Palette.coverEmpty)
-            if let image {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFill()
-            }
-        }
-        .aspectRatio(1, contentMode: .fit)
-        .clipped()
-        .accessibilityHidden(true)
-        // (U7a) the picture shown, for the Mac's click over it (ShownCover) - read nowhere on the phone
-        .preference(key: ShownCover.self, value: image)
-        .task(id: asking) {
-            guard let client = server.client, let first = addresses.first,
-                  CoverCache.shared.cachedArchive(client: client, cover: first, size: size) == nil else { return }
-            for address in addresses {
-                let got = await CoverCache.shared.loadArchive(client: client, cover: address, size: size)
-                // a load for covers this view has left (its key changed, or it went) draws nothing
-                guard !Task.isCancelled else { return }
-                if let got {
-                    loaded = Loaded(key: key, image: got)
-                    return
+        Rectangle().fill(Palette.coverEmpty)
+            .aspectRatio(1, contentMode: .fit)
+            .filled(by: image)
+            .accessibilityHidden(true)
+            // (U7a) the picture shown, for the Mac's click over it (ShownCover) - read nowhere on the phone
+            .preference(key: ShownCover.self, value: image)
+            .task(id: asking) {
+                guard let client = server.client, let first = addresses.first,
+                      CoverCache.shared.cachedArchive(client: client, cover: first, size: size) == nil else { return }
+                for address in addresses {
+                    let got = await CoverCache.shared.loadArchive(client: client, cover: address, size: size)
+                    // a load for covers this view has left (its key changed, or it went) draws nothing
+                    guard !Task.isCancelled else { return }
+                    if let got {
+                        loaded = Loaded(key: key, image: got)
+                        return
+                    }
                 }
             }
-        }
-        .onDisappear { loaded = nil }
+            .onDisappear { loaded = nil }
     }
 
     /// The first of the addresses the cache holds now.

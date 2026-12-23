@@ -228,7 +228,7 @@ payload (`:516-552`), the preview words (`:960-1000`, `discWords` `:1123`, `appl
     current release loaded at open seeds nothing (`:462`).
   - **Cover**: a `Toggle` "Save the release's cover" (`fetch_art`, on by default only when the folder has no art, as the
     web's checkbox), and **Compare covers…** (a release chosen) pushing the comparison: the folder's cover beside the
-    release's through the relay (`/deadwax/coverart/release/{mbid}?size=500`; a tap opens it full screen at 1200, the
+    release's through the relay (`/deadwax/coverart/release/{mbid}?size=500` - 1200 since 23 Dec; a tap opens it full screen at 1200, the
     phone's "The cover, full screen", `notes/ios.md` 10406) - never the Archive directly - with **Replace cover only**
     (`POST art/fetch` `{album_path, replace: true, release_mbid}`, the web's "Replace cover only"/"Save cover only").
   - **What Apply does**: the preview (`POST retag/preview`), drawn from the web's words - its problems; the folder move
@@ -737,7 +737,7 @@ Different, for a phone:
 - People's row buttons are on a person's own page; Add, Reset and Remove are sheets.
 - Delete is a page and a dialog (decision 3); Forget and Clear the saved answers ask first.
 - Tags' ticks with shift-click ranges are Select's multi-select.
-- The cover comparison is through deadwax's relay at 500 and 1200, not the Archive at 250.
+- The cover comparison is through deadwax's relay at 500 and 1200 (1200 for both since 23 Dec), not the Archive at 250.
 - Errors: as the web's managing pages for deadwax's own words; a listener's words for everything the phone itself met,
   with the raw words for whoever runs deadwax.
 - The event log offers Copy; a care run keeps the screen on.

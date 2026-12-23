@@ -241,7 +241,8 @@ def test_artwork_draws_the_cover_and_cd_art_and_offers_each_get_as_the_web_does(
     assert "client.libraryDiscArt(path: path, file: file)" in picture and ".clipShape(Circle())" in picture
     release = code(RELEASE)
     assert "case discArt(path: String, file: String)" in release
-    assert "client.libraryDiscArt(path: path, file: file)" in release
+    # (23 Dec) full screen read as the cover viewer reads it, by its source (test_ios_cover_pixels.py)
+    assert "failed = await !show(.discArt(path: path, file: file), client: client)" in release
 
 
 def test_lyrics_counts_and_offers_get_lyrics_as_the_web_does():

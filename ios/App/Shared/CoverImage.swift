@@ -6,7 +6,8 @@ import UIKit
 
 /// A cover, by Navidrome's cover id and the size it is drawn at (points; asked at the nearest of CoverSize.steps for
 /// the screen's scale): through deadwax's cover route, kept in memory, an empty square while it loads and when there
-/// is none. Square; the caller gives it its frame. Hidden from VoiceOver - the row says what it is.
+/// is none. Square whatever shape the picture is (PictureFill.swift, 23 Dec); the caller gives it its frame. Hidden from
+/// VoiceOver - the row says what it is.
 ///
 /// The cache is the cover's one owner: the view draws what the cache holds, and keeps the image a load gave it only
 /// while it is on screen (a lazy grid keeps the state of tiles scrolled past, so a tile holding its own copy would keep
@@ -57,32 +58,25 @@ struct CoverImage: View {
         // the load's id: the key, and whether deadwax can be reached - so a cover that failed while it couldn't asks once
         // more as it comes back (CoverCache.reach); what is drawn stays under the key alone, never blanked going offline
         let asking = "\(key)|\(reachability.online)"
-        ZStack {
-            Rectangle().fill(Palette.coverEmpty)
-            if let image {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFill()
+        Rectangle().fill(Palette.coverEmpty)
+            .aspectRatio(1, contentMode: .fit)
+            .filled(by: image)
+            .accessibilityHidden(true)
+            // (U7a) the picture shown, for the Mac's click over it (ShownCover) - read nowhere on the phone
+            .preference(key: ShownCover.self, value: image)
+            .task(id: asking) {
+                guard let id, let client = server.client,
+                      CoverCache.shared.cached(client: client, id: id, size: step) == nil else { return }
+                if standIn {
+                    await standingIn(id: id, client: client, key: key)
+                    return
+                }
+                let got = await CoverCache.shared.load(client: client, id: id, size: step)
+                // a load for a cover this view has left (its key changed, or it went) draws nothing
+                guard !Task.isCancelled, let got else { return }
+                loaded = Loaded(key: key, image: got)
             }
-        }
-        .aspectRatio(1, contentMode: .fit)
-        .clipped()
-        .accessibilityHidden(true)
-        // (U7a) the picture shown, for the Mac's click over it (ShownCover) - read nowhere on the phone
-        .preference(key: ShownCover.self, value: image)
-        .task(id: asking) {
-            guard let id, let client = server.client,
-                  CoverCache.shared.cached(client: client, id: id, size: step) == nil else { return }
-            if standIn {
-                await standingIn(id: id, client: client, key: key)
-                return
-            }
-            let got = await CoverCache.shared.load(client: client, id: id, size: step)
-            // a load for a cover this view has left (its key changed, or it went) draws nothing
-            guard !Task.isCancelled, let got else { return }
-            loaded = Loaded(key: key, image: got)
-        }
-        .onDisappear { loaded = nil }
+            .onDisappear { loaded = nil }
     }
 
     /// The cover as the cache holds it now - (`standIn`, the queue's rows) else a larger size it holds, until its own.
@@ -111,6 +105,13 @@ struct CoverImage: View {
                 }
             }
         }
+    }
+}
+
+extension View {
+    /// The picture as the app holds one, filling this place and never sizing it (PictureFill.swift).
+    func filled(by picture: UIImage?) -> some View {
+        filled(by: picture.map { (shown: UIImage) -> Image in Image(uiImage: shown) })
     }
 }
 

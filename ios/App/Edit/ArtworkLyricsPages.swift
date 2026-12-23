@@ -16,6 +16,9 @@ import UIKit
 /// the pointer and Go to Release, which shows the Release tab (`showRelease`) - a tab now on both devices, so the web's
 /// words ("in the Release tab") are both devices', naming Release's Compare only while Release shows it
 /// (EditAlbumPage.coverPointer, R11's review).
+///
+/// (23 Dec - notes/ios.md "The covers' pixels (23 Dec)") The cover's file's own pixels under it, as the web's Current
+/// says them - "1400 × 1400" - once its picture has come, and nothing before or for one that failed.
 struct ArtworkPage: View {
     let model: EditAlbumModel
     let album: ScanAlbum
@@ -26,6 +29,8 @@ struct ArtworkPage: View {
     /// (P3a) Photo Library and Choose File…, from Choose a Picture…'s menu.
     @State private var photos = false
     @State private var files = false
+    /// (23 Dec) The cover's file's own pixels, once its picture has come.
+    @State private var coverFile: CoverPixels?
 
     /// iEditArtwork: the cover and the disc at 112.
     private static let side: CGFloat = 112
@@ -79,15 +84,26 @@ struct ArtworkPage: View {
                 .frame(width: Self.side, height: Self.side)
                 .accessibilityHidden(true)
         } else {
-            Button {
-                full = FullCover(source: .folder(album.path, album.artMtime))
-            } label: {
-                FolderCover(path: album.path, mtime: album.artMtime, hasArt: true, pixels: 360)
-                    .frame(width: Self.side, height: Self.side)
-                    .clipShape(Corners.artShape)
+            VStack(alignment: .leading, spacing: 4) {
+                Button {
+                    full = FullCover(source: .folder(album.path, album.artMtime))
+                } label: {
+                    FolderCover(path: album.path, mtime: album.artMtime, hasArt: true, pixels: 360)
+                        .frame(width: Self.side, height: Self.side)
+                        .clipShape(Corners.artShape)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(GetResults.seeCover)
+                .accessibilityValue(coverFile?.words ?? "")
+                // (23 Dec) its line kept while nothing is known, so the page doesn't move as it comes
+                Text(coverFile?.words ?? " ")
+                    .font(Typeface.Phone.mono(.extraSmall))
+                    .foregroundStyle(DWPalette.t3)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityHidden(true)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(GetResults.seeCover)
+            .frame(width: Self.side, alignment: .leading)
+            .folderCoverFile(album, pixels: 360, into: $coverFile)
         }
     }
 
@@ -352,31 +368,24 @@ struct DiscArtPicture: View {
     @State private var image: UIImage?
 
     var body: some View {
-        ZStack {
-            DiscFace()
-            if let image {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFill()
+        DiscFace()
+            .filled(by: image)
+            .clipShape(Circle())
+            .accessibilityHidden(true)
+            // (U7a) the picture shown, for the Mac's click over it (ShownCover) - read nowhere on the phone
+            .preference(key: ShownCover.self, value: image)
+            .task(id: "\(path)|\(file)") {
+                image = nil
+                guard let client = server.client,
+                      let data = try? await client.libraryDiscArt(path: path, file: file),
+                      let raw = UIImage(data: data) else { return }
+                let side: CGFloat = 360
+                let scale = min(side / max(raw.size.width, raw.size.height, 1), 1)
+                let thumb = await raw.byPreparingThumbnail(ofSize: CGSize(width: raw.size.width * scale,
+                                                                         height: raw.size.height * scale)) ?? raw
+                guard !Task.isCancelled else { return }
+                image = thumb
             }
-        }
-        .aspectRatio(1, contentMode: .fit)
-        .clipShape(Circle())
-        .accessibilityHidden(true)
-        // (U7a) the picture shown, for the Mac's click over it (ShownCover) - read nowhere on the phone
-        .preference(key: ShownCover.self, value: image)
-        .task(id: "\(path)|\(file)") {
-            image = nil
-            guard let client = server.client,
-                  let data = try? await client.libraryDiscArt(path: path, file: file),
-                  let raw = UIImage(data: data) else { return }
-            let side: CGFloat = 360
-            let scale = min(side / max(raw.size.width, raw.size.height, 1), 1)
-            let thumb = await raw.byPreparingThumbnail(ofSize: CGSize(width: raw.size.width * scale,
-                                                                     height: raw.size.height * scale)) ?? raw
-            guard !Task.isCancelled else { return }
-            image = thumb
-        }
     }
 }
 

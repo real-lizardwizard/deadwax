@@ -8,6 +8,7 @@ import SwiftUI
 /// folder's beside the pressing's, the sheet Release's Compare full size… opens) - and the CD art box: each picture
 /// round and 150 across (on the empty disc, its hole a third across, while it comes), else the empty disc, and Get CD
 /// art beside "deadwax never replaces CD art it saved."
+/// (23 Dec) The cover's file's own pixels under it, as the phone's Artwork says them.
 /// Side by side from an editor of 620, one under the other below it. With no release, each box's pointer and Go to
 /// Release, which shows the Release tab.
 ///
@@ -30,6 +31,8 @@ struct MacArtworkTab: View {
     @State private var files = false
     @State private var over = false
     private var lit: Bool { over && model.canChoosePicture }
+    /// (23 Dec) The cover's file's own pixels, once its picture has come.
+    @State private var coverFile: CoverPixels?
 
     var body: some View {
         Group {
@@ -60,11 +63,21 @@ struct MacArtworkTab: View {
         return MacGroupBox(legend: GetResults.cover) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .top, spacing: 14) {
-                    // (P3a) a picture dropped on it asked about as one chosen
-                    cover
-                        .pictureDrop(over: $over) { (data: Data) -> Bool in
-                            model.choose(failed: OwnPicture.Words.unreadable) { data }
+                    VStack(alignment: .leading, spacing: 4) {
+                        // (P3a) a picture dropped on it asked about as one chosen
+                        cover
+                            .pictureDrop(over: $over) { (data: Data) -> Bool in
+                                model.choose(failed: OwnPicture.Words.unreadable) { data }
+                            }
+                        if !album.art.isEmpty {
+                            // (23 Dec) its line kept while nothing is known, so the box doesn't move as it comes
+                            Text(coverFile?.words ?? " ")
+                                .font(Typeface.Mac.mono(.label))
+                                .foregroundStyle(DWPalette.t3)
+                                .accessibilityHidden(true)
                         }
+                    }
+                    .folderCoverFile(album, pixels: 360, into: $coverFile)
                     VStack(alignment: .leading, spacing: 6) {
                         Text(GetResults.coverNote(album.art))
                             .foregroundStyle(DWPalette.t2)
@@ -134,6 +147,7 @@ struct MacArtworkTab: View {
                 .overlay(DWCorners.coverShape.strokeBorder(lit ? DWPalette.acc : MacPalette.coverEdge, lineWidth: 1))
                 .opensFullSize(.folder(path: album.path, mtime: album.artMtime),
                                album: album.album.isEmpty ? album.path : album.album, artist: album.artist)
+                .accessibilityValue(coverFile?.words ?? "")
         }
     }
 
