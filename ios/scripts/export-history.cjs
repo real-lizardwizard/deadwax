@@ -42,6 +42,7 @@
 
 const { execFileSync } = require('child_process')
 const fs = require('fs'), os = require('os'), path = require('path')
+const { caughtWords } = require('./caught-words.cjs')
 
 const REPO = path.resolve(__dirname, '..', '..')
 const UI = path.join(REPO, 'ui')
@@ -351,7 +352,7 @@ function piece(pattern, what, count = 1) {
   const text = fs.readFileSync(path.join(UI, 'src/app/UpNext.tsx'), 'utf8')
   const found = [...text.matchAll(pattern)]
   if (found.length !== count) throw new Error(`ui/src/app/UpNext.tsx has ${found.length} of ${what} (${count} wanted): update the exporter, and UpNextWords with it`)
-  return found[0][1]
+  return caughtWords(found[0], 'ui/src/app/UpNext.tsx', pattern)[1]
 }
 
 function words() {

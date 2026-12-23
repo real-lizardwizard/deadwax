@@ -34,6 +34,7 @@
 const { execFileSync } = require('child_process')
 const crypto = require('crypto')
 const fs = require('fs'), os = require('os'), path = require('path')
+const { caughtWords } = require('./caught-words.cjs')
 
 const REPO = path.resolve(__dirname, '..', '..')
 const UI = path.join(REPO, 'ui')
@@ -53,7 +54,7 @@ function piece(file, pattern, what) {
   const found = pattern.exec(source(file))
   if (!found) throw new Error(`couldn't read ${what} out of ui/src/${file} - the web app's code moved; change this script with it`)
   madeFrom[`ui/src/${file} ${what}`] = sha256(found[0])
-  return found
+  return caughtWords(found, file, pattern)
 }
 /** JSX's text: each line trimmed, the empty ones dropped, the rest joined by one space. */
 const jsxText = (raw) => raw.split('\n').map((line) => line.trim()).filter(Boolean).join(' ')
@@ -85,8 +86,9 @@ const sectionAt = piece(YOU, /\{managing\.any && \(\s*<section class="app-sectio
   'the Manage section')
 const title = jsxText(piece(YOU, /<h2 id="app-managing-title" class="app-section-title">([^<]*)<\/h2>/, 'the Manage title')[1])
 const rows = []
-for (const found of sectionAt[1].matchAll(/\{managing\.(\w+) && \(\s*<button[\s\S]*?<span class="app-row-label">([^<]*)<\/span>/g)) {
-  rows.push({ part: found[1], label: jsxText(found[2]) })
+const ROW = /\{managing\.(\w+) && \(\s*<button[\s\S]*?<span class="app-row-label">([^<]*)<\/span>/g
+for (const found of sectionAt[1].matchAll(ROW)) {
+  rows.push({ part: found[1], label: jsxText(caughtWords(found, YOU, ROW)[2]) })
 }
 if (rows.length < 5) throw new Error(`read ${rows.length} rows out of You's Manage section - the web app's code moved`)
 const managingCall = piece(YOU, /\n\s*const managing = (managingOf\(.+\))\n/, "You's managing")[1]

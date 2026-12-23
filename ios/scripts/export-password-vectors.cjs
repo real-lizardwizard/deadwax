@@ -31,6 +31,7 @@
 const { execFileSync } = require('child_process')
 const crypto = require('crypto')
 const fs = require('fs'), os = require('os'), path = require('path')
+const { caughtWords } = require('./caught-words.cjs')
 
 const REPO = path.resolve(__dirname, '..', '..')
 const UI = path.join(REPO, 'ui')
@@ -50,7 +51,7 @@ function piece(file, pattern, what) {
   const found = pattern.exec(source(file))
   if (!found) throw new Error(`couldn't read ${what} out of ui/src/${file} - the web app's code moved; change this script with it`)
   madeFrom[`ui/src/${file} ${what}`] = sha256(found[0])
-  return found
+  return caughtWords(found, file, pattern)
 }
 
 /** A sentence or line the component has as written, hashed with what it is - the script stops when it is gone. */

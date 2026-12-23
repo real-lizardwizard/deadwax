@@ -34,6 +34,7 @@
 
 const { execFileSync } = require('child_process')
 const fs = require('fs'), os = require('os'), path = require('path')
+const { caughtWords } = require('./caught-words.cjs')
 
 //? every Date.parse below runs in a zone this script sets, never the machine's
 process.env.TZ = 'UTC'
@@ -717,7 +718,7 @@ const myLibrarySource = fs.readFileSync(path.join(UI, 'src/app/useMyLibrary.ts')
 const read = (source, pattern, what) => {
   const found = pattern.exec(source)
   if (!found) throw new Error(`couldn't read ${what} - the web app's words moved; change this script with them`)
-  return found[1]
+  return caughtWords(found, what, pattern)[1]
 }
 const albumIndexSource = require(path.join(OUT, 'app/albumIndex.js'))
 

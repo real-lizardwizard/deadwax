@@ -53,6 +53,7 @@
 
 const { execFileSync } = require('child_process')
 const fs = require('fs'), os = require('os'), path = require('path')
+const { caughtWords } = require('./caught-words.cjs')
 
 const REPO = path.resolve(__dirname, '..', '..')
 const UI = path.join(REPO, 'ui')
@@ -119,7 +120,7 @@ const { ApiError } = require(path.join(OUT, 'api/http.js'))
 function piece(file, pattern, what) {
   const found = fs.readFileSync(path.join(UI, file), 'utf8').match(pattern)
   if (!found) throw new Error(`${file} has no ${what} any more`)
-  return found
+  return caughtWords(found, file, pattern)
 }
 
 /* ===== Park-Miller, as the sims' seeded() ===== */

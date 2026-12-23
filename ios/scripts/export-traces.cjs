@@ -83,6 +83,7 @@
 const { execFileSync } = require('child_process')
 const crypto = require('crypto')
 const fs = require('fs'), os = require('os'), path = require('path')
+const { caughtWords } = require('./caught-words.cjs')
 
 const REPO = path.resolve(__dirname, '../..')
 const UI = path.join(REPO, 'ui')
@@ -1458,7 +1459,7 @@ const PROTO = new Set(Object.getOwnPropertyNames(Object.prototype))
 function piece(file, pattern, what) {
   const found = fs.readFileSync(path.join(REPO, file), 'utf8').match(pattern)
   if (!found) throw new Error(`${file} no longer has ${what} as the exporter reads it: update the exporter and the Swift port`)
-  return found
+  return caughtWords(found, file, pattern)
 }
 //? shuffledTrack is one line over toQueueTrack: the line is checked as it is, and only the two functions are hashed
 //? (api.ts and useShuffleFeed.ts change for everything else they hold)

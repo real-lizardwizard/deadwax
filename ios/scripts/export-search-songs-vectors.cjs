@@ -47,6 +47,7 @@
 
 const { execFileSync } = require('child_process')
 const fs = require('fs'), os = require('os'), path = require('path')
+const { caughtWords } = require('./caught-words.cjs')
 
 const REPO = path.resolve(__dirname, '..', '..')
 const UI = path.join(REPO, 'ui')
@@ -75,7 +76,7 @@ function sourceMatches(file, pattern) {
   const text = fs.readFileSync(path.join(UI, file), 'utf8')
   const found = text.match(pattern)
   if (!found) throw new Error(`${file} no longer has ${pattern}`)
-  return found.slice(1)
+  return caughtWords(found, file, pattern).slice(1)
 }
 const sourceMatch = (file, pattern) => sourceMatches(file, pattern)[0]
 

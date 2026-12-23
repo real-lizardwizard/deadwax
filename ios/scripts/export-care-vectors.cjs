@@ -41,6 +41,7 @@
 const { execFileSync } = require('child_process')
 const crypto = require('crypto')
 const fs = require('fs'), os = require('os'), path = require('path')
+const { caughtWords } = require('./caught-words.cjs')
 
 const REPO = path.resolve(__dirname, '..', '..')
 const UI = path.join(REPO, 'ui')
@@ -68,7 +69,7 @@ function piece(file, pattern, what) {
   const found = pattern.exec(source(file))
   if (!found) throw new Error(`couldn't read ${what} out of ui/src/${file} - the web app's code moved; change this script with it`)
   hashedInto[`ui/src/${file} ${what}`] = sha256(found[0])
-  return found
+  return caughtWords(found, file, pattern)
 }
 
 /** A sentence the component says as written, hashed with what it is - the script stops when it is gone. */
@@ -157,7 +158,7 @@ const markedFineTitleOf = compiled(['album', 'library', 'MARKED_FINE', 'markedFi
 //? block hashed, so moving one of them stops this script; a mark, written first, stands in for all of them. (main's
 //? 3.0.10) the cover, names and chips are a fragment now (`line`, drawn bare or inside app-queue-main beside the audio
 //? check's evidence - F3's, not the phone's yet), so the chips close before the fragment's `</>`, not the button's
-const chipsBlock = piece(PAGE, /<span class="app-queue-chips">\n([\s\S]*?)\n\s*<\/span>\n\s*<\/>/, "a row's chips, in order")[1]
+const chipsBlock = piece(PAGE, /<span class="app-queue-chips">\n\s*(\{[\s\S]*?)\n\s*<\/span>\n\s*<\/>/, "a row's chips, in order")[1]
 if (!/^\s*\{mark \? \(\n\s*<span class="app-queue-mark">\{MARK_WORDS\[mark\]\}<\/span>\n\s*\) : \(/.test(chipsBlock)) {
   throw new Error(`a row's mark no longer stands in for its chips in ui/src/${PAGE} - change this script with it`)
 }

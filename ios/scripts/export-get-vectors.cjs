@@ -51,6 +51,7 @@
 const { execFileSync } = require('child_process')
 const assert = require('assert')
 const fs = require('fs'), os = require('os'), path = require('path')
+const { caughtWords } = require('./caught-words.cjs')
 
 const REPO = path.resolve(__dirname, '..', '..')
 const UI = path.join(REPO, 'ui')
@@ -80,7 +81,7 @@ function sourceMatch(file, pattern) {
   const text = fs.readFileSync(path.join(UI, file), 'utf8')
   const found = text.match(pattern)
   if (!found) throw new Error(`${file} no longer has ${pattern}`)
-  return found[1]
+  return caughtWords(found, file, pattern)[1]
 }
 
 /** Whether a component's source still says `words` - for the words it builds inline. */
@@ -114,6 +115,7 @@ function words() {
   const sheet = 'src/app/Sources.tsx'
   const card = 'src/app/SourceCard.tsx'
   const page = 'src/app/ReleaseGroupPage.tsx'
+  const FACT = /<dt class="app-source-label">([^<]+)<\/dt>/g
   return {
     sheet: {
       //? an ordinary Get's title: a search for another copy has its own (lib/replaceCopy.ts SOURCES_TITLE)
@@ -135,7 +137,7 @@ function words() {
       from: sourceHas(card, 'from {candidate.username}'),
       discs: sourceHas(card, "{discs > 1 ? ` · in ${discs} parts, one per disc` : ''}"),
       speed: sourceMatch(card, /<span class="app-source-label">([^<]+)<\/span>/),
-      facts: [...fs.readFileSync(path.join(UI, card), 'utf8').matchAll(/<dt class="app-source-label">([^<]+)<\/dt>/g)].map((m) => m[1]),
+      facts: [...fs.readFileSync(path.join(UI, card), 'utf8').matchAll(FACT)].map((m) => caughtWords(m, card, FACT)[1]),
       noSize: sourceMatch(card, /formatSize\(candidate\.total_size\) \|\| '([^']+)'/),
       reasons: sourceHas(card, "Why it's a {percent}% match"),
       inItsName: sourceMatch(card, /<span class="app-visually-hidden">([^<]+)<\/span>\s*\{tags\.map/),
