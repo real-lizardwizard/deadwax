@@ -578,14 +578,16 @@ is (`plan_organization`: the damaged check, the refused files, slskd's folder ag
 song each file would *duplicate* (`duplicate_of` - disc and track for a file of this release, title otherwise) is
 the song it replaces. One for one: a second file claiming a song is `spare` and stays in slskd's folder. A file
 that duplicates nothing is a **gap** - a song the old copy lacked - and is filed under the organizer's own name for
-it, tagged from the release as a filing tags it. The release must resolve to the very folder asked about
-(`resolve_album_dir`), or nothing is replaced.
+it, tagged from the release as a filing tags it. The plan is made against the album's own folder
+(`plan_organization(..., into=)`, since the fix after commit C - see "F4a, after commit C - the album's own
+folder"); until then the release had to resolve to the very folder asked about (`resolve_album_dir`), or nothing
+was replaced.
 
 **The guards, in the order they refuse**, each with whose it is (`refusal.about`), which is what commit C acts on:
 
 | about | what | then |
 | --- | --- | --- |
-| `album` | not an album folder inside the library, named any other way than the library lists it, not all FLAC, a song deadwax can't read, no release id or another one (`folder_problem`, the ask's own); no snapshot of it; a song of `old` that is a link, gone, unreadable then or now, or other audio than at the ask and not the new; a song added while any is still old; the release would be filed into another folder | the job ends with the words, nothing replaced |
+| `album` | not an album folder inside the library, named any other way than the library lists it, not all FLAC, a song deadwax can't read, no release id or another one (`folder_problem`, the ask's own); no snapshot of it; a song of `old` that is a link, gone, unreadable then or now, or other audio than at the ask and not the new; a song added while any is still old; a plan of another folder's (a guard only, since the fix after commit C) | the job ends with the words, nothing replaced |
 | `server` | slskd's folder and the library overlap; a file isn't the one that was checked; a checked file is gone from slskd's folder; deadwax can't take files out of the download's folder; no room for the new songs beside the old | it can be tried again once put right |
 | `wait` | slskd is still moving the download in | plan again later |
 | `copy` | `damaged` (its songs listed in `plan["damaged"]` - the organizer's check, and a song deadwax can't read as a FLAC, `kind: unreadable`), `not_flac`, `incomplete` - with `why`, copy_refused's code | that source is refused |
@@ -1069,3 +1071,45 @@ later fix is the check as a task of its own, as the levels and the after-filing 
 - **`songs_new` reads each song's STREAMINFO** every time a refusal is settled - a handful of small reads; on a
   slow network library it was not timed.
 - **Whether an admin wants `detail` on a phone** is F4b's and F4c's to decide; the server only sends it.
+
+### F4a, after commit C - the album's own folder
+
+**The fault (found while planning F4b, traced in the code, never seen live).** `plan_replace` made the download's
+plan with `plan_organization` as a filing does, and a filing asks `resolve_album_dir` where the release WOULD be
+filed today: the artist folder from the payload's credit, the album folder from the template, the album's year
+and the edition. An album whose folder is anything else - renamed by hand, carrying an edition the payload
+wouldn't give it, filed under an older template, or under an artist folder spelled another way - was planned
+against a folder it isn't in: nothing there duplicated the download, every target was in the other folder, and
+`plan_replace` refused `album`, "this release would be filed into X, not Y". By then the copy had been asked for
+and downloaded; the job ended "Nothing was replaced" with the album unchanged. Those albums are common, and
+refusing them at the ask would have shut the feature out of all of them.
+
+**The fix.** A replace files nowhere, so where the template would put the release is beside the point.
+`plan_organization` takes an optional `into` (default None): given, the plan is made against THAT folder in
+place of `resolve_album_dir`'s answer, which is not asked - what is already there is that folder's songs
+(`existing_tracks`, so each new song finds its twin by the same rule as ever, `find_duplicate`), and every target
+is in it under the name a filing gives the file (`build_target_path`'s name, so a gap is still named as the
+organizer names it). `plan_replace` passes the album's folder, and nobody else passes anything. The "would be
+filed into" refusal is kept as a guard: a plan that answers another folder is still never replaced from.
+
+**What else in the plan leaned on the resolved name, checked:** the `discriminator` only names the folder (unused
+with `into`); companions are planned into `album_dir`, which is the folder given, and `plan_replace` skips them
+whatever they are; `same_release` reads the folder given and is read by nobody on a replace (the poller's grant
+is a filing's); the overlap, the search of slskd's folder, the damage check and `source_dirs` never knew the
+folder. A manual search's job can't replace (no release id), so `into` with `manual` is not a case.
+
+**Tests** (tests/test_replace_copy.py, tests/test_replace_download.py): an album in each of four folders the
+template wouldn't name (renamed by hand, an edition in its name, another spelling of the artist, a name without
+the year), alone and beside an untagged copy in the folder a filing WOULD pick, pairs every song and is replaced
+there, with nothing written anywhere else; a song such an album lacked is filed into its own folder; three of
+them end to end through `/enqueue` and the poller; the guard still refuses a plan of another folder's; and an
+ordinary filing's plan - with the release held in a folder of another name - asks `resolve_album_dir` exactly as
+before and is the same plan to the byte with and without the argument named. Broken three ways and seen red:
+`plan_replace` not passing the folder (13 fail), the targets left in the template's folder (10), `into` taken
+when none was given (1). The test that held the old refusal
+(`test_an_album_whose_release_would_be_filed_elsewhere_is_not_replaced`) is now the first of these, turned round.
+
+**NOT verified:** a real library's renamed album (fixtures only, three songs); a multi-disc album whose discs are
+one folder (the pairing is `find_duplicate`'s as before, and no test here has two discs in a folder of another
+name); a case-insensitive disk where the folder's name differs from the template's only by case (the guard
+compares resolved paths, which there are the same folder).

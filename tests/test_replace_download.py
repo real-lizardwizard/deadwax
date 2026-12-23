@@ -367,6 +367,36 @@ def test_a_copy_that_passes_takes_the_albums_place_and_nothing_else_changes(worl
     assert run(store.index_present(str(music), RELEASE["release_mbid"]))[0]["id"] == album_id
 
 
+@pytest.mark.parametrize("path", ["Dummy Band/Album (2001) {mine}", "Dummy Band/Album (2001) [Deluxe edition]",
+                                  "Dummy Band, The/Album (2001)"],
+                         ids=["renamed by hand", "an edition in its name", "another spelling of the artist"])
+def test_an_album_in_a_folder_the_template_wouldnt_name_is_asked_for_and_replaced_where_it_is(world, says, after, path):
+    """The whole of it for an album whose folder a filing of its release would never name: asked through
+    /enqueue, checked and replaced by the poller in the folder it is in - nothing filed anywhere else. Before
+    this the download came, and the job ended "Nothing was replaced ... would be filed into"."""
+    downloads, music, store = world
+    folder = old_album(music, path=path)
+    run(store_index.index_folder(store, str(music), path))
+    slskd = Slskd()
+
+    made = app_of(store, slskd).post(ENQUEUE, json=body(replaces=path))
+
+    assert made.status_code == 200, made.json()
+    job_id = made.json()["job_id"]
+    arrives(world, slskd, FIRST)
+    poll(world, slskd)
+
+    job = job_of(world, job_id)
+    assert (job["status"], job["error"]) == ("organized", None)
+    assert [audio_id(folder / name) for name in NAMES] == NEW[FIRST]
+    assert sorted(p.name for p in folder.iterdir()) == sorted(NAMES)
+    assert job["replaces"]["state"] == "replaced" and job["replaces"]["said"] == f"Replaced 3 songs with the copy from {FIRST}."
+    #? and nowhere else: no folder of the template's name was made, and slskd's is cleared
+    assert not (music / PATH).exists() and not (downloads / FOLDERS[FIRST]).exists()
+    assert sorted(str(p.relative_to(music)) for p in music.rglob("*") if p.is_dir()) == sorted({path.split("/")[0], path})
+    assert after["check"] == [("task", [str(folder / name) for name in NAMES])]
+
+
 def test_the_same_audio_is_refused_before_anything_is_measured_and_the_next_source_asked(world, says):
     downloads, music, store = world
     job_id = ask(world)

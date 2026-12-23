@@ -463,18 +463,112 @@ def test_a_symlinked_song_is_refused(world):
     assert (folder / NAMES[0]).is_symlink() and elsewhere.is_file()
 
 
-def test_an_album_whose_release_would_be_filed_elsewhere_is_not_replaced(world):
-    downloads, library = world
-    folder = old_album(library, path="Dummy Band/Album (2001) {mine}")
-    old, job = snapshot(folder), new_copy(downloads)
-    #? an untagged copy under the name the organizer gives the release: where a filing of it would go
-    old_album(library, by_hand=False)
-    for name in NAMES:
-        audio = FLAC(str(library / PATH / name))
-        del audio["musicbrainz_albumid"]
-        audio.save()
+#? (F4a, the fix after commit C) where the template WOULD file the release today is beside the point: a replace files
+#? nowhere. Each of these is a folder resolve_album_dir would never name for RELEASE ("Dummy Band/Album (2001)")
+ELSEWHERE = ["Dummy Band/Album (2001) {mine}", "Dummy Band/Album (2001) [Deluxe edition]", "Dummy Band, The/Album (2001)",
+             "Dummy Band/Album"]
 
-    nothing_written(world, job, old, None, ALBUM, "this release would be filed into", path="Dummy Band/Album (2001) {mine}")
+
+@pytest.mark.parametrize("path", ELSEWHERE, ids=["renamed by hand", "an edition in its name", "another spelling of the artist",
+                                                 "an older template's name"])
+@pytest.mark.parametrize("twin", [False, True], ids=["alone", "beside an untagged copy where a filing would go"])
+def test_an_album_in_a_folder_the_template_wouldnt_name_pairs_every_song_and_is_replaced(world, path, twin):
+    downloads, library = world
+    folder = old_album(library, path=path)
+    old, job = snapshot(folder), new_copy(downloads)
+    if twin:
+        #? an untagged copy under the very name the organizer gives the release: a filing of it would go there
+        old_album(library, by_hand=False)
+        for name in NAMES:
+            audio = FLAC(str(library / PATH / name))
+            del audio["musicbrainz_albumid"]
+            audio.save()
+    assert organizer.resolve_album_dir(str(library), RELEASE, quiet=True)[0] == library / PATH != folder
+    others = {name: data for name, data in everything(library).items() if not name.startswith(f"{path}/")}
+    theirs = {name: audio_id(downloads / FOLDERS[PEER] / name) for name in NAMES}
+
+    made = plan(job, world, old, path=path)
+
+    assert (made["ok"], made["refusal"], made["gaps"], made["spare"]) == (True, None, [], [])
+    assert made["album_dir"] == str(folder)
+    assert [(s["old"], Path(s["source"]).name, s["state"]) for s in made["songs"]] == [(name, name, PENDING) for name in NAMES]
+    assert made["new"] == theirs
+    results = execute(job, world, old, made["new"], path=path)
+
+    assert (results["replaced"], results["filled"], results["failed"], results["refusal"]) == (3, 0, None, None)
+    assert {name: audio_id(folder / name) for name in NAMES} == theirs
+    assert sorted(p.name for p in folder.iterdir()) == NAMES and everything(downloads) == {}
+    #? nothing was filed anywhere else: the folder a filing would name is as it was, there or not
+    assert {name: data for name, data in everything(library).items() if not name.startswith(f"{path}/")} == others
+    assert (library / PATH).exists() is twin
+
+
+def test_a_song_such_an_album_lacked_is_filed_into_the_albums_own_folder(world):
+    downloads, library = world
+    path = ELSEWHERE[0]
+    folder = old_album(library, songs=(1, 2), path=path)
+    old, job = snapshot(folder), new_copy(downloads)
+
+    made = plan(job, world, old, path=path)
+
+    assert made["ok"] and [(Path(g["source"]).name, g["target"], g["state"]) for g in made["gaps"]] == \
+        [(NAMES[2], str(folder / NAMES[2]), PENDING)]
+    results = execute(job, world, old, made["new"], path=path)
+    assert (results["replaced"], results["filled"], results["failed"]) == (2, 1, None)
+    assert sorted(p.name for p in folder.iterdir()) == NAMES and not (library / PATH).exists()
+    assert everything(downloads) == {}
+
+
+def test_a_plan_of_another_folders_is_still_never_replaced_from(world, monkeypatch):
+    """The guard kept: plan_replace plans against the album's own folder, so this can't arise by itself - a
+    plan that answered another folder all the same replaces nothing."""
+    downloads, library = world
+    folder = old_album(library)
+    old, job = snapshot(folder), new_copy(downloads)
+    real = organizer.plan_organization
+
+    def elsewhere(*args, **more):
+        assert Path(more["into"]) == folder, "the album's own folder is what the plan is made against"
+        return {**real(*args, **more), "album_dir": str(library / "Dummy Band" / "Somewhere Else")}
+
+    monkeypatch.setattr(replace_copy, "plan_organization", elsewhere)
+    nothing_written(world, job, old, None, ALBUM, "this release would be filed into")
+
+
+def test_an_ordinary_filings_plan_is_what_it_was_and_never_takes_the_folder_by_itself(world, monkeypatch):
+    """`into` is plan_replace's alone. Without it the folder is resolve_album_dir's, asked exactly as before -
+    even with the release held in a folder of another name - and the plan is the same plan to the byte."""
+    import json
+
+    downloads, library = world
+    old_album(library, path=ELSEWHERE[0])
+    job = new_copy(downloads)
+    asked = []
+    real = organizer.resolve_album_dir
+
+    def resolve(*args, **more):
+        asked.append((args, more))
+        return real(*args, **more)
+
+    monkeypatch.setattr(organizer, "resolve_album_dir", resolve)
+    usual = organizer.plan_organization(job, str(downloads), str(library))
+    assert asked == [((str(library), RELEASE), {"manual": False, "job_id": 7})]
+    named = organizer.plan_organization(job, str(downloads), str(library), True, frozenset(), None)
+    assert json.dumps(usual, sort_keys=True, default=str) == json.dumps(named, sort_keys=True, default=str)
+    assert usual["album_dir"] == str(library / PATH)
+    assert [(Path(op["source"]).name, op["target"], op.get("duplicate_of")) for op in usual["operations"]
+            if not op.get("companion")] == [(name, str(library / PATH / name), None) for name in NAMES]
+
+    #? and with it: the folder asked for, resolve_album_dir not asked at all, each song the twin of the one there
+    asked.clear()
+    into = organizer.plan_organization(job, str(downloads), str(library), into=library / ELSEWHERE[0])
+    assert asked == [] and into["album_dir"] == str(library / ELSEWHERE[0])
+    assert [(op["target"], op["duplicate_of"]) for op in into["operations"]] == \
+        [(str(library / ELSEWHERE[0] / name), name) for name in NAMES]
+    #? everything that isn't the folder's is the same answer
+    same = ("job_id", "source_dirs", "read_only_dirs", "overlap", "problems", "matched_tracks", "total_tracks", "damaged",
+            "arriving", "songs")
+    assert {key: into[key] for key in same} == {key: usual[key] for key in same}
 
 
 def test_slskds_folder_inside_the_library_replaces_nothing(tmp_path, monkeypatch):

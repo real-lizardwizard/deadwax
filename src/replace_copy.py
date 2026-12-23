@@ -398,8 +398,10 @@ def plan_replace(job: dict, replaces: str, old: dict, new: dict | None, download
     if added and any(now[name] == old[name] != (new or {}).get(name) for name in old):
         return refuse(ALBUM, f"{added[0]} was added to the album since you asked, so nothing was replaced")
 
-    #? the download: found, matched and checked as a filing's
-    filing = plan_organization(job, download_root, library_root, True, refused)
+    #? the download: found, matched and checked as a filing's - against the album's OWN folder (`into`), not the
+    #? one the release would be filed into today: an album renamed by hand, carrying an edition in its name or
+    #? kept under an artist folder spelled another way is paired song for song all the same
+    filing = plan_organization(job, download_root, library_root, True, refused, into=directory)
     if filing.get("overlap"):
         return refuse(SERVER, f"{filing['overlap']}, so nothing was replaced", "overlap")
     if filing.get("arriving"):
@@ -407,6 +409,8 @@ def plan_replace(job: dict, replaces: str, old: dict, new: dict | None, download
     if filing.get("damaged"):
         plan["damaged"] = list(filing["damaged"])
         return refuse(COPY, f"{len(filing['damaged'])} of its {filing.get('songs')} songs damaged", "damaged")
+    #? a guard only, since the plan is made against the album's own folder: nothing is ever replaced from a plan
+    #? of another folder's
     if filing.get("album_dir") and Path(filing["album_dir"]).resolve() != directory.resolve():
         return refuse(ALBUM, f"this release would be filed into {filing['album_dir']}, not {replaces}, so nothing was replaced")
 
