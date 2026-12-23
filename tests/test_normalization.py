@@ -906,10 +906,13 @@ def test_a_measured_album_never_waits_behind_another_being_measured(upstream, mp
     _, files = cd_album(np, sf, tmp_path)
     state, _ = upstream
     serving(state, files)
-    monkeypatch.setattr(levels, "LEVEL_WAIT_SECONDS", 0.5)
 
     async def go(each):
         first = await each.get(url("song-1"))
+        # The short wait only from here. The first answer really measures the album, and with the wait already
+        # short a machine that took longer than it answered the song as it is: the test failed on a slow day
+        # (GitHub's runner, 23 Dec) before reaching what it is about.
+        monkeypatch.setattr(levels, "LEVEL_WAIT_SECONDS", 0.5)
         gate, _ = mp4_cache.levels._gates()
         await gate.acquire()
         try:
