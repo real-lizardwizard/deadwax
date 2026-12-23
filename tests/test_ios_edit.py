@@ -144,6 +144,31 @@ def test_an_apply_holds_a_background_task_and_says_an_answer_that_never_came():
     assert "navigation?.albumMoved(" in model or "navigation.albumMoved(" in model
 
 
+def heard_once(body: str) -> bool:
+    """A refusal said once, to the person who asked, before the folder is read again."""
+    at = body.index("Announcement(said).post()")
+    return (body.count("Announcement(said).post()") == 1
+            and body.index("guard samePerson else { return }") < at < body.index("await lookUp()"))
+
+
+def test_a_refused_apply_is_heard_in_the_words_the_page_shows():
+    # (F4c, 23 Dec - older than it) drawn and never announced, as the tag edit's was (test_ios_edit_parts.py)
+    model = code(MODEL)
+    apply = block(model, model.index("{", model.index("func apply()")))
+    refused = apply[apply.index("case (.refused, _):"):apply.index("case (.applied, .success(let response)):")]
+    assert "if let said = retag.applyError { AccessibilityNotification.Announcement(said).post() }" in refused
+    assert heard_once(apply) and "if let error = retag.applyError {" in code(RELEASE)
+
+
+def test_a_refused_cover_is_heard_in_the_words_the_page_shows():
+    # (F4c, 23 Dec - older than it) Replace your cover, Save this cover: the same
+    model = code(MODEL)
+    cover = " ".join(block(model, model.index("{", model.index("func saveCoverOnly()"))).split())
+    assert ("} else if outcome == .refused, let said = retag.coverResult { "
+            "AccessibilityNotification.Announcement(said).post() }") in cover
+    assert heard_once(cover) and "if let result = retag.coverResult {" in code(RELEASE)
+
+
 def test_the_album_page_asks_again_after_a_write_and_follows_a_move():
     album = code(ALBUM)
     assert ".onChange(of: navigation.albumWrites[route.id]) { _, _ in refresh() }" in album

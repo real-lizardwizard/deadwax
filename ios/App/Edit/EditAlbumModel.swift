@@ -467,7 +467,8 @@ final class EditAlbumModel {
         guard samePerson else { return }
         switch (outcome, result) {
         case (.refused, _):
-            break
+            // the sentence drawn on the page, as a refused delete's is
+            if let said = retag.applyError { AccessibilityNotification.Announcement(said).post() }
         case (.applied, .success(let response)):
             // where the apply itself said it left the folder - its own plan's target, worked out again, not the
             // preview's; one that moved it without saying where: the preview's, if the scan lists it
@@ -497,6 +498,9 @@ final class EditAlbumModel {
         guard samePerson else { return }
         if outcome == .unanswered {
             AccessibilityNotification.Announcement(EditWords.mayHaveFinished).post()
+        } else if outcome == .refused, let said = retag.coverResult {
+            // what the page shows under its button
+            AccessibilityNotification.Announcement(said).post()
         }
         guard retag.flow.needsRead else { return }
         await lookUp()
