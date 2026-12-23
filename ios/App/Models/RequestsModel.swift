@@ -159,9 +159,9 @@ final class RequestsModel {
     /// (U8e's second fix round) The phone's Sources sheet handed over a Join and is going: held until it has gone.
     func holdJoin() { held.hold(.joined) }
 
-    /// (U8e's second fix round) The phone's Sources sheet has gone - (F4c) or, on the Mac, a replace's question: the one line of what it handed over - a Get's "didn't
-    /// start" if deadwax has refused it by now, else "on its way"; a Join's box's words - and the hold let go. nil:
-    /// nothing held (nothing handed over, or a reset since).
+    /// (U8e's second fix round) The phone's Sources sheet has gone - (F4c) or, on the Mac, a replace's question: the one
+    /// line of what it handed over - a Get's "didn't start" if deadwax has refused it by now, else "on its way"; a Join's
+    /// box's words - and the hold let go. nil: nothing held (nothing handed over, or a reset since).
     func sheetGone() -> String? {
         held.gone(refused: { (key: String) -> Bool in self.overlays.refused(key) })
     }

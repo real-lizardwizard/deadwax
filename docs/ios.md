@@ -13149,10 +13149,10 @@ The rest can be brought about from the web app and this one.
 
 A cover scanned with its sleeve's strip is wider than it is tall, and Now Playing was cut off at both sides by it: "Woah,
 the play screen is broken on iOS" (23 Dec). Every cover is drawn square now, whatever its picture's shape. App 0.13 (a
-build after 23 Dec with it) with any deadwax. Measured on the Mac with the app's own code; **nobody has seen it on a
-phone yet**.
+build after 23 Dec with it) with any deadwax. Measured on the Mac with the app's own code, and 1358 passed on James's
+phone from TestFlight (0.13.1211).
 
-- **1358 Now Playing, with that album.** (iPhone.) **Not done yet - nobody has seen this.** Play a song of Tame Impala's
+- **1358 Now Playing, with that album.** (iPhone.) **Passed, 23 Dec.** James, of the play screen: "that fix is good". Play a song of Tame Impala's
   The Slow Rush, the one with the strip on its cover, and open Now Playing. The title and artist are whole, Shuffle and
   Repeat are both all on the screen, and so are the buttons at the foot. The cover is a square, as wide as the scrubber,
   showing its picture's middle. Tap it: full screen, the whole picture is there, strip and all.
