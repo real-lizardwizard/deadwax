@@ -5,7 +5,7 @@ import Testing
 /// Requests for a download that replaces a copy (F4c - notes/ios.md "Find Another Copy in the apps' Requests (F4c, 23
 /// Dec)"), where the web's TypeScript doesn't hold it (ReplaceVectorTests holds the rest): what is decoded leniently, the
 /// answer's route, an answer whose reply never came, the refusal's line that goes as the row moves on, who may press what,
-/// and the question before Replace anyway.
+/// the question before Replace anyway, and the Mac's row - its button, its •••, its note, its chip and its accent.
 @Suite struct FindAnotherRequestsTests {
     static let now: Int64 = 1_795_564_800_000
     static let heldWords = "This copy is waiting for you: 1 of its 10 songs looks like a fake FLAC, too few to refuse it."
@@ -189,6 +189,8 @@ import Testing
         // its reason once, as sent, in the notice's place - the phone's one red line, the Mac's note
         #expect(row.reason == Self.refusedWords && row.noticeIsReason && row.notice == Self.refusedWords)
         #expect(!row.reasonTell && row.reasonDetail == nil)
+        let spoken = RequestSpoken.card(row, runs: true, gets: true, looksAfter: true)
+        #expect(spoken.components(separatedBy: Self.refusedWords).count == 2, "said once")
     }
 
     // MARK: the question before Replace anyway
@@ -207,5 +209,120 @@ import Testing
         for state in [Self.paused, Self.stopped, JobReplaces(state: .replacing), JobReplaces(state: .kept)] {
             #expect(Self.board([Self.job(1, state)]).questioned(key, gets: true, looksAfter: true) == nil, "\(state.state)")
         }
+    }
+
+    // MARK: the Mac's row
+
+    @Test func theMacsButtonIsTheMainAnswerAndTheRestItsMore() throws {
+        let row = try Self.row(Self.job(1, Self.held))
+        #expect(RequestAction.buttons(row, gets: true, looksAfter: true) == [.replace])
+        #expect(RequestAction.more(row, gets: true, looksAfter: true) == [.another, .keep])
+        #expect(RequestAction.offered(row, gets: true, online: true, looksAfter: true) == [.replace, .another, .keep])
+        #expect(RequestAction.offered(row, gets: true, online: true).isEmpty, "without Look after the library")
+        #expect(RequestAction.replace.words(row) == "Replace anyway" && RequestAction.keep.words(row) == "Keep what I have")
+        #expect(RequestAction.finish.words(row) == "", "one the row doesn't take")
+        #expect(RequestAction.replace.leads(row) && !RequestAction.keep.leads(row) && !RequestAction.nextPeer.leads(row))
+        // while an answer is on its way: the one pressed says what it does, and nothing else is offered
+        let going = try Self.row(Self.job(1, Self.held), answering: .keep)
+        #expect(going.busy && RequestAction.buttons(going, gets: true, looksAfter: true) == [.keep])
+        #expect(RequestAction.keep.words(going) == "Keeping yours\u{2026}")
+        #expect(RequestAction.more(going, gets: true, looksAfter: true).isEmpty)
+        // stopped part way: Finish replacing alone; failed: its one answer the main, Same source again its •••
+        #expect(RequestAction.buttons(try Self.row(Self.job(2, Self.stopped)), gets: true, looksAfter: true) == [.finish])
+        let failed = try Self.row(Self.job(3, Self.failed, status: "failed", error: "the transfer errored"))
+        #expect(RequestAction.buttons(failed, gets: true, looksAfter: true) == [.another])
+        #expect(RequestAction.more(failed, gets: true, looksAfter: true) == [.askAgain])
+        #expect(RequestAction.another.leads(failed))
+        #expect(RequestAction.allCases.allSatisfy { (action: RequestAction) -> Bool in
+            action.answer.map { (answer: ReplaceAnswer) -> Bool in RequestAction.of(answer) == action } ?? true
+        })
+        #expect(ReplaceAnswer.allCases.allSatisfy { (answer: ReplaceAnswer) -> Bool in RequestAction.of(answer).answer == answer })
+    }
+
+    @Test func theMacsAccentIsTheFirstThisPersonMayPress() {
+        let board = Self.board([Self.job(1, Self.held), Self.job(2, nil, status: "failed", error: "x", left: 2)])
+        var rows: [String: RequestRow] = [:]
+        for row in board.rows(.attention) { rows[row.key] = row }
+        let lines = RequestFilter.all.lines(board)
+        #expect(RequestColumns.primary(lines, rows: rows, gets: true, looksAfter: true) == "job-1")
+        #expect(RequestColumns.primary(lines, rows: rows, gets: true, looksAfter: false) == "job-2", "a button not drawn takes none")
+        #expect(RequestColumns.primary(lines, rows: rows, gets: false, looksAfter: true) == "job-1")
+        #expect(RequestColumns.primary(lines, rows: rows, gets: false, looksAfter: false) == nil)
+        // the phone's is the board's, whoever looks: the web's rule
+        #expect(board.rows(.attention).map { $0.replacePrimary } == [true, false])
+        #expect(board.rows(.attention).map { $0.nextPeer?.primary ?? false } == [false, false])
+    }
+
+    @Test func theMacsNoteHoldsWhatTheRowSaysAndItsProgressCellStaysEmpty() throws {
+        let held = try Self.row(Self.job(1, Self.held))
+        let note = try #require(RequestNote.of(held, gets: true, looksAfter: true))
+        #expect(note.waiting == Self.heldWords && note.counts == "Of its 10 songs: 1 looks lossy.")
+        #expect(note.purpose == nil && note.detail == nil && note.notice == nil && note.question == nil && note.off.isEmpty)
+        #expect(held.reason == nil && held.problem == nil, "nothing for the Progress cell")
+        let asking = RequestNote.of(held, gets: true, looksAfter: true, asking: true)
+        #expect(asking?.question == ReplaceCopy.replaceAnywayQuestion)
+        #expect(RequestNote.of(held, gets: true, looksAfter: false)?.off == [ReplaceCopy.replaceOff])
+        #expect(RequestNote.of(held, gets: false, looksAfter: true)?.off == [RequestWords.getOff])
+        // the plan's own words only for whoever runs deadwax
+        let paused = try Self.row(Self.job(2, Self.paused))
+        #expect(RequestNote.of(paused, gets: true, looksAfter: true)?.detail == nil)
+        #expect(RequestNote.of(paused, gets: true, looksAfter: true, runs: true)?.detail == "96 MB free")
+        // on its way: what it is for; being checked: nothing under it, no cancel, and its words in the cell
+        let coming = try Self.row(Self.job(3, JobReplaces(state: .coming), status: "downloading"))
+        #expect(coming.section == .downloading && coming.cancel == .ready)
+        #expect(RequestNote.of(coming, gets: false)?.purpose == ReplaceCopy.toReplace)
+        #expect(RequestNote.of(coming, gets: false)?.off == [])
+        let checking = try Self.row(Self.job(4, JobReplaces(state: .checking), status: "organizing"))
+        #expect(checking.section == .downloading && checking.cancel == nil && RequestNote.of(checking, gets: true) == nil)
+        #expect(RequestColumns.progressText(checking) == ReplaceCopy.checking)
+        #expect(RequestColumns.progressHelp(checking).contains(ReplaceCopy.checking))
+        // refused, the next source being asked
+        let notice = DownloadNotice(text: "The copy from bob looks lossy.", kind: "refused", from: "bob", moving: true)
+        let moving = try Self.row(Self.job(5, JobReplaces(state: .moving, words: "The copy from bob looks lossy."),
+                                           status: "failed", error: "The copy from bob looks lossy.", notice: notice))
+        let asked = try #require(RequestNote.of(moving, gets: true, looksAfter: true))
+        #expect(asked.red && asked.notice == "The copy from bob looks lossy." && asked.asking == ReplaceCopy.askingNext)
+        // an ordinary refused row says nothing more than it did, whoever looks
+        let plain = try Self.row(Self.job(6, nil, status: "failed", error: "x", left: 2))
+        #expect(RequestNote.of(plain, gets: false) == nil && RequestNote.of(plain, gets: true, looksAfter: true, runs: true) == nil)
+    }
+
+    @Test func aSettledReplacesChipNeverSaysInYourLibrary() throws {
+        let ended = "Nothing was replaced. This album isn't as it was when you asked."
+        let cases: [(JobReplaces, String, RequestTone, String)] = [
+            (JobReplaces(state: .replaced, words: "Replaced 10 songs with the copy from bob."), "Replaced", .plain,
+             "Replaced 10 songs with the copy from bob"),
+            (JobReplaces(state: .kept, words: "You kept the copy you have."), "Kept Yours", .plain, "You kept the copy you have"),
+            (JobReplaces(state: .ended, words: ended), "Nothing Replaced", .warning, String(ended.dropLast())),
+        ]
+        for (replaces, chip, tone, line) in cases {
+            // whatever its status and outcome would have said of an ordinary download
+            let row = try Self.row(Self.job(1, replaces, status: "organized", outcome: "filed"))
+            #expect(row.section == .done && row.chip == chip && row.lineTone == tone)
+            #expect(row.line.hasPrefix(line), "\(row.line)")
+            #expect(!row.line.contains("In your library"))
+            #expect((row.opens != nil) == (replaces.state == .replaced))
+            #expect(chip.count <= 23)
+        }
+    }
+
+    @Test func voiceOverHearsWhatTheRowShows() throws {
+        let held = try Self.row(Self.job(1, Self.held))
+        let mac = RequestSpoken.row(held, runs: false, gets: true, looksAfter: true)
+        #expect(mac == "Moon Safari, Air, from bob, \(Self.heldWords), Of its 10 songs: 1 looks lossy.")
+        #expect(RequestSpoken.row(held, runs: false, gets: true, looksAfter: true, asking: true)
+                == "\(mac), \(ReplaceCopy.replaceAnywayQuestion)")
+        #expect(RequestSpoken.row(held, runs: false, gets: true).hasSuffix(ReplaceCopy.replaceOff))
+        #expect(RequestSpoken.card(held, runs: false, gets: true, looksAfter: true)
+                == "Moon Safari, Air \u{00B7} from bob, \(Self.heldWords), Of its 10 songs: 1 looks lossy.")
+        #expect(RequestSpoken.card(held, runs: false, gets: true, looksAfter: false).hasSuffix(ReplaceCopy.replaceOff))
+        let failed = try Self.row(Self.job(2, Self.failed, status: "failed", error: "the transfer errored"))
+        let card = RequestSpoken.card(failed, runs: false, gets: true, looksAfter: true)
+        let purpose = try #require(card.range(of: ReplaceCopy.toReplace))
+        let reason = try #require(card.range(of: failed.reason ?? "-"))
+        #expect(purpose.lowerBound < reason.lowerBound, "what it is for, then what became of it")
+        #expect(card.components(separatedBy: ReplaceCopy.toReplace).count == 2)
+        let row = RequestSpoken.row(failed, runs: false, gets: true, looksAfter: true)
+        #expect(row.components(separatedBy: ReplaceCopy.toReplace).count == 2, "\(row)")
     }
 }

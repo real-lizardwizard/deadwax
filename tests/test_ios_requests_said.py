@@ -164,7 +164,7 @@ def test_the_phones_cards_say_what_happened_where_the_spec_puts_it():
     # source, between the reason and the buttons
     attention = body(cards, "struct AttentionCardView: View {")
     order = ["CardLine(words: row.line)", "CardFacts(row: row)", "if let reason = row.reason", "CardNotice(row: row)",
-             "CardNext(row: row, gets: gets)", "if gets && ways { ButtonPair"]
+             "CardNext(row: row, gets: gets)", "if !ways.none && !asking { ButtonPair"]
     at = [attention.index(part) for part in order]
     assert at == sorted(at), order
     next_ = body(cards, "private struct CardNext: View {")
@@ -193,7 +193,9 @@ def test_a_notice_that_is_the_error_is_drawn_once():
     filter_ = flat(bare(core("RequestFilter.swift")))
     assert "red: row.notice != nil && row.noticeIsReason," in filter_
     assert "if !row.noticeIsReason { said.append(row.notice) }" in filter_
-    assert "said += [shown.red ? nil : shown.notice, shown.lead, shown.summary]" in filter_
+    #? (F4c) between them what a replace says: what it is for (before the reason on a refused row), its waiting sentence
+    assert ("said += [row.section == .attention ? nil : shown.purpose, shown.red ? nil : shown.notice] "
+            "said += [shown.waiting, shown.counts, shown.detail, shown.lead, shown.summary, shown.asking]") in filter_
     # (after review - App Design's ruling 2) the notice is the reason on a refused row whose error it begins with - the
     # web's noticeIsError (2.1.67) exactly: the error trimmed, one final full stop dropped, a non-empty error, compared
     # with the notice (trimmed already) unit for unit, no case folded - and then the reason line IS the notice, with
@@ -280,7 +282,7 @@ def test_the_next_source_is_drawn_only_where_another_source_is_offered():
         assert not re.search(r"\brow\.next\b(?!Peer)", code), name
     #? (U6c-1) asked once for the table, as the row line asked it for each row
     table = flat(bare(source(MAC_PAGE)))
-    assert "let gets = server.access.can(.request)" in table and "RequestNote.of(row, gets: gets)" in table
+    assert "let gets = server.access.can(.request)" in table and "RequestNote.of(row, gets: gets, " in table
 
 
 # ----------------------------------------------------------------------------- the Mac's table
@@ -290,7 +292,9 @@ def test_the_row_note_is_part_of_the_row_and_a_row_without_one_is_as_tall_as_bef
     #? now (MacColumnList): its note the page's, given as the list's `below` - drawn under the cells inside the row
     page = flat(bare(source(MAC_PAGE)))
     table = body(page, "private func table(_ board: RequestsView) -> some View {")
-    assert ("below: { (row: RequestRow, on: Bool) -> AnyView? in RequestNote.of(row, gets: gets).map "
+    #? (F4c) with who may answer a replace, whoever runs deadwax, and the row asking before Replace Anyway
+    assert ("below: { (row: RequestRow, on: Bool) -> AnyView? in RequestNote.of(row, gets: gets, looksAfter: looksAfter, "
+            "runs: runs, asking: row.key == asked).map "
             "{ (note: RequestNote) -> AnyView in AnyView(rowNote(note, on: on)) } },") in table
     #? (U6c-2) the shared list and its header (MacColumnFit moved there with the header, line for line)
     shared = flat(bare(source("Mac/Components/MacColumnList.swift") + source("Mac/Components/MacColumnHeader.swift")))
@@ -310,7 +314,8 @@ def test_the_row_note_is_part_of_the_row_and_a_row_without_one_is_as_tall_as_bef
                  ".modifier(MacRowVoicing(voice: voice?(row), selected: on) {"):
         assert part in after, part
     assert ("return MacRowVoice(label: RequestSpoken.row(row, runs: server.access.seesDetail, gets: "
-            "server.access.can(.request), note: openNote(row)), actions: actions, button: row.opens != nil)") in page
+            "server.access.can(.request), looksAfter: server.access.can(.library), asking: asked != nil, note: openNote(row)), "
+            "actions: actions, button: row.opens != nil)") in page
     # the note: from the album's words to a cell's 10 short of the buttons, the words' face at .s, wrapped whole - no
     # height of its own, nothing cut - (U6c-1) as wide as the columns before the buttons (MacColumnFit.span), so a
     # column hidden gives its room up; with every column shown its words' room is RequestColumns.noteWidth's, as before
@@ -328,7 +333,10 @@ def test_the_row_note_is_part_of_the_row_and_a_row_without_one_is_as_tall_as_bef
     assert "Text(words).foregroundStyle(on ? DWPalette.selt : DWPalette.t2)" in words
     # Core says when there is one: never with neither (RequestsSaidTests' aRowWithNoNoticeAndNoNextSourceTakesNoNote)
     filter_ = flat(bare(core("RequestFilter.swift")))
-    assert "guard row.notice != nil || next != nil else { return nil }" in filter_
+    #? (F4c) - nor any of what a replace's row says
+    assert "return note.isEmpty ? nil : note" in filter_
+    assert ("let lines = [notice, lead, summary, purpose, waiting, counts, detail, asking, question] "
+            "return off.isEmpty && lines.allSatisfy") in filter_
 
 
 def test_the_progress_cell_says_the_time_left_and_is_whole_in_its_help():

@@ -435,6 +435,8 @@ def test_a_manual_search_is_as_it_was():
     assert body(code(ROUTES), "func sourcesQueued(_ id: Int) -> Bool {").endswith("return get.from != .requests }")
     assert "guard navigation.sourcesQueued(get.request.id) else { return } player.say(" in code(MAC_TAB)
     for text in (screen, mac):
-        for new in ("RequestWords.gotten", "didntStart", "refusalSaid", "downloadsAsked", "Notice.announce", "onJoined",
+        for new in ("RequestWords.gotten", "didntStart", "refusalSaid", "downloadsAsked", "onJoined",
                     "player.say", "lastAsked", "holdGet", "holdJoin", "sheetGone", "SheetHold"):
             assert new not in text, new
+        #? (F4c) the one line either page announces is Replace anyway's question, as it takes its buttons' place
+        assert text.count("Notice.announce(") == text.count("Notice.announce(ReplaceCopy.replaceAnywayQuestion)") == 1

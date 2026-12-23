@@ -473,6 +473,7 @@ Not in it: server settings' choices and group names, which arrive from the serve
 | QueuePageWords.heading | Still to play, again | Still to Play, Again |
 | QueuePickWords.cancel | Cancel | Cancel |
 | RandomPullWords.playRandomAlbum | Play a random album | Play a Random Album |
+| ReplaceCopy.notNow | Not now | Not Now |
 | RequestColumns.title | Album | Album |
 | RequestColumns.title | Artist | Artist |
 | RequestColumns.title | From | From |
@@ -744,6 +745,16 @@ Not in it: server settings' choices and group names, which arrive from the serve
 | RequestWords.tryingAnother | Trying another source… | Trying Another Source… |
 | RequestWords.sameSource | Same source again | Same Source Again |
 | RequestWords.tryingSame | Trying again… | Trying Again… |
+| ReplaceCopy.Button.label | Replace anyway | Replace Anyway |
+| ReplaceCopy.Button.label | Try another source | Try Another Source |
+| ReplaceCopy.Button.label | Keep what I have | Keep What I Have |
+| ReplaceCopy.Button.label | Try again | Try Again |
+| ReplaceCopy.Button.label | Finish replacing | Finish Replacing |
+| ReplaceCopy.Button.busy | Replacing… | Replacing… |
+| ReplaceCopy.Button.busy | Trying another source… | Trying Another Source… |
+| ReplaceCopy.Button.busy | Keeping yours… | Keeping Yours… |
+| ReplaceCopy.Button.busy | Trying again… | Trying Again… |
+| ReplaceCopy.Button.busy | Finishing… | Finishing… |
 | RequestColumns.play | Play | Play |
 | RequestColumns.open | Open | Open |
 | CancelWords.action | Cancel download | Cancel Download |

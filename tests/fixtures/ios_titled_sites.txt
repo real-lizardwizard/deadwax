@@ -642,17 +642,19 @@ Mac/Manage/MacServerSettingsPage.swift | ServerSettings.title | table: ServerSet
 Mac/Manage/MacServerSettingsPage.swift | group.label | left out: server settings' choices and group names
 Mac/Manage/MacServerSettingsPage.swift | group.label | left out: server settings' choices and group names
 Mac/Requests/MacRequestsPage.swift | ManualSearch.search | table: ManualSearch.search
+Mac/Requests/MacRequestsPage.swift | ReplaceCopy.notNow | table: ReplaceCopy.notNow
 Mac/Requests/MacRequestsPage.swift | RequestColumns.title(column) | table: RequestColumns.title
 Mac/Requests/MacRequestsPage.swift | RequestWords.clearDone | table: RequestWords.clearDone
 Mac/Requests/MacRequestsPage.swift | RequestWords.clearDone | table: RequestWords.clearDone
 Mac/Requests/MacRequestsPage.swift | RequestWords.keepIt | table: RequestWords.keepIt
-Mac/Requests/MacRequestsPage.swift | action.words(row) | table: RequestColumns.cancel, RequestWords.anotherSource, RequestWords.tryingAnother, RequestWords.sameSource, RequestWords.tryingSame, RequestColumns.play, RequestColumns.open
-Mac/Requests/MacRequestsPage.swift | action.words(row) | table: RequestColumns.cancel, RequestWords.anotherSource, RequestWords.tryingAnother, RequestWords.sameSource, RequestWords.tryingSame, RequestColumns.play, RequestColumns.open
-Mac/Requests/MacRequestsPage.swift | action.words(row) | table: RequestColumns.cancel, RequestWords.anotherSource, RequestWords.tryingAnother, RequestWords.sameSource, RequestWords.tryingSame, RequestColumns.play, RequestColumns.open
-Mac/Requests/MacRequestsPage.swift | action.words(row) | table: RequestColumns.cancel, RequestWords.anotherSource, RequestWords.tryingAnother, RequestWords.sameSource, RequestWords.tryingSame, RequestColumns.play, RequestColumns.open
-Mac/Requests/MacRequestsPage.swift | action.words(row) | table: RequestColumns.cancel, RequestWords.anotherSource, RequestWords.tryingAnother, RequestWords.sameSource, RequestWords.tryingSame, RequestColumns.play, RequestColumns.open
-Mac/Requests/MacRequestsPage.swift | action.words(row) | table: RequestColumns.cancel, RequestWords.anotherSource, RequestWords.tryingAnother, RequestWords.sameSource, RequestWords.tryingSame, RequestColumns.play, RequestColumns.open
-Mac/Requests/MacRequestsPage.swift | action.words(row) | table: RequestColumns.cancel, RequestWords.anotherSource, RequestWords.tryingAnother, RequestWords.sameSource, RequestWords.tryingSame, RequestColumns.play, RequestColumns.open
+Mac/Requests/MacRequestsPage.swift | action.words(row) | table: RequestColumns.cancel, RequestWords.anotherSource, RequestWords.tryingAnother, RequestWords.sameSource, RequestWords.tryingSame, RequestColumns.play, RequestColumns.open, ReplaceCopy.Button.label, ReplaceCopy.Button.busy
+Mac/Requests/MacRequestsPage.swift | action.words(row) | table: RequestColumns.cancel, RequestWords.anotherSource, RequestWords.tryingAnother, RequestWords.sameSource, RequestWords.tryingSame, RequestColumns.play, RequestColumns.open, ReplaceCopy.Button.label, ReplaceCopy.Button.busy
+Mac/Requests/MacRequestsPage.swift | action.words(row) | table: RequestColumns.cancel, RequestWords.anotherSource, RequestWords.tryingAnother, RequestWords.sameSource, RequestWords.tryingSame, RequestColumns.play, RequestColumns.open, ReplaceCopy.Button.label, ReplaceCopy.Button.busy
+Mac/Requests/MacRequestsPage.swift | action.words(row) | table: RequestColumns.cancel, RequestWords.anotherSource, RequestWords.tryingAnother, RequestWords.sameSource, RequestWords.tryingSame, RequestColumns.play, RequestColumns.open, ReplaceCopy.Button.label, ReplaceCopy.Button.busy
+Mac/Requests/MacRequestsPage.swift | action.words(row) | table: RequestColumns.cancel, RequestWords.anotherSource, RequestWords.tryingAnother, RequestWords.sameSource, RequestWords.tryingSame, RequestColumns.play, RequestColumns.open, ReplaceCopy.Button.label, ReplaceCopy.Button.busy
+Mac/Requests/MacRequestsPage.swift | action.words(row) | table: RequestColumns.cancel, RequestWords.anotherSource, RequestWords.tryingAnother, RequestWords.sameSource, RequestWords.tryingSame, RequestColumns.play, RequestColumns.open, ReplaceCopy.Button.label, ReplaceCopy.Button.busy
+Mac/Requests/MacRequestsPage.swift | action.words(row) | table: RequestColumns.cancel, RequestWords.anotherSource, RequestWords.tryingAnother, RequestWords.sameSource, RequestWords.tryingSame, RequestColumns.play, RequestColumns.open, ReplaceCopy.Button.label, ReplaceCopy.Button.busy
+Mac/Requests/MacRequestsPage.swift | asked.label | table: ReplaceCopy.Button.label
 Mac/Requests/MacRequestsPage.swift | filter.label | table: RequestFilter.label
 Mac/Requests/MacRequestsPage.swift | option.label | table: RequestFilter.label
 Mac/Requests/MacRequestsPage.swift | row.cancelWords.action | table: CancelWords.action
@@ -884,10 +886,11 @@ Playlists/PlaylistsScreen.swift | PlaylistWords.shared | table: PlaylistWords.sh
 Playlists/PlaylistsScreen.swift | PlaylistWords.tryAgain | table: PlaylistWords.tryAgain
 Playlists/PlaylistsScreen.swift | PlaylistWords.yours | table: PlaylistWords.yours
 Requests/RequestCards.swift | ErrorWords.forWhoever | table: ErrorWords.forWhoever
-Requests/RequestCards.swift | RequestWords.keepIt | table: RequestWords.keepIt
+Requests/RequestCards.swift | action | table: CancelWords.action, ReplaceCopy.Button.label
 Requests/RequestCards.swift | again.label | table: RequestWords.sameSource, RequestWords.tryingSame
+Requests/RequestCards.swift | answerWords(button) | table: ReplaceCopy.Button.label, ReplaceCopy.Button.busy
+Requests/RequestCards.swift | keep | table: RequestWords.keepIt, ReplaceCopy.notNow
 Requests/RequestCards.swift | next.label | table: RequestWords.anotherSource, RequestWords.tryingAnother
-Requests/RequestCards.swift | row.cancelWords.action | table: CancelWords.action
 Requests/RequestCards.swift | words | component
 Requests/RequestsScreen.swift | ManualSearch.search | table: ManualSearch.search
 Requests/RequestsScreen.swift | RequestWords.clearDone | table: RequestWords.clearDone

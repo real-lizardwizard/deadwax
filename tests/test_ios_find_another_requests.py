@@ -5,7 +5,9 @@ Requests in the apps for a download that replaces a copy (F4c - notes/ios.md "Fi
 - what the apps READ: a row's `replaces` as /download/jobs sends it (from the real store, poller and routes over real
   FLACs - tests/test_replace_download.py's world), the notice of a copy refused and who it came from before, and who a
   Find leaves out;
-- what they SEND: an answer, one of the four the route takes, to a route that is Look after the library's.
+- what they SEND: an answer, one of the four the route takes, to a route that is Look after the library's;
+- how it is DRAWN: every answer asked about where it must be, sent from one place, by someone who may; the question before
+  Replace anyway its own and let go when the row moves on; nothing of it ever asked as a permission the page never gave.
 
 The rules and the words themselves are the web's, held case for case by Fixtures/requests/replace-vectors.json
 (ios/scripts/export-replace-vectors.cjs); the drawing's shared parts are tests/test_ios_requests_look.py's.
@@ -17,14 +19,16 @@ import sys
 from pathlib import Path
 from typing import get_args
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from src import replace_copy  # noqa: E402
 from src.routes import download as download_route  # noqa: E402
 from tests import test_replace_download as served  # noqa: E402
-from tests.test_ios_contract import (app_routes, assert_decodes, fields, literal_keys, returned_literals, struct_in,  # noqa: E402
-                                     swift_function, swift_raw_values)
-from tests.test_ios_requests_look import core, flat, kept  # noqa: E402
+from tests.test_ios_contract import (CORE, app_routes, assert_decodes, fields, literal_keys, returned_literals,  # noqa: E402
+                                     struct_in, swift_function, swift_raw_values)
+from tests.test_ios_requests_look import APP, bare, body, core, flat, kept, source  # noqa: E402
 from tests.test_logins import ROUTES  # noqa: E402
 
 # tests/test_replace_download.py's fixtures, used by name: bound by assignment, since pyflakes reads an imported fixture
@@ -34,6 +38,10 @@ says = served.says
 after = served.after
 
 COPY = "ReplaceCopy.swift"
+CARDS = "Requests/RequestCards.swift"
+SCREEN = "Requests/RequestsScreen.swift"
+MAC_PAGE = "Mac/Requests/MacRequestsPage.swift"
+MODEL = "Models/RequestsModel.swift"
 
 
 # ---------------------------------------------------------------------------- what the apps read
@@ -136,3 +144,128 @@ def test_an_answer_is_sent_as_the_route_takes_it(world, says):
     job_id = served.ask(world)
     early = served.answer(world, slskd, job_id, "keep")
     assert (early.status_code, early.json()["detail"]) == (409, download_route.NOT_OPEN)
+
+
+# ---------------------------------------------------------------------------- how it is drawn
+
+def calls(code: str, name: str) -> list[str]:
+    """Every call of `name(` in `code`, its brackets matched."""
+    found = []
+    for match in re.finditer(r"(?<![\w.])" + re.escape(name) + r"\(" if name[0].isupper() else re.escape(name) + r"\(", code):
+        depth, at = 0, match.end() - 1
+        for index in range(at, len(code)):
+            depth += {"(": 1, ")": -1}.get(code[index], 0)
+            if depth == 0:
+                found.append(code[match.start():index + 1])
+                break
+    return found
+
+
+@pytest.mark.parametrize("name", [CARDS, SCREEN, MAC_PAGE])
+def test_every_page_says_who_may_answer(name):
+    # Core's `looksAfter` is off unless a page says otherwise, so a call that forgets it would hide the answers from
+    # everyone - or draw the row without its reason. The two that leave it out are cards no answer is ever on: a download
+    # on its way or waiting, and a done one
+    code = flat(bare(source(name)))
+    for call in ("RequestSpoken.card", "RequestSpoken.row", "RequestAction.offered", "RequestAction.buttons",
+                 "RequestAction.more", "RequestNote.of", "RequestColumns.primary", ".ways", ".questioned", ".question"):
+        for found in calls(code, call):
+            if name == CARDS and "gets: true" in found:
+                continue
+            assert re.search(r"looksAfter: (looksAfter|server\.access\.can\(\.library\))[,)]", found), found
+    if name != CARDS:
+        assert "looksAfter: server.access.can(.library)" in code or "let looksAfter = server.access.can(.library)" in code
+
+
+@pytest.mark.parametrize("name, asks, sends", [
+    (SCREEN, "private func answered(_ row: RequestRow, _ button: ReplaceCopy.Button) {", "requests.answer(row, button.answer)"),
+    (MAC_PAGE, "private func answered(_ action: RequestAction, _ row: RequestRow) {", "requests.answer(row, button.answer)"),
+])
+def test_replace_anyway_asks_in_the_row_first(name, asks, sends):
+    code = flat(bare(source(name)))
+    # an answer that asks opens the question and sends nothing; the question's own button sends it, of the row as the
+    # board has it now - and nothing else on the page sends one
+    answered = body(code, asks)
+    assert ("if button.asks { replacing = row.key Notice.announce(ReplaceCopy.replaceAnywayQuestion) } else { "
+            + sends + " }") in answered
+    assert "!row.busy" in answered
+    now = body(code, "private func replaceNow() {")
+    assert "let live = questioned(requests.board) replacing = nil guard let live, let button = live.question(" in now
+    assert "requests.answer(live, button.answer)" in now
+    assert len(calls(code, "requests.answer")) == 2
+    # its own state, never the cancel question's, and let go as the row moves on: whatever the board says next
+    assert "@State private var replacing: String?" in code
+    assert "replacing = questioned(now)?.key" in code
+    closing = code[:code.index("replacing = questioned(now)?.key")]
+    assert re.match(r"\.onChange\(of: (requests\.)?board\)", closing[closing.rindex(".onChange("):])
+    asked = body(code, "private func questioned(_ board: RequestsView) -> RequestRow? {")
+    assert "board.questioned(replacing, " in asked
+    for cancel in ("tappedCancel", "cancelNow" if name == SCREEN else "confirmed"):
+        assert "replacing" not in body(code, f"private func {cancel}(")
+
+
+def test_the_question_stands_in_the_buttons_place():
+    cards = flat(bare(source(CARDS)))
+    attention = body(cards, "struct AttentionCardView: View {")
+    assert "if !ways.none && !asking { ButtonPair" in attention
+    assert ("if asking, let button = ways.asks { CardQuestion(question: ReplaceCopy.replaceAnywayQuestion, "
+            "keep: ReplaceCopy.notNow, action: button.label, spoken: ReplaceCopy.questionLabel(row.title), "
+            "onKeep: onNotNow, onConfirm: onReplace)") in attention
+    page = flat(bare(source(MAC_PAGE)))
+    actions = body(page, "@ViewBuilder private func actionsCell(_ row: RequestRow, primary: String?) -> some View {")
+    assert ("Button(ReplaceCopy.notNow.titled) { replacing = nil } .buttonStyle(DWButtonStyle(size: .small)) "
+            "Button(asked.label.titled) { replaceNow() } .buttonStyle(DWButtonStyle(kind: .danger, size: .small))") in actions
+    voice = body(page, "private func voice(_ row: RequestRow) -> MacRowVoice {")
+    assert ("actions = [MacRowAction(words: ReplaceCopy.notNow) { replacing = nil }, "
+            "MacRowAction(words: asked.label) { replaceNow() }]") in voice
+
+
+def test_what_a_replace_says_is_drawn_as_sent_on_both_devices():
+    # the sentence of a copy that waits in the warning amber, never the red of a failure; the plan's own words only for
+    # whoever runs deadwax; nothing of the server's ever titled
+    replace = body(flat(bare(source(CARDS))), "private struct CardReplace: View {")
+    assert "if let waiting = replace.waiting { CardLine(words: waiting, colour: DWPalette.amberText) }" in replace
+    assert "if runs, let detail = replace.waitingDetail { DetailLine(detail: detail) }" in replace
+    assert "if let counts = replace.counts { CardLine(words: counts) }" in replace
+    assert "if let purpose = replace.purpose { CardLine(words: purpose) }" in replace and ".titled" not in replace
+    note = body(flat(bare(source(MAC_PAGE))), "private func rowNote(_ note: RequestNote, on: Bool) -> some View {")
+    order = ["note.purpose", "note.notice", "note.waiting", "note.counts", "note.detail", "nextWords(note, on: on)",
+             "note.asking", "note.off", "note.question"]
+    at = [note.index(part) for part in order]
+    assert at == sorted(at) and ".titled" not in note
+    assert "if let waiting = note.waiting { Text(waiting).foregroundStyle(DWPalette.amberText) }" in note
+    made = body(flat(bare(core("RequestFilter.swift"))), "public static func of(")
+    assert "note.detail = runs ? replace.waitingDetail : nil" in made
+    # and what a download on its way is for, on its card
+    assert "if let purpose = row.replace?.purpose { CardLine(words: purpose) }" in \
+        body(flat(bare(source(CARDS))), "struct JobCardView: View {")
+
+
+def test_an_answer_is_sent_once_and_only_a_look_that_shows_it_untaken_brings_the_buttons_back():
+    model = flat(bare(source(MODEL)))
+    answer = body(model, "func answer(_ row: RequestRow, _ answer: ReplaceAnswer) {")
+    guard = answer[:answer.index("else { return }")]
+    for part in ("!row.busy", "overlays.answering[id] == nil", "!overlays.retrying.contains(id)", "reachability.online"):
+        assert part in guard, part
+    assert answer.index("overlays.answering[id] = pressed") < answer.index("redraw()") < answer.index("write {")
+    # no reply in time: a look at once, and no refusal said before it
+    assert ("if RequestOverlays.unanswered(error) { self.unheard[id] = problem self.overlays = "
+            "self.overlays.answerUnheard(id) } else { self.givenBack(id, problem) self.redraw() } self.kick()") in answer
+    assert len(calls(model, "client.answerReplacement")) == 1
+    everywhere = [file for file in APP.rglob("*.swift") if "answerReplacement(" in bare(file.read_text(encoding="utf-8"))]
+    assert [file.name for file in everywhere] == ["RequestsModel.swift"]
+    # an ordinary retry never goes out while an answer is on its way
+    assert "overlays.answering[id] == nil" in body(model, "func retry(_ row: RequestRow, same: Bool) {")
+    # a new person: nothing of the last one's
+    assert "unheard = [:]" in body(model, "func reset() {")
+
+
+def test_the_words_this_slice_leaves_undrawn_are_the_next_ones():
+    # who is offered another copy, Sources' lines and the question before a Get are Core's already (the vectors hold
+    # them); no page draws one yet, and no Find or Get sends `replaces` - slice 3's
+    drawn = "\n".join(bare(file.read_text(encoding="utf-8")) for file in sorted(APP.rglob("*.swift")))
+    for name in ("findAnother", "confirmWords", "sourcesHead", "leftOutWords"):
+        assert f"ReplaceCopy.{name}" not in drawn, name
+    for struct in ("FindCandidatesBody", "EnqueueBody", "GetRelease"):
+        assert "replaces" not in fields(struct), struct
+    assert (CORE / COPY).exists()

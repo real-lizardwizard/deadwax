@@ -388,6 +388,7 @@ struct TitleCaseTableTests {
         ("QueuePageWords.heading", ["Still to play", "Still to play, again"].map(QueuePageWords.heading)),
         ("QueuePickWords.cancel", [QueuePickWords.cancel]),
         ("RandomPullWords.playRandomAlbum", [RandomPullWords.playRandomAlbum]),
+        ("ReplaceCopy.notNow", [ReplaceCopy.notNow]),
         ("RequestColumns.title", RequestColumns.Column.allCases.map(RequestColumns.title)),
         ("RequestWords.clearDone", [RequestWords.clearDone]),
         ("RequestWords.gettingAlbums", [RequestWords.gettingAlbums]),
@@ -548,6 +549,9 @@ struct TitleCaseTableTests {
         ("RequestWords.tryingAnother", [RequestWords.tryingAnother]),
         ("RequestWords.sameSource", [RequestWords.sameSource]),
         ("RequestWords.tryingSame", [RequestWords.tryingSame]),
+        // (F4c) the answers to a download that replaces a copy, and their words while on their way
+        ("ReplaceCopy.Button.label", replaceButtons.map(\.label)),
+        ("ReplaceCopy.Button.busy", replaceButtons.map(\.busy)),
         ("RequestColumns.play", [RequestColumns.play]),
         ("RequestColumns.open", [RequestColumns.open]),
         ("CancelWords.action", [PerPerson.cancelDefault.action,
@@ -663,6 +667,16 @@ struct TitleCaseTableTests {
     static let recordAgain: [String] = {
         let saved = DeckRecordingStatus.saved(seconds: 20, bytes: 1_258_291, name: "deck.wav")
         return [TurntableDebugRows.recordAgain(saved, turntable: true)].compactMap { $0 }
+    }()
+
+    /// (F4c) Every answer's button a download that replaces a copy can have: a copy held's, one paused's, one stopped's.
+    static let replaceButtons: [ReplaceCopy.Button] = {
+        let held = JobReplaces(state: .held, answers: [.replace, .another, .keep])
+        let paused = JobReplaces(state: .paused, answers: [.replace])
+        let stopped = JobReplaces(state: .stopped, answers: [.finish])
+        return [held, paused, stopped].flatMap { (replaces: JobReplaces) -> [ReplaceCopy.Button] in
+            ReplaceCopy.buttons(replaces)
+        }
     }()
 
     /// An output's setting, for the EQ's short setting: its correction and its tone.

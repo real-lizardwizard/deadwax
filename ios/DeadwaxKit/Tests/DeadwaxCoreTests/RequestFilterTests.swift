@@ -255,7 +255,8 @@ import Testing
         #expect(RequestAction.more(first, gets: true) == [])
         // the words: the app's own
         #expect(RequestAction.allCases.map { $0.words(refused) }
-                == ["Cancel", "Another source \u{00B7} 2 left", "Same source again", "Play", "Open"])
+                == ["Cancel", "Another source \u{00B7} 2 left", "Same source again", "Play", "Open", "", "", "", ""],
+                "(F4c) a replace's answers are no ordinary row's (FindAnotherRequestsTests)")
     }
 
     // MARK: what VoiceOver hears

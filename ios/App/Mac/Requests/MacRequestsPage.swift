@@ -46,6 +46,11 @@ import SwiftUI
 ///   row the next source Another source would take (RequestNote); a row with neither is as tall as before. Above the
 ///   status bar, the selected download's line (RequestSelected): who, where from, its quality and size, which try and
 ///   who it came from before. Its quality and size are in its help and what VoiceOver hears too.
+/// - **A download that replaces a copy** (F4c - notes/ios.md "Find Another Copy in the apps' Requests (F4c, 23 Dec)"): the
+///   sentence of a copy that waits for an answer, its counts and what the download is for in the row's note, its Progress
+///   cell empty; the row's button its main answer, the rest its •••, for someone with Look After the Library. Replace
+///   Anyway asks first, in the note, Not Now and Replace Anyway in the buttons' place, until the row stops offering it.
+///   Done, its chip says Replaced, Kept Yours or Nothing Replaced, deadwax's own sentence its help.
 /// - **The status bar**: "1 downloading", "2 waiting", "1 needs attention", "3 done", and the speed summed.
 /// - The edges as the phone has them: deadwax out of reach, a look that failed (the rows below as last answered),
 ///   downloads not kept track of, nothing yet.
@@ -68,6 +73,9 @@ struct MacRequestsPage: View {
     /// The row whose Cancel is asking first - kept as the board has it now (RequestFilter.cancellable), and let go
     /// once it can't be cancelled any more.
     @State private var confirming: RequestRow?
+    /// (F4c) The row asking before Replace Anyway, by its key - never the cancel question's - and let go once the row
+    /// stops offering it (RequestsView.questioned).
+    @State private var replacing: String?
     /// (U8d) The words in the toolbar's Artist and Album boxes - kept here, so they outlast Sources ended without a
     /// download asked for, and emptied after one (`manualEnded`); handed to the fields as a binding, so a letter typed
     /// redraws the fields, never the table. (Its fix round) Named for the boxes: no other name on the page is it.
@@ -139,6 +147,7 @@ struct MacRequestsPage: View {
             if let asked = confirming {
                 confirming = RequestFilter.cancellable(asked.key, in: now)
             }
+            replacing = questioned(now)?.key
         }
         .onChange(of: filter) { (_: RequestFilter, now: RequestFilter) -> Void in
             // a selection the filter hides is let go, so Return never opens a row out of sight
@@ -359,8 +368,12 @@ struct MacRequestsPage: View {
         let lines = drawnLines(board, rows: rows)
         let drawn = MacTable.rows(lines).compactMap { (key: String) -> RequestRow? in rows[key] }
         // (U6c-1, App Design's answer 6) the one Another source in the accent: the first drawn
-        let primary = RequestColumns.primary(lines, rows: rows)
+        // - (F4c) or a replace's main answer - of those this person may press
         let gets = server.access.can(.request)
+        let looksAfter = server.access.can(.library)
+        let primary = RequestColumns.primary(lines, rows: rows, gets: gets, looksAfter: looksAfter)
+        let runs = server.access.seesDetail
+        let asked = questioned(board)?.key
         return MacColumnList(columns: Self.columns, rows: drawn, lines: Self.headed(lines),
                              controls: [Self.buttonsColumn],
                              voice: { (row: RequestRow) -> MacRowVoice in voice(row) },
@@ -370,7 +383,8 @@ struct MacRequestsPage: View {
                              below: { (row: RequestRow, on: Bool) -> AnyView? in
                                  // (U2c) what happened, under the row's cells and part of the row: with none, the row
                                  // is as tall as it was
-                                 RequestNote.of(row, gets: gets).map { (note: RequestNote) -> AnyView in
+                                 RequestNote.of(row, gets: gets, looksAfter: looksAfter, runs: runs,
+                                                asking: row.key == asked).map { (note: RequestNote) -> AnyView in
                                      AnyView(rowNote(note, on: on))
                                  }
                              },
@@ -468,17 +482,26 @@ struct MacRequestsPage: View {
     /// which try included (RequestSpoken.row), its actions named as its buttons are - a button only where its activation
     /// does something (a done row, which opens).
     private func voice(_ row: RequestRow) -> MacRowVoice {
-        let actions = offered(row).map { (action: RequestAction) -> MacRowAction in
+        var actions = offered(row).map { (action: RequestAction) -> MacRowAction in
             MacRowAction(words: action.words(row)) { act(action, row) }
         }
+        // (F4c) while it asks before Replace Anyway, the question's two answers
+        let asked = askedAnswer(row)
+        if let asked {
+            actions = [MacRowAction(words: ReplaceCopy.notNow) { replacing = nil },
+                       MacRowAction(words: asked.label) { replaceNow() }]
+        }
         return MacRowVoice(label: RequestSpoken.row(row, runs: server.access.seesDetail,
-                                                    gets: server.access.can(.request), note: openNote(row)),
+                                                    gets: server.access.can(.request),
+                                                    looksAfter: server.access.can(.library), asking: asked != nil,
+                                                    note: openNote(row)),
                            actions: actions, button: row.opens != nil)
     }
 
     /// Everything a row offers: its buttons', its •••'s, its right-click's and VoiceOver's.
     private func offered(_ row: RequestRow) -> [RequestAction] {
-        RequestAction.offered(row, gets: server.access.can(.request), online: reachability.online)
+        RequestAction.offered(row, gets: server.access.can(.request), online: reachability.online,
+                              looksAfter: server.access.can(.library))
     }
 
     /// A row's cell in the column at `column` (RequestColumns.Column's order): the list lays it out, 10 in either side
@@ -506,7 +529,7 @@ struct MacRequestsPage: View {
         case .speed:
             speedCell(row)
         case .actions:
-            buttons(row, primary: primary)
+            actionsCell(row, primary: primary)
                 .frame(maxWidth: .infinity, alignment: .trailing)
         }
     }
@@ -516,16 +539,40 @@ struct MacRequestsPage: View {
     /// (noteTrailing) - to the end of the Speed column with every column shown - in the words' face at .s, wrapped whole
     /// and never cut: the notice as the server sent it in the second colour (in red where it is, or begins with, the
     /// row's error, its Progress cell then empty, so it is drawn once), and the next source's lead in the first text
-    /// colour, " - ", its summary in the second.
+    /// colour, " - ", its summary in the second. (F4c) A replace's: what it is for before what became of it; the sentence
+    /// of a copy that waits in the warning amber, its counts, and the plan's own words for whoever runs deadwax; that the
+    /// next source is being asked, what this person may not press, and Replace Anyway's question while the row asks it.
     private func rowNote(_ note: RequestNote, on: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        let quiet = on ? DWPalette.selt : DWPalette.t2
+        return VStack(alignment: .leading, spacing: 2) {
+            if let purpose = note.purpose {
+                Text(purpose).foregroundStyle(quiet)
+            }
             if let notice = note.notice {
                 Text(notice)
                     .foregroundStyle(note.red ? DWPalette.redChipText : on ? DWPalette.selt : DWPalette.t2)
             }
+            if let waiting = note.waiting {
+                Text(waiting).foregroundStyle(DWPalette.amberText)
+            }
+            if let counts = note.counts {
+                Text(counts).foregroundStyle(quiet)
+            }
+            if let detail = note.detail {
+                Text(detail).foregroundStyle(quiet)
+            }
             if let next = nextWords(note, on: on) {
                 // one Text, so it wraps as a sentence
                 next
+            }
+            if let asking = note.asking {
+                Text(asking).foregroundStyle(quiet)
+            }
+            ForEach(note.off, id: \.self) { (words: String) in
+                Text(words).foregroundStyle(quiet)
+            }
+            if let question = note.question {
+                Text(question).foregroundStyle(on ? DWPalette.selt : DWPalette.head)
             }
         }
         .font(Typeface.Mac.text(.small))
@@ -636,7 +683,9 @@ struct MacRequestsPage: View {
         let shown = row.problem ?? reason
         var said = [row.problem != nil ? reason : nil, row.tries, row.askedBy]
         if runs { said += [row.reasonDetail, row.problemDetail] }
-        if !server.access.can(.request) && (row.nextPeer != nil || row.askAgain != nil) { said.append(RequestWords.getOff) }
+        let ways = row.ways(gets: server.access.can(.request), looksAfter: server.access.can(.library))
+        // (F4c) a replace's row says it in its note
+        if ways.getOff && row.replace == nil { said.append(RequestWords.getOff) }
         return ([shown] + said).compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "\n")
     }
 
@@ -658,13 +707,29 @@ struct MacRequestsPage: View {
             .lineLimit(1)
     }
 
-    /// The buttons column (240): the row's main action - a done row's Play and Open - and its ••• for the rest.
-    /// `primary`: the row whose Another source is the accent's (RequestColumns.primary).
+    /// The buttons column (240): the row's buttons - (F4c) while it asks before Replace Anyway, the question's two answers
+    /// in their place.
+    @ViewBuilder private func actionsCell(_ row: RequestRow, primary: String?) -> some View {
+        if let asked = askedAnswer(row) {
+            HStack(spacing: 6) {
+                Button(ReplaceCopy.notNow.titled) { replacing = nil }
+                    .buttonStyle(DWButtonStyle(size: .small))
+                Button(asked.label.titled) { replaceNow() }
+                    .buttonStyle(DWButtonStyle(kind: .danger, size: .small))
+            }
+        } else {
+            buttons(row, primary: primary)
+        }
+    }
+
+    /// The row's main action - a done row's Play and Open - and its ••• for the rest. `primary`: the row whose Another
+    /// source - (F4c) or main answer - is the accent's (RequestColumns.primary).
     private func buttons(_ row: RequestRow, primary: String?) -> some View {
         let gets = server.access.can(.request)
-        let more = RequestAction.more(row, gets: gets)
+        let looksAfter = server.access.can(.library)
+        let more = RequestAction.more(row, gets: gets, looksAfter: looksAfter)
         return HStack(spacing: 6) {
-            ForEach(RequestAction.buttons(row, gets: gets), id: \.self) { (action: RequestAction) in
+            ForEach(RequestAction.buttons(row, gets: gets, looksAfter: looksAfter), id: \.self) { (action: RequestAction) in
                 button(action, row, primary: primary)
             }
             if !more.isEmpty {
@@ -693,9 +758,9 @@ struct MacRequestsPage: View {
                 .disabled(row.cancel == .cancelling || !reachability.online)
                 // Leave's reason: who else asked for it
                 .help([RequestWords.cancelLabel(row), row.askedBy].compactMap { $0 }.joined(separator: "\n"))
-        case .nextPeer:
-            Button(action.words(row).titled) { act(.nextPeer, row) }
-                .buttonStyle(DWButtonStyle(kind: Self.nextKind(row, primary: primary), size: .small))
+        case .nextPeer, .replace, .another, .keep, .finish:
+            Button(action.words(row).titled) { act(action, row) }
+                .buttonStyle(DWButtonStyle(kind: Self.nextKind(action, row, primary: primary), size: .small))
         case .askAgain:
             Button(action.words(row).titled) { act(.askAgain, row) }
                 .buttonStyle(DWButtonStyle(size: .small))
@@ -718,9 +783,10 @@ struct MacRequestsPage: View {
     }
 
     /// Another source in the accent when it's the way on - (U6c-1, App Design's answer 6) the first the table draws
-    /// (RequestColumns.primary: in the board's own order the board's own, `NextPeer.primary`) - plain otherwise.
-    private static func nextKind(_ row: RequestRow, primary: String?) -> DWButtonStyle.Kind {
-        guard row.nextPeer != nil, row.key == primary else { return .normal }
+    /// (RequestColumns.primary: in the board's own order the board's own, `NextPeer.primary`) - plain otherwise. (F4c) Or
+    /// a replace's main answer.
+    private static func nextKind(_ action: RequestAction, _ row: RequestRow, primary: String?) -> DWButtonStyle.Kind {
+        guard action.leads(row), row.key == primary else { return .normal }
         return .pri
     }
 
@@ -734,7 +800,41 @@ struct MacRequestsPage: View {
         case .askAgain: requests.retry(row, same: true)
         case .play: play(row)
         case .open: requests.open(row)
+        case .replace, .another, .keep, .finish: answered(action, row)
         }
+    }
+
+    /// (F4c) The row Replace Anyway's question is on, as `board` has it, while it can still be asked it.
+    private func questioned(_ board: RequestsView) -> RequestRow? {
+        board.questioned(replacing, gets: server.access.can(.request), looksAfter: server.access.can(.library))
+    }
+
+    /// (F4c) The answer `row` is asking about - Replace Anyway - while it asks.
+    private func askedAnswer(_ row: RequestRow) -> ReplaceCopy.Button? {
+        guard row.key == replacing else { return nil }
+        return row.question(gets: server.access.can(.request), looksAfter: server.access.can(.library))
+    }
+
+    /// (F4c) An answer to a download that replaces a copy: sent, or - Replace Anyway - asked in its row first, the
+    /// question said as it takes the buttons' place.
+    private func answered(_ action: RequestAction, _ row: RequestRow) {
+        let ways = row.ways(gets: server.access.can(.request), looksAfter: server.access.can(.library))
+        guard !row.busy, let button = ways.answers.first(where: { $0.answer == action.answer }) else { return }
+        if button.asks {
+            replacing = row.key
+            Notice.announce(ReplaceCopy.replaceAnywayQuestion)
+        } else {
+            requests.answer(row, button.answer)
+        }
+    }
+
+    /// (F4c) The question's Replace Anyway: of the row as the board has it now, and only while it still offers it.
+    private func replaceNow() {
+        let live = questioned(requests.board)
+        replacing = nil
+        guard let live, let button = live.question(gets: server.access.can(.request),
+                                                   looksAfter: server.access.can(.library)) else { return }
+        requests.answer(live, button.answer)
     }
 
     /// Cancel: at once, or with Confirm before cancelling on, asking first.

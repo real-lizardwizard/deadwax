@@ -74,8 +74,8 @@ ALONE = [
      "a count's badge: a box of its own, centred in its row as .count is"),
     ("Player/MiniPlayerView.swift", "Text(words)\n            .font(Typeface.Phone.mono(.extraSmall))",
      "the time over the finger: a tag of its own above the held line"),
-    ("Requests/RequestCards.swift", "DisclosureGroup {\n                    Text(detail)\n"
-                                    "                        .font(Typeface.Phone.mono(.extraSmall))",
+    ("Requests/RequestCards.swift", "DisclosureGroup {\n            Text(detail)\n"
+                                    "                .font(Typeface.Phone.mono(.extraSmall))",
      "a disclosure's detail, a line of its own"),
     ("UpNext/UpNextScreen.swift", "Text(AboutCard.trackTime(playing.duration))\n                .font(Typeface.Phone.mono(.small))",
      "the song playing's length, centred on its cover and two lines as iQueue draws it"),

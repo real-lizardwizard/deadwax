@@ -282,11 +282,16 @@ public enum RequestColumns {
     /// Needs attention offering it as the table DRAWS its lines - in the order chosen from the header, within its heading
     /// - so the solid button is always the topmost one. In the board's own order the very row the board marks
     /// (`RequestRow.NextPeer.primary`, the phone's, untouched). nil where none is drawn (a filter without Needs attention,
-    /// no row offering it).
-    public static func primary(_ lines: [MacTable.Line<String>], rows: [String: RequestRow]) -> String? {
+    /// no row offering it). (F4c) Or the first replace's main answer (Replace anyway, Try again, Finish replacing),
+    /// whichever is drawn first - each only where the person may press it (`gets`, Get albums; `looksAfter`, Look after
+    /// the library): a button not drawn never takes the accent from one that is.
+    public static func primary(_ lines: [MacTable.Line<String>], rows: [String: RequestRow], gets: Bool = true,
+                               looksAfter: Bool = false) -> String? {
         for line in lines {
-            guard case .row(let key) = line, let row = rows[key] else { continue }
-            if row.section == .attention, row.nextPeer != nil { return key }
+            guard case .row(let key) = line, let row = rows[key], row.section == .attention else { continue }
+            let ways = row.ways(gets: gets, looksAfter: looksAfter)
+            let main = ways.answers.contains { (button: ReplaceCopy.Button) -> Bool in button.kind == .main }
+            if ways.nextPeer || main { return key }
         }
         return nil
     }
@@ -302,7 +307,9 @@ public enum RequestColumns {
 /// VoiceOver), from the album's words to the end of the Speed column, wrapped whole. It holds the notice - in the second
 /// colour, or in red where it is, or begins with, the row's error (its Progress cell then empty, so it is drawn once) -
 /// and on a Needs attention row with Another source, the next source: "lead - summary". Nil, and the row as tall as
-/// before, with neither.
+/// before, with neither. (F4c) And what a download that replaces a copy says, whole: what it is for, the sentence of a
+/// copy that waits for an answer with its counts, that the next source is being asked, what the person may not press -
+/// and Replace anyway's question, asked here before anything is sent, its two answers in the row's buttons.
 public struct RequestNote: Sendable, Equatable {
     /// The notice, as sent - nil for none.
     public var notice: String?
@@ -311,6 +318,19 @@ public struct RequestNote: Sendable, Equatable {
     /// The next source's lead (the first text colour) and its summary (the second), as sent.
     public var lead: String?
     public var summary: String?
+    /// (F4c) What the download is for: "To replace the copy in your library" - before what became of it.
+    public var purpose: String?
+    /// (F4c) The sentence of a copy held, paused or stopped, in the warning amber; its counts; and, for whoever runs
+    /// deadwax, the plan's own words.
+    public var waiting: String?
+    public var counts: String?
+    public var detail: String?
+    /// (F4c) "Asking the next source\u{2026}".
+    public var asking: String?
+    /// (F4c) What stands in the place of buttons this person may not press, on a replace's row.
+    public var off: [String] = []
+    /// (F4c) Replace anyway's question, while the row asks it.
+    public var question: String?
 
     public init(notice: String?, red: Bool = false, lead: String? = nil, summary: String? = nil) {
         self.notice = notice
@@ -319,12 +339,31 @@ public struct RequestNote: Sendable, Equatable {
         self.summary = summary
     }
 
-    /// The note `row` takes - `gets`: Get albums (Access `.request`), as Another source is offered.
-    public static func of(_ row: RequestRow, gets: Bool) -> RequestNote? {
+    /// Nothing to say.
+    var isEmpty: Bool {
+        let lines = [notice, lead, summary, purpose, waiting, counts, detail, asking, question]
+        return off.isEmpty && lines.allSatisfy { (line: String?) -> Bool in line == nil }
+    }
+
+    /// The note `row` takes - `gets`: Get albums (Access `.request`), as Another source is offered; (F4c) `looksAfter`:
+    /// Look after the library, `runs`: whoever runs deadwax, `asking`: the row is asking before Replace anyway.
+    public static func of(_ row: RequestRow, gets: Bool, looksAfter: Bool = false, runs: Bool = false,
+                          asking: Bool = false) -> RequestNote? {
         let next = RequestWords.nextLine(row, gets: gets)
-        guard row.notice != nil || next != nil else { return nil }
-        return RequestNote(notice: row.notice, red: row.notice != nil && row.noticeIsReason,
-                           lead: next?.lead, summary: next?.summary)
+        var note = RequestNote(notice: row.notice, red: row.notice != nil && row.noticeIsReason,
+                               lead: next?.lead, summary: next?.summary)
+        if let replace = row.replace, row.section != .done {
+            let ways = row.ways(gets: gets, looksAfter: looksAfter)
+            note.purpose = replace.purpose
+            note.waiting = replace.waiting
+            note.counts = replace.counts
+            note.detail = runs ? replace.waitingDetail : nil
+            note.asking = replace.asking
+            if ways.getOff { note.off.append(RequestWords.getOff) }
+            if ways.replaceOff { note.off.append(ReplaceCopy.replaceOff) }
+            if asking { note.question = ReplaceCopy.replaceAnywayQuestion }
+        }
+        return note.isEmpty ? nil : note
     }
 
     /// The next source's line in words: "Next: sofaking · FLAC 16/44.1 · 95% - Same quality, songs and edition.".
@@ -374,9 +413,23 @@ public struct RequestSelected: Sendable, Equatable {
 /// VoiceOver's actions on a row (the Mac's) or a card (the phone's), each one element.
 public enum RequestAction: String, CaseIterable, Sendable, Hashable {
     case cancel, nextPeer, askAgain, play, open
+    /// (F4c) An answer to a download that replaces a copy, each the server's own (ReplaceAnswer).
+    case replace, another, keep, finish
+
+    /// (F4c) The answer it sends, for one that is an answer.
+    public var answer: ReplaceAnswer? { ReplaceAnswer(rawValue: rawValue) }
+    /// (F4c) An answer's action.
+    public static func of(_ answer: ReplaceAnswer) -> RequestAction {
+        switch answer {
+        case .replace: return .replace
+        case .another: return .another
+        case .keep: return .keep
+        case .finish: return .finish
+        }
+    }
 
     /// Its words on `row`: Cancel or Leave; "Another source · 2 left" or "Trying another source…"; Same source again;
-    /// Play; Open.
+    /// Play; Open; (F4c) an answer's - "Replace anyway", and "Replacing\u{2026}" while it is on its way.
     public func words(_ row: RequestRow) -> String {
         switch self {
         case .cancel: return RequestColumns.cancel(row)
@@ -384,36 +437,66 @@ public enum RequestAction: String, CaseIterable, Sendable, Hashable {
         case .askAgain: return row.askAgain?.label ?? RequestWords.sameSource
         case .play: return RequestColumns.play
         case .open: return RequestColumns.open
+        case .replace, .another, .keep, .finish:
+            let sent = answer
+            let drawn = row.replace?.buttons.first { (button: ReplaceCopy.Button) -> Bool in button.answer == sent }
+            guard let drawn else { return "" }
+            return row.replace?.answering == drawn.answer ? drawn.busy : drawn.label
+        }
+    }
+
+    /// Whether it is the row's way on, which the table may draw in the accent (RequestColumns.primary): Another source - or
+    /// (F4c) a replace's main answer.
+    public func leads(_ row: RequestRow) -> Bool {
+        guard let sent = answer else { return self == .nextPeer && row.nextPeer != nil }
+        return (row.replace?.buttons ?? []).contains { (button: ReplaceCopy.Button) -> Bool in
+            button.answer == sent && button.kind == .main
         }
     }
 
     /// What can be done to `row` now, in its buttons' order - VoiceOver's actions and the right-click's items: a cancel
     /// only while it can be (a job, not being cancelled or filed) and deadwax is in reach; the two ways on only with
-    /// Get albums (`gets`) and while neither runs; Play where it plays; Open where it opens.
-    public static func offered(_ row: RequestRow, gets: Bool, online: Bool) -> [RequestAction] {
+    /// Get albums (`gets`) and while neither runs; Play where it plays; Open where it opens. (F4c) On a download that
+    /// replaces a copy, the answers the server lists in its order, then Same source again - each as the person may
+    /// (`looksAfter`: Look after the library), and none while one is on its way (RequestRow.ways).
+    public static func offered(_ row: RequestRow, gets: Bool, online: Bool, looksAfter: Bool = false) -> [RequestAction] {
         switch row.section {
         case .downloading, .waiting:
             return row.jobId != nil && row.cancel == .ready && online ? [.cancel] : []
         case .attention:
-            guard gets, !row.busy else { return [] }
-            return [row.nextPeer != nil ? .nextPeer : nil, row.askAgain != nil ? .askAgain : nil].compactMap { $0 }
+            guard !row.busy else { return [] }
+            return all(row, gets: gets, looksAfter: looksAfter)
         case .done:
             guard row.opens != nil else { return [] }
             return row.plays ? [.play, .open] : [.open]
         }
     }
 
+    /// (F4c) Every way on a row that needs attention has, whether or not one runs: a replace's answers in the server's
+    /// order, Another source, Same source again.
+    private static func all(_ row: RequestRow, gets: Bool, looksAfter: Bool) -> [RequestAction] {
+        let ways = row.ways(gets: gets, looksAfter: looksAfter)
+        var actions = ways.answers.map { (button: ReplaceCopy.Button) -> RequestAction in of(button.answer) }
+        if ways.nextPeer { actions.append(.nextPeer) }
+        if ways.askAgain { actions.append(.askAgain) }
+        return actions
+    }
+
     /// The Mac's buttons column (240): a row's main action - drawn, faded, while it can't be used (being cancelled, a
     /// way on running) - and a done row's Open beside its Play, as drawn (both fit). A refused row's second way on is
-    /// its ••• (`more`).
-    public static func buttons(_ row: RequestRow, gets: Bool) -> [RequestAction] {
+    /// its ••• (`more`). (F4c) A replace's is its main answer, the rest in its •••: with an answer on its way, the one
+    /// pressed, saying what it does.
+    public static func buttons(_ row: RequestRow, gets: Bool, looksAfter: Bool = false) -> [RequestAction] {
         switch row.section {
         case .downloading, .waiting:
             return row.cancel != nil ? [.cancel] : []
         case .attention:
-            guard gets else { return [] }
-            if row.nextPeer != nil { return [.nextPeer] }
-            return row.askAgain != nil ? [.askAgain] : []
+            let ways = row.ways(gets: gets, looksAfter: looksAfter)
+            let pressed = ways.answers.first { (button: ReplaceCopy.Button) -> Bool in button.answer == row.replace?.answering }
+            let main = ways.answers.first { (button: ReplaceCopy.Button) -> Bool in button.kind == .main }
+            if let answer = pressed ?? main ?? ways.answers.first { return [of(answer.answer)] }
+            if ways.nextPeer { return [.nextPeer] }
+            return ways.askAgain ? [.askAgain] : []
         case .done:
             guard row.opens != nil else { return [] }
             return row.plays ? [.play, .open] : [.open]
@@ -422,9 +505,11 @@ public enum RequestAction: String, CaseIterable, Sendable, Hashable {
 
     /// What the row's ••• holds: what it offers that its buttons don't show - a refused row's Same source again beside
     /// Another source. Nothing, and no •••, for every other row.
-    public static func more(_ row: RequestRow, gets: Bool) -> [RequestAction] {
-        let shown = buttons(row, gets: gets)
-        return offered(row, gets: gets, online: true).filter { (action: RequestAction) -> Bool in !shown.contains(action) }
+    /// (F4c) And a replace's other answers, in the server's order.
+    public static func more(_ row: RequestRow, gets: Bool, looksAfter: Bool = false) -> [RequestAction] {
+        let shown = buttons(row, gets: gets, looksAfter: looksAfter)
+        return offered(row, gets: gets, online: true, looksAfter: looksAfter)
+            .filter { (action: RequestAction) -> Bool in !shown.contains(action) }
     }
 }
 
@@ -441,8 +526,11 @@ public enum RequestSpoken {
     /// 6 min left, 244 KB/s" - (U2c) its quality and size after who it comes from, a download's time left after its
     /// files - then its note (RequestNote: the notice, unless it is the reason already said; the next source, with Get
     /// albums - `gets`), which try and who asked. A done one says how it ended in full ("Downloaded, but not added to
-    /// your library · 2 hours ago"), and `note` (why it couldn't open) after.
-    public static func row(_ row: RequestRow, runs: Bool, gets: Bool = false, note: String? = nil) -> String {
+    /// your library · 2 hours ago"), and `note` (why it couldn't open) after. (F4c) A replace's says what it is for before
+    /// what became of it, then the rest of its note.
+    public static func row(_ row: RequestRow, runs: Bool, gets: Bool = false, looksAfter: Bool = false,
+                           asking: Bool = false, note: String? = nil) -> String {
+        let shown = RequestNote.of(row, gets: gets, looksAfter: looksAfter, runs: runs, asking: asking)
         var said: [String?] = [row.title, row.artist, row.from.map { (peer: String) -> String in "from \(peer)" },
                                row.facts]
         switch row.section {
@@ -452,12 +540,15 @@ public enum RequestSpoken {
         case .waiting:
             said.append(row.progressWords ?? row.brief)
         case .attention:
-            said += [row.problem, reason(row, runs: runs)]
+            said += [shown?.purpose, row.problem, reason(row, runs: runs)]
         case .done:
             said += [row.line, note]
         }
-        if let shown = RequestNote.of(row, gets: gets) {
-            said += [shown.red ? nil : shown.notice, shown.lead, shown.summary]
+        if let shown {
+            said += [row.section == .attention ? nil : shown.purpose, shown.red ? nil : shown.notice]
+            said += [shown.waiting, shown.counts, shown.detail, shown.lead, shown.summary, shown.asking]
+            said += shown.off.map { (words: String) -> String? in words }
+            said.append(shown.question)
         }
         said += [row.tries, row.askedBy]
         return joined(said)
@@ -467,16 +558,21 @@ public enum RequestSpoken {
     /// quality and size, who it came from before, who asked, a download's data line (its time left last), a refusal's
     /// reason and a retry's refusal - without Get albums, the line saying so - (U2c) the notice under the card, unless
     /// the reason said it, and on a refused one the next source (with Get albums); and a done one's `filed` and `note`.
-    public static func card(_ row: RequestRow, runs: Bool, gets: Bool, filed: String? = nil, note: String? = nil) -> String {
+    /// (F4c) A replace's says what it is for, or the sentence of a copy that waits with its counts, before what became of
+    /// it, then that the next source is being asked, and what the person may not press.
+    public static func card(_ row: RequestRow, runs: Bool, gets: Bool, looksAfter: Bool = false, filed: String? = nil,
+                            note: String? = nil) -> String {
         var said: [String?] = [row.title, row.line, row.facts, row.earlier, row.askedBy]
+        let ways = row.ways(gets: gets, looksAfter: looksAfter)
+        if row.section != .done { said += [row.replace?.waiting, row.replace?.counts, row.replace?.purpose] }
         switch row.section {
         case .downloading:
             said.append(row.dataLine)
         case .waiting:
             break
         case .attention:
-            said += [reason(row, runs: runs), row.problem,
-                     !gets && (row.nextPeer != nil || row.askAgain != nil) ? RequestWords.getOff : nil]
+            said += [reason(row, runs: runs), row.problem, row.replace?.asking]
+            said += [ways.getOff ? RequestWords.getOff : nil, ways.replaceOff ? ReplaceCopy.replaceOff : nil]
         case .done:
             said += [filed, !runs && row.reasonTell ? ErrorWords.tell : nil, note]
         }

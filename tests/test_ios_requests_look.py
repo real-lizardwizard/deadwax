@@ -221,14 +221,17 @@ def test_a_cards_buttons_take_more_lines_at_the_accessibility_sizes():
     assert ".fixedSize(horizontal: !fills, vertical: false)" in style, "a filling button's words may wrap"
     # every button in a pair: its words ButtonWords', and - stacked - filling the card, so they can wrap
     pairs = [body(cards[at:], "ButtonPair {") for at in [m.start() for m in re.finditer(r"ButtonPair \{", cards)]]
-    assert len(pairs) == 2, "the cancel question's and Needs attention's"
-    for found in pairs:
-        buttons = re.findall(r"Button(?:\(action: \w+\))? \{.*?\} \.buttonStyle\(DWButtonStyle\(([^)]*)\)\)", found)
-        assert len(buttons) == 2, found
-        assert found.count("ButtonWords(words: ") == 2 and found.count("stacked: stacked)") == 2, found
+    assert len(pairs) == 2, "a card's question's and Needs attention's"
+    #? (F4c) a replace's answers beside Another source and Same source again, one button's drawing for all of them; and
+    #? one question for both a cancel's and Replace anyway's (CardQuestion)
+    assert "ForEach(ways.answers) { (button: ReplaceCopy.Button) in Button {" in pairs[1]
+    for found, count in zip(pairs, (2, 3)):
+        buttons = re.findall(r"Button(?:\(action: \w+\))? \{.*?\} \.buttonStyle\(DWButtonStyle\((.*?)\)\) ", found + " ")
+        assert len(buttons) == count, found
+        assert found.count("ButtonWords(words: ") == count and found.count("stacked: stacked)") == count, found
         for style_args in buttons:
             assert "fills: stacked" in style_args or "fills: true" in style_args, style_args
-    question = body(cards, "private struct CancelQuestion: View {")
+    question = body(cards, "private struct CardQuestion: View {")
     assert "DWButtonStyle(size: .small, fills: stacked)" in question
     assert "DWButtonStyle(kind: .danger, size: .small, fills: stacked)" in question
 
@@ -383,6 +386,11 @@ def test_nothing_in_the_macs_progress_column_draws_past_it():
     assert words == {"In their library", "In your library", "Added to their library", "Added to your library",
                      "Not added", "You already had it", "Partly in their library", "Partly in your library",
                      "Stopped"}, words
+    #? (F4c) and a settled replace's
+    settled = set(re.findall(r'case \.\w+: return "([^"]+)"',
+                             body(core("ReplaceCopy.swift"), "public static func chip(_ state: ReplaceState) -> String? {")))
+    assert settled == {"Replaced", "Kept Yours", "Nothing Replaced"}, settled
+    words |= settled
     # (the app's fonts, 25 Nov) the Progress column's width read from Core's table (RequestColumns.widths: Artist,
     # From, Progress, Speed, the buttons), its 10 either side - a narrower column is measured, not assumed
     code = FILTER.read_text(encoding="utf-8")
@@ -429,8 +437,14 @@ def test_the_table_fits_its_page_and_the_toolbar_folds_to_every_page():
     more = button("•••")
     actions = fixed[4]
     assert actions == 240
-    for main in (another, trying, same):
+    #? (F4c) and a replace's answers, each beside its •••, going or not - as they are drawn, titled - and the question's two
+    copy = core("ReplaceCopy.swift")
+    answers = [w.replace("\\u{2026}", "…") for w in re.findall(r'(?:label|busy): "([^"]+)"', copy)]
+    assert len(answers) == 10, answers
+    not_now = re.search(r'public static let notNow = "([^"]+)"', copy).group(1)
+    for main in (another, trying, same, *(w.title() for w in answers)):
         assert button(main) + 6 + more + 2 * 10 <= actions, main
+    assert button(not_now.title()) + 6 + button("Replace Anyway") + 2 * 10 <= actions, "Replace Anyway's question"
     assert button("Play") + 14 + 6 + button("Open") + 2 * 10 <= actions, "a done row's two"
     # the toolbar's three, added up: what each draws, 6 apart, 12 in either side
     title = re.search(r'public static let title = "([^"]+)"', core("ManualSearch.swift")).group(1)
@@ -589,12 +603,16 @@ def test_a_row_is_one_element_for_voiceover_its_actions_its_buttons():
     #? (U6c-1, App Design's answer 15) the row is one element through the shared list's `voice` (MacRowVoicing): the
     #? same words and actions as before, a button only where its activation does something - a done row, which opens
     assert ("private func offered(_ row: RequestRow) -> [RequestAction] { RequestAction.offered(row, gets: "
-            "server.access.can(.request), online: reachability.online) }") in page
+            "server.access.can(.request), online: reachability.online, looksAfter: server.access.can(.library)) }") in page
     voice = body(page, "private func voice(_ row: RequestRow) -> MacRowVoice {")
-    assert ("let actions = offered(row).map { (action: RequestAction) -> MacRowAction in "
+    assert ("var actions = offered(row).map { (action: RequestAction) -> MacRowAction in "
             "MacRowAction(words: action.words(row)) { act(action, row) } }") in voice
+    #? (F4c) while the row asks before Replace anyway, the question's two answers in their place, as its buttons are
+    assert ("if let asked { actions = [MacRowAction(words: ReplaceCopy.notNow) { replacing = nil }, "
+            "MacRowAction(words: asked.label) { replaceNow() }] }") in voice
     assert ("return MacRowVoice(label: RequestSpoken.row(row, runs: server.access.seesDetail, gets: "
-            "server.access.can(.request), note: openNote(row)), actions: actions, button: row.opens != nil)") in voice
+            "server.access.can(.request), looksAfter: server.access.can(.library), asking: asked != nil, "
+            "note: openNote(row)), actions: actions, button: row.opens != nil)") in voice
     assert "voice: { (row: RequestRow) -> MacRowVoice in voice(row) }," in page
     shared = flat(bare(source("Mac/Components/MacColumnList.swift")))
     assert (".accessibilityAddTraits(voice.button ? (selected ? [.isButton, .isSelected] : .isButton) : "
@@ -607,10 +625,13 @@ def test_a_row_is_one_element_for_voiceover_its_actions_its_buttons():
             "{ act(action, row) } } }") in menu
     assert "menu: { (row: RequestRow) -> RequestRowMenu in RequestRowMenu(row: row, offered: offered(row), act: act) }" in page
     buttons = body(page, "private func buttons(_ row: RequestRow, primary: String?) -> some View {")
-    assert "ForEach(RequestAction.buttons(row, gets: gets), id: \\.self)" in buttons
-    assert "let more = RequestAction.more(row, gets: gets)" in buttons and "if !more.isEmpty { Menu {" in buttons
+    assert "ForEach(RequestAction.buttons(row, gets: gets, looksAfter: looksAfter), id: \\.self)" in buttons
+    assert ("let more = RequestAction.more(row, gets: gets, looksAfter: looksAfter)" in buttons
+            and "if !more.isEmpty { Menu {" in buttons)
     act = body(page, "private func act(_ action: RequestAction, _ row: RequestRow) {")
-    assert act.count("case .") == 5
+    assert act.count("case .") == 6
+    #? (F4c) a replace's four answers one case, asked about where they ask first (test_ios_find_another_requests.py)
+    assert "case .replace, .another, .keep, .finish: answered(action, row)" in act
     # who asked and which try: the album's help, and Leave's reason on its button
     assert ".help(RequestSpoken.help(row))" in body(page, "private func albumCell(_ row: RequestRow) -> some View {")
     assert ".help([RequestWords.cancelLabel(row), row.askedBy].compactMap { $0 }.joined(separator: " in page
@@ -620,12 +641,14 @@ def test_a_row_is_one_element_for_voiceover_its_actions_its_buttons():
     assert (".accessibilityElement(children: .ignore) .accessibilityLabel(RequestSpoken.card(row, runs: false, gets: true)) "
             ".accessibilityActions { ForEach(RequestAction.offered(row, gets: true, online: true), id: \\.self)") in job
     # the question, while it asks, its own group under the card's words
-    assert job.index(".accessibilityElement(children: .ignore)") < job.index("if asking { CancelQuestion(")
+    assert job.index(".accessibilityElement(children: .ignore)") < job.index("if asking { CardQuestion(")
     attention = body(cards, "struct AttentionCardView: View {")
-    assert (".accessibilityElement(children: .ignore) .accessibilityLabel(RequestSpoken.card(row, runs: runs, gets: gets))"
-            in attention)
-    assert "ForEach(RequestAction.offered(row, gets: gets, online: true), id: \\.self)" in attention
-    assert "Button(action.words(row)) { onRetry(action == .askAgain) }" in attention
+    #? (F4c) with who may answer a replace, and - while its question stands in its buttons' place - no actions
+    assert (".accessibilityElement(children: .ignore) .accessibilityLabel(RequestSpoken.card(row, runs: runs, gets: gets, "
+            "looksAfter: looksAfter))") in attention
+    assert ("if !asking { ForEach(RequestAction.offered(row, gets: gets, online: true, looksAfter: looksAfter), "
+            "id: \\.self) { (action: RequestAction) in Button(action.words(row)) { act(action, ways) } } }") in attention
+    assert "onAnswer(button) } else { onRetry(action == .askAgain) }" in attention
     done = body(cards, "struct DoneRowView: View {")
     assert (".accessibilityElement(children: .ignore) .accessibilityLabel(RequestSpoken.card(row, runs: runs, gets: true, "
             "filed: filed, note: note))") in done
@@ -641,7 +664,7 @@ def test_the_accent_and_the_dimming_follow_the_rows_the_table_draws():
     page = flat(bare(source(MAC_PAGE)))
     table = body(page, "private func table(_ board: RequestsView) -> some View {")
     assert table.index("let lines = drawnLines(board, rows: rows)") \
-        < table.index("let primary = RequestColumns.primary(lines, rows: rows)")
+        < table.index("let primary = RequestColumns.primary(lines, rows: rows, gets: gets, looksAfter: looksAfter)")
     assert "let drawn = MacTable.rows(lines).compactMap { (key: String) -> RequestRow? in rows[key] }" in table
     assert "MacColumnList(columns: Self.columns, rows: drawn, lines: Self.headed(lines)," in table
     assert table.count("RequestColumns.primary(") == 1 and table.count("drawnLines(") == 1
@@ -651,14 +674,22 @@ def test_the_accent_and_the_dimming_follow_the_rows_the_table_draws():
     assert "let lines = filter.lines(board) guard let sorted = listOrder else { return lines }" in drawn
     assert "MacListOrders.Requests.lines(lines, rows: rows, by: sorted)" in drawn
     cell = body(page, "@ViewBuilder private func cell(_ row: RequestRow, _ column: Int, primary: String?) -> some View {")
-    assert "case .actions: buttons(row, primary: primary)" in cell
+    #? (F4c) through the cell that holds Replace Anyway's question while the row asks it
+    assert "case .actions: actionsCell(row, primary: primary)" in cell
+    actions = body(page, "@ViewBuilder private func actionsCell(_ row: RequestRow, primary: String?) -> some View {")
+    assert "} else { buttons(row, primary: primary) }" in actions
     buttons = body(page, "private func buttons(_ row: RequestRow, primary: String?) -> some View {")
     assert "button(action, row, primary: primary)" in buttons
     button = body(page, "@ViewBuilder private func button(_ action: RequestAction, _ row: RequestRow, primary: String?) "
                         "-> some View {")
-    assert ".buttonStyle(DWButtonStyle(kind: Self.nextKind(row, primary: primary), size: .small))" in button
-    kind = body(page, "private static func nextKind(_ row: RequestRow, primary: String?) -> DWButtonStyle.Kind {")
-    assert kind.endswith("{ guard row.nextPeer != nil, row.key == primary else { return .normal } return .pri }"), kind
+    assert ".buttonStyle(DWButtonStyle(kind: Self.nextKind(action, row, primary: primary), size: .small))" in button
+    kind = body(page, "private static func nextKind(_ action: RequestAction, _ row: RequestRow, primary: String?) -> "
+                      "DWButtonStyle.Kind {")
+    assert kind.endswith("{ guard action.leads(row), row.key == primary else { return .normal } return .pri }"), kind
+    #? (F4c) Another source, or a replace's main answer (RequestAction.leads)
+    leads = flat(body(bare(FILTER.read_text(encoding="utf-8")), "public func leads(_ row: RequestRow) -> Bool {"))
+    assert "guard let sent = answer else { return self == .nextPeer && row.nextPeer != nil }" in leads
+    assert "button.answer == sent && button.kind == .main" in leads
     assert "nextPeer?.primary" not in page and ".primary ?" not in page
     #? (answer 9) the row dimmed whole while it's being cancelled - the row's own `dimmed`, as its row drew it, through
     #? the shared list (MacRowDims); the page dims no cell of its own

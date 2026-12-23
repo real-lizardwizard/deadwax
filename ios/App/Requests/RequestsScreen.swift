@@ -16,6 +16,9 @@ import SwiftUI
 ///   waits.
 /// - The ✕ cancels at once, or with Confirm before cancelling on (You > Getting albums, this phone's) asks in its card
 ///   first; one card asks at a time, and a second tap on its ✕ closes the question.
+/// - (F4c - notes/ios.md "Find Another Copy in the apps' Requests (F4c, 23 Dec)") A download that replaces a copy: the
+///   answers deadwax lists are its card's buttons, for someone with Look After the Library. Replace Anyway asks in the
+///   card first, and that question closes as soon as the row stops offering it.
 /// - A Done row's ▶ plays its album in the tap when its songs are in hand (question 6), else does what the row's tap
 ///   does: open the album, here, once the id bridge finds it.
 /// - (Manual search, slice A1 - notes/ios.md "Manual search, slice A1"; James, 24 Nov: "A row at the top") Search
@@ -38,6 +41,8 @@ struct RequestsScreen: View {
 
     /// The card asking "cancel it?", by its row's key - one at a time.
     @State private var asking: String?
+    /// (F4c) The card asking before Replace Anyway, by its row's key - one at a time, and never the cancel question's.
+    @State private var replacing: String?
     /// (U8c) The words in Search Soulseek's boxes - kept here, so a Close leaves them and a Get empties them, and handed
     /// to the boxes as a binding: a letter typed redraws the boxes, never the board.
     @State private var words = ManualSearch.Words()
@@ -71,6 +76,10 @@ struct RequestsScreen: View {
             .onChange(of: navigation.requestsScrollToTop) { _, _ in
                 withAnimation { proxy.scrollTo(topRow(board), anchor: .top) }
             }
+        }
+        // (F4c) the question over a row that has moved on since - answered, held no more, gone - goes with it
+        .onChange(of: board) { (_: RequestsView, now: RequestsView) -> Void in
+            replacing = questioned(now)?.key
         }
         .navigationTitle(RequestWords.tab.titled)
         .toolbar {
@@ -237,9 +246,12 @@ struct RequestsScreen: View {
                         asking: asking == row.key && row.cancel == .ready,
                         onCancel: { tappedCancel(row) }, onKeep: { asking = nil }, onConfirm: { cancelNow(row) })
         case .attention:
-            AttentionCardView(row: row, gets: server.access.can(.request), runs: server.access.seesDetail) { same in
-                requests.retry(row, same: same)
-            }
+            AttentionCardView(row: row, gets: server.access.can(.request), looksAfter: server.access.can(.library),
+                              runs: server.access.seesDetail,
+                              asking: replacing == row.key && questioned(requests.board) != nil,
+                              onRetry: { (same: Bool) -> Void in requests.retry(row, same: same) },
+                              onAnswer: { (button: ReplaceCopy.Button) -> Void in answered(row, button) },
+                              onNotNow: { replacing = nil }, onReplace: replaceNow)
         case .done:
             DoneRowView(row: row, opening: requests.opening == row.key,
                         note: row.opens.flatMap { requests.notes[$0.key] },
@@ -266,6 +278,32 @@ struct RequestsScreen: View {
         asking = nil
         guard let live = RequestFilter.cancellable(row.key, in: requests.board) else { return }
         requests.cancel(live)
+    }
+
+    /// (F4c) The row Replace Anyway's question is on, as `board` has it, while it can still be asked it.
+    private func questioned(_ board: RequestsView) -> RequestRow? {
+        board.questioned(replacing, gets: server.access.can(.request), looksAfter: server.access.can(.library))
+    }
+
+    /// (F4c) An answer's tap: sent, or - Replace Anyway - asked in its card first, the question said as it takes the
+    /// buttons' place.
+    private func answered(_ row: RequestRow, _ button: ReplaceCopy.Button) {
+        guard !row.busy else { return }
+        if button.asks {
+            replacing = row.key
+            Notice.announce(ReplaceCopy.replaceAnywayQuestion)
+        } else {
+            requests.answer(row, button.answer)
+        }
+    }
+
+    /// (F4c) The question's Replace Anyway: of the row as the board has it now, and only while it still offers it.
+    private func replaceNow() {
+        let live = questioned(requests.board)
+        replacing = nil
+        guard let live, let button = live.question(gets: server.access.can(.request),
+                                                   looksAfter: server.access.can(.library)) else { return }
+        requests.answer(live, button.answer)
     }
 
     /// A Done row's ▶: its album from the first song, in the tap with nothing awaited, when its songs are in hand -
