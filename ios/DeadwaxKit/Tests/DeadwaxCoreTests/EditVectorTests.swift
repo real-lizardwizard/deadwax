@@ -132,6 +132,7 @@ import Testing
         diffs.text("compare tagged", RetagWords.compareFromTagged, compare["fromTagged"])
         diffs.text("compare archive", RetagWords.compareArchiveNone, compare["archiveNone"])
         diffs.text("compare pick", RetagWords.comparePick, compare["pick"])
+        diffs.text("compare larger", CoverCompare.larger, compare["larger"])
         for row in words["planning"].list {
             diffs.text("planning \(row["loading"])", RetagWords.planningLabel(loadingRelease: row["loading"].bool!), row["label"])
         }
@@ -340,6 +341,40 @@ import Testing
         }
     }
 
+    /// (23 Dec) The size the cover alone is saved at: the web's tail of its button's tooltip, " - saved at …", is a sentence
+    /// of its own here - its first letter a capital, a full stop after it - and there is none where the web says nothing.
+    static func savedAt(_ at: String, _ plan: RetagPlan?, _ row: Web, _ diffs: ScreenDiffs) {
+        let tail = row.string ?? "not read"
+        let said = tail.isEmpty ? nil : ErrorWords.asSentence(String(tail.dropFirst(" - ".count)))
+        diffs.check("\(at): saved at", RetagWords.coverSavedAt(plan), said)
+    }
+
+    /// (23 Dec) Which of the two covers is Larger, over every pair of sizes the web's viewer was asked: both the files
+    /// themselves, as its two are. And with the pressing's a preview, over the same pairs: the pressing's wherever the web
+    /// marks it, and never the folder's own.
+    @Test func theLargerCoverIsTheWebs() {
+        let diffs = ScreenDiffs()
+        let rows = fixture["plans"]["larger"].list
+        #expect(rows.count == 81)
+        for row in rows {
+            let current = Self.pixels(row["current"])
+            let pressing = Self.pixels(row["pressing"])
+            let web = row["larger"].int
+            let side: CoverCompare.Side? = web == 0 ? .current : web == 1 ? .pressing : nil
+            diffs.check("\(row["current"]) and \(row["pressing"])",
+                        CoverCompare.larger(current: current, pressing: pressing, preview: false), side)
+            let besidePreview: CoverCompare.Side? = web == 1 ? .pressing : nil
+            diffs.check("\(row["current"]) and a preview of \(row["pressing"])",
+                        CoverCompare.larger(current: current, pressing: pressing, preview: true), besidePreview)
+        }
+        diffs.done()
+    }
+
+    static func pixels(_ row: Web) -> CoverPixels? {
+        let sides = row.list.compactMap(\.int)
+        return sides.count == 2 ? CoverPixels(width: sides[0], height: sides[1]) : nil
+    }
+
     // MARK: the payload
 
     static func candidate(_ row: Web) -> RetagCandidate? {
@@ -452,6 +487,7 @@ import Testing
             diffs.text("\(at): cover's line", RetagWords.coverLine(plan), row["coverLine"])
             diffs.text("\(at): applying", RetagWords.applying(plan), row["applying"])
             Self.coverBox("\(at)", plan, row["covers"], diffs)
+            Self.savedAt("\(at)", plan, row["savedAt"], diffs)
             diffs.text("\(at): edition", RetagWords.editionPlaceholder(plan), row["editionPlaceholder"])
         }
         // (cover removal, 27 Nov) every art a preview can answer - no `removes`, null, the file a replace deletes - and a
@@ -463,6 +499,7 @@ import Testing
             diffs.text("cover plan \(at): summary", RetagWords.changeSummary(plan), row["summary"])
             diffs.text("cover plan \(at): cover's line", RetagWords.coverLine(plan), row["coverLine"])
             Self.coverBox("cover plan \(at)", plan, row["covers"], diffs)
+            Self.savedAt("cover plan \(at)", plan, row["savedAt"], diffs)
         }
         for (at, row) in plans["results"].list.enumerated() {
             let results = Self.decoded(RetagResults.self, row["results"])
@@ -477,6 +514,7 @@ import Testing
         let none = plans["noPlan"]
         diffs.text("no plan: applying", RetagWords.applying(nil), none["applying"])
         Self.coverBox("no plan", nil, none["covers"], diffs)
+        Self.savedAt("no plan", nil, none["savedAt"], diffs)
         diffs.text("no plan: edition", RetagWords.editionPlaceholder(nil), none["editionPlaceholder"])
         // the cover alone's answers as the app decodes them: a server's from before the removal and since
         for (at, row) in plans["saved"].list.enumerated() {

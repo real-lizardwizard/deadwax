@@ -24,6 +24,10 @@ import Foundation
 /// tiles and rows - Albums, Artists, Songs and Downloaded - whose covers and pictures are their tile's or row's own
 /// click.
 ///
+/// (23 Dec - James: "the iOS app never shows me the resolution of the cover art"; notes/ios.md "The covers' pixels (23
+/// Dec)") The size line is the phone's too, in this viewer and the editor's (FullCoverView), and VoiceOver's as the
+/// cover's value (CoverViewerWords.value).
+///
 /// Distances are points, speeds points a second, downward positive (UIKit's).
 public enum CoverZoom {
     /// The most the cover zooms, at least - a 1024-pixel cover on a 3x phone still zooms this far.
@@ -109,7 +113,8 @@ public enum CoverZoom {
         }
     }
 
-    /// (U7a) The size line's room under it, above the window's bottom edge (points) - the Mac's alone.
+    /// (U7a) The size line's room under it, above the window's bottom edge - (23 Dec) on the phone above the safe area's,
+    /// so clear of the home indicator (points).
     public static let sizeLineBelow: Double = 16
 
     /// A full-size cover's file of `bytes` read whole: up to `fullMostBytes`.
@@ -294,10 +299,24 @@ public enum CoverViewerWords {
     /// (U7a) " · Preview", after the size.
     public static let preview = "Preview"
 
-    /// (U7a) The size line, the Mac's (App Design's answer 6): the picture's own pixels, "3000 × 3000" - and
-    /// "1200 × 1200 · Preview" when it may not be the original (CoverZoom.preview).
+    /// (U7a) The size line (App Design's answer 6; both devices' since 23 Dec): the picture's own pixels, "3000 × 3000",
+    /// and "1200 × 1200 · Preview" when it may not be the original (CoverZoom.preview).
     public static func size(width: Int, height: Int, preview: Bool) -> String {
         "\(width) \u{00D7} \(height)" + (preview ? " \u{00B7} \(Self.preview)" : "")
+    }
+
+    /// (23 Dec) The size line of a picture `shown` for what it is, its Preview by CoverZoom.preview.
+    public static func size(_ pixels: CoverPixels, shown: CoverShown) -> String {
+        size(width: pixels.width, height: pixels.height,
+             preview: CoverZoom.preview(shown, width: pixels.width, height: pixels.height))
+    }
+
+    /// (23 Dec) The cover's value for VoiceOver, one stop with no other beside it: its zoom, then the size line while
+    /// there is one - "Not zoomed, 3000 × 3000". The zoom first: it is what a swipe up or down changes, and what is
+    /// read again then.
+    public static func value(zoom: Double, size: String?) -> String {
+        guard let size, !size.isEmpty else { return Self.zoom(zoom) }
+        return "\(Self.zoom(zoom)), \(size)"
     }
 
     /// The cover in the viewer, an image named for its album: "Cover of Dummy, by Portishead".
@@ -332,6 +351,46 @@ public enum CoverViewerWords {
         case (nil, nil): place = "middle"
         }
         return "Showing the \(place) of the \(source?.isArtist == true ? "picture" : "cover")"
+    }
+}
+
+/// (23 Dec) A picture's own pixels, as it is seen: a file's, turned the way it says. None for a picture with no size.
+public struct CoverPixels: Sendable, Equatable {
+    public let width: Int
+    public let height: Int
+
+    public init?(width: Int, height: Int) {
+        guard width > 0, height > 0 else { return nil }
+        self.width = width
+        self.height = height
+    }
+
+    /// How many there are: what "Larger" goes by (CoverCompare).
+    public var count: Int { width * height }
+    /// "1400 × 1400", as the web writes them.
+    public var words: String { TrackInspector.pixels(width: width, height: height) }
+}
+
+/// (23 Dec) Compare covers' two, by their pixels - the web's comparison (ui/src/components/ArtViewer.tsx's `largest`).
+public enum CoverCompare {
+    public enum Side: Sendable, Equatable { case current, pressing }
+
+    /// The mark on the one with more pixels (`.art-viewer-largest`).
+    public static let larger = "Larger"
+
+    /// The one with more pixels, as the web marks it: only once both are known, and only a strict winner - neither of two
+    /// equal. The web has the pressing's original there; here it may be a smaller copy of it (`preview`), whose original
+    /// has at least its pixels. So a preview with more is Larger for certain, and against one with fewer nothing is said.
+    public static func larger(current: CoverPixels?, pressing: CoverPixels?, preview: Bool) -> Side? {
+        guard let current, let pressing, current.count != pressing.count else { return nil }
+        if pressing.count > current.count { return .pressing }
+        return preview ? nil : .current
+    }
+
+    /// What VoiceOver hears as a cover's value: its size, then the mark - "" while its size isn't known.
+    public static func value(size: String?, larger: Bool) -> String {
+        guard let size, !size.isEmpty else { return "" }
+        return larger ? "\(size), \(Self.larger)" : size
     }
 }
 

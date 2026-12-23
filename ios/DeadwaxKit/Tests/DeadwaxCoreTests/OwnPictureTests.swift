@@ -330,6 +330,18 @@ import ImageIO
         #expect(after[kCGImagePropertyProfileName] as? String == "Display P3")
     }
 
+    /// (23 Dec) The size said under a cover: the file's, read from its header, as the picture is seen - one stored on its
+    /// side says its width and height the way it stands - and none of bytes that are no picture.
+    @Test func aFilesSizeIsTheSizeItIsSeenAt() throws {
+        let turns: [(Int, Int, Int)] = [(1, 64, 48), (3, 64, 48), (6, 48, 64), (8, 48, 64)]
+        for (orientation, width, height) in turns {
+            let file = try #require(Self.encoded(Self.image(), as: "public.jpeg", [kCGImagePropertyOrientation: orientation]))
+            let size = try #require(OwnPicture.pixelSize(file))
+            #expect(size.width == width && size.height == height, "orientation \(orientation)")
+        }
+        #expect(OwnPicture.pixelSize(Data("no picture".utf8)) == nil)
+    }
+
     @Test(.enabled(if: OwnPicturePreparingTests.encodesHEIC)) func aHEICIsSentAsCoverJPGWithNoLocation() throws {
         let input = try #require(Self.encoded(Self.image(), as: "public.heic", Self.gps))
         #expect(Self.properties(input)[kCGImagePropertyGPSDictionary] != nil, "made with a location")

@@ -282,6 +282,58 @@ import Testing
         #expect(!CoverZoom.asksOriginal(standInLongSide: 0))
     }
 
+    /// (23 Dec) The phone's viewer says it too, and VoiceOver hears it as the cover's value: the zoom first, which a swipe
+    /// up or down changes, then the size line - nothing of it while the file is asked.
+    @Test func voiceOverHearsTheSizeAfterTheZoom() {
+        #expect(CoverViewerWords.value(zoom: 1, size: nil) == "Not zoomed")
+        #expect(CoverViewerWords.value(zoom: 1, size: "") == "Not zoomed")
+        #expect(CoverViewerWords.value(zoom: 1, size: "3000 \u{00D7} 3000") == "Not zoomed, 3000 \u{00D7} 3000")
+        #expect(CoverViewerWords.value(zoom: 2, size: "1200 \u{00D7} 1200 \u{00B7} Preview")
+                == "Zoomed 2 times, 1200 \u{00D7} 1200 \u{00B7} Preview")
+    }
+
+    /// (23 Dec) A picture's own pixels: none of a picture with no size, and the line over them by what the picture is - a
+    /// file deadwax sent whole never a preview, the Archive's 1200 one at exactly the size asked.
+    @Test func aPicturesPixelsAreSaidForWhatItIs() throws {
+        #expect(CoverPixels(width: 0, height: 600) == nil && CoverPixels(width: 600, height: 0) == nil)
+        let square = try #require(CoverPixels(width: 1200, height: 1200))
+        #expect(square.words == "1200 \u{00D7} 1200" && square.count == 1_440_000)
+        #expect(CoverViewerWords.size(square, shown: .file) == "1200 \u{00D7} 1200")
+        #expect(CoverViewerWords.size(square, shown: .standIn) == "1200 \u{00D7} 1200 \u{00B7} Preview")
+        #expect(CoverViewerWords.size(square, shown: .drawn) == "1200 \u{00D7} 1200 \u{00B7} Preview")
+        let small = try #require(CoverPixels(width: 538, height: 545))
+        #expect(CoverViewerWords.size(small, shown: .standIn) == "538 \u{00D7} 545")
+    }
+
+    /// (23 Dec) Compare covers' Larger where the app parts from the web, whose two are both the files themselves
+    /// (EditVectorTests' theLargerCoverIsTheWebs holds the rest): the pressing's here may be a smaller copy of the
+    /// Archive's original. One with more pixels is larger for certain; against one with fewer, nothing is said.
+    @Test func aPreviewCanBeLargerButNothingIsLargerThanIt() {
+        let small = CoverPixels(width: 600, height: 600)
+        let front = CoverPixels(width: 1200, height: 1200)
+        let scan = CoverPixels(width: 1400, height: 1400)
+        // a preview with more pixels than the folder's: the pressing's
+        #expect(CoverCompare.larger(current: small, pressing: front, preview: true) == .pressing)
+        // a preview with fewer: neither - its original may have more, and the folder's own is never Larger beside it
+        #expect(CoverCompare.larger(current: scan, pressing: front, preview: true) == nil)
+        // the pressing's original, with more and with fewer: the side that has them
+        #expect(CoverCompare.larger(current: small, pressing: scan, preview: false) == .pressing)
+        #expect(CoverCompare.larger(current: scan, pressing: small, preview: false) == .current)
+        // the same pixels: neither, a preview or not
+        #expect(CoverCompare.larger(current: front, pressing: front, preview: true) == nil)
+        #expect(CoverCompare.larger(current: small, pressing: small, preview: false) == nil)
+        // one not known: neither
+        #expect(CoverCompare.larger(current: nil, pressing: front, preview: true) == nil)
+        #expect(CoverCompare.larger(current: small, pressing: nil, preview: false) == nil)
+    }
+
+    /// (23 Dec) What VoiceOver hears as a compared cover's value - never "Larger" of one whose size isn't said.
+    @Test func aComparedCoversValueIsItsSizeAndTheMark() {
+        #expect(CoverCompare.value(size: "600 \u{00D7} 600", larger: true) == "600 \u{00D7} 600, Larger")
+        #expect(CoverCompare.value(size: "600 \u{00D7} 600", larger: false) == "600 \u{00D7} 600")
+        #expect(CoverCompare.value(size: nil, larger: false).isEmpty && CoverCompare.value(size: nil, larger: true).isEmpty)
+    }
+
     @Test func theSizeLineAndTheNewWords() {
         #expect(CoverViewerWords.size(width: 3000, height: 3000, preview: false) == "3000 \u{00D7} 3000")
         #expect(CoverViewerWords.size(width: 1200, height: 1200, preview: true) == "1200 \u{00D7} 1200 \u{00B7} Preview")
