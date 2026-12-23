@@ -103,6 +103,13 @@ public enum RequestChanges {
         }
     }
 
+    /// What a row that has begun to wait on a tap's answer is doing - (F4c) an answer to a replace, what its button says
+    /// meanwhile.
+    static func busyWords(_ row: RequestRow) -> String {
+        if let pressed = row.replace?.pressed { return pressed.busy.prefix(1).lowercased() + pressed.busy.dropFirst() }
+        return row.askAgain?.label == RequestWords.tryingSame ? "trying again\u{2026}" : "trying another source\u{2026}"
+    }
+
     /// What changed between two looks that a screen reader should hear, which rows moved to another heading, and which
     /// went.
     public static func changes(before: RequestsView?, now: RequestsView) -> Said {
@@ -128,8 +135,7 @@ public enum RequestChanges {
                 } else if let problem = row.problem, !problem.isEmpty, problem != previous.problem {
                     phrases.append("\(row.title): \(problem)")
                 } else if row.busy && !previous.busy {
-                    let label = row.askAgain?.label == RequestWords.tryingSame ? "trying again\u{2026}" : "trying another source\u{2026}"
-                    phrases.append("\(row.title): \(label)")
+                    phrases.append("\(row.title): \(busyWords(row))")
                 } else if row.cancel == .cancelling && previous.cancel != .cancelling {
                     phrases.append("\(row.title): \(row.cancelWords.leaves ? "leaving\u{2026}" : "cancelling\u{2026}")")
                 }

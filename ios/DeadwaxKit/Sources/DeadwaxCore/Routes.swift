@@ -170,6 +170,11 @@ public enum Routes {
     public static let cancelJob = Endpoint(method: "POST", path: "/deadwax/download/jobs/{job_id}/cancel", query: [])
     public static let retryJob = Endpoint(method: "POST", path: "/deadwax/download/jobs/{job_id}/retry", query: [])
     public static let retryJobSame = Endpoint(method: "POST", path: "/deadwax/download/jobs/{job_id}/retry_same", query: [])
+    // (F4c, server 3.0.14) An answer to a download that replaces a copy - replace, another, keep or finish
+    // (`ReplacementAnswer`) - Look after the library's, and `another` Get albums' too: taken down at once, or refused in
+    // words (409: that answer isn't open now; 503: this server can't replace anything just now). It waits for the
+    // release's lock, as a move to the next source does, and is given what that is (`timeouts`)
+    public static let replacement = Endpoint(method: "POST", path: "/deadwax/download/jobs/{job_id}/replacement", query: [])
     public static let clearJobs = Endpoint(method: "POST", path: "/deadwax/download/jobs/clear", query: [])
     // Phase 6, slice 2's (phase6-get-requests.md 0): Get - what the store and the downloads already have of a pressing
     // (`StoreStateAnswer`, no search), Soulseek searched for it and its folders ranked (`FindCandidatesAnswer`), a
@@ -312,7 +317,7 @@ public enum Routes {
         lastfmArtist, lastfmRadio,
         songCredits,
         savedSearch,
-        jobs, cancelJob, retryJob, retryJobSame, clearJobs,
+        jobs, cancelJob, retryJob, retryJobSame, replacement, clearJobs,
         storeState, findCandidates, enqueue, preferences,
         joinJob, savePreferences,
         libraryTracks,
@@ -347,7 +352,7 @@ public enum Routes {
     /// names, and slskd's state, answers and ranking around them - 292 s at worst (slice 2's review, finding 3); and an
     /// enqueue has no bound on the server at all (the release's lock, then slskd's, which answers once the peer is
     /// reached), so it is given the search's, and an answer that never comes isn't taken for a refusal
-    /// (RequestOverlays.unanswered); a join waits for the same release's lock as an enqueue or a move to the next source
+    /// (RequestOverlays.unanswered); a join, and (F4c) an answer to a replace, wait for the same release's lock as an enqueue or a move to the next source
     /// does, so it is given a move's time; and an Add to my library stars the pressing in Navidrome as you before it
     /// answers (my_library.py `_star_now`: up to six calls a folder, each through a client that gives up after 10 s a
     /// phase), so it is given time for one call that never answers on top of the rest (slice 3's review); and Album
@@ -437,7 +442,7 @@ public enum Routes {
     /// of Info waits for it - tests/test_ios_credits_contract.py holds it past the deadline. A playlist's picture's (P3b):
     /// whether it has one 30, a set or a remove and the key 120 - each worked out from the server's own waits in
     /// tests/test_ios_playlist_picture.py.
-    public static let timeouts: [Endpoint: Double] = [albumIndex: 30, albumFiles: 30, lastfmRadio: 30, songCredits: 20, autoEqSearch: 20, autoEqProfile: 20, libraryOwned: 30, fullySearch: 20, releaseGroup: 60, searchArtists: 20, searchSongs: 20, artistFacts: 120, discography: 60, describeArtist: 120, describeAlbum: 120, jobs: 20, cancelJob: 30, retryJob: 60, retryJobSame: 30, clearJobs: 30, storeState: 20, findCandidates: 300, enqueue: 300, joinJob: 60, libraryAdd: 60, libraryTracks: 30, libraryAlbums: 120, releases: 60, release: 60, retagPreview: 60, retagApply: 480, artFetch: 120, libraryArt: 30, artUpload: 120, queueIgnore: 20, queueUnignore: 20, tagsPreview: 60, tagsApply: 120, trackPicture: 30, lyricsFetch: 600, discArtFetch: 360, libraryDiscArt: 30, deletionSummary: 60, deleteAlbum: 120, libraryArtist: 120, artistArt: 30, artistImagesPreview: 660, artistImagesApply: 600, artistSearch: 120, refilePreview: 480, refileApply: 600, queueSummary: 30, queueReviewed: 20, rescan: 300, held: 30, heldAdd: 60, heldDismiss: 30, audioCheck: 120, serverSettings: 30, saveServerSettings: 60, savedAnswers: 30, clearSavedAnswers: 120, pingMusicBrainz: 120, pingSlskd: 30, logStream: 45, ownPassword: 240, people: 120, unlockPeople: 120, createPerson: 300, resetPassword: 300, setAdmin: 300, removePerson: 300, forgetPerson: 240, savePermissions: 240, playlistPicture: 30, setPlaylistPicture: 120, removePlaylistPicture: 120, navidromeKey: 120]
+    public static let timeouts: [Endpoint: Double] = [albumIndex: 30, albumFiles: 30, lastfmRadio: 30, songCredits: 20, autoEqSearch: 20, autoEqProfile: 20, libraryOwned: 30, fullySearch: 20, releaseGroup: 60, searchArtists: 20, searchSongs: 20, artistFacts: 120, discography: 60, describeArtist: 120, describeAlbum: 120, jobs: 20, cancelJob: 30, retryJob: 60, retryJobSame: 30, replacement: 60, clearJobs: 30, storeState: 20, findCandidates: 300, enqueue: 300, joinJob: 60, libraryAdd: 60, libraryTracks: 30, libraryAlbums: 120, releases: 60, release: 60, retagPreview: 60, retagApply: 480, artFetch: 120, libraryArt: 30, artUpload: 120, queueIgnore: 20, queueUnignore: 20, tagsPreview: 60, tagsApply: 120, trackPicture: 30, lyricsFetch: 600, discArtFetch: 360, libraryDiscArt: 30, deletionSummary: 60, deleteAlbum: 120, libraryArtist: 120, artistArt: 30, artistImagesPreview: 660, artistImagesApply: 600, artistSearch: 120, refilePreview: 480, refileApply: 600, queueSummary: 30, queueReviewed: 20, rescan: 300, held: 30, heldAdd: 60, heldDismiss: 30, audioCheck: 120, serverSettings: 30, saveServerSettings: 60, savedAnswers: 30, clearSavedAnswers: 120, pingMusicBrainz: 120, pingSlskd: 30, logStream: 45, ownPassword: 240, people: 120, unlockPeople: 120, createPerson: 300, resetPassword: 300, setAdmin: 300, removePerson: 300, forgetPerson: 240, savePermissions: 240, playlistPicture: 30, setPlaylistPicture: 120, removePlaylistPicture: 120, navidromeKey: 120]
 }
 
 /// The Cover Art Archive's thumbnail sizes the app asks deadwax's relay for (`Routes.archiveCover`'s `size`, which takes

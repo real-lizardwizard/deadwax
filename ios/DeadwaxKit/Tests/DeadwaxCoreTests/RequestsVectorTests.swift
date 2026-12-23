@@ -138,15 +138,25 @@ enum RequestsVectors {
         let cancelling, retrying, retryingSame: [Int]
         let retryProblems: [Entry<Problem>]
         let personal: Bool
+        /// (F4c) Answers to a replace on their way - replace-vectors.json's boards alone have it.
+        let answering: [Entry<Pressed>]?
+
+        struct Pressed: Decodable {
+            let answer: ReplaceAnswer
+            let state: ReplaceState
+            var pressed: Answering { Answering(answer: answer, state: state) }
+        }
 
         var input: RequestsInput {
             var speeds: [Int: Double] = [:]
             for each in self.speeds { speeds[each.id] = each.value }
             var problems: [Int: RetryProblem] = [:]
             for each in retryProblems { problems[each.id] = each.value.problem }
+            var answers: [Int: Answering] = [:]
+            for each in answering ?? [] { answers[each.id] = each.value.pressed }
             return RequestsInput(jobs: jobs, pending: pending, speeds: speeds, cancelling: Set(cancelling),
                                  retrying: Set(retrying), retryingSame: Set(retryingSame), retryProblems: problems,
-                                 personal: personal)
+                                 personal: personal, answering: answers)
         }
     }
 

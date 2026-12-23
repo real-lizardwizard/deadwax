@@ -124,6 +124,10 @@ def test_every_field_is_read_as_the_route_sends_it_each_optional():
         "DownloadNotice": set().union(*(set(row["notice"]) for row in rows.values() if "notice" in row)),
         "NextSource": set().union(*(set(row["next_source"]) for row in rows.values() if "next_source" in row)),
     }
+    #? (F4c) a copy refused as a replacement, which none of these rows is: test_ios_find_another_requests.py has one, off
+    #? the route, with its source's `refused` and its notice's own first sentence (`said`)
+    sent["EarlierSource"].add("refused")
+    sent["DownloadNotice"].add("said")
     for struct, keys in sent.items():
         read = contract.fields(struct)
         assert set(read) <= keys, f"{struct} reads {sorted(set(read) - keys)}, never sent"
@@ -220,8 +224,10 @@ def test_a_damaged_notice_kept_off_the_row_still_says_the_damage():
     is_error = body(requests, "static func noticeIsError(_ notice: DownloadNotice, text: String, shown: Bool, "
                               "error: String?) -> Bool {")
     assert is_error.endswith('{ guard beginsWithError(text, error: error) else { return false } '
-                             'return notice.kind == " " || shown }')
-    assert 'return notice.kind == "damaged" || shown' in kept(core("Requests.swift"))
+                             'return madeForListeners(notice) || shown }')
+    #? (F4c) a damaged copy's, and one refused as a replacement: the web's MADE_FOR_LISTENERS
+    assert 'notice.kind == "damaged" || notice.kind == "refused"' in kept(core("Requests.swift"))
+    assert kept(core("Requests.swift")).count("madeForListeners(notice)") == 2
     # a notice kept off the row is never drawn as the reason: no notice, so the phone's red line and the Mac's
     # Progress say the reason
     assert "row.noticeIsReason = notice.text != nil" in requests
@@ -243,7 +249,7 @@ def test_a_damaged_copys_notice_is_held_only_to_the_word_slskd():
             in notice)
     assert "plumbing" not in notice
     hidden = body(requests, "static func noticeHidden(_ notice: DownloadNotice, text: String) -> Bool {")
-    assert 'guard notice.kind == " " else { return ErrorWords.safeWords(text, fallback: "").text.isEmpty }' in hidden
+    assert 'guard madeForListeners(notice) else { return ErrorWords.safeWords(text, fallback: "").text.isEmpty }' in hidden
     # the names out in the web's order, from then to, each replaced by nothing (its split(name).join(''))
     assert "[notice.from, notice.to].compactMap { $0 }.filter { !$0.isEmpty }" in hidden and "sorted" not in hidden
     assert 'replacingOccurrences(of: name, with: "")' in kept(core("Requests.swift"))
@@ -251,7 +257,6 @@ def test_a_damaged_copys_notice_is_held_only_to_the_word_slskd():
     words = kept(core("Requests.swift"))
     assert ('static let slskdWord = JSRegex(#"(?<![A-Za-z0-9_])[Ss][Ll][Ss][Kk][Dd](?![A-Za-z0-9_])"#)'
             in words)
-    assert 'guard notice.kind == "damaged" else' in words
     # the next source's lead and summary stay unfiltered, as built
     attention = requests[requests.index("if row.nextPeer != nil, let upcoming = job.nextSource {"):]
     attention = attention[:attention.index("row.askAgain")]

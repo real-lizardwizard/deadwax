@@ -21,6 +21,10 @@ public struct AudioCheckAlbum: Decodable, Sendable, Equatable, Hashable {
     public let unchecked: Int
     public let judged: Int
     public let unreadable: Int
+    /// (F4c) The judged ones by what was found, which a held copy's counts are said from (ReplaceCopy.countsLine).
+    public let lossy: Int
+    public let padded: Int
+    public let upsampled: Int
     public let suspect: Int
     public let borderline: Int
     public let flagged: Bool
@@ -29,17 +33,21 @@ public struct AudioCheckAlbum: Decodable, Sendable, Equatable, Hashable {
     public let evidence: [String: String]
 
     enum CodingKeys: String, CodingKey {
-        case flacs, checked, unchecked, judged, unreadable, suspect, borderline, flagged, issues, evidence
+        case flacs, checked, unchecked, judged, unreadable, lossy, padded, upsampled, suspect, borderline, flagged, issues,
+             evidence
     }
 
     public init(flacs: Int = 0, checked: Int = 0, unchecked: Int = 0, judged: Int = 0, unreadable: Int = 0,
-                suspect: Int = 0, borderline: Int = 0, flagged: Bool = false, issues: [String] = [],
-                evidence: [String: String] = [:]) {
+                lossy: Int = 0, padded: Int = 0, upsampled: Int = 0, suspect: Int = 0, borderline: Int = 0,
+                flagged: Bool = false, issues: [String] = [], evidence: [String: String] = [:]) {
         self.flacs = flacs
         self.checked = checked
         self.unchecked = unchecked
         self.judged = judged
         self.unreadable = unreadable
+        self.lossy = lossy
+        self.padded = padded
+        self.upsampled = upsampled
         self.suspect = suspect
         self.borderline = borderline
         self.flagged = flagged
@@ -54,6 +62,9 @@ public struct AudioCheckAlbum: Decodable, Sendable, Equatable, Hashable {
         unchecked = fields.looseField(Int.self, .unchecked) ?? 0
         judged = fields.looseField(Int.self, .judged) ?? 0
         unreadable = fields.looseField(Int.self, .unreadable) ?? 0
+        lossy = fields.looseField(Int.self, .lossy) ?? 0
+        padded = fields.looseField(Int.self, .padded) ?? 0
+        upsampled = fields.looseField(Int.self, .upsampled) ?? 0
         suspect = fields.looseField(Int.self, .suspect) ?? 0
         borderline = fields.looseField(Int.self, .borderline) ?? 0
         flagged = fields.looseField(Bool.self, .flagged) ?? false

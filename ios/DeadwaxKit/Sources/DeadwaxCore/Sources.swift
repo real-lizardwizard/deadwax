@@ -87,6 +87,9 @@ public struct Candidate: Decodable, Sendable, Equatable, Identifiable {
     public let missingCount: Int?
     public let audioExpected: Double?
     public let files: [CandidateFile]
+    /// (F4c, server 3.0.13) Only on a Find for another copy: this peer is left out of the choice, and why - deadwax has
+    /// sorted them last. Nil on every other Find, and from an older server.
+    public let leftOut: LeftOutPerson?
 
     /// `candidateKey`: a peer's folder.
     public var id: String { Sources.key(self) }
@@ -98,7 +101,7 @@ public struct Candidate: Decodable, Sendable, Equatable, Identifiable {
                 queueLength: Double = 0, hasFreeSlot: Bool = false, totalSize: Double = 0, bitrates: [Double] = [],
                 bitDepths: [Double] = [], sampleRates: [Double] = [], variableBitrate: Bool = false,
                 missingTracks: [MissingTrack]? = nil, missingCount: Int? = nil, audioExpected: Double? = nil,
-                files: [CandidateFile] = []) {
+                files: [CandidateFile] = [], leftOut: LeftOutPerson? = nil) {
         self.username = username
         self.directory = directory
         self.directoryName = directoryName
@@ -124,6 +127,7 @@ public struct Candidate: Decodable, Sendable, Equatable, Identifiable {
         self.missingCount = missingCount
         self.audioExpected = audioExpected
         self.files = files
+        self.leftOut = leftOut
     }
 
     enum CodingKeys: String, CodingKey {
@@ -146,6 +150,7 @@ public struct Candidate: Decodable, Sendable, Equatable, Identifiable {
         case missingTracks = "missing_tracks"
         case missingCount = "missing_count"
         case audioExpected = "audio_expected"
+        case leftOut = "left_out"
     }
 
     /// The signals object, any keys: a number kept, anything else (null - not judged) left out.
@@ -196,6 +201,7 @@ public struct Candidate: Decodable, Sendable, Equatable, Identifiable {
         missingCount = fields.looseField(Int.self, .missingCount)
         audioExpected = fields.looseField(Double.self, .audioExpected)
         files = fields.looseList(CandidateFile.self, .files) ?? []
+        leftOut = fields.looseField(LeftOutPerson.self, .leftOut)
     }
 }
 
@@ -211,19 +217,23 @@ public struct FindCandidatesAnswer: Decodable, Sendable, Equatable {
     /// manual download by its own tags, so Get is offered (ManualSearch.needsNewer). False for every other answer, and
     /// for a server that dropped the flag without a word.
     public let manual: Bool
+    /// (F4c, server 3.0.13) Find's for another copy of an album you have: the album as deadwax spells it, and who is left
+    /// out. Nil on every other Find, and from an older server.
+    public let replaces: FindReplaces?
 
     public init(query: String, queries: [String]? = nil, responseCount: Int = 0, candidates: [Candidate] = [],
-                store: StoreStateAnswer = StoreStateAnswer(), manual: Bool = false) {
+                store: StoreStateAnswer = StoreStateAnswer(), manual: Bool = false, replaces: FindReplaces? = nil) {
         self.query = query
         self.queries = queries
         self.responseCount = responseCount
         self.candidates = candidates
         self.store = store
         self.manual = manual
+        self.replaces = replaces
     }
 
     enum CodingKeys: String, CodingKey {
-        case query, queries, candidates, manual
+        case query, queries, candidates, manual, replaces
         case responseCount = "response_count"
     }
 
@@ -235,6 +245,7 @@ public struct FindCandidatesAnswer: Decodable, Sendable, Equatable {
         candidates = fields.looseList(Candidate.self, .candidates) ?? []
         store = try StoreStateAnswer(from: decoder)
         manual = fields.looseField(Bool.self, .manual) ?? false
+        replaces = fields.looseField(FindReplaces.self, .replaces)
     }
 }
 

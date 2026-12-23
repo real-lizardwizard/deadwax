@@ -76,6 +76,9 @@ public struct DownloadJob: Decodable, Sendable, Equatable, Identifiable {
     public let notice: DownloadNotice?
     /// (U2c) The source Another source would move it to, described against this one - sent only on a row it could move.
     public let nextSource: NextSource?
+    /// (F4c - ReplaceCopy.swift) The download is for putting another copy in the place of one you have, and where that
+    /// stands: its row is never drawn by its status alone. Nil from a server before 3.0.14, and on every other download.
+    public let replaces: JobReplaces?
 
     enum CodingKeys: String, CodingKey {
         case id, artist, album, year, username, directory, status, error
@@ -102,6 +105,7 @@ public struct DownloadJob: Decodable, Sendable, Equatable, Identifiable {
         case earlierSources = "earlier_sources"
         case notice
         case nextSource = "next_source"
+        case replaces
     }
 
     public init(id: Int, status: String, artist: String? = nil, album: String? = nil, year: String? = nil,
@@ -113,7 +117,8 @@ public struct DownloadJob: Decodable, Sendable, Equatable, Identifiable {
                 alternativesLeft: Int? = nil, attempt: Int? = nil, mine: Bool? = nil, shared: Bool? = nil,
                 requestedBy: [String]? = nil, library: String? = nil, manual: Bool? = nil,
                 filedAs: FiledAs? = nil, quality: DownloadQuality? = nil, totalSize: Double? = nil,
-                earlierSources: [EarlierSource]? = nil, notice: DownloadNotice? = nil, nextSource: NextSource? = nil) {
+                earlierSources: [EarlierSource]? = nil, notice: DownloadNotice? = nil, nextSource: NextSource? = nil,
+                replaces: JobReplaces? = nil) {
         self.id = id
         self.status = status
         self.artist = artist
@@ -151,6 +156,7 @@ public struct DownloadJob: Decodable, Sendable, Equatable, Identifiable {
         self.earlierSources = earlierSources
         self.notice = notice
         self.nextSource = nextSource
+        self.replaces = replaces
     }
 
     /// Read leniently but for the id and the status: a field of a shape this app doesn't know is none, so one odd value
@@ -194,6 +200,7 @@ public struct DownloadJob: Decodable, Sendable, Equatable, Identifiable {
         earlierSources = c.looseList(EarlierSource.self, .earlierSources)
         notice = c.looseField(DownloadNotice.self, .notice)
         nextSource = c.looseField(NextSource.self, .nextSource)
+        replaces = c.looseField(JobReplaces.self, .replaces)
     }
 
     /// Work is outstanding (lib/jobs.ts ACTIVE_STATUSES): queued, downloading or being filed.
@@ -249,11 +256,15 @@ public struct EarlierSource: Decodable, Sendable, Equatable {
     public let directory: String?
     /// "extra data after the end of 3 of 11 songs" - nil for a source that wasn't refused as damaged.
     public let damaged: String?
+    /// (F4c) A copy refused as a replacement, with why (server 3.0.14) - read, and never drawn: the line says the name
+    /// alone, as the web's does.
+    public let refused: String?
 
-    public init(username: String, directory: String? = nil, damaged: String? = nil) {
+    public init(username: String, directory: String? = nil, damaged: String? = nil, refused: String? = nil) {
         self.username = username
         self.directory = directory
         self.damaged = damaged
+        self.refused = refused
     }
 
     /// Leniently, as the row is read: a name of another shape is none.
@@ -262,19 +273,22 @@ public struct EarlierSource: Decodable, Sendable, Equatable {
         username = c.looseField(String.self, .username) ?? ""
         directory = c.looseField(String.self, .directory)
         damaged = c.looseField(String.self, .damaged)
+        refused = c.looseField(String.self, .refused)
     }
 
-    enum CodingKeys: String, CodingKey { case username, directory, damaged }
+    enum CodingKeys: String, CodingKey { case username, directory, damaged, refused }
 }
 
 /// (U2c) `notice` on a row (src/poller.py _refuse_damaged and _move_on): what deadwax did of itself, in the server's
 /// own sentence - "The copy from glassbeads was damaged (…). Now coming from sofaking, as good a match: same quality,
 /// songs and edition." - or, with no source left, the job's error too. Drawn as sent, never titled.
 public struct DownloadNotice: Decodable, Sendable, Equatable {
-    /// "damaged" - the one kind deadwax sends.
+    /// "damaged", or (F4c, server 3.0.14) "refused" - a copy refused as a replacement.
     public let kind: String?
     /// The whole sentence.
     public let text: String
+    /// (F4c) The refused copy's own first sentence, without what happened next - read, and drawn nowhere.
+    public let said: String?
     /// The source refused, and the one asked in its place (nil when there was none to ask).
     public let from: String?
     public let to: String?
@@ -286,10 +300,11 @@ public struct DownloadNotice: Decodable, Sendable, Equatable {
     public let verdict: String?
     public let lead: String?
 
-    public init(text: String, kind: String? = "damaged", from: String? = nil, to: String? = nil, reason: String? = nil,
-                moving: Bool? = nil, verdict: String? = nil, lead: String? = nil) {
+    public init(text: String, kind: String? = "damaged", said: String? = nil, from: String? = nil, to: String? = nil,
+                reason: String? = nil, moving: Bool? = nil, verdict: String? = nil, lead: String? = nil) {
         self.kind = kind
         self.text = text
+        self.said = said
         self.from = from
         self.to = to
         self.reason = reason
@@ -303,6 +318,7 @@ public struct DownloadNotice: Decodable, Sendable, Equatable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         kind = c.looseField(String.self, .kind)
         text = c.looseField(String.self, .text) ?? ""
+        said = c.looseField(String.self, .said)
         from = c.looseField(String.self, .from)
         to = c.looseField(String.self, .to)
         reason = c.looseField(String.self, .reason)
@@ -311,7 +327,7 @@ public struct DownloadNotice: Decodable, Sendable, Equatable {
         lead = c.looseField(String.self, .lead)
     }
 
-    enum CodingKeys: String, CodingKey { case kind, text, from, to, reason, moving, verdict, lead }
+    enum CodingKeys: String, CodingKey { case kind, text, said, from, to, reason, moving, verdict, lead }
 }
 
 /// (U2c) `next_source` on a row Another source could move (src/source_compare.py next_source): the runner-up described
@@ -520,7 +536,8 @@ public struct RequestRow: Sendable, Equatable, Identifiable {
     /// downloads (not being filed or cancelled) with its size, the bytes come and the speed all known; nil otherwise.
     public var timeLeft: String?
     /// (U2c) The Mac's Progress words while there is a time left: the files short, so the time left fits beside the
-    /// meter - "3 of 11 · 6 min left". Nil without a time left (RequestFilter.progressText).
+    /// meter - "3 of 11 · 6 min left". Nil without a time left (RequestFilter.progressText) - (F4c) but while a copy is
+    /// checked or put in place, when it is that alone ("checking this copy…"), its files whole in the help.
     public var progressLeft: String?
     /// (U2c) What deadwax did of itself - a damaged copy refused - in the server's sentence, as sent and never titled
     /// (RequestWords.notice). Nil for none, and on a done row.
@@ -532,6 +549,10 @@ public struct RequestRow: Sendable, Equatable, Identifiable {
     /// (U2c) The source Another source would move it to, as deadwax describes it - set only where Another source is
     /// (`nextPeer`); drawn only for someone who can Get (RequestWords.nextLine).
     public var next: NextLine?
+    /// (F4c - ReplaceCopy.swift) A download that replaces a copy: its sentence, its counts and the answers it takes - nil
+    /// for any other. Its main button is the screen's solid one only where `replacePrimary` says (the web's rule).
+    public var replace: ReplaceRow?
+    public var replacePrimary: Bool = false
 
     /// (U2c) `next_source`'s lead and summary, as sent.
     public struct NextLine: Sendable, Equatable {
@@ -627,10 +648,12 @@ public struct RequestsInput: Sendable, Equatable {
     public var retryProblems: [Int: RetryProblem]
     /// Logins on with libraries of their own: what the server calls "your library" is the collection.
     public var personal: Bool
+    /// (F4c) Answers to a replace on their way, by job (RequestOverlays.answering).
+    public var answering: [Int: Answering]
 
     public init(jobs: [DownloadJob] = [], pending: [PendingDownload] = [], speeds: [Int: Double] = [:],
                 cancelling: Set<Int> = [], retrying: Set<Int> = [], retryingSame: Set<Int> = [],
-                retryProblems: [Int: RetryProblem] = [:], personal: Bool = false) {
+                retryProblems: [Int: RetryProblem] = [:], personal: Bool = false, answering: [Int: Answering] = [:]) {
         self.jobs = jobs
         self.pending = pending
         self.speeds = speeds
@@ -639,6 +662,7 @@ public struct RequestsInput: Sendable, Equatable {
         self.retryingSame = retryingSame
         self.retryProblems = retryProblems
         self.personal = personal
+        self.answering = answering
     }
 }
 
@@ -678,9 +702,15 @@ public struct RequestsView: Sendable, Equatable {
             return (jobA?.id ?? 0) > (jobB?.id ?? 0)
         }
         var attention = of(.attention, pending) + of(.attention, rows)
-        //? one solid purple button on the screen: the first Another source, and the rest tinted
-        if let first = attention.firstIndex(where: { $0.nextPeer != nil }) {
-            attention[first].nextPeer?.primary = true
+        //? one solid purple button on the screen: the first Another source - or (F4c) the first replace's main answer,
+        //? whichever card comes first - and the rest tinted
+        let first = attention.firstIndex { (row: RequestRow) -> Bool in row.nextPeer != nil || row.replaceHasMain }
+        if let first {
+            if attention[first].nextPeer != nil {
+                attention[first].nextPeer?.primary = true
+            } else {
+                attention[first].replacePrimary = true
+            }
         }
         let downloading = of(.downloading, rows)
         let waiting = of(.waiting, pending) + of(.waiting, rows)
@@ -688,7 +718,8 @@ public struct RequestsView: Sendable, Equatable {
         return RequestsView(
             sections: [.downloading: downloading, .waiting: waiting, .attention: attention, .done: done],
             arriving: arriving,
-            clearable: jobs.contains { !$0.isActive } || input.pending.contains { $0.error != nil },
+            //? (F4c) a replace that waits for an answer is never cleared: its row is the only way to answer it
+            clearable: !RequestOverlays.finishedIds(jobs).isEmpty || input.pending.contains { $0.error != nil },
             empty: jobs.isEmpty && input.pending.isEmpty)
     }
 }
@@ -881,6 +912,8 @@ public enum RequestWords {
     /// first - in the library, partly, not added, stopped - and `outcome`'s sentence is the row's help and what VoiceOver
     /// hears. Each mirrors `outcome` and PerPerson.grantWords: "their" exactly where they say "their".
     public static func chipWords(_ job: DownloadJob) -> String {
+        //? (F4c) a replace settled: replaced, yours kept, or nothing replaced - never "In your library"
+        if let replaces = job.replaces, let settled = ReplaceCopy.chip(replaces.state) { return settled }
         let theirs = job.mine == false
         switch job.outcome {
         case "filed":
@@ -969,7 +1002,7 @@ public enum RequestWords {
     /// error to jobErrorWords.
     static func noticeIsError(_ notice: DownloadNotice, text: String, shown: Bool, error: String?) -> Bool {
         guard beginsWithError(text, error: error) else { return false }
-        return notice.kind == "damaged" || shown
+        return madeForListeners(notice) || shown
     }
 
     /// (U2c, after review - App Design's ruling 1, 2 Dec; James's to overrule) Whether a notice is kept off the row -
@@ -981,13 +1014,19 @@ public enum RequestWords {
     /// the server's own sentence, a listener's words. A notice of any other kind is held to ErrorWords.safeWords, as
     /// every server sentence is.
     static func noticeHidden(_ notice: DownloadNotice, text: String) -> Bool {
-        guard notice.kind == "damaged" else { return ErrorWords.safeWords(text, fallback: "").text.isEmpty }
+        guard madeForListeners(notice) else { return ErrorWords.safeWords(text, fallback: "").text.isEmpty }
         //? the names out first (the web's split(name).join('')): a peer whose own name has slskd in it is still drawn
         let names = [notice.from, notice.to].compactMap { $0 }.filter { !$0.isEmpty }
         let rest = names.reduce(text) { (words: String, name: String) -> String in
             words.replacingOccurrences(of: name, with: "")
         }
         return slskdWord.test(rest)
+    }
+
+    /// requestsView.ts MADE_FOR_LISTENERS: a damaged copy's notice and (F4c) one refused as a replacement are the
+    /// server's own sentences, made for a listener.
+    static func madeForListeners(_ notice: DownloadNotice) -> Bool {
+        notice.kind == "damaged" || notice.kind == "refused"
     }
 
     /// The word slskd, in any case (errorWords.ts PLUMBING's /\bslskd\b/i, its half).
@@ -1079,6 +1118,8 @@ public enum RequestWords {
 
     /// Which heading a job goes under.
     public static func section(_ job: DownloadJob) -> RequestSection {
+        //? (F4c) a download that replaces a copy: by where the replace stands, once it is past coming
+        if let replaces = job.replaces, let replacing = ReplaceCopy.section(replaces.state) { return replacing }
         if job.status == "downloading" || job.status == "organizing" { return .downloading }
         //? bytes moving before the poller has moved it on from queued
         if job.status == "queued" { return (job.progress ?? 0) > 0 ? .downloading : .waiting }
@@ -1143,6 +1184,9 @@ public enum RequestWords {
         row.askedBy = PerPerson.askedByText(mine: job.mine, shared: job.shared, requestedBy: job.requestedBy)
         row.cancelWords = PerPerson.cancelWords(mine: job.mine, shared: job.shared, requestedBy: job.requestedBy)
         row.tries = tryText(job)
+        //? (F4c) a download that replaces a copy - nil for any other, and every line below is as it was
+        let replace = ReplaceCopy.row(job, answering: input.answering[job.id]?.answer)
+        row.replace = replace
         let cancelling = input.cancelling.contains(job.id)
         //? a cancel that only withdraws your request says so while it is out
         let going = row.cancelWords.leaves ? "leaving\u{2026}" : "cancelling\u{2026}"
@@ -1150,6 +1194,18 @@ public enum RequestWords {
         let total = job.filesTotal ?? 0
 
         switch section {
+        case .downloading where replace?.state == ReplaceState.checking || replace?.state == ReplaceState.replacing:
+            //? (F4c) downloaded, and being checked or put in place: nothing in slskd is left to cancel, and the server
+            //? refuses one (409) - so no ✕. Arriving only while the badge's own count has it (organizing)
+            let checking = replace?.state == ReplaceState.checking
+            let doing = checking ? ReplaceCopy.checking : ReplaceCopy.replacing
+            row.line = who(row.artist, job.username, tryText(job))
+            row.progress = 100
+            row.data = "\(files(done, total)) \u{00B7} \(doing)"
+            row.progressWords = row.data
+            row.progressLeft = doing
+            row.brief = checking ? ReplaceCopy.checkingBrief : ReplaceCopy.replacingBrief
+            row.arriving = job.isActive
         case .downloading:
             let organizing = job.status == "organizing"
             let speed = input.speeds[job.id]
@@ -1205,6 +1261,16 @@ public enum RequestWords {
             let retried = retryProblemWords(input.retryProblems[job.id], personal: input.personal)
             row.problem = retried.text
             row.problemDetail = retried.detail
+            if let replace {
+                //? (F4c) a download that replaces a copy: its ways on are the answers the server lists, never an ordinary
+                //? next source - and Same source again only where it stopped as any download does, never for a copy the
+                //? check refused. What it says instead of a failure's reason is `replaceSays`, once the notice is known
+                row.askAgain = replace.same ? RequestRow.AskAgain(label: same ? tryingSame : sameSource) : nil
+                row.busy = retrying || replace.answering != nil
+                row.brief = row.busy ? "retrying\u{2026}" : ""
+                row.arriving = retrying
+                break
+            }
             row.nextPeer = left > 0
                 ? RequestRow.NextPeer(left: left, primary: false, label: retrying && !same ? tryingAnother : anotherSource(left))
                 : nil
@@ -1220,7 +1286,9 @@ public enum RequestWords {
             row.brief = retrying ? "retrying\u{2026}" : ""
             row.arriving = retrying
         case .done:
-            let outcome = self.outcome(job)
+            //? (F4c) replaced, kept, or ended with nothing replaced: the server's sentence, never "In your library"
+            let outcome: Outcome
+            if let replace { outcome = settled(replace) } else { outcome = self.outcome(job) }
             let age = self.age(job.updatedAt, now: now)
             row.line = age.isEmpty ? outcome.text : "\(outcome.text) \u{00B7} \(age)"
             row.lineTone = outcome.tone
@@ -1233,7 +1301,9 @@ public enum RequestWords {
             row.progress = 100
             //? the album it brought, where the library has it: the row opens it, and plays what was filed
             let release = JSText.trim(job.releaseMbid ?? "")
-            if let ending = job.outcome, inTheLibrary.contains(ending) {
+            //? (F4c) a replace that ended with nothing replaced, or kept, brought nothing: the row opens no album
+            let brought = replace == nil || replace?.state == ReplaceState.replaced
+            if let ending = job.outcome, inTheLibrary.contains(ending), brought {
                 //? (manual search, A2) one with no release id opens by its job - once deadwax says what it was filed as
                 //? (2.1.40), so an older server, which can't be asked by job, is never asked
                 if !release.isEmpty {
@@ -1261,9 +1331,43 @@ public enum RequestWords {
                     row.reasonDetail = nil
                 }
             }
+            if section == .attention, let replace { replaceSays(replace, on: &row) }
             row.earlier = earlier(job.earlierSources ?? [], noticeFrom: row.notice != nil ? job.notice?.from : nil)
         }
         return row
+    }
+
+    /// (F4c - requestsView.ts jobRow's replace branch) What a replace's row under Needs attention says of why it is there.
+    /// A copy that waits (held, paused, stopped) has its own sentence as the row's words (`ReplaceRow.waiting`), not a
+    /// failure's reason; a copy refused at this source has it as the reason, as sent - and a notice that says the same is
+    /// said once. The reason is then in the notice's place (`noticeIsReason`), which both apps draw whole, in red.
+    static func replaceSays(_ replace: ReplaceRow, on row: inout RequestRow) {
+        //? the web's row has no notice where it is the error: the reason said it, and is about to be the replace's
+        let notice = row.noticeIsReason ? nil : row.notice
+        if replace.state.waits {
+            row.notice = notice
+            row.noticeIsReason = false
+            row.reason = nil
+        } else if let words = replace.words {
+            let repeats = notice.map { (said: String) -> Bool in
+                said == words || words.utf16.starts(with: (said.hasSuffix(".") ? String(said.dropLast()) : said).utf16)
+            }
+            row.reason = words
+            row.noticeIsReason = repeats != false
+            row.notice = row.noticeIsReason ? words : notice
+        } else {
+            return
+        }
+        row.reasonTell = false
+        row.reasonDetail = nil
+    }
+
+    /// (F4c) How a replace ended, as a done row says it: the server's sentence, its last full stop dropped, as the age
+    /// follows it - or, with none, by its state. The plan's own words for whoever runs deadwax.
+    static func settled(_ replace: ReplaceRow) -> Outcome {
+        var text = replace.words ?? ReplaceCopy.doneFallback(replace.state) ?? ""
+        if text.hasSuffix(".") { text.removeLast() }
+        return Outcome(text: text, tone: ReplaceCopy.tone(replace.state), tell: false, detail: replace.detail)
     }
 
     static func pendingRow(_ pending: PendingDownload, personal: Bool) -> RequestRow {

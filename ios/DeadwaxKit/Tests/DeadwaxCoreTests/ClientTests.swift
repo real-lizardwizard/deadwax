@@ -376,7 +376,7 @@ func sentJSON(_ request: HTTPRequest?) throws -> [String: SentValue] {
     }
 
     @Test func everyRouteIsDeadwaxsOwn() {
-        #expect(Routes.all.count == 125)
+        #expect(Routes.all.count == 126)
         #expect(Set(Routes.all).count == Routes.all.count)
         for endpoint in Routes.all {
             #expect(endpoint.path.hasPrefix("/deadwax/"))
@@ -448,6 +448,8 @@ func sentJSON(_ request: HTTPRequest?) throws -> [String: SentValue] {
         // lookup with its ten attempts, then Wikidata and Wikipedia - nothing waits for it at the page's foot
         // (credits C2) a song's credits, 20 s: Navidrome's song and album, then MusicBrainz waited for 8 s at most
         // (CREDITS_DEADLINE_S) - past both, and Info drawn meanwhile
+        // (F4c) an answer to a copy that waits, 60 s: the release's lock, which a Get or a retry of the same
+        // pressing may hold while it reaches a source - a retry's own
         // (Albums' Format, Quality and Size) each album's files: every song of a scope read cold, as the radio's list
         let longer: [Endpoint: Double] = [Routes.albumIndex: 30, Routes.albumFiles: 30, Routes.lastfmRadio: 30,
                                           Routes.songCredits: 20,
@@ -457,7 +459,8 @@ func sentJSON(_ request: HTTPRequest?) throws -> [String: SentValue] {
                                           Routes.searchArtists: 20, Routes.searchSongs: 20, Routes.artistFacts: 120,
                                           Routes.discography: 60, Routes.describeArtist: 120,
                                           Routes.describeAlbum: 120, Routes.jobs: 20, Routes.cancelJob: 30,
-                                          Routes.retryJob: 60, Routes.retryJobSame: 30, Routes.clearJobs: 30,
+                                          Routes.retryJob: 60, Routes.retryJobSame: 30, Routes.replacement: 60,
+                                          Routes.clearJobs: 30,
                                           Routes.storeState: 20, Routes.findCandidates: 300, Routes.enqueue: 300,
                                           Routes.joinJob: 60, Routes.libraryAdd: 60, Routes.libraryTracks: 30,
                                           Routes.libraryAlbums: 120, Routes.releases: 60, Routes.release: 60,

@@ -66,12 +66,21 @@ public struct RequestOverlays: Sendable, Equatable {
     public var pending: [PendingDownload]
     /// Failed or cancelled jobs starting again, until a poll shows them active.
     public var retrying: Set<Int>
+    /// (F4c) Answers to a download that replaces a copy, pressed and not yet seen in its row, by job
+    /// (useDownloadJobs.ts `answering`): every button of the row waits while one is here.
+    public var answering: [Int: Answering]
+    /// (F4c - the apps' own) Where a replace's row stood as an answer to it (or its Same source again) was refused, by
+    /// job: the refusal's line is the row's while it stands there, and goes once it moves on.
+    public var refusedIn: [Int: ReplaceState]
 
-    public init(cancelling: Set<Int> = [], cleared: Set<Int> = [], pending: [PendingDownload] = [], retrying: Set<Int> = []) {
+    public init(cancelling: Set<Int> = [], cleared: Set<Int> = [], pending: [PendingDownload] = [], retrying: Set<Int> = [],
+                answering: [Int: Answering] = [:], refusedIn: [Int: ReplaceState] = [:]) {
         self.cancelling = cancelling
         self.cleared = cleared
         self.pending = pending
         self.retrying = retrying
+        self.answering = answering
+        self.refusedIn = refusedIn
     }
 
     public static let none = RequestOverlays()
@@ -136,7 +145,8 @@ public struct RequestOverlays: Sendable, Equatable {
     }
 
     /// Every overlay the freshly polled jobs now agree with, dropped: a cancel once its job stops being active or goes, a
-    /// clear once it goes, a retry once it is moving again or gone, a request once its job is listed.
+    /// clear once it goes, a retry once it is moving again or gone, a request once its job is listed - (F4c) an answer to a
+    /// replace once its row shows it was taken (`Answering.taken`) or is gone.
     public func reconcile(_ jobs: [DownloadJob]) -> RequestOverlays {
         var byId: [Int: DownloadJob] = [:]
         for job in jobs { byId[job.id] = job }
@@ -150,12 +160,18 @@ public struct RequestOverlays: Sendable, Equatable {
         next.pending = pending.filter { (each: PendingDownload) -> Bool in
             each.jobId.map { byId[$0] == nil } ?? true
         }
+        next.answering = answering.filter { (id: Int, pressed: Answering) -> Bool in
+            guard let job = byId[id] else { return false }
+            return !pressed.taken(by: job.replaces)
+        }
+        next.refusedIn = refusedIn.filter { (id: Int, state: ReplaceState) -> Bool in byId[id]?.replaces?.state == state }
         return next
     }
 
-    /// The finished jobs Clear done would remove.
+    /// The finished jobs Clear done would remove - (F4c) never a replace that waits for an answer, whose row the server
+    /// keeps: hiding it would take away the only way to answer it.
     public static func finishedIds(_ jobs: [DownloadJob]) -> [Int] {
-        jobs.filter { !$0.isActive }.map { $0.id }
+        jobs.filter { (job: DownloadJob) -> Bool in !job.isActive && !ReplaceCopy.staysListed(job) }.map { $0.id }
     }
 
     /// The jobs a Clear done takes now: the finished ones still drawn (`finishedIds` of `visibleJobs`). A clear's own
@@ -249,6 +265,24 @@ extension RequestOverlays {
             return found
         }
         return next
+    }
+}
+
+// MARK: an answer to a replace - the apps' own (F4c)
+
+extension RequestOverlays {
+    /// deadwax's reply to an answer never came (`unanswered`): it may have been taken all the same, so the row goes on
+    /// waiting and the next look says.
+    public func answerUnheard(_ id: Int) -> RequestOverlays {
+        var next = self
+        next.answering[id]?.unanswered = true
+        return next
+    }
+
+    /// After a look (`reconcile`): the answers whose reply never came and that it shows weren't taken - the row where it
+    /// stood, taking the same answer. Their rows' buttons come back, and say the reply never came.
+    public var answersLost: [Int] {
+        answering.filter { (_: Int, pressed: Answering) -> Bool in pressed.unanswered }.keys.sorted()
     }
 }
 

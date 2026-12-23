@@ -123,7 +123,7 @@ from src.store import JobStore  # noqa: E402
 
 CORE = Path(__file__).resolve().parent.parent / "ios" / "DeadwaxKit" / "Sources" / "DeadwaxCore"
 ENDPOINT = re.compile(r'Endpoint\(method: "(\w+)", path: "([^"]+)", query: \[([^\]]*)\]\)')
-ROUTE_COUNT = 125
+ROUTE_COUNT = 126
 RAW_OPENING = re.compile(r'#+"')
 HASHES = re.compile(r"#*")
 
@@ -1593,8 +1593,10 @@ def _jobs_row_keys() -> tuple[set[str], set[str]]:
     #? would move it to - only where it can
     assert '**({"notice": job["notice"]} if job.get("notice") else {})' in source
     assert '**({"next_source": upcoming[job["id"]]} if job["id"] in upcoming else {})' in source
+    #? (F4c, server 3.0.14) where a download that replaces a copy stands - only on one that does
+    assert re.search(r'\*\*\(\{"replaces": replace_copy\.row\(.*?\)\}\s*if job\.get\("replaces"\) else \{\}\)', source, re.S)
     return always | summary | person | {"alternatives_left", "library", "requested_by", "manual", "filed_as", "notice",
-                                        "next_source"}, always
+                                        "next_source", "replaces"}, always
 
 
 def test_a_download_is_read_as_the_jobs_route_sends_it():
@@ -1655,6 +1657,9 @@ def test_the_jobs_route_answers_what_the_app_decodes(monkeypatch, tmp_path):
         await store.set_notice(failed, {"kind": "damaged", "text": "The copy from erin was damaged (1 of 2 songs is cut "
                                         "short). Now coming from carol.", "from": "erin", "to": "carol",
                                         "reason": "1 of 2 songs is cut short"})
+        #? (F4c) and one fetched to replace a copy, on its way (tests/test_ios_find_another_requests.py has the rest)
+        await store.create_job("frank", "share\\Dummy", files, release, [], replaces={
+            "path": "Portishead/Dummy (1994)", "old": [], "left_out": {}, "tries": 0})
 
     asyncio.run(jobs())
     app = start()
@@ -1665,13 +1670,13 @@ def test_the_jobs_route_answers_what_the_app_decodes(monkeypatch, tmp_path):
     body = answer.json()
     assert set(body) == {"jobs", "tracking_enabled"} and body["tracking_enabled"] is True
     rows = body["jobs"]
-    assert sorted(row["status"] for row in rows) == ["failed", "organized", "queued"]
+    assert sorted(row["status"] for row in rows) == ["failed", "organized", "queued", "queued"]
     for row in rows:
         assert all(row.get(name) is not None for name in required_fields("DownloadJob")), row
     seen = set().union(*(set(row) for row in rows))
     missing = set(fields("DownloadJob")) - PER_PERSON - seen
     assert not missing, f"DownloadJob reads {sorted(missing)}, which no row sent"
-    queued = next(row for row in rows if row["status"] == "queued")
+    queued = next(row for row in rows if row["username"] == "bob")
     assert (queued["queue_position"], queued["matched"], queued["files_total"]) == (4, True, 2)
     assert next(row for row in rows if row["status"] == "failed")["alternatives_left"] == 1
     # (U2c) the notice and the next source on the failed one alone; quality, size and earlier sources on every row
@@ -1681,6 +1686,8 @@ def test_the_jobs_route_answers_what_the_app_decodes(monkeypatch, tmp_path):
     # the manual one marked, and only it: every other row as it always was, without the key
     assert [row["status"] for row in rows if "manual" in row] == ["organized"]
     assert next(row for row in rows if row["status"] == "organized")["manual"] is True
+    # (F4c) where a replace stands, on the one that replaces alone: every other row as it always was
+    assert [(row["username"], row["replaces"]["state"]) for row in rows if "replaces" in row] == [("frank", "coming")]
     # and what it was filed as, on it alone
     assert [row["filed_as"] for row in rows if "filed_as" in row] == [{"artist": "Portishead", "album": "Dummy"}]
 
@@ -1724,10 +1731,13 @@ def test_the_app_waits_for_the_downloads_as_long_as_deadwax_does():
     text = (CORE / "Routes.swift").read_text(encoding="utf-8")
     literal = re.search(r"public static let timeouts: \[Endpoint: Double\] = \[([^\]]*)\]", text)
     timeouts = {name: float(seconds) for name, seconds in re.findall(r"(\w+): ([\d.]+)", literal.group(1))}
-    for name in ("jobs", "cancelJob", "retryJob", "retryJobSame", "clearJobs"):
+    for name in ("jobs", "cancelJob", "retryJob", "retryJobSame", "replacement", "clearJobs"):
         assert timeouts[name] > 8, name
     assert timeouts["retryJob"] >= poller.RETRY_ASKS * timeouts["jobs"]
     assert timeouts["retryJob"] > timeouts["retryJobSame"]
+    # (F4c) an answer to a replace waits for the release's lock, which a move to the next source holds while it asks
+    assert "async with release_lock(job_lock_key(job)):" in inspect.getsource(download_route.replacement)
+    assert timeouts["replacement"] >= timeouts["retryJob"]
 
 
 # ---------------------------------------------------------------------------- Phase 6, slice 2: Get
@@ -1801,18 +1811,23 @@ def test_a_search_is_read_as_find_candidates_sends_it():
     serialized = set().union(*(literal_keys(one) for one in returned_literals(download_route._serialize_candidate)))
     measured = inspect.getsource(download_route._attach_measured_speeds)
     assert 'candidate["measured_speed"]' in measured and 'candidate["measured_samples"]' in measured
-    assert candidate <= serialized | {"measured_speed", "measured_samples"}, sorted(candidate - serialized)
+    #? (F4c, server 3.0.13) who is left out of a Find for another copy, laid on by replace_copy.mark
+    assert '"left_out": by_name[' in inspect.getsource(download_route.replace_copy.mark)
+    assert candidate <= serialized | {"measured_speed", "measured_samples", "left_out"}, sorted(candidate - serialized)
     # the answer: both returns (nothing searched for a pressing held or downloading whole, and a search) carry the
     # search's four keys and the store's, laid on with **store_state
     answers = returned_literals(download_route.find_candidates)
     assert len(answers) == 2
     for answer in answers:
-        assert set(fields("FindCandidatesAnswer")) - {"manual"} <= literal_keys(answer)
+        assert set(fields("FindCandidatesAnswer")) - {"manual", "replaces"} <= literal_keys(answer)
         assert "**store_state" in answer
     #? (2.1.38, manual search slice A1) a manual question echoed - only on a search, only when it was one; the app
     #? reads its absence as a server that would file the download as a matched pressing (ManualSearch.needsNewer)
     assert [answer for answer in answers if '**({"manual": True} if body.manual else {})' in answer] == [answers[1]]
     assert "manual = fields.looseField(Bool.self, .manual) ?? false" in swift_struct("FindCandidatesAnswer")
+    #? (F4c, server 3.0.13) and, for a Find for another copy alone, the album and who is left out
+    assert [answer for answer in answers if '**({"replaces": replacing} if replacing is not None else {})' in answer] == \
+        [answers[1]]
     assert "store = try StoreStateAnswer(from: decoder)" in swift_struct("FindCandidatesAnswer")
     # an enqueue: its job, or (logins on) the download somebody else asked for, joined
     enqueued = returned_literals(download_route.enqueue)
