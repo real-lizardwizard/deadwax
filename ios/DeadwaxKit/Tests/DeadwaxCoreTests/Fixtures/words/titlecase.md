@@ -473,6 +473,8 @@ Not in it: server settings' choices and group names, which arrive from the serve
 | QueuePageWords.heading | Still to play, again | Still to Play, Again |
 | QueuePickWords.cancel | Cancel | Cancel |
 | RandomPullWords.playRandomAlbum | Play a random album | Play a Random Album |
+| ReplaceCopy.confirmAction | Get and replace | Get and Replace |
+| ReplaceCopy.confirmCancel | Cancel | Cancel |
 | ReplaceCopy.notNow | Not now | Not Now |
 | ReplaceCopy.sourcesTitle | Find another copy | Find Another Copy |
 | RequestColumns.title | Album | Album |

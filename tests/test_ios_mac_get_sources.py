@@ -204,7 +204,7 @@ def test_the_page_hands_its_parts_to_the_macs_drawing_and_draws_no_card():
                  "gets: online && !ManualSearch.needsNewer(release, answer)",
                  "showAll: MacGet.showAll(found: answer.candidates.count, shown: through.count)",
                  "clearFilters: clearFilters, leftOut: { (candidate: Candidate) -> String? in found.leftOutWords(candidate) }) "
-                 "{ (candidate: Candidate) -> Void in get(candidate, shown: shown) }"):
+                 "{ (candidate: Candidate) -> Void in ask(candidate, shown: shown) }"):
         assert said in table, said
     # Show All N clears the filters as Clear Filters does
     assert "Button(SourcesWords.clearFilters.titled, action: clearFilters)" in page

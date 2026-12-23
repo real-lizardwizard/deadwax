@@ -30,6 +30,9 @@ import Observation
 /// - (F4c) WHAT IT IS FOR is fixed as it is made (Core's SourcesFind: a Get, or another copy of one album folder), and no
 ///   run of it takes anything else: a Get, Try again, Search again and deadwax coming back all ask through it, and each
 ///   answer is kept beside it (SourcesFound), which alone says what may be asked for from it.
+/// - (F4c) THE QUESTION before a copy takes an album's place (`ask`), one at a time, about one copy of the answer shown:
+///   it goes as a search starts, as another answer lands and as the page does. Said yes to (`replace`), it is spent, and
+///   gives the one download it named or why there is none.
 @MainActor
 @Observable
 final class SourcesSearch {
@@ -88,6 +91,8 @@ final class SourcesSearch {
     @ObservationIgnored private var task: Task<Void, Never>?
     /// One more for each run and each stop: an answer of an older number lands nothing.
     @ObservationIgnored private var runs = 0
+    /// (F4c) The question up, if one is.
+    private var asking = CopyAsking()
     /// This search has asked for a download.
     @ObservationIgnored private var asked = false
 
@@ -133,7 +138,31 @@ final class SourcesSearch {
     /// and nothing more from this one. A new Get is a new search.
     func close() {
         closed = true
+        asking.away()
         stop()
+    }
+
+    // MARK: another copy (F4c)
+
+    /// The question before a copy takes the album's place - nil for none up.
+    var question: CopyQuestion? { asking.question }
+
+    /// A copy's Get: the question about it asked.
+    func ask(_ question: CopyQuestion) {
+        guard !closed else { return }
+        asking.ask(question)
+    }
+
+    /// Cancel, and the sheet pulled down: nothing is asked for.
+    func away() {
+        asking.away()
+    }
+
+    /// "Get and Replace": the question's one download, or why there is none - nil where no question is up (a second press
+    /// of the button, its sheet still going down).
+    func replace() -> Result<EnqueueBody, NotAsked>? {
+        guard let consent = asking.yes() else { return nil }
+        return find.replace(consent)
     }
 
     /// A card's Get: true the first time for this search's answer, false for a second tap before the sheet closed - and
@@ -157,6 +186,7 @@ final class SourcesSearch {
         // only a fresh Get picks (SourcesRun.picks)
         let picking = kind.picks ? lastPicking : nil
         asked = false
+        asking.away()
         let find = self.find
         search = Search(find: find)
         notPicked = nil
@@ -173,6 +203,7 @@ final class SourcesSearch {
                 let answer = try await client.findCandidates(find.body(format: format, queryOverride: kind.override))
                 guard number == self.runs, !Task.isCancelled, !self.closed else { return }
                 self.landed += 1
+                self.asking.away()
                 let found = SourcesFound(find, answer: answer, format: format)
                 self.search = Search(find: find, pending: false, found: found)
                 self.query = answer.query

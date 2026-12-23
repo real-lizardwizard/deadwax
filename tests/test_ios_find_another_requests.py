@@ -308,14 +308,13 @@ def test_the_model_sends_an_answer_and_leaves_every_rule_of_it_to_core():
     assert "public static func unanswered(_ error: any Error) -> Bool { ErrorWords.kind(of: error) == .timeout }" in overlays
 
 
-def test_the_words_this_slice_leaves_undrawn_are_the_next_ones():
-    # who is offered another copy and the question before a Get are Core's already (the vectors hold them); no page draws
-    # either yet, and every search the app makes is an ordinary Get's - slice 3's (its Sources' lines are drawn, for a
-    # search nothing makes)
-    drawn = "\n".join(bare(file.read_text(encoding="utf-8")) for file in sorted(APP.rglob("*.swift")))
-    for name in ("findAnother", "confirmWords", "confirmTitle"):
-        assert f"ReplaceCopy.{name}" not in drawn, name
-    assert "SourcesFind(" in drawn and "ReplaceTarget(" not in drawn
+def test_requests_asks_for_no_copy_itself():
+    # the button, Sources' lines and the question before a Get are the next slice's (tests/test_ios_find_another_ask.py):
+    # nothing of Requests draws one, and its answers go by the job, never by a download it builds
+    pages = [source(CARDS), source(SCREEN), source(MAC_PAGE)]
+    for text in map(bare, pages):
+        for name in ("findAnother", "confirmWords", "sourcesHead", "leftOutWords", "EnqueueBody", "CopyQuestion"):
+            assert name not in text, name
 
 
 # ---------------------------------------------------------------------------- the guide

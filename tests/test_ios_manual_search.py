@@ -102,7 +102,7 @@ def test_a_manual_search_gets_nothing_from_a_server_that_would_file_it_as_a_pres
     get = _flat(_body(page, "private func get(_ candidate: Candidate, shown: [Candidate]) -> Bool {"))
     #? (F4c) the release the answer's own (SourcesFound)
     assert ("guard online, let found = model.search?.found, !ManualSearch.needsNewer(found.release, found.answer), "
-            "let body = found.get(candidate, shown: shown), model.download() else { return false }") in get
+            "let body = found.get(candidate, shown: shown), send(body) else { return false }") in get
     assert "let gets = online && !ManualSearch.needsNewer(release, answer)" in page
     # and says why, where the page says why nothing was picked
     assert "model.notPicked ?? tooOld(search)" in page
@@ -288,7 +288,8 @@ def test_the_macs_search_opens_sources_in_the_side_panel_never_a_sheet():
     assert manual.endswith("getMoved() }")
     # the closed search refuses a card's Get; the new Get's page its own, its chips the floor as it appears
     search = _flat(app["Models/SourcesSearch.swift"])
-    assert "func close() { closed = true stop() }" in search
+    #? (F4c) another copy's question goes with it (asking)
+    assert "func close() { closed = true asking.away() stop() }" in search
     assert "guard !closed, search?.found != nil, !asked else { return false }" in search
     #? (S3) MacGetSources' key now, the album's and Requests' Gets both
     assert ".id(get.request.id)" in _flat(app["Mac/Search/MacGetSources.swift"])

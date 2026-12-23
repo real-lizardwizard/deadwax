@@ -1,0 +1,215 @@
+"""
+Sources in its other mode, and the one question before a Get, in the apps (F4c - notes/ios.md
+"Find Another Copy, the ask (F4c)"), read from the apps' own source. It ends in a person's songs being deleted with no
+undo, so what is held here is that there is ONE way to ask for it:
+
+- ONE CHOKE POINT: every download the apps ask for goes through one function of Sources, to RequestsModel.enqueue, and a
+  replace's body is made only by Core from a question's one consent (SourcesFind.swift; FindAnotherCopyTests holds what
+  each of those types refuses);
+- NO WAY ROUND IT: no menu, no double-click, no VoiceOver action, no retry sends one; a search for another copy stays one;
+- THE QUESTION: Cancel is what the keys press, and the red button has none.
+
+What the apps send is held to the routes' own models. The rules and words are the web's, held case for case by
+Fixtures/requests/replace-vectors.json (ios/scripts/export-replace-vectors.cjs).
+"""
+
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from src.routes import download as download_route  # noqa: E402
+from tests.test_ios_contract import CORE, fields, struct_in  # noqa: E402
+from tests.test_ios_requests_look import APP, bare, body, core, flat, source  # noqa: E402
+
+FIND = "SourcesFind.swift"
+SHEET = "Get/SourcesSheet.swift"
+ASK = "Get/ReplaceCopySheet.swift"
+SEARCH = "Models/SourcesSearch.swift"
+REQUESTS = "Models/RequestsModel.swift"
+TABLE = "Mac/Search/MacSourcesTable.swift"
+
+
+def app_code() -> dict[str, str]:
+    """Every file of the app as code alone, by its path under App."""
+    return {str(file.relative_to(APP)): bare(file.read_text(encoding="utf-8")) for file in sorted(APP.rglob("*.swift"))}
+
+
+def core_code() -> dict[str, str]:
+    return {file.name: bare(file.read_text(encoding="utf-8")) for file in sorted(CORE.glob("*.swift"))}
+
+
+def who_calls(code: dict[str, str], pattern: str) -> list[str]:
+    """The files `pattern` is in, once for each time."""
+    return [name for name, text in code.items() for _ in re.finditer(pattern, text)]
+
+
+# ---------------------------------------------------------------------------- the one choke point
+
+def test_every_download_the_apps_ask_for_leaves_from_one_place():
+    app = app_code()
+    # one function of Sources asks, one of RequestsModel sends
+    assert who_calls(app, r"\brequests\.enqueue\(") == [SHEET]
+    assert who_calls(app, r"\bclient\.enqueue\(") == [REQUESTS]
+    assert who_calls(app, r"\.enqueue\b") == [SHEET, REQUESTS], "no other name for either"
+    assert "guard requests.enqueue(body) else {" in body(app[SHEET], "private func send(_ body: EnqueueBody) -> Bool {")
+    # and it is handed one of two bodies: an ordinary Get's, and what the question's consent gave
+    assert len(re.findall(r"(?<![\w.])send\(", app[SHEET])) == 3, "its own declaration, a Get's, a replace's"
+    assert "let body = found.get(candidate, shown: shown), send(body) else { return false }" in flat(app[SHEET])
+    assert "guard online, let said = model.replace() else { return } switch said { " \
+           "case .success(let body): replaced = send(body)" in flat(app[SHEET])
+
+
+def test_no_body_and_no_consent_is_made_anywhere_but_core():
+    app = app_code()
+    # the app can name the types; it makes none of them
+    for made in ("EnqueueBody", "CopyConsent", "CopyQuestion", "FindCandidatesBody"):
+        assert who_calls(app, rf"(?<![\w.]){made}\(") == [], made
+    # an answer is put beside the search it answers in one place, and asked for in one
+    assert who_calls(app, r"(?<!\w)SourcesFound\(") == [SEARCH]
+    assert who_calls(app, r"\bclient\.findCandidates\(") == [SEARCH]
+    assert "client.findCandidates(find.body(format: format, queryOverride: kind.override))" in app[SEARCH]
+    # in Core: a body with `replaces` from a consent alone, a consent from the question up alone
+    inside = core_code()
+    assert who_calls(inside, r"(?<!\w)EnqueueBody\(") == [FIND, FIND], "a Get's, a replace's"
+    assert who_calls(inside, r"(?<!\w)CopyConsent\(") == [FIND]
+    assert who_calls(inside, r"(?<!\w)CopyQuestion\(") == [FIND]
+    assert "fileprivate init(_ question: CopyQuestion) {" in struct_in(FIND, "public struct CopyConsent")
+
+
+def test_a_replaces_body_is_the_consents_own():
+    # (a) not the search's, not the list's, not a selected card's: everything sent was the question's as it was asked
+    replace = flat(body(bare(core(FIND)), "public func replace(_ consent: CopyConsent) -> Result<EnqueueBody, NotAsked> {"))
+    assert ("EnqueueBody(candidate: consent.candidate, release: consent.release, shown: consent.runnersUp, "
+            "replaces: consent.path)") in replace
+    # (g) compared to the code unit, never by Swift's == (which takes a composed accent for a decomposed one)
+    assert "guard let target, WebText.same(target.path, consent.named) else { return .failure(.otherSearch) }" in replace
+    consent = flat(body(bare(core(FIND)), "fileprivate init(_ question: CopyQuestion) {"))
+    for line in ("named = question.target.path", "path = question.path", "candidate = question.candidate",
+                 "runnersUp = question.runnersUp", "release = question.release"):
+        assert line in consent, line
+
+
+def test_what_is_sent_is_declared_by_the_routes():
+    # pydantic drops what a model doesn't declare without a word: `replaces` dropped would be a second copy filed beside
+    # the first
+    assert "replaces" in fields("FindCandidatesBody") and "replaces" in download_route.FindCandidatesRequest.model_fields
+    assert "replaces" in fields("EnqueueBody") and "replaces" in download_route.EnqueueRequest.model_fields
+    assert "replaces" not in fields("GetRelease"), "never inside the release, where nothing reads it"
+    answer = fields("FindCandidatesAnswer")
+    assert answer["replaces"], "optional: a server before 3.0.12 has none"
+
+
+# ---------------------------------------------------------------------------- no way round it
+
+def test_no_retry_builds_a_download():
+    # (h) another source, and the same one again, are the server's: it knows what the job replaces and checks as it did
+    model = bare(source(REQUESTS))
+    retry = body(model, "func retry(_ row: RequestRow, same: Bool) {")
+    assert "client.retryJobSame(id)" in retry and "client.retryJob(id)" in retry
+    answer = body(model, "func answer(_ row: RequestRow, _ answer: ReplaceAnswer, over question: ReplaceQuestion? = nil) {")
+    for sends in (retry, answer):
+        assert "enqueue" not in sends and "EnqueueBody" not in sends
+    client = core_code()
+    calls = [name for name, text in client.items() if re.search(r"Routes\.enqueue\b|\benqueue\(_ body: EnqueueBody\)", text)]
+    assert len(calls) == 1, calls
+
+
+def test_the_searchs_aim_is_fixed_and_every_run_of_it_asks_by_it():
+    # (c) Search Again, a filter, Try Again, deadwax back: one search, whose aim is a `let` nothing can hand it again
+    search = bare(source(SEARCH))
+    assert "nonisolated let find: SourcesFind" in search
+    for declared in ("func start(client:", "func requery(client:", "func rerunOnReturn(client:"):
+        assert declared in search, "no run takes a release, or an aim"
+    run = flat(body(search, "private func run(_ kind: SourcesRun, client: DeadwaxClient?, settings: GetSettingsModel) {"))
+    assert "let find = self.find" in run and "SourcesFound(find, answer: answer, format: format)" in run
+    # a question is about the answer it was asked over: it goes as a search starts, as an answer lands, as the page does
+    assert run.count("asking.away()") == 2
+    assert "asking.away()" in body(search, "func close() {")
+    # the pages that open one say which it is as they make it
+    makes = {name: re.findall(r"SourcesSearch\(([^()]*(?:\([^()]*\))?)", text) for name, text in app_code().items()
+             if "SourcesSearch(" in text}
+    assert makes and all(aim.startswith("SourcesFind(") and "replacing" not in aim or aim == "find"
+                         for aims in makes.values() for aim in aims)
+    typed = [name for name, aims in makes.items() if "find" in aims]
+    assert typed == ["Mac/Requests/MacRequestsPage.swift", "Requests/RequestsScreen.swift"]
+    assert all("let find = SourcesFind(GetRelease.manual(" in bare(source(name)) for name in typed)
+
+
+def test_every_press_on_a_source_asks_the_question():
+    # (e) the phone's card, the Mac's row, its VoiceOver action: one function, which asks where the search replaces
+    sheet = flat(bare(source(SHEET)))
+    asks = body(bare(source(SHEET)), "private func ask(_ candidate: Candidate, shown: [Candidate]) {")
+    assert flat(asks).startswith("private func ask(_ candidate: Candidate, shown: [Candidate]) { guard another else { "
+                                 "get(candidate, shown: shown) return }")
+    assert "model.search?.found?.question(candidate, shown: shown) else { return }" in flat(asks)
+    # a Get's own function is called from there and from a pick, never from a card
+    assert len(re.findall(r"(?<![\w.])get\(candidate, shown: (?:shown|list)\)", sheet)) == 2
+    # the Mac's rows: Get alone, no menu - not on a right-click, not a "..." - and nothing on Return or a double-click
+    table = flat(bare(source(TABLE)))
+    assert "menu: { (_: Candidate) -> EmptyModifier in EmptyModifier() }" in table
+    assert "open: { (_: Candidate) -> Void in }," in table
+    assert table.count("table.get(row)") == 2 and "contextMenu" not in table and "Menu {" not in table
+    assert ".disabled(!table.gets || table.leftOut(row) != nil)" in table
+    assert "if table.gets, leftOut == nil { actions.append(MacRowAction(" in table
+    # what the table's Get does is that same function
+    rows = flat(body(bare(source(SHEET)), "private var pageTable: SourcesTable? {"))
+    assert rows.count("{ (candidate: Candidate) -> Void in ask(candidate, shown: shown) }") == 1
+    assert "SourceCardView(candidate: candidate, " in sheet and sheet.count("ask(candidate, shown: shown)") == 2
+
+
+def test_a_person_left_out_has_no_get_and_says_why():
+    # (b) the phone's card and the Mac's row, seen and said - Core refuses a question about them whatever a row does
+    card = flat(bare(source("Get/SourceCardView.swift")))
+    assert ".disabled(!gets || leftOut != nil)" in card and '.accessibilityHint(leftOut ?? "")' in card
+    assert "if let leftOut { Text(leftOut)" in card
+    sheet = flat(bare(source(SHEET)))
+    assert "gets: gets, leftOut: found.leftOutWords(candidate)) {" in sheet
+    assert "leftOut: { (candidate: Candidate) -> String? in found.leftOutWords(candidate) })" in sheet
+    table = flat(bare(source(TABLE)))
+    assert "missing: listOpen ? list : nil, leftOut: leftOut)" in table and "if let leftOut { Text(leftOut)" in table
+
+
+def test_the_page_says_what_the_search_is_for_and_picks_nothing():
+    sheet = flat(bare(source(SHEET)))
+    assert "private var another: Bool { model.find.replaces }" in sheet
+    assert "SourcesBar(drawn: !onPage, title: another ? ReplaceCopy.sourcesTitle : SourcesWords.title)" in sheet
+    assert "another ? ReplaceCopy.sourcesHead(model.search?.found?.replaces) : []" in sheet
+    assert "let picking: SourcesSearch.Picking? = request.kind != .get || another ? nil : SourcesSearch.Picking(" in sheet
+    # no source of an answer that names no folder is drawn at all: why, where they would be
+    assert ("else if let notAsked = found.notAsked { ErrorNote(text: notAsked.said, detail: notAsked.why)" in sheet)
+
+
+def test_the_red_button_sends_once():
+    # (f) the question's one consent is taken with it (CopyAsking), then once a search (`download`), as every Get
+    replace = flat(body(bare(source(SEARCH)), "func replace() -> Result<EnqueueBody, NotAsked>? {"))
+    assert replace == "func replace() -> Result<EnqueueBody, NotAsked>? { guard let consent = asking.yes() else { return nil } " \
+                      "return find.replace(consent) }"
+    assert "guard model.download() else { return false }" in flat(bare(source(SHEET)))
+    # the sheet itself sends nothing
+    asked = bare(source(ASK))
+    for sends in ("enqueue", "client.find", "requests", "RequestsModel"):
+        assert sends not in asked, sends
+
+
+# ---------------------------------------------------------------------------- the question
+
+def test_cancel_is_what_the_keys_press():
+    sheet = flat(bare(source(ASK)))
+    action = sheet[sheet.index("Button(words.action.titled, action: replace)"):sheet.index(".navigationTitle(")]
+    assert ".buttonStyle(DWButtonStyle(kind: .danger, size: .large, fills: true))" in action
+    for key in ("keyboardShortcut", "returnPresses", "returnCancels", "escapeCloses", "defaultAction"):
+        assert key not in action, f"the red button has no key: {key}"
+    assert "Button(words.cancel.titled, role: .cancel, action: cancel) .escapeCloses()" in sheet
+    assert "Button(role: .cancel, action: cancel) { Color.clear } .returnCancels()" in sheet
+    assert sheet.count("action: replace)") == 1 and sheet.count("action: cancel)") == 2
+    assert ".onSubmit" not in sheet
+
+
+def test_the_files_are_read_as_it_opens_and_never_waited_on():
+    sheet = flat(bare(source(ASK)))
+    assert "files = try? await client.albumFiles(folder: question.target.path)" in sheet
+    assert "let words = question.words(files: files)" in sheet
+    assert "ProgressView" not in sheet and "ErrorNote" not in sheet
+    assert ".disabled(!reachability.online)" in sheet and "files == nil" not in sheet

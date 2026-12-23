@@ -814,6 +814,8 @@ ESCAPES = {
     "EQ/EQNameAlert.swift": 1,
     #? (U8c) Search Soulseek's form, and its Cancel, gone: the phone's boxes are on Requests, their sheet SourcesSheet's
     "Get/SourcesSheet.swift": 1, "Library/LibraryView.swift": 1,
+    #? (F4c) the question before a copy takes an album's place: its Cancel, which has Return too (below)
+    "Get/ReplaceCopySheet.swift": 1,
     "Manage/PeopleSheets.swift": 3, "Manage/ServerSettingsGroupScreen.swift": 1, "Player/CoverViewer.swift": 1,
     "Player/MacPanels.swift": 1, "Root/MacSidebarView.swift": 1,
     "Player/NowPlayingView.swift": 1, "Playlists/PlaylistPicker.swift": 2, "Playlists/PlaylistView.swift": 1,
@@ -876,6 +878,11 @@ GUARDED_ESCAPES = {
 }
 
 
+#? (F4c, App Design's ruling 2) a question that is a sheet of ours and no dialog: Return is its Cancel's, on a second one
+#? drawn as nothing, since a button holds one key - and Escape's is the toolbar's (tests/test_ios_find_another_ask.py)
+CANCELS_BY_RETURN = {"Get/ReplaceCopySheet.swift": 1}
+
+
 def test_escape_presses_close_and_return_never_confirms():
     app = app_sources()
     found = {}
@@ -893,10 +900,12 @@ def test_escape_presses_close_and_return_never_confirms():
         assert code.count("placement: .cancellationAction") <= count, f"{name}: a sheet's Close without Escape"
         # every dialog's Cancel is pressed by Return - a dialog the system draws a Cancel for gets one on the Mac
         dialogs = code.count(".confirmationDialog(")
-        assert dialogs == code.count(".returnCancels()") + code.count("Platform.dialogCancel()"), name
+        assert dialogs + CANCELS_BY_RETURN.get(name, 0) == (code.count(".returnCancels()")
+                                                            + code.count("Platform.dialogCancel()")), name
         for at in [m.end() for m in re.finditer(r"\.returnCancels\(\)", code)]:
             line = code[:at].rsplit("\n", 2)[-2]
-            assert "role: .cancel)" in line, f"{name}: Return presses a dialog's Cancel only: {line.strip()}"
+            assert "role: .cancel)" in line or (name in CANCELS_BY_RETURN and "role: .cancel, action: cancel)" in line), \
+                f"{name}: Return presses a dialog's Cancel only: {line.strip()}"
     assert found == ESCAPES
     # the playlist picker's form inside it: Escape is the picker's own Cancel there, the form's only on its own sheet
     picker = bare(app["Playlists/PlaylistPicker.swift"])
@@ -1078,6 +1087,8 @@ SHEET_ROOTS = {
     "Playlists/PlaylistView.swift": 1,
     #? (V3a) the visualizers' cover, over Debug (the Mac's): Play/Pause works over it, the page's ⌘R and Find don't
     "You/VisualizerDebugSection.swift": 1,
+    #? (F4c) the one question before a copy takes an album's place, over Sources - both devices'
+    "Get/SourcesSheet.swift": 1,
 }
 
 

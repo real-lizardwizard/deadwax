@@ -354,11 +354,33 @@ import Testing
         #expect(before.lines[1] == "With FLAC 24/96 from bob, if it passes deadwax's check for fake FLACs.")
         #expect(before.lines.last == "There is no undo." && before.action == "Get and replace")
         #expect(question.words(files: []) == before)
+        #expect(before.title == "Replace this copy of Third?" && before.title.titled == before.title, "a question, so a sentence")
         let json = #"[{"filename": "01.flac", "format": "flac", "bits_per_sample": 16, "sample_rate": 44100}, {"filename": "02.flac", "format": "flac", "bits_per_sample": 16, "sample_rate": 44100}]"#
         let files = try JSONDecoder().decode([AlbumFile].self, from: Data(json.utf8))
         let after = question.words(files: files)
         #expect(after.lines.first == "Third by Portishead: 2 songs, FLAC 16/44.1, in Portishead/Third (2008).")
         #expect(after.lines.dropFirst() == before.lines.dropFirst())
+    }
+
+    /// Its row says what it is for from the tap - while it starts, refused, and where no answer came - and every other
+    /// download's says nothing of the kind.
+    @Test func itsRowSaysWhatItIsForFromTheTap() throws {
+        func row(_ pending: PendingDownload) throws -> RequestRow {
+            let board = RequestsView.make(RequestsInput(pending: [pending]), now: 0)
+            return try #require((board.rows(.waiting) + board.rows(.attention)).first)
+        }
+        let asked = PendingDownload(key: "p", artist: "Portishead", album: "Third", username: "bob", replaces: true)
+        let starting = try row(asked)
+        #expect(starting.replace?.purpose == ReplaceCopy.toReplace && starting.section == .waiting)
+        #expect(starting.replace?.buttons.isEmpty == true && starting.arriving)
+        var refused = asked
+        refused.error = "bob is offline"
+        #expect(try row(refused).replace?.purpose == ReplaceCopy.toReplace)
+        #expect(try row(refused).section == .attention)
+        var silent = refused
+        silent.unanswered = true
+        #expect(try row(silent).replace?.purpose == ReplaceCopy.toReplace)
+        #expect(try row(PendingDownload(key: "q", artist: "Portishead", album: "Third", username: "bob")).replace == nil)
     }
 
     // MARK: the look-up

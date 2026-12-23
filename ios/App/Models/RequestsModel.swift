@@ -559,7 +559,8 @@ final class RequestsModel {
         overlays = overlays.withPending(PendingDownload(key: key, artist: body.release.artist, album: body.release.album,
                                                         username: body.username, releaseMbid: body.release.releaseMbid,
                                                         directory: body.directory, listedBefore: polled.map(\.id),
-                                                        manual: body.release.manual ? true : nil))
+                                                        manual: body.release.manual ? true : nil,
+                                                        replaces: body.replaces == nil ? nil : true))
         redraw()
         write { [weak self] epoch in
             do {

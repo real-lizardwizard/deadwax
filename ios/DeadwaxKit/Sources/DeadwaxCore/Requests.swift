@@ -1378,6 +1378,11 @@ public enum RequestWords {
                              album: pending.album)
         row.manual = manual
         row.from = said(pending.username)
+        if pending.replaces == true {
+            //? (F4c) what it is for, said from the tap and kept where it didn't start
+            row.replace = ReplaceRow(state: refused ? .failed : .coming, peer: pending.username,
+                                     note: ReplaceCopy.toReplace, buttons: [], same: false)
+        }
         if pending.mayHaveStarted {
             //? the phone's own: no answer, not a refusal - so not said as one (RequestOverlays.gaveUp)
             row.line = who(row.artist, pending.username, RequestWords.noAnswer)

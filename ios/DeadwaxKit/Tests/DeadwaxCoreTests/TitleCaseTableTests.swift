@@ -388,6 +388,8 @@ struct TitleCaseTableTests {
         ("QueuePageWords.heading", ["Still to play", "Still to play, again"].map(QueuePageWords.heading)),
         ("QueuePickWords.cancel", [QueuePickWords.cancel]),
         ("RandomPullWords.playRandomAlbum", [RandomPullWords.playRandomAlbum]),
+        ("ReplaceCopy.confirmAction", [ReplaceCopy.confirmAction]),
+        ("ReplaceCopy.confirmCancel", [ReplaceCopy.confirmCancel]),
         ("ReplaceCopy.notNow", [ReplaceCopy.notNow]),
         ("ReplaceCopy.sourcesTitle", [ReplaceCopy.sourcesTitle]),
         ("RequestColumns.title", RequestColumns.Column.allCases.map(RequestColumns.title)),

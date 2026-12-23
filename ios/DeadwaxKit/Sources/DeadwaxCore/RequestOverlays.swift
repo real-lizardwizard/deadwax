@@ -30,10 +30,13 @@ public struct PendingDownload: Sendable, Equatable, Decodable {
     /// (Manual search, slice A1) Asked for from Search Soulseek: its row marked "manual search" from the tap, as its job's
     /// will be. Nil in the web's vectors.
     public var manual: Bool?
+    /// (F4c - the apps' own) Asked for to take the place of a copy held: its row says so from the tap, as its job's will
+    /// (`ReplaceCopy.toReplace`) - the web's says it once the job is listed. Nil in the web's vectors.
+    public var replaces: Bool?
 
     public init(key: String, artist: String, album: String, username: String, jobId: Int? = nil, error: String? = nil,
                 detail: String? = nil, releaseMbid: String? = nil, directory: String? = nil, listedBefore: [Int]? = nil,
-                unanswered: Bool? = nil, manual: Bool? = nil) {
+                unanswered: Bool? = nil, manual: Bool? = nil, replaces: Bool? = nil) {
         self.key = key
         self.artist = artist
         self.album = album
@@ -46,6 +49,7 @@ public struct PendingDownload: Sendable, Equatable, Decodable {
         self.listedBefore = listedBefore
         self.unanswered = unanswered
         self.manual = manual
+        self.replaces = replaces
     }
 
     /// Given up on with no answer: it may have started all the same (`RequestOverlays.gaveUp`).

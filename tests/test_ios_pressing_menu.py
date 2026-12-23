@@ -534,7 +534,8 @@ def test_a_rerun_never_picks_and_never_resets_the_chips_and_a_get_is_as_it_was()
     # (SourcesSearch.rerunOnReturn starts with the picking it was given)
     begin = body(sheet, "private func begin() {")
     # ((S1) Search again's words closed, the album page's tab row's too)
-    assert begin.startswith("private func begin() { again = nil choices.againOpen = false "
+    #? (F4c) nor does what another copy's question came to outlast a new search (notAsked)
+    assert begin.startswith("private func begin() { again = nil notAsked = nil choices.againOpen = false "
                             "let picking: SourcesSearch.Picking? = request.kind != .get || another ? nil : SourcesSearch.Picking(")
     assert begin.endswith("model.start(client: server.client, settings: settings, picking: picking) }")
     assert "case .fresh: start(client: client, settings: settings, picking: lastPicking)" in code(

@@ -121,7 +121,8 @@ struct GetRequest: Identifiable {
 ///   of it on its way still is - with no Join, which would replace nothing. A person left out (your copy came from them,
 ///   or theirs was refused) keeps their place, last, saying why, their Get off and never the best match; nothing is ever
 ///   picked for you. An answer that names no folder (a server from before it) shows no sources: none of them could be
-///   asked for, and it says so.
+///   asked for, and it says so. A Get there asks ONE question first (ReplaceCopySheet, over the page), and only its red
+///   button asks for the download - the page going, as after any Get, once the question has.
 struct SourcesPage: View {
     let request: GetRequest
     /// (R7) The Mac's Get's own chips and sort (MacSourcesGet): on its page (S1, S3), the page begins its search once
@@ -190,6 +191,10 @@ struct SourcesPage: View {
     @FocusState private var againFocused: Bool
     /// A card's Get that couldn't be asked at all (no deadwax to ask): the sheet stays, saying so.
     @State private var getFailure: (any Error)?
+    /// (F4c) "Get and Replace" that asked for nothing: why - until the next question, or another answer.
+    @State private var notAsked: NotAsked?
+    /// (F4c) "Get and Replace" asked for its download: the page goes once the question's sheet has.
+    @State private var replaced = false
     /// (Slice 3) The answer Add to my library added from (SourcesSearch.landed): its box says it's yours now.
     @State private var addedFrom: Int?
 
@@ -306,6 +311,8 @@ struct SourcesPage: View {
         .onChange(of: tabShown) { (_: Bool, shown: Bool) -> Void in if !shown { againFocused = false } }
         // deadwax back: a search that failed for want of it searches again; a Get that couldn't be asked may be again
         .onChange(of: online) { _, back in
+            // (F4c) nothing said here of a question answered before: out of reach and back, it is another moment
+            notAsked = nil
             guard back else {
                 // why every Get just went dim, for VoiceOver - (Speed B's review) never from a page kept hidden
                 if tabShown { Notice.announce(StoreLine.offline) }
@@ -316,6 +323,19 @@ struct SourcesPage: View {
             //? search again by hand stays one, its words and the chips as you left them, and never picks
             model.rerunOnReturn(client: server.client, settings: settings)
         }
+        .onChange(of: model.landed) { (_: Int, _: Int) -> Void in notAsked = nil }
+        // (F4c) the one question before a copy takes the album's place - put away by Cancel, a pull down, and another
+        // answer landing under it (SourcesSearch)
+        .appSheet(item: Binding(get: { model.question }, set: { (next: CopyQuestion?) -> Void in
+            if next == nil { model.away() }
+        }), onDismiss: {
+            guard replaced else { return }
+            replaced = false
+            onQueued()
+        }) { (question: CopyQuestion) in
+            ReplaceCopySheet(question: question, cancel: { model.away() }, replace: { replaceCopy() })
+                .macSheet()
+        }
     }
 
     // MARK: the search
@@ -325,6 +345,7 @@ struct SourcesPage: View {
     /// isn't tapping Get. (F4c) Nor for another copy: what takes the place of songs you have is yours to choose.
     private func begin() {
         again = nil
+        notAsked = nil
         choices.againOpen = false
         let picking: SourcesSearch.Picking? = request.kind != .get || another ? nil : SourcesSearch.Picking(
             filters: { chosenFilters },
@@ -339,6 +360,7 @@ struct SourcesPage: View {
     /// The same pressing again, with the field's query where it was edited - Search again closed as it starts.
     private func requery() {
         again = nil
+        notAsked = nil
         choices.againOpen = false
         againFocused = false
         model.requery(client: server.client, settings: settings)
@@ -521,7 +543,7 @@ struct SourcesPage: View {
                             showAll: MacGet.showAll(found: answer.candidates.count, shown: through.count),
                             clearFilters: clearFilters,
                             leftOut: { (candidate: Candidate) -> String? in found.leftOutWords(candidate) }) { (candidate: Candidate) -> Void in
-            get(candidate, shown: shown)
+            ask(candidate, shown: shown)
         }
     }
 
@@ -529,7 +551,7 @@ struct SourcesPage: View {
     /// picked - all `content` draws beside it.
     private var notesOver: Bool {
         guard let search = model.search else { return false }
-        return !online || getFailure != nil || !StoreLine.notes(search.found?.store).isEmpty
+        return !online || getFailure != nil || notAsked != nil || !StoreLine.notes(search.found?.store).isEmpty
             || (model.notPicked ?? tooOld(search)) != nil
     }
 
@@ -543,6 +565,9 @@ struct SourcesPage: View {
                     .padding(.bottom, 4)
             } else if let getFailure {
                 ErrorNote(getFailure, service: .downloads, failed: RequestWords.enqueueBroke)
+                    .padding(.bottom, 4)
+            } else if let notAsked {
+                ErrorNote(text: notAsked.said, detail: notAsked.why)
                     .padding(.bottom, 4)
             }
             if search.pending {
@@ -641,7 +666,7 @@ struct SourcesPage: View {
                 ForEach(shown) { (candidate: Candidate) in
                     SourceCardView(candidate: candidate, numbers: numbers, best: Sources.key(candidate) == best,
                                    gets: gets, leftOut: found.leftOutWords(candidate)) {
-                        get(candidate, shown: shown)
+                        ask(candidate, shown: shown)
                     }
                 }
                 Text(Sources.searchedLine(answer, shown: shown.count))
@@ -656,6 +681,44 @@ struct SourcesPage: View {
         }
     }
 
+    /// A source's own Get, on either device: the download asked for - (F4c) or, in a search for another copy, the question
+    /// that comes before it.
+    private func ask(_ candidate: Candidate, shown: [Candidate]) {
+        guard another else {
+            get(candidate, shown: shown)
+            return
+        }
+        guard online, let question = model.search?.found?.question(candidate, shown: shown) else { return }
+        getFailure = nil
+        notAsked = nil
+        model.ask(question)
+    }
+
+    /// (F4c) "Get and Replace": the one download the question named, asked for in the press - its sheet going, then this
+    /// page - or why nothing was.
+    private func replaceCopy() {
+        guard online, let said = model.replace() else { return }
+        switch said {
+        case .success(let body): replaced = send(body)
+        case .failure(let why):
+            notAsked = why
+            Notice.announce(why.said)
+        }
+    }
+
+    /// The download asked for, once per search: its row up in Requests from here on. One that couldn't be asked at all
+    /// keeps the page, saying why.
+    private func send(_ body: EnqueueBody) -> Bool {
+        guard model.download() else { return false }
+        guard requests.enqueue(body) else {
+            model.downloadAgain()
+            getFailure = URLError(.notConnectedToInternet)
+            return false
+        }
+        getFailure = nil
+        return true
+    }
+
     /// A card's Get, in the tap - or a pick, as its answer lands: the download asked for as the release this search was
     /// for, with the list as shown (a pick's, the list it tops) for the next peers - once per search - and the sheet
     /// going (`onQueued`) only once the request is out. Refused while deadwax is out of reach; one that couldn't
@@ -664,13 +727,7 @@ struct SourcesPage: View {
     @discardableResult
     private func get(_ candidate: Candidate, shown: [Candidate]) -> Bool {
         guard online, let found = model.search?.found, !ManualSearch.needsNewer(found.release, found.answer),
-              let body = found.get(candidate, shown: shown), model.download() else { return false }
-        guard requests.enqueue(body) else {
-            model.downloadAgain()
-            getFailure = URLError(.notConnectedToInternet)
-            return false
-        }
-        getFailure = nil
+              let body = found.get(candidate, shown: shown), send(body) else { return false }
         onQueued()
         return true
     }

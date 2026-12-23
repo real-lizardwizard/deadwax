@@ -270,6 +270,8 @@ Edit/TagsPages.swift | TrackInspector.rawTitle(file) | table: TrackInspector.raw
 Edit/TagsPages.swift | section.group.rawValue | table: TrackInspector.Group
 Edit/TagsPages.swift | section.title | table: TagEdit.sections
 Edit/TagsPages.swift | tags.album.album.isEmpty ? tags.album.path : tags.album.album | as is
+Get/ReplaceCopySheet.swift | words.action | table: ReplaceCopy.confirmAction
+Get/ReplaceCopySheet.swift | words.cancel | table: ReplaceCopy.confirmCancel
 Get/SourceCardView.swift | SourcesWords.disc(disc.number) | table: SourcesWords.disc
 Get/SourceCardView.swift | SourcesWords.get | table: SourcesWords.get
 Get/SourceCardView.swift | SourcesWords.reasons(percent) | table: SourcesWords.reasons

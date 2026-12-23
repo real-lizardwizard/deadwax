@@ -239,7 +239,9 @@ def test_a_join_from_choose_a_source_says_no_on_its_way():
     join = body(page, "private func join(_ jobId: Int, release: GetRelease) async throws {")
     assert join.endswith("(onJoined ?? onQueued)() }")
     # a Get or a pick hands over through onQueued, a Join through onJoined where the opener gives one - nothing else
-    assert page.count("onQueued()") == 1 and page.count("(onJoined ?? onQueued)()") == 1
+    #? (F4c) and once more, a copy to replace one asked for: its question's sheet gone first
+    assert page.count("onQueued()") == 2 and page.count("(onJoined ?? onQueued)()") == 1
+    assert "onDismiss: { guard replaced else { return } replaced = false onQueued() })" in page
     get = body(page, "private func get(_ candidate: Candidate, shown: [Candidate]) -> Bool {")
     assert "onQueued()" in get and "onJoined" not in get
     assert "var onJoined: (() -> Void)? = nil" in page and page.count("var onJoined: (() -> Void)? = nil") == 2
@@ -363,8 +365,11 @@ def test_the_phones_sheet_holds_its_get_until_it_has_gone():
         "public mutating func gone(refused: (String) -> Bool) -> String? { guard let handed else { return nil } "
         "self.handed = nil switch handed {")
     # the Get's row is the one its own tap laid down: onQueued comes in the same tap, nothing awaited between
+    #? (F4c) through `send`, the one place a download is asked for, which a copy to replace one goes through too
     get = body(code(SHEET), "private func get(_ candidate: Candidate, shown: [Candidate]) -> Bool {")
-    assert "await" not in get and get.index("requests.enqueue(") < get.index("onQueued()")
+    assert "await" not in get and get.index("send(body)") < get.index("onQueued()")
+    send = body(code(SHEET), "private func send(_ body: EnqueueBody) -> Bool {")
+    assert "await" not in send and "guard requests.enqueue(body) else {" in send
     # the Mac's dock has no slide, and holds nothing
     assert "hold" not in code(MAC_TAB) and "hold" not in body(code(ROUTES), "func sourcesQueued(_ id: Int) -> Bool {")
 
