@@ -2,6 +2,7 @@ import type { JSX } from 'preact'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 
 import { useDownloadJobs } from '../hooks/useDownloadJobs'
+import { useFindAnother } from './useFindAnother'
 import type { Playlist } from '../api/playlists'
 import type { ReleaseGroup } from '../api/types'
 import { me } from '../api/me'
@@ -519,8 +520,8 @@ export function App() {
   //? a failed look while something was on its way: keep asking until deadwax answers (stallsOn)
   const [stalled, setStalled] = useState(false)
   const downloads = useDownloadJobs(watching === 'requests' || stalled)
-  const { jobs, pending, speeds, cancelling, retrying, retryingSame, retryProblems } = downloads
-  const { refresh, enqueue, cancel, retry, clearFinished, trackingEnabled, error: downloadsError, failure: downloadsFailure } = downloads
+  const { jobs, pending, speeds, cancelling, retrying, retryingSame, retryProblems, answering } = downloads
+  const { refresh, enqueue, cancel, retry, answer: answerReplace, clearFinished, trackingEnabled, error: downloadsError, failure: downloadsFailure } = downloads
 
   //? Whether deadwax has answered yet, or failed to: until then Requests knows nothing, empty or
   //? not. The hook's jobs are one array until its first answer replaces them.
@@ -541,8 +542,8 @@ export function App() {
 
   const personalRequests = hasLibrary()
   const view = useMemo(
-    () => requestsView({ jobs, pending, speeds, cancelling, retrying, retryingSame, retryProblems, personal: personalRequests }, Date.now()),
-    [jobs, pending, speeds, cancelling, retrying, retryingSame, retryProblems, personalRequests],
+    () => requestsView({ jobs, pending, speeds, cancelling, retrying, retryingSame, retryProblems, answering, personal: personalRequests }, Date.now()),
+    [jobs, pending, speeds, cancelling, retrying, retryingSame, retryProblems, answering, personalRequests],
   )
   const arriving = view.arriving.length ? arrivingCards(view) : NOTHING_ARRIVING
 
@@ -690,6 +691,13 @@ export function App() {
     setArtistOpen(false)
   }, [])
   const closeSources = useCallback(() => setSourcesOpen(false), [])
+  //? (F4b) Find another copy: one lookup for the whole app, behind its button in Needs a look, the Edit panel and
+  //? Library care - the album's own pressing read from MusicBrainz, then Sources in its replace mode
+  const another = useFindAnother(openSources)
+  //? ...called off as what is in front changes - another tab, a page pushed or popped, Now Playing over it - so an
+  //? answer landing late opens no sheet over a page that didn't ask (openSources' refusal under Now Playing is the backstop)
+  const anotherFront = `${nav.tab}:${nav.stacks[nav.tab].length}:${sheetOpen}`
+  useEffect(() => () => another.stop(), [anotherFront])
   //? a download asked for from the sheet: it goes, and what was behind it stays in front - the album's page, or
   //? Search's results under a row's Get chip - with focus back on the Get that opened it, as a close gives it.
   //? (2.1.75; James, 5 Dec 2026: "Stay on the page" - until then Requests showed at its root.) The app's notice
@@ -1421,11 +1429,12 @@ export function App() {
         navidromeProblem={navidromeProblem}
         onCancel={cancel}
         onRetry={retry}
+        onAnswer={answerReplace}
         onClear={clearFinished}
         onOpenAlbum={openAlbum}
       />
     ),
-    [view, answered.current, trackingEnabled, downloadsError, downloadsFailure, cancel, retry, clearFinished, requestsActive, navidromeProblem],
+    [view, answered.current, trackingEnabled, downloadsError, downloadsFailure, cancel, retry, answerReplace, clearFinished, requestsActive, navidromeProblem],
   )
   const library = useMemo(
     () => (
@@ -1506,6 +1515,7 @@ export function App() {
       editing={editOpen && isFolderRequest(edit) && (edit.page ?? 'queue') === 'queue' ? edit.folder : null}
       onEdit={openFolderEdit}
       onCloseEdit={closeEdit}
+      another={another}
     />
   )
 
@@ -1527,6 +1537,7 @@ export function App() {
       editing={editOpen && isFolderRequest(edit) && edit.page === 'care' ? edit.folder : null}
       onEdit={openCareEdit}
       onCloseEdit={closeEdit}
+      another={another}
     />
   )
   //? People (2.0.0-player.61): Navidrome's accounts, a Navidrome admin's - by the same rule
@@ -1635,7 +1646,7 @@ export function App() {
           return [tab, top ? pageView(tab, top, player) : null]
         }),
       ) as Record<Tab, JSX.Element | null>,
-    [nav, status, playingId, player.playing, sourcesOpen, pageShown, desktop, sourcesGroup, sourcesPressing, perms, editOpen, edit, refreshes, visualizerShown, sheetOpen, artistOpen, artistManage, artistRefreshes, hasSongs],
+    [nav, status, playingId, player.playing, sourcesOpen, pageShown, desktop, sourcesGroup, sourcesPressing, perms, editOpen, edit, refreshes, visualizerShown, sheetOpen, artistOpen, artistManage, artistRefreshes, hasSongs, another],
   )
   //? (2.0.0-player.59) the Library stack's first page, when it is a section with a page pushed over it: drawn and
   //? hidden under that page, as the root is, by the same sectionView - so Back finds its tiles, its Find text and its
@@ -1830,7 +1841,7 @@ export function App() {
             <LyricsPanel open={lyricsPanel} opener={lyricsOpener} onClose={closeLyricsPanel} player={player} answers={lyrics} panel={panel} covered={panelsCovered} />
           )}
           {/* the album page's Edit panel (2.0.0-player.21) - a side panel on a desktop, a sheet on a phone (2.0.0-player.47) */}
-          <EditPanel open={editOpen} request={edit} opener={editOpener} onClose={closeEdit} onChanged={albumChanged} panel={panel} covered={panelsCovered} />
+          <EditPanel open={editOpen} request={edit} opener={editOpener} onClose={closeEdit} onChanged={albumChanged} panel={panel} covered={panelsCovered} another={another} />
           {/* the artist page's panel (2.0.0-player.45) - a side panel on a desktop, a sheet on a phone */}
           <ArtistPanel open={artistOpen} request={artistManage} opener={artistOpener} onClose={closeArtistManage} onSettled={artistSettled} panel={panel} covered={panelsCovered} />
           {/* (2.0.0-player.57) the song menu - a song's or an album's Play Next and Play Last - over everything */}

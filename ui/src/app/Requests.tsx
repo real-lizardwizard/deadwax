@@ -2,7 +2,7 @@ import type { JSX } from 'preact'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 
 import { storeAlbum } from '../api/store'
-import type { StoreAlbumResponse } from '../api/types'
+import type { ReplaceAnswer, StoreAlbumResponse } from '../api/types'
 import { isAbort, latestOnly } from '../lib/latest'
 import {
   SECTIONS, SECTION_TITLES, changes, doneLooks, type RequestRow, type RequestsView, type Section,
@@ -112,6 +112,7 @@ export function Requests({
   navidromeProblem = null,
   onCancel,
   onRetry,
+  onAnswer,
   onClear,
   onOpenAlbum,
 }: {
@@ -132,6 +133,8 @@ export function Requests({
   navidromeProblem?: string | null
   onCancel: (jobId: number) => Promise<void>
   onRetry: (jobId: number, samePeer?: boolean) => Promise<void>
+  /** (F4b) an answer to a download that replaces a copy - useDownloadJobs' `answer`, which says its own failure on the row */
+  onAnswer?: (jobId: number, answer: ReplaceAnswer) => Promise<void>
   onClear: () => Promise<void>
   /** a Done row's album, opened on this tab */
   onOpenAlbum?: (album: Album) => void
@@ -376,6 +379,10 @@ export function Requests({
     if (row.jobId !== null) void onRetry(row.jobId, samePeer)
   }
 
+  const answer = (row: RequestRow, said: ReplaceAnswer) => {
+    if (row.jobId !== null) void onAnswer?.(row.jobId, said)
+  }
+
   const clear = () => {
     void onClear().catch((caught: unknown) => console.error('Clear jobs error:', caught))
   }
@@ -384,7 +391,7 @@ export function Requests({
     const cancelling = { onCancel: cancel, asking: asking === row.key, onKeep: keep, onConfirm: cancelNow }
     if (section === 'downloading') return <DownloadingCard row={row} {...cancelling} />
     if (section === 'waiting') return <WaitingCard row={row} {...cancelling} />
-    if (section === 'attention') return <AttentionCard row={row} onRetry={retry} />
+    if (section === 'attention') return <AttentionCard row={row} onRetry={retry} onAnswer={answer} />
     return (
       <DoneRow
         row={row}

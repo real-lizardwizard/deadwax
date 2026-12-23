@@ -556,8 +556,16 @@ def test_the_poller_holds_a_failed_job_as_pending_until_its_retry_has_had_its_tu
     monkeypatch.setattr(Config, "AUTO_RETRY_PEER", "off")
     seen.clear()
     monkeypatch.setattr(poller, "_auto_retry", lambda *a: asyncio.sleep(0, seen.setdefault("pending", store_index.retry_pending())))
+    #? open again, as every job the poller fails is (F4, C's review M1: a job no longer open is not failed again,
+    #? nor retried - store.settle_open)
+    run(store.update_status(job_id, "queued"))
     run(poller._fail(Slskd(), store, run(store.get_job(job_id)), "offline"))
     assert seen["pending"] == frozenset()
+    #? and one that is no longer open - cancelled since the pass read it - is neither failed nor retried
+    run(store.update_status(job_id, "cancelled"))
+    seen.clear()
+    run(poller._fail(Slskd(), store, {**run(store.get_job(job_id)), "status": "queued"}, "offline"))
+    assert seen == {} and run(store.get_job(job_id))["status"] == "cancelled"
 
 
 @pytest.mark.parametrize("how", ["refused", "never reported"])

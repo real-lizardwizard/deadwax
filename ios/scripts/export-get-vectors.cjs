@@ -116,7 +116,8 @@ function words() {
   const page = 'src/app/ReleaseGroupPage.tsx'
   return {
     sheet: {
-      title: sourceMatch(sheet, /<h2 id="app-sources-title" class="app-sources-title">([^<]+)<\/h2>/),
+      //? an ordinary Get's title: a search for another copy has its own (lib/replaceCopy.ts SOURCES_TITLE)
+      title: sourceMatch(sheet, /<h2 id="app-sources-title" class="app-sources-title">\{replacing \? SOURCES_TITLE : '([^']+)'\}<\/h2>/),
       cancel: sourceMatch(sheet, /class="app-sources-cancel" onClick=\{onClose\}>\s*([^<\s][^<]*?)\s*<\/button>/),
       searchTakes: sourceMatch(sheet, /export const SEARCH_TAKES = '([^']+)'/),
       searchFor: sourceMatch(sheet, /<span class="app-sources-query-label">([^<]+)<\/span>/),
@@ -128,7 +129,7 @@ function words() {
       chipsLabel: sourceMatch(sheet, /aria-label="(Filter the sources)"/),
     },
     card: {
-      get: sourceMatch(card, /onClick=\{\(\) => onGet\(candidate\)\}\s*>\s*([^<\s][^<]*?)\s*<\/button>/),
+      get: sourceMatch(card, /onClick=\{\(event\) => onGet\(candidate, event\)\}\s*>\s*([^<\s][^<]*?)\s*<\/button>/),
       getLabel: sourceHas(card, 'aria-label={`Get ${candidate.directory_name} from ${candidate.username}`}'),
       match: sourceHas(card, 'aria-label={`${percent}% match`}'),
       from: sourceHas(card, 'from {candidate.username}'),

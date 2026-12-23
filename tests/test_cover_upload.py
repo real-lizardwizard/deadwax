@@ -265,7 +265,7 @@ def routes(monkeypatch, tmp_path):
 
     monkeypatch.setattr(Config, "LIBRARY_PATH", str(tmp_path))
     monkeypatch.setattr(Config, "NAVIDROME_URL", None)
-    monkeypatch.setattr(library, "_APPLY_LOCKS", {})
+    monkeypatch.setattr("src.store_index._ALBUM_LOCKS", {})
     app = FastAPI()
     app.include_router(library.router, prefix="/deadwax/library")
     return TestClient(app)
@@ -610,7 +610,7 @@ def test_a_folder_that_is_no_album_inside_the_library_is_a_400(monkeypatch, tmp_
     album(root)
     (tmp_path / "outside").mkdir()
     monkeypatch.setattr(Config, "LIBRARY_PATH", str(root))
-    monkeypatch.setattr(library, "_APPLY_LOCKS", {})
+    monkeypatch.setattr("src.store_index._ALBUM_LOCKS", {})
     app = FastAPI()
     app.include_router(library.router, prefix="/deadwax/library")
 
@@ -715,22 +715,24 @@ def test_the_scan_then_shows_your_cover(routes, tmp_path):
 def test_it_takes_the_albums_lock_as_the_fetch_and_apply_do(routes, tmp_path, monkeypatch):
     from src.routes import library
 
-    taken, real = [], library._apply_lock
-    monkeypatch.setattr(library, "_apply_lock", lambda path: (taken.append(path), real(path))[1])
+    taken, real = [], library.album_lock
+    monkeypatch.setattr(library, "album_lock", lambda path: (taken.append(path), real(path))[1])
     album(tmp_path, "folder.jpg")
 
     send(routes, JPEG, replace="true")
 
     assert taken == [ALBUM]
-    assert library._APPLY_LOCKS[ALBUM] is real(ALBUM), "one lock for the album, shared"
+    from src import store_index
+
+    assert store_index._ALBUM_LOCKS[ALBUM] is real(ALBUM), "one lock for the album, shared"
 
 
 def test_a_refused_picture_never_takes_the_lock(routes, tmp_path, monkeypatch):
     """The body is read and judged first, so an album is never held for as long as a picture takes to arrive."""
     from src.routes import library
 
-    taken, real = [], library._apply_lock
-    monkeypatch.setattr(library, "_apply_lock", lambda path: (taken.append(path), real(path))[1])
+    taken, real = [], library.album_lock
+    monkeypatch.setattr(library, "album_lock", lambda path: (taken.append(path), real(path))[1])
     album(tmp_path)
 
     assert send(routes, GIF).status_code == 415 and send(routes, b"").status_code == 400
@@ -744,12 +746,11 @@ def test_a_refused_picture_never_takes_the_lock(routes, tmp_path, monkeypatch):
 def whole_app(monkeypatch, tmp_path):
     """The app start() builds (no lifespan), logins off: the real middleware in front of the route."""
     from src.api.app import start
-    from src.routes import library
 
     monkeypatch.setattr(Config, "AUTH_MODE", None)
     monkeypatch.setattr(Config, "LIBRARY_PATH", str(tmp_path))
     monkeypatch.setattr(Config, "NAVIDROME_URL", None)
-    monkeypatch.setattr(library, "_APPLY_LOCKS", {})
+    monkeypatch.setattr("src.store_index._ALBUM_LOCKS", {})
     return TestClient(start())
 
 

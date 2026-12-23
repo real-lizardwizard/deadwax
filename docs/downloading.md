@@ -459,6 +459,63 @@ old number, as ffmpeg's stream copy leaves it, and it plays), and one ending in 
 song ending in silence can end in by itself. Each file is read a few megabytes at a time, never held in
 memory whole. Nothing is ever trimmed or repaired.
 
+### A download that replaces a copy
+
+A download started with **Find another copy**
+([the library guide](library.md#find-another-copy)) is listed in Requests like any other, and until it
+is over its row says what it is for - in the words below, or with *To replace the copy in your library*
+where it would otherwise read as an ordinary download. It is never filed: once it has arrived it is
+checked, and what happens next depends on the check.
+
+- **On its way** - under **Downloading** or **Waiting**, with *To replace the copy in your library*
+  under who it is coming from. **✕** cancels it, as for any download; your album isn't touched.
+- **Being checked** - "10 of 10 files · checking this copy…" ("checking…" on Home), then, when it
+  passed, "replacing your songs…" ("replacing…"). There is no **✕** for either: nothing is left to
+  cancel.
+- **Waiting for you** - under **Needs attention**, in amber: *This copy is waiting for you: 1 of its
+  10 songs looks like a fake FLAC, too few to refuse it.* (or *…cut off where the best lossy files do,
+  and plenty of real masters*, or *…couldn't be checked*), with what was counted under it (*Of its 10
+  songs: 1 looks lossy, 2 borderline, 1 couldn't be checked.*). Three answers:
+  - **Replace anyway** asks once more, in the card - *The check wasn't sure of this copy. Replace
+    your songs with it anyway? There is no undo.* - with **Not now** and **Replace anyway**.
+  - **Try another source** gives this copy up and asks the next source on the list, with a new count
+    of three. It is offered only while a source nobody has tried is left.
+  - **Keep what I have** ends it: *You kept the copy you have*, under **Done**. The copy's files stay
+    in slskd's download folder, and its owner is left out of the next search for this pressing.
+- **Couldn't be put in place yet** - *This copy is downloaded, but it couldn't be put in place yet.*
+  and why (*There isn't enough room beside the album for the new songs.*, *The download folder and the
+  library overlap.*, *This server isn't adding downloads to the library just now.*…). **Try again**
+  once it is put right, **Try another source**, or **Keep what I have**.
+- **Cut short** - *The replace didn't finish. 4 of this album's 10 songs are the new copy's and the
+  rest are as they were. … Finish replacing to do the rest.*, or, after a restart, *deadwax stopped
+  while it was replacing this album's songs. Each song is there once, old or new. Finish replacing to
+  do the rest.* **Finish replacing** is its only answer.
+- **A copy refused** - in red, what it was refused for and on what evidence (*The copy from glassbeads
+  looks lossy (…)*), and *Asking the next source…* while the next one is asked - nothing to do. After
+  the third: *Three copies were tried and none could replace yours. Your album is unchanged.*, with
+  **Try another source** while a source is left. **Same source again** isn't offered for a copy the
+  check refused (the same copy would be refused again); it is for one that arrived damaged, a transfer
+  that failed, or a download you cancelled.
+- **Failed or cancelled** - a transfer that failed, a download you cancelled, or a copy refused with
+  no source asked next stays under **Needs attention** with *To replace the copy in your library*
+  over its reason: **Try another source** and **Same source again** start the replace again, and a
+  copy that passes still takes your songs' places by itself.
+- **Done** - *Replaced 10 songs with the copy from glassbeads* (with *, and added 1 your copy
+  lacked* when it brought a song yours didn't have), which opens and plays the album; *You kept the
+  copy you have*; or, in amber, *Nothing was replaced. This album isn't as it was when you asked* - the
+  album was edited, re-filed or deleted between the ask and the copy's arrival, so deadwax left it
+  alone.
+
+A button says what it is doing once pressed ("Replacing…", "Trying another source…", "Keeping
+yours…", "Finishing…") and the others wait: deadwax acts on an answer at its next look at the
+downloads, a few seconds later. **Clear done** never takes a download that is waiting for an answer,
+since its row is the only way to give one. With logins on, the answers need **Look after the
+library**, and so does **Same source again** on such a row; without it the row has neither and says
+*Answering this needs Look after the library - ask an admin.* **Try another source** and **Same
+source again** start a download, so they need **Get albums** too; without it the row says *Getting
+albums is off for you - ask an admin.* in their place. Nobody can join such a download, and while one
+is under way another **Get** of the same pressing says it is already downloading.
+
 ### Cancelling
 
 **✕** on a downloading or waiting download cancels it. It asks first, in the card itself - "Cancel
@@ -470,6 +527,9 @@ which would hold up the music playing in the same app. Once you cancel, the row 
 at once, its cover and title faded, and the transfers are removed from slskd's own list too. If
 `SLSKD_INCOMPLETE_PATH` is set, the half-finished file slskd was writing is deleted as well;
 otherwise slskd keeps it, which is its normal behaviour.
+
+A download you cancel just as its last file arrives stays cancelled: it isn't added to your library, and it
+isn't started again from another user (since 3.0.14; before, one cancelled in that moment could still be filed).
 
 A download that has finished can't be cancelled, even from a question left open while its last file arrived: once
 it is being added to your library, or is there, deadwax refuses the cancel ("This download has finished and is

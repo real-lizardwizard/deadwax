@@ -13,16 +13,18 @@ import {
 import { joinDownload } from '../lib/downloadRequests'
 import { announceAddedToLibrary } from '../lib/libraryEvents'
 import { addedStatus, storeStatusFor } from '../lib/perPerson'
+import { NOT_ASKED, NO_FOLDER_WHY, OTHER_SEARCH_WHY, SOURCES_TITLE, leftOutWords, sourcesHead } from '../lib/replaceCopy'
 import {
   GET_SETTINGS_DEFAULT, NO_SOURCE_FILTERS, PICK_SORT, SAMPLE_RATE_FLOORS, candidateFilters, floorFilters, pressedCount, sampleRateChip, signalsSet,
   sourceChips, type SourceFilters,
 } from '../lib/getSettings'
 import { ChevronDownIcon, CloseIcon, SearchIcon } from '../player/icons'
+import { ReplaceConfirm } from './ReplaceConfirm'
 import { SourceCard } from './SourceCard'
 import { StoreState } from './StoreState'
 import { askGetSettings, formatPreferenceNow, getSettingsNow, useGetSettings } from './useGetSettings'
-import { useSheet } from './useSheet'
-import { errorLine } from './ErrorNote'
+import { takeOpener, useSheet } from './useSheet'
+import { errorLine, errorNote } from './ErrorNote'
 
 /** A Get: what it downloads, and what the sheet's heading says it is for. */
 export interface GetRequest {
@@ -40,6 +42,24 @@ export interface GetRequest {
   /** That search again, for another pressing: the chips stay as they are, and nothing is picked for
    *  you - you are choosing, as with a Re-search. */
   again?: boolean
+  /**
+   * (F4b) Find another copy: the album already in the library this Get looks for ANOTHER copy of, to replace
+   * it. The sheet then says so, shows who is left out and why, never picks for you, and asks once more before
+   * a Get (ReplaceConfirm.tsx). Absent for every ordinary Get, and nothing about one changes.
+   */
+  replaces?: ReplaceTarget
+}
+
+/** The album a search for another copy would replace, as the scan had it when the button was pressed. */
+export interface ReplaceTarget {
+  /** its folder, relative to the library, as the scan lists it */
+  path: string
+  album: string
+  artist: string
+  /** how many songs the folder holds */
+  songs: number
+  formats: readonly string[]
+  total_size: number
 }
 
 //? each Signals chip's list its own id
@@ -207,6 +227,13 @@ export function RateChip({ rate, onChange }: { rate: number; onChange: (rate: nu
  * (matching.py drops every folder with no lossless file): then the sheet says nothing lossless was
  * found, and why, rather than that Soulseek found nothing (lib/candidates.ts nothingLossless).
  *
+ * FIND ANOTHER COPY (F4b, `request.replaces` - lib/replaceCopy.ts): the head says "Find another copy", that
+ * only FLAC copies are shown, and the server's own sentence when it doesn't know who the copy you have came
+ * from. The album held is no bar to the search (the store's box is drawn only for a download already on its
+ * way); a peer left out - the copy came from them, or theirs was refused before - keeps its card, last,
+ * saying why, its Get off and never the best match; nothing is picked for you; and a Get asks once more
+ * (ReplaceConfirm.tsx), the sheet under the question inert and Escape the question's alone.
+ *
  * For VoiceOver (review): one live region, always in the sheet, says each outcome in a line
  * (lib/candidates.ts sourcesAnnouncement) - asking, slskd's refusal, the store's box, nothing found,
  * none passing, how many sources - so someone waiting on Cancel hears the search end. And Try again,
@@ -234,7 +261,7 @@ export function Sources({
   onClose: closeSheet,
   onQueued,
   panel = 'sheet',
-  covered = false,
+  covered: under = false,
 }: {
   open: boolean
   request: GetRequest | null
@@ -279,6 +306,10 @@ export function Sources({
   const minRateNow = useRef(minRate)
   minRateNow.current = minRate
 
+  //? (F4b) a search for another copy: of the album folder the request names
+  const replacing = request?.replaces ?? null
+  const replacingNow = useRef(replacing)
+  replacingNow.current = replacing
   const state = useCandidateSearch({
     //? read as the answer lands: the settings as they are then, and the chips
     picking: () => ({
@@ -287,6 +318,8 @@ export function Sources({
       sort: PICK_SORT,
     }),
     onPicked: onQueued,
+    //? (F4b) the folder a search for another copy would replace, read as each search begins
+    replaces: () => replacingNow.current?.path ?? null,
     //? You's Format, per search - waited for while a read is out, or until deadwax has first answered
     formatPreference: formatPreferenceNow,
   })
@@ -307,6 +340,13 @@ export function Sources({
     void askGetSettings()
     state.start(release, fresh)
   }
+  //? ...whose Get asks first: the copy picked, until the question is answered - and the Get it gives focus back to
+  const [confirming, setConfirming] = useState<Candidate | null>(null)
+  const confirmOpener = useRef<HTMLElement | null>(null)
+  //? (review, L7) "Get and replace" that asked for nothing: why, for whoever runs deadwax - the line says the rest
+  const [notAsked, setNotAsked] = useState<string | null>(null)
+  //? the question is over the sheet as the visualizer can be: Escape is the question's, and the sheet under it inert
+  const covered = under || confirming !== null
 
   //? Cancel, the backdrop and Escape: the search let go in the gesture, then the sheet closes
   const onClose = () => {
@@ -323,6 +363,8 @@ export function Sources({
     if (scroller.current) scroller.current.scrollTop = 0
     //? a new search - a Get, or the panel following the page - starts with Search again closed
     setAgain(null)
+    setConfirming(null)
+    setNotAsked(null)
     if (request.again) {
       begin(request.release, false)
       return
@@ -339,6 +381,22 @@ export function Sources({
   useEffect(() => {
     if (!open) state.stop()
   }, [open])
+  //? ...and a question still up goes with it
+  useEffect(() => {
+    if (!open) setConfirming(null)
+  }, [open])
+  //? ...and what the last answer's "Get and replace" said goes with that answer (a Search again)
+  useEffect(() => {
+    setNotAsked(null)
+  }, [state.search?.result])
+
+  //? the question answered "Cancel": focus back on the Get that asked it (the sheet is no longer inert by now)
+  useLayoutEffect(() => {
+    if (confirming) return
+    const back = confirmOpener.current
+    confirmOpener.current = null
+    if (back && open && back.isConnected) back.focus({ preventScroll: true })
+  }, [confirming])
 
   //? the settings arriving after the sheet opened: the chips become the floor, unless already tapped
   useEffect(() => {
@@ -347,6 +405,9 @@ export function Sources({
 
   const search = state.search
   const result = search?.result ?? null
+  //? (review, L1) the cards are the SEARCH's, so their Get follows its mode, not the request's: for one render a
+  //? new request can be over the last search's cards, and a replace's cards must never be handed the plain Get
+  const replaceMode = !!search?.replaces
   //? (2.0.0-player.51) the answer Add to my library added from: its box says it's yours now
   const [addedFrom, setAddedFrom] = useState<object | null>(null)
 
@@ -366,10 +427,10 @@ export function Sources({
   const passing = useMemo(() => (result?.candidates ?? []).filter((candidate) => passesFilters(candidate, chosen)), [result, chosen])
   const shown = useMemo(() => sortCandidates(passing, sort), [passing, sort])
   //? the best match through the chips - the top of the list by score, as a pick goes - wherever the
-  //? sort puts it
+  //? sort puts it; (F4b) never a peer left out of a search for another copy (sortCandidates keeps those last)
   const best = useMemo(() => {
     const top = sortCandidates(passing, 'score')[0]
-    return top ? candidateKey(top) : null
+    return top && !top.left_out ? candidateKey(top) : null
   }, [passing])
 
   //? a button that ends the state it sits in hands focus to the list first, never to the page
@@ -444,10 +505,51 @@ export function Sources({
   const get = (candidate: Candidate) => {
     if (state.download(candidate, shown)) onQueued()
   }
+  //? (F4b) in a search for another copy a card's Get ends in songs being deleted, so it asks first - nothing is
+  //? asked of deadwax until the question is answered - and the Get of a peer left out does nothing at all.
+  //? (review, L6) The Get is taken from its own tap, as every sheet's opener is (useSheet.ts takeOpener): WebKit
+  //? never focuses a tapped button, so document.activeElement there was something else, and Cancel lost focus
+  const askFirst = (candidate: Candidate, event?: { currentTarget: EventTarget | null }) => {
+    if (candidate.left_out) return
+    confirmOpener.current = event ? takeOpener(event) : null
+    setNotAsked(null)
+    setConfirming(candidate)
+  }
+  /*
+   * "Get and replace" (review, L1, L7). Nothing is sent unless the search on screen is for the folder the
+   * question named: `search.replaces` is the string this search's Find sent - the target's path as the scan
+   * spelled it - so the two are compared as they are, exactly. The server's own spelling of that folder
+   * (`result.replaces.path`: its reading of the same string, which can differ - a root-joined or relative
+   * path made library-relative) is not compared with the scan's; it is what download() sends on, since
+   * /enqueue takes no other. Without it, or with the search another's, nothing is asked for and the sheet
+   * says so; the hook refuses again on its own (useCandidateSearch download's `named`).
+   */
+  const confirmed = () => {
+    const candidate = confirming
+    const target = replacing
+    setConfirming(null)
+    if (!candidate || !target || !search?.result) return
+    if (search.replaces !== target.path) {
+      setNotAsked(OTHER_SEARCH_WHY)
+      return
+    }
+    if (!search.result.replaces?.path) {
+      setNotAsked(NO_FOLDER_WHY)
+      return
+    }
+    if (!state.download(candidate, shown, target.path)) return
+    //? handed over, so focus goes with the sheet - not back to the Get (which has it back in every other case)
+    confirmOpener.current = null
+    onQueued()
+  }
 
   //? (2.0.0-player.49) a download somebody else asked for is yours to join - judged against your floor -
   //? and joining hands over to Requests, as a Get does
-  const found = result ? storeStatusFor(result, 'Requests', floor) : null
+  //? (F4b) looking for another copy, the album held is the point, not a bar: only a download on its way stands in
+  //? the cards' place, and the note that a download would fill a held part's gaps isn't true of a replace
+  //? (review, L1) ...read by the search's own mode, as its cards are
+  const stored = replaceMode && result ? { ...result, held: null } : result
+  const found = stored ? storeStatusFor(stored, 'Requests', floor) : null
   const status = found && result !== null && addedFrom === result ? addedStatus(found) : found
   const join = (jobId: number) => {
     const asked = request?.key
@@ -467,7 +569,9 @@ export function Sources({
       announceAddedToLibrary()
     })
   }
-  const notes = result ? storeNotes(result) : []
+  const notes = stored ? storeNotes(stored) : []
+  //? (F4b) the head's lines in a search for another copy: FLAC only, and the server's word on who is left out
+  const replaceLines = replacing ? sourcesHead(result?.replaces) : []
   //? (2.1.27) folders were found and are shown - the cards, or none passing the chips - so the head offers
   //? Search again too: not while asking, for an error, for the store's box, nor when nothing was found
   //? (whose query form is already there)
@@ -494,6 +598,7 @@ export function Sources({
     : ''
 
   return (
+    <>
     <div class={`app-layer app-sources-layer${open ? ' is-open' : ''}${modal ? '' : ` is-panel is-${panel}`}`} aria-hidden={!open || covered} inert={!open || covered}>
       <div class="app-backdrop" onClick={onClose} />
       {/* a panel's box takes focus from a click anywhere in it that lands on nothing focusable (its
@@ -507,7 +612,7 @@ export function Sources({
             <button ref={cancel} type="button" class="app-sources-cancel" onClick={onClose}>
               Cancel
             </button>
-            <h2 id="app-sources-title" class="app-sources-title">Choose a source</h2>
+            <h2 id="app-sources-title" class="app-sources-title">{replacing ? SOURCES_TITLE : 'Choose a source'}</h2>
             {againInHead}
             {request && <p class="app-sources-subtitle" dir="auto">{request.subtitle}</p>}
           </header>
@@ -516,7 +621,7 @@ export function Sources({
           //? the close button at the right
           <header class="app-sources-head is-panel">
             <div class="app-sources-heading">
-              <h2 id="app-sources-title" class="app-sources-title">Sources</h2>
+              <h2 id="app-sources-title" class="app-sources-title">{replacing ? SOURCES_TITLE : 'Sources'}</h2>
               {request && <p class="app-sources-subtitle" dir="auto">for <bdi>{request.subtitle}</bdi></p>}
             </div>
             <div class="app-sources-head-end">
@@ -527,7 +632,13 @@ export function Sources({
             </div>
           </header>
         )}
-        <p class="app-visually-hidden" role="status" aria-live="polite" aria-atomic="true">{announcement}</p>
+        <p class="app-visually-hidden" role="status" aria-live="polite" aria-atomic="true">{notAsked ? NOT_ASKED : announcement}</p>
+        {/* (F4b) a search for another copy says so under its head: FLAC only, and who is left out when deadwax can't tell */}
+        {replaceLines.length > 0 && (
+          <p class="app-sources-replace">{replaceLines.join(' ')}</p>
+        )}
+        {/* (review, L7) "Get and replace" that asked for nothing says so - it closed the question without a word */}
+        {notAsked && errorNote(new Error(notAsked), { failed: NOT_ASKED, retry: true, class: 'app-sources-replace is-warning' })}
         {/* the head's Search again: the query to edit above the chips, outside the list (2.1.27) */}
         {foundFolders && again === 'top' && queryForm(null, againTopId)}
 
@@ -643,8 +754,9 @@ export function Sources({
                         key={candidateKey(candidate)}
                         candidate={candidate}
                         best={candidateKey(candidate) === best}
-                        onGet={get}
+                        onGet={replaceMode ? askFirst : get}
                         reasons={modal ? 'tap' : 'shown'}
+                        leftOut={replaceMode ? leftOutWords(candidate) : null}
                       />
                     ))}
                   </ul>
@@ -657,5 +769,9 @@ export function Sources({
         </div>
       </div>
     </div>
+    {open && replacing && confirming && (
+      <ReplaceConfirm target={replacing} candidate={confirming} onConfirm={confirmed} onCancel={() => setConfirming(null)} />
+    )}
+    </>
   )
 }

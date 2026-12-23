@@ -102,7 +102,8 @@ for (const [name, expected] of Object.entries(artist)) {
 }
 check('Get, Sources, Another source and Same source again: Get albums\'', [P.gets(set('request')), P.gets(set('edit', 'library', 'downloads', 'server')), P.gets(P.ALL)], [true, false, true])
 check('...and People\'s line under it names the retry buttons as Requests shows them (2.0.6)', P.LINES.request, 'Search Soulseek and download - Get, Sources, Another source, Same source again.')
-check('...and Look after the library\'s names Library care\'s list as it is headed (2.0.8)', P.LINES.library, "Delete albums, move an artist's albums, Needs a look, Rescan, Check for fake FLACs, In nobody's library.")
+check('...and Look after the library\'s names Library care\'s list as it is headed (2.0.8) - and (F4b) Find another copy, which needs Get albums too', P.LINES.library,
+  "Delete albums, move an artist's albums, Needs a look, Rescan, Check for fake FLACs, Find another copy (with Get albums), In nobody's library.")
 check('...without it, said in Get\'s place', P.GET_OFF, 'Getting albums is off for you - ask an admin.')
 check('the queue count asked only with Look after the library', [P.asksQueueSummary(set('library')), P.asksQueueSummary(set('edit')), P.asksQueueSummary(P.NONE)], [true, false, false])
 check('a Managing page refused, in words (2.0.8: what to do too)', P.NO_PERMISSION, "This page needs a permission an admin hasn\'t given you - ask one if you need it.")

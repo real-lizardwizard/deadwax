@@ -12285,8 +12285,9 @@ anywhere yet**: built on James's Mac without signing, never drawn on a screen.
 
 deadwax 3.0.10 gave the web app's Library care a run that checks FLAC files for lossy copies and fake hi-res, **Check
 for fake FLACs**, and Look after the library opens it. So People's words for that permission name it now, as the web
-app's do: "Delete albums, move an artist's albums, Needs a look, Rescan, Check for fake FLACs, In nobody's library."
-The run itself was the web page's alone then; the apps' Library care has it since (checks 1299-1324).
+app's do: "Delete albums, move an artist's albums, Needs a look, Rescan, Check for fake FLACs, Find another copy (with
+Get albums), In nobody's library." The run itself was the web page's alone then; the apps' Library care has it since
+(checks 1299-1324). **Find another copy** joined the words with deadwax 3.0.16 and is still the web page's alone.
 App 0.13 (a build after 15 Dec), any deadwax. **Not verified anywhere yet**: built on James's Mac without signing,
 never drawn on a screen.
 

@@ -47,7 +47,7 @@ def no_navidrome(monkeypatch):
     """
     monkeypatch.setattr(Config, "NAVIDROME_URL", None)
     monkeypatch.setattr(library, "_HELD_RENAMES", {})
-    monkeypatch.setattr(library, "_APPLY_LOCKS", {})
+    monkeypatch.setattr("src.store_index._ALBUM_LOCKS", {})
 
 
 # ----- which applies need the pause -----
@@ -208,8 +208,8 @@ def test_the_saved_scan_is_refreshed_before_the_pause(monkeypatch, tmp_path):
 
 
 def test_one_apply_per_album_at_a_time():
-    assert library._apply_lock("A/B") is library._apply_lock("A/B")
-    assert library._apply_lock("A/B") is not library._apply_lock("A/C")
+    assert library.album_lock("A/B") is library.album_lock("A/B")
+    assert library.album_lock("A/B") is not library.album_lock("A/C")
 
 
 # ----- asking Navidrome instead of counting (v1.0.3) -----

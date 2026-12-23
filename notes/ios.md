@@ -45829,3 +45829,37 @@ b083ff61, no amends. Sources added against cd2fff5e after it: Core 26 (stop 35),
   the row (the headless probe couldn't read SwiftUI's tree); the race on a real phone between the path's word and the
   connection's own failure (either is right: the album counted, or let go); `/health` answering at once under a check
   on a NAS.
+
+## Main's 3.0.12-3.0.16 merged (23 Dec)
+
+Main at ffa92d7d - Find another copy's server half (3.0.12-3.0.15) and its web half (3.0.16), notes/audio-check.md
+"F4" - merged into ios at fba67a30. What the apps' ports of the web's words needed of it followed; the feature itself is
+F4c's, in slices of its own (deadwax-plans/find-another-copy-apps-start-note.md). No engine file, nothing under
+DeadwaxAudio, App, Config or the project file; the app stays 0.13 (13), and `__version__` came in at main's 3.0.16.
+
+### What followed
+
+- **People's words** (permissions.ts `LINES.library`, People.swift `line(.library)`): Look after the library's line
+  names "Find another copy (with Get albums)" after the fake FLAC check. Drawn as the phone switch's VoiceOver hint and
+  the Mac box's pointer help; docs/ios.md's words for check 1204 say it, and that it is the web page's alone so far.
+- **export-get-vectors.cjs' patterns, not its cases**: a source card's Get hands its tap's event on now
+  (`onGet(candidate, event)`), and Sources' title is one of two (`replacing ? SOURCES_TITLE : 'Choose a source'`), so
+  the patterns that read the card's word and the ordinary title follow. The title's old pattern still matched, and
+  wrote the expression itself as the title: iosget.sim was green and GetVectorTests' theWordsAreTheWebs red.
+- **Fixtures written again by their exporters**: people (LINES.library's words), requests (every row gains `replace`
+  null and `replacePrimary` false - no board's inputs carry a `replaces` yet), and care, library-care, edit, log,
+  managing and server for one hash each, their cases unchanged. Get's came out byte for byte as it was.
+- **Two conflicts**: CLAUDE.md's test count (counted again on the merge, 8258) and notes/audio-check.md, where the
+  apps' F3a and F3b and main's F4 both followed F2 - both kept, F3 first.
+
+### What didn't, and why it's F4c's
+
+- `replaces` on Find, the enqueue, a candidate (`left_out`) and a job; `earlier_sources[].refused`; a notice of kind
+  `refused`; the replacement route. Nothing in the apps sends or reads any of them, and no exporter's inputs carry one,
+  so no vector reaches lib/replaceCopy.ts.
+- Until then a replace started on the web shows in the apps' Requests by its status alone, as in the build before this
+  merge: no words of its own, no answers, and it is answered on the web.
+
+Verified: all 101 sims on Node 22 (the eight once red among them); DeadwaxCoreTests (3201 in 318 suites: one red, the
+title above, fixed and its three suites run again); check_project; pyflakes. The whole gate runs on the commit. Not
+verified: check 1204's words on a screen.

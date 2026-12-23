@@ -237,3 +237,103 @@ def test_the_route_asks_musicbrainz_for_the_current_name(tmp_path, monkeypatch):
     applied = asyncio.run(routes.artist_refile_apply(request, body))
     assert applied["results"]["moved"] == [{"from": "Kanye West/Donda (2021)", "to": "Ye/Donda (2021)"}]
     assert (tmp_path / "Ye" / "Donda (2021)").is_dir()
+
+
+# ---------------------------------------------------------------- beside a replace (F4, the second review)
+
+def refiling(tmp_path, monkeypatch):
+    """Two of Kanye West's albums to move under Ye, and the apply route as a coroutine to run."""
+    from src import store_index
+    from src.config import Config
+    from src.routes import library as routes
+
+    album(tmp_path, "Kanye West", "Donda (2021)", "Kanye West")
+    album(tmp_path, "Kanye West", "808s (2008)", "Kanye West")
+    monkeypatch.setattr(Config, "LIBRARY_PATH", str(tmp_path))
+    monkeypatch.setattr(store_index, "_SONGS_LOCKS", {})
+    clear_scan_cache()
+
+    class MusicBrainz:
+        async def get_artist(self, mbid):
+            return {"id": mbid, "name": "Ye", "aliases": []}
+
+    request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(musicbrainz_client=MusicBrainz(), store=None)))
+    return (lambda: routes.artist_refile_apply(request, routes.ArtistRefileRequest(artist="Kanye West"))), routes
+
+
+OLD = ["Kanye West/808s (2008)", "Kanye West/Donda (2021)"]
+
+
+def test_the_route_holds_the_lock_on_each_albums_songs_while_it_moves_them_taken_in_order(tmp_path, monkeypatch):
+    """A replace part way through an album's songs would see its folder go, and what it had put beside them go
+    with it: every album the re-file moves is held as a tag edit or a delete holds one, in sorted order."""
+    from src import store_index
+
+    apply, routes = refiling(tmp_path, monkeypatch)
+    taken, held = [], []
+    real_lock, moving = routes.songs_lock, routes.execute_artist_refile
+    monkeypatch.setattr(routes, "songs_lock", lambda path: (taken.append(path), real_lock(path))[1])
+    monkeypatch.setattr(routes, "execute_artist_refile",
+                        lambda *args: (held.append({path: entry[0].locked() for path, entry in store_index._SONGS_LOCKS.items()}),
+                                       moving(*args))[1])
+
+    applied = asyncio.run(apply())
+
+    assert sorted(m["from"] for m in applied["results"]["moved"]) == OLD
+    assert taken == OLD and held == [{path: True for path in OLD}]
+    assert store_index._SONGS_LOCKS == {}
+
+
+@pytest.mark.parametrize("replaced", OLD)
+def test_the_route_is_refused_whole_and_at_once_while_any_album_it_would_move_is_being_replaced(tmp_path, monkeypatch, replaced):
+    from fastapi import HTTPException
+
+    from src import store_index
+
+    apply, _ = refiling(tmp_path, monkeypatch)
+
+    async def scene():
+        #? as replace() has it while its thread runs: marked, and the songs' lock held
+        with store_index.replacing(replaced):
+            async with store_index.songs_lock(replaced):
+                with pytest.raises(HTTPException) as refused:
+                    await asyncio.wait_for(apply(), 5)
+                #? and it let go of whatever it had taken on the way
+                assert list(store_index._SONGS_LOCKS) == [replaced]
+        return refused.value
+
+    refused = asyncio.run(scene())
+
+    assert (refused.status_code, refused.detail) == (409, "This album's songs are being replaced just now. Try again in a minute.")
+    assert all((tmp_path / path).is_dir() for path in OLD) and not (tmp_path / "Ye").exists(), "neither album moved"
+    assert sorted(m["from"] for m in asyncio.run(apply())["results"]["moved"]) == OLD
+
+
+def test_the_route_asks_again_as_it_takes_each_lock_and_never_waits_behind_a_replace(tmp_path, monkeypatch):
+    """One album's lock had to be waited for (a tag edit); meanwhile a replace of the OTHER began. The re-file
+    is refused when it gets there, rather than waiting out the replace."""
+    from fastapi import HTTPException
+
+    from src import store_index
+
+    apply, _ = refiling(tmp_path, monkeypatch)
+
+    async def scene():
+        async with store_index.songs_lock(OLD[0]):  # a tag edit of the first album, being written
+            running = asyncio.ensure_future(apply())
+            for _ in range(200):
+                await asyncio.sleep(0.01)
+                if store_index._SONGS_LOCKS[OLD[0]][1] == 2:  # the re-file is waiting for it
+                    break
+            mark = store_index.replacing(OLD[1])
+            mark.__enter__()
+        try:
+            async with store_index.songs_lock(OLD[1]):
+                with pytest.raises(HTTPException) as refused:
+                    await asyncio.wait_for(running, 5)
+        finally:
+            mark.__exit__(None, None, None)
+        return refused.value
+
+    assert asyncio.run(scene()).status_code == 409
+    assert all((tmp_path / path).is_dir() for path in OLD)

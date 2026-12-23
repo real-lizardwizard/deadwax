@@ -828,7 +828,7 @@ def _positive(value) -> int | None:
 
 
 def plan_organization(job: dict, download_root: str, library_root: str, check_audio: bool = True,
-                      refused: frozenset | set = frozenset()) -> dict:
+                      refused: frozenset | set = frozenset(), into: str | Path | None = None) -> dict:
     """
     Work out every file operation this job implies. Touches nothing.
 
@@ -843,6 +843,13 @@ def plan_organization(job: dict, download_root: str, library_root: str, check_au
     leaves the check out, for a plan made only to see whether a refusal still holds (poller.refile_refused).
     Files a refused download left behind are never found: `refused` holds their identities (file_identity), the
     store's refused_files - every job's, so a fresh Get of the album can't take them either.
+
+    `into` (F4, replace_copy.plan_replace) plans against THAT album folder in place of the one the release
+    would be filed into (resolve_album_dir, which is not asked): what is already there is that folder's songs,
+    and every target is in it, under the name a filing gives the file. A replace files nowhere - each new song
+    takes an old song's place where the album IS - so where the template would put the release today (the
+    album renamed by hand, an edition in its folder's name, an artist folder spelled another way) is beside
+    the point. None, as every filing passes it, and nothing here is other than it was.
     """
     release = job.get("release") or {}
     tracks = release.get("tracks") or []
@@ -888,7 +895,11 @@ def plan_organization(job: dict, download_root: str, library_root: str, check_au
 
     #? decided once for the whole job, so every track lands in the same folder even if the
     #? escalation kicked in - resolving per file could split an album across two directories
-    album_target, discriminator = resolve_album_dir(library_root, release, manual=manual, job_id=job.get("id"))
+    if into is not None:
+        #? (F4) the album's own folder, whatever a filing would name it: no name to settle, so no discriminator
+        album_target, discriminator = Path(into), ""
+    else:
+        album_target, discriminator = resolve_album_dir(library_root, release, manual=manual, job_id=job.get("id"))
 
     #? What's already in that folder, by disc and track. resolve_album_dir shares a folder that
     #? holds this same release (or an untagged one), and filing a second copy into it used to put
@@ -929,6 +940,9 @@ def plan_organization(job: dict, download_root: str, library_root: str, check_au
             extension,
             discriminator,
         )
+        if into is not None:
+            #? (F4) the file's name as a filing gives it, in the folder planned against
+            target = album_target / target.name
 
         #? two source files resolving to one target would silently destroy one of them
         if target in used_targets:

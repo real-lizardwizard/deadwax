@@ -445,6 +445,8 @@ console.log('\nthe pages: no catch keeps an error\'s raw words for the screen')
     'player/Lyrics.tsx', 'app/useLyrics.ts', 'app/LyricsPanel.tsx',
     //? (2.1.15) Up Next, and the play history it scrolls back through
     'app/UpNext.tsx', 'app/usePlayHistory.ts', 'player/historyOutbox.ts',
+    //? (F4b) Find another copy's confirmation, over Sources
+    'app/ReplaceConfirm.tsx',
   ]
   //? (review) every way of putting a caught error's own words back on the screen: the instanceof test, String() of it,
   //? `(x as Error).message`, any `.message` of a caught/reason/error/e, and the error interpolated into a sentence
@@ -475,6 +477,8 @@ console.log('\nthe pages: no catch keeps an error\'s raw words for the screen')
     'app/EditPanel.tsx', 'app/TrackInspector.tsx', 'app/ArtistPanel.tsx', 'app/SignOutRow.tsx', 'app/FolderPicker.tsx',
     'components/MetadataEditor.tsx', 'components/TrackTagEditor.tsx', 'components/LibraryParts.tsx', 'components/DeleteAlbumDialog.tsx',
     'components/RetimeLyrics.tsx', 'components/MusicBrainzAnswers.tsx', 'hooks/useLibrary.ts', 'hooks/useTrackDetails.ts',
+    //? (F4b) Find another copy's button and its lookup, on Needs a look, Library care and the Edit panel
+    'app/FindAnother.tsx', 'app/useFindAnother.ts',
   ]
   const managing = []
   for (const file of MANAGING_FILES) {

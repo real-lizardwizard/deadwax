@@ -8,6 +8,8 @@ import type {
   JoinJobResponse,
   FindCandidatesResponse,
   JobsResponse,
+  ReplaceAnswer,
+  ReplacementResponse,
   RetryResponse,
   RetrySameResponse,
   StoreStateResponse,
@@ -57,6 +59,16 @@ export function retryJobSamePeer(jobId: number): Promise<RetrySameResponse> {
  */
 export function joinJob(jobId: number): Promise<JoinJobResponse> {
   return post<JoinJobResponse>(`/download/jobs/${jobId}/join`)
+}
+
+/**
+ * (F4) Answer a download that replaces a copy: 'replace' (replace anyway, or try the replace again), 'another'
+ * (give up the copy in hand and ask the next source), 'keep' (keep what you have - the download is never
+ * filed) or 'finish' (go on with a replace cut short). Only recorded: the poller acts at its next pass, so the
+ * row changes a poll or two later. 409 in words when that answer isn't open for the download as it stands now.
+ */
+export function answerReplacement(jobId: number, answer: ReplaceAnswer): Promise<ReplacementResponse> {
+  return post<ReplacementResponse>(`/download/jobs/${jobId}/replacement`, { answer })
 }
 
 /** Cancel a download - with logins on, a user's cancel withdraws only their request while somebody

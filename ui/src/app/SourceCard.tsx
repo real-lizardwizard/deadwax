@@ -38,6 +38,12 @@ let reasonLists = 0
  *    turns - and the reasons open under the facts, the card growing downward, nothing moving under
  *    the finger.
  *
+ *  - LEFT OUT (F4b, a search for another copy - lib/replaceCopy.ts): a peer the copy you have came from, or
+ *    whose copy was refused before, is still shown - visible reasoning - with why in the server's words on a
+ *    line of its own, and its Get off (aria-disabled, the tap refused, the reason its description): the server
+ *    would take a Get from them and its check would refuse the copy, so the web doesn't offer one. Never the
+ *    best match.
+ *
  * Every word is lib/candidates.ts's, pinned by candidates.sim.cjs. A leaf but for whether its reasons
  * are open. `onGet` is the tap - it asks for the download in the same turn, and the sheet hands over
  * to Requests.
@@ -47,13 +53,16 @@ export function SourceCard({
   best,
   onGet,
   reasons = 'shown',
+  leftOut = null,
 }: {
   candidate: Candidate
   /** the best match through the chips (wherever the sort puts it): a purple edge and the solid Get */
   best: boolean
-  onGet: (candidate: Candidate) => void
+  onGet: (candidate: Candidate, event: { currentTarget: EventTarget | null }) => void
   /** why it scored as it did: always shown (a desktop's panel), or behind a tap on the score (a phone) */
   reasons?: 'shown' | 'tap'
+  /** (F4b) why this peer is left out of a search for another copy, in the server's words - its Get is off */
+  leftOut?: string | null
 }) {
   const percent = Math.round(candidate.score * 100)
   const good = scoreClass(percent) === 'good'
@@ -100,7 +109,8 @@ export function SourceCard({
           type="button"
           class={`app-source-get ${best ? 'is-primary' : 'is-tinted'}`}
           aria-label={`Get ${candidate.directory_name} from ${candidate.username}`}
-          onClick={() => onGet(candidate)}
+          {...(leftOut ? { 'aria-disabled': true, 'aria-describedby': `${reasonsId}-left-out` } : {})}
+          onClick={(event) => onGet(candidate, event)}
         >
           Get
         </button>
@@ -139,6 +149,8 @@ export function SourceCard({
       </dl>
 
       {missing && <p class="app-source-missing">{missing}</p>}
+      {/* (F4b) why this peer is left out of a search for another copy, in the server's words - what its Get is described by */}
+      {leftOut && <p id={`${reasonsId}-left-out`} class="app-source-left-out">{leftOut}</p>}
 
       {/* why it scored what it did: last, so opening it moves nothing above - hidden on a phone until
           the score is tapped, always there on a desktop */}

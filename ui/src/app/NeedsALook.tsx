@@ -19,6 +19,8 @@ import { accessNow, seesDetail } from './access'
 import { errorNote } from './ErrorNote'
 import { sayError } from './sayError'
 import type { FolderRequest } from './EditPanel'
+import { FindAnotherButton } from './FindAnother'
+import type { FindAnother } from './useFindAnother'
 import { askQueueSummary, setPageQueueCount, useQueueTracking } from './useQueueSummary'
 import { takeOpener } from './useSheet'
 
@@ -110,6 +112,7 @@ export function NeedsALook({
   editing,
   onEdit,
   onCloseEdit,
+  another,
 }: {
   /** (2.0.0-player.61) the one looking has this page's permission - an admin, or given it; everyone, with logins
    *  off - on either frame since 2.0.0-player.47 */
@@ -128,6 +131,8 @@ export function NeedsALook({
   /** open the Edit panel on a folder; `opener` the row it gives focus back to (undefined: as it was) */
   onEdit: (request: Omit<FolderRequest, 'key'>, opener: HTMLElement | null | undefined) => void
   onCloseEdit: () => void
+  /** (F4b) Find another copy, App's one lookup: a row with one of the audio check's issues outstanding is offered it */
+  another?: FindAnother | undefined
 }) {
   //? read only once it shows - for anyone without its permission, nothing is asked at all
   const library = useLibrary(allowed && shown)
@@ -510,6 +515,20 @@ export function NeedsALook({
                           <span key={words} class="app-queue-evidence">{words}</span>
                         ))}
                       </button>
+                      {/* (F4b) Find another copy: a button of its own AFTER the row's (which stays the row's first
+                          button - the keys step by it), so pressing it never opens the editor. Not once the row
+                          says what became of the album, nor while a session's rows are held */}
+                      {!mark && !ending && (
+                        <FindAnotherButton
+                          album={album}
+                          outstanding={outstandingIssues(album)}
+                          permissions={accessNow().permissions}
+                          checks={library.audioCheck?.available !== false}
+                          another={another}
+                          name={[album.artist, album.album].filter(Boolean).join(' - ') || album.path}
+                          wrap="app-find-another app-queue-another"
+                        />
+                      )}
                     </li>
                   )
                 })}

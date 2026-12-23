@@ -1217,6 +1217,8 @@
         overflow-wrap: break-word;
     }
     .app-desk .app-layer.is-panel .app-source-missing { grid-column: 1 / -1; font-size: var(--dw-text-data); }
+    /* (F4b) why a source is left out of another copy's picking: a sentence, across the card under the facts */
+    .app-desk .app-layer.is-panel .app-source-left-out { grid-column: 1 / -1; }
     /* why it scored what it did (2.0.0-player.41): always shown on the panel, across the card under the facts */
     .app-desk .app-layer.is-panel .app-source-reasons { grid-column: 1 / -1; }
 
@@ -1637,6 +1639,13 @@
 
     .app-desk .app-edit .metadata-issue-undo,
     .app-desk .app-edit .tags-revert { color: var(--dw-accent); font-size: var(--dw-text-label); }
+
+    /* (F4b) Find another copy, at the end of the issue's line: never squeezed by the sentence before it, and a
+       pointer's size (a finger's where the pointer is coarse, below) */
+    .app-desk .app-edit .metadata-issue-another { flex: none; }
+    .app-desk .app-find-another-button { min-height: 0; font-size: var(--dw-text-label); }
+    .app-desk .app-find-another-apply,
+    .app-desk .app-find-another-problem { font-size: var(--dw-text-label); }
 
     .app-desk .app-edit #metadata-current {
         display: flex;
@@ -2149,6 +2158,8 @@
         min-height: var(--pl-hit);
     }
 
+    .app-desk .app-find-another-button { min-height: var(--pl-hit); }
+
     .app-desk .app-edit .releases-filter-input,
     .app-desk .app-edit-select,
     .app-desk .app-edit-pick-input { font-size: var(--dw-text-field); }
@@ -2644,6 +2655,11 @@
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+    }
+
+    /* (F4b) Find another copy, under the row it is about: from where the names start */
+    .app-desk .app-queue-another {
+        padding: 0 var(--app-desk-cell-pad) var(--app-desk-queue-pad) calc(var(--app-desk-cell-pad) + var(--dw-hairline) + var(--app-desk-queue-cover) + var(--app-desk-queue-gap));
     }
 
     .app-desk .app-queue-album { font-weight: var(--dw-weight-semibold); }
@@ -3344,6 +3360,8 @@
     .app-desk .app-care-found-row[aria-disabled='true'] { cursor: default; }
     .app-desk .app-care-found-row[aria-disabled='true']:hover { background: transparent; }
     .app-desk .app-care-found-mark { font-size: var(--dw-text-label); font-weight: var(--dw-weight-semibold); }
+    /* (F4b) Find another copy, under the found album it is about: in line with the row's words */
+    .app-desk .app-care-another { padding: 0 calc(var(--app-desk-cell-pad) + var(--dw-hairline)) var(--app-desk-queue-pad); }
 
     /* --- the Edit panel's "Choose the folder": a folder's path, and its tags under it --- */
 

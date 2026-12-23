@@ -777,7 +777,7 @@ def routes(monkeypatch, tmp_path):
     monkeypatch.setattr(Config, "COVER_ART_SIZE", "500")
     monkeypatch.setattr(Config, "NAVIDROME_URL", None)
     monkeypatch.setattr(library, "_HELD_RENAMES", {})
-    monkeypatch.setattr(library, "_APPLY_LOCKS", {})
+    monkeypatch.setattr("src.store_index._ALBUM_LOCKS", {})
     monkeypatch.setattr(library, "coverart_client", Archive())
     app = FastAPI()
     app.include_router(library.router, prefix="/deadwax/library")
@@ -871,15 +871,17 @@ def test_the_cover_alone_takes_the_albums_lock_as_apply_does(routes, tmp_path, m
     """Two replaces of one album - two of these, or one beside an Apply - never plan against each other's folder."""
     from src.routes import library
 
-    taken, real = [], library._apply_lock
-    monkeypatch.setattr(library, "_apply_lock", lambda path: (taken.append(path), real(path))[1])
+    taken, real = [], library.album_lock
+    monkeypatch.setattr(library, "album_lock", lambda path: (taken.append(path), real(path))[1])
     album(tmp_path, "folder.jpg")
 
     routes.post("/deadwax/library/art/fetch", json={"album_path": ALBUM, "replace": True})
     routes.post("/deadwax/library/retag/apply", json={"album_path": ALBUM, "release": RELEASE})
 
     assert taken == [ALBUM, ALBUM]
-    assert library._APPLY_LOCKS[ALBUM] is real(ALBUM), "one lock for the album, shared"
+    from src import store_index
+
+    assert store_index._ALBUM_LOCKS[ALBUM] is real(ALBUM), "one lock for the album, shared"
 
 
 def test_the_route_logs_the_cover_it_removed(routes, tmp_path, caplog):

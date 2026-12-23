@@ -1,4 +1,6 @@
 import asyncio
+from pathlib import Path
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
@@ -10,17 +12,18 @@ from src.config import Config, search_timeout_seconds
 from src.logger import logger
 from src.matching import rank_candidates
 from src.organizer import remove_incomplete_downloads
-from src.poller import (NOT_FILED_PATTERNS, job_as_source, job_lock_key, job_outcome, retry_next_peer, retry_same_peer,
-                        retryable, tidy_cancelled_later, tidy_cancelled_transfers, untried_alternatives)
+from src.poller import (NOT_FILED_PATTERNS, answer_replacement, job_as_source, job_lock_key, job_outcome,
+                        retry_next_peer, retry_same_peer, retryable, tidy_cancelled_later, tidy_cancelled_transfers,
+                        untried_alternatives)
 from src.source_compare import next_source, quality_words, source_facts
 from src.store import (CLEARABLE_STATUSES, FINISHED_STATUSES, OPEN_STATUSES, RETRYABLE_STATUSES,
                        index_transfers_by_user, summarize_transfers)
 from src.store_index import (FILING_STATUSES, already_have, coming_now, describe_job, filing_folder, held_copy,
-                             in_flight, is_whole, other_pressings, release_lock)
-from src import library_ledger
-from src.auth import BREAK_GLASS_USER
+                             in_flight, index_folder, is_whole, library_relative, other_pressings, release_lock)
+from src import audio_check_kept, library_ledger, replace_copy
+from src.auth import BREAK_GLASS_USER, Explained
 from src.pins import album_state
-from src.users import can, current_user, require
+from src.users import can, current_user, is_admin, needs_words, require
 
 router = APIRouter()
 
@@ -98,6 +101,12 @@ class FindCandidatesRequest(BaseModel):
     #? Declared, as everything here is: pydantic drops an undeclared field without a word, and a manual
     #? question would then be scored as a trackless Get, a wrong album the words found beside the right one.
     manual: bool = False
+    #? (F4) Find another copy: the album folder (relative to the library) whose songs a copy picked from this
+    #? answer would take the places of. With it the search runs though the pressing is held complete, only
+    #? all-FLAC folders are answered, and the people whose copy is known bad are marked and sorted last
+    #? (_replacing). Declared: dropped without a word, this would be an ordinary Find, answering "already in
+    #? your library" and no candidates.
+    replaces: str | None = None
 
 
 class EnqueueFile(BaseModel):
@@ -201,6 +210,10 @@ class EnqueueRequest(BaseModel):
     signals: dict[str, float | None] | None = None
     has_free_slot: bool | None = None
     queue_length: int | None = None
+    #? (F4, Find another copy) the album folder this copy is fetched to REPLACE, relative to the library and
+    #? spelled as Find's answer gave it (`replaces.path`). Declared: pydantic drops an undeclared field without
+    #? a word, and this would then be an ordinary download - refused as already in your library, at best.
+    replaces: str | None = None
 
 
 def _asker(user) -> str:
@@ -353,7 +366,8 @@ async def _describe_in_flight(request: Request, job: dict, user: str | None = No
     return described
 
 
-async def _store_state(request: Request, body: "FindCandidatesRequest", user: str | None = None) -> dict:
+async def _store_state(request: Request, body: "FindCandidatesRequest", user: str | None = None,
+                       replacing: bool = False) -> dict:
     """
     What the library and the downloads already have of this pressing (step 2), for a Find:
     {"downloading", "downloading_part", "held", "other_pressings"}. Only for a release with an
@@ -364,7 +378,8 @@ async def _store_state(request: Request, body: "FindCandidatesRequest", user: st
     which stops the search. A job for part of it - a lone disc folder, a 9-of-10 folder - will
     never bring the rest, so it is `downloading_part`, a note, and the search runs. With logins on
     (2.0.0-player.49) each says whether it is `user`'s own - one somebody else asked for is theirs to
-    join - and what its copy is (describe_job).
+    join - and what its copy is (describe_job). A download fetched to replace a copy (F4) is seen only by a
+    Find that looks for another copy itself (`replacing`): to any other, the album is simply held.
     """
     state = _nothing_here()
     if not body.release_mbid:
@@ -382,12 +397,12 @@ async def _store_state(request: Request, body: "FindCandidatesRequest", user: st
             if yours is not None:
                 for pressing in state["other_pressings"]:
                     pressing["yours"] = pressing["path"] in yours
-        job = await in_flight(store, body.release_mbid, release=release)
+        job = await in_flight(store, body.release_mbid, release=release, replacing=replacing)
         if job is not None:
             state["downloading"] = await _describe_in_flight(request, job, user)
             return state
 
-        part = await in_flight(store, body.release_mbid, release=release, whole=False)
+        part = await in_flight(store, body.release_mbid, release=release, whole=False, replacing=replacing)
         if part is not None:
             state["downloading_part"] = await _describe_in_flight(request, part, user)
         held = await held_copy(store, root, body.release_mbid, release)
@@ -409,6 +424,47 @@ async def _store_state(request: Request, body: "FindCandidatesRequest", user: st
         logger.warning(f"could not check what is already here for {body.album}: {e}")
         return _nothing_here()
     return state
+
+
+#? (F4) what Find another copy says on a server that can check no file's sound - the check is what decides
+#? whether a copy replaces the one held, so without it another copy isn't looked for at all
+CANT_CHECK = "This server can't check FLAC files, so it can't look for another copy."
+
+
+#? (F4) ...and on one that files nothing: a copy that passes is put in the library, which this server never does
+CANT_REPLACE = "This server doesn't add downloads to the library, so a copy can't take another's place."
+NOT_FILING_WHY = ("SLSKD_DOWNLOAD_PATH and LIBRARY_PATH must both be set for deadwax to check a download and put "
+                  "its songs in the library")
+
+
+async def _replacing(request: Request, replaces: str, release_mbid: str | None, user: str, exact: bool = False) -> dict:
+    """
+    (F4) A Find that looks for ANOTHER copy of an album already held (`replaces`), or the /enqueue of one: refused
+    in words unless the asker also has Look after the library (it ends in songs being deleted - `request` is the
+    route's own), the server can check FLACs, and the folder can be asked about (replace_copy.folder_problem).
+    Answers the folder and who is left out of its Sources (replace_copy.left_out): {path, known, words, people}.
+
+    `exact` (/enqueue): the path must be spelled as the library lists it - as Find answered it - since it is
+    kept with the job and is what the album's locks are held under; and the server must be one that files.
+    """
+    if not await asyncio.to_thread(can, request, user, "library"):
+        raise HTTPException(status_code=403, detail=needs_words("library", user))
+    missing = audio_check_kept.missing_libraries()
+    if missing is not None:
+        raise Explained(503, CANT_CHECK, f"deadwax is running without {missing}, so it can't check what a file's sound holds")
+    if exact and not Config.organizing_enabled():
+        raise Explained(503, CANT_REPLACE, NOT_FILING_WHY)
+    root = Config.LIBRARY_PATH or ""
+    path = (library_relative(root, replaces) if root else None) or ""
+    if exact and path != replaces:
+        raise HTTPException(status_code=400, detail=replace_copy.OTHER_PATH)
+    refusal = await asyncio.to_thread(replace_copy.folder_problem, root, path, release_mbid)
+    if refusal is not None:
+        raise HTTPException(status_code=refusal.status, detail=refusal.words)
+    store = getattr(request.app.state, "store", None)
+    #? the store's row of the folder - made now if no scan has seen it - is what its sources are kept under
+    album_id = await index_folder(store, root, path)
+    return {"path": path, **await replace_copy.who_is_left_out(store, album_id, release_mbid)}
 
 
 #? (2.0.0-player.61) Get albums: what starts a download - search Soulseek, enqueue, join one, the two retries -
@@ -446,6 +502,10 @@ async def find_candidates(request: Request, body: FindCandidatesRequest, user: s
     whether a download would fill in that folder or be filed separately (store_index.
     filing_folder); a download of part of it already running, and other pressings of the album
     held, are notes too.
+
+    With `replaces` (F4, Find another copy - _replacing) the pressing held complete IS searched for: only
+    folders that are all FLAC are answered, each person whose copy is known bad carries `left_out` and is
+    sorted last, and the answer's `replaces` says who they are - or that nobody knows who the copy came from.
     """
     lookup = None
 
@@ -458,8 +518,15 @@ async def find_candidates(request: Request, body: FindCandidatesRequest, user: s
 
         #? before any search starts - a few indexed reads, and per folder held a listing and each
         #? audio file's tags (existing_tracks), in a thread
-        store_state = await _store_state(request, body, _asker(user))
-        if store_state["downloading"] or (store_state["held"] and store_state["held"]["complete"]):
+        #? (F4) another copy of an album already held: refused here, before anything is searched
+        replacing = (await _replacing(request, body.replaces, body.release_mbid, _asker(user))
+                     if body.replaces else None)
+        store_state = await _store_state(request, body, _asker(user), replacing is not None)
+        if replacing is not None and store_state["held"]:
+            refusal = replace_copy.folders_problem(store_state["held"]["paths"])
+            if refusal is not None:
+                raise HTTPException(status_code=refusal.status, detail=refusal.words)
+        if store_state["downloading"] or (replacing is None and store_state["held"] and store_state["held"]["complete"]):
             what = "downloading" if store_state["downloading"] else "in your library"
             logger.info(f"not searching for {body.artist} - {body.album}: it is already {what}",
                         extra={"frontend": True, "src": "slskd"})
@@ -519,7 +586,9 @@ async def find_candidates(request: Request, body: FindCandidatesRequest, user: s
 
         #? in a thread: scoring every folder a search returns is plain CPU, and done on the event
         #? loop it held up every other request - the downloads poll included - while it ran
-        candidates = await asyncio.to_thread(rank_candidates, responses, expected, body.format_preference)
+        #? (F4) another copy is a FLAC one: the check that decides whether it replaces judges nothing else
+        candidates = await asyncio.to_thread(rank_candidates, responses, expected, body.format_preference,
+                                             **({"flac_only": True} if replacing is not None else {}))
 
         if not candidates:
             logger.warning(
@@ -535,6 +604,8 @@ async def find_candidates(request: Request, body: FindCandidatesRequest, user: s
 
         serialized = [_serialize_candidate(c) for c in candidates]
         await _attach_measured_speeds(request, serialized)
+        if replacing is not None:
+            serialized = replace_copy.mark(serialized, replacing["people"])
 
         return {
             #? the first is what goes in the panel's query box, for editing
@@ -548,6 +619,8 @@ async def find_candidates(request: Request, body: FindCandidatesRequest, user: s
             #? (2.1.38) a manual question echoed - the app's word that this server files a manual download by its
             #? own tags, so it offers Get only then; left out otherwise, every other answer as it always was
             **({"manual": True} if body.manual else {}),
+            #? (F4) the folder another copy would replace, and who is left out of these candidates
+            **({"replaces": replacing} if replacing is not None else {}),
         }
 
     except HTTPException:
@@ -667,6 +740,14 @@ async def enqueue(request: Request, body: EnqueueRequest, user: str = Depends(cu
     its `job_id`). Only one already waiting for it is refused, as before. With logins off there is one
     user, and every download already on its way is refused, as it always was - even one somebody asked
     for while logins were on.
+
+    With `replaces` (F4, Find another copy) the copy is fetched to take the place of the album at that path: it
+    needs Look after the library too, and is refused as a Find for another copy is (_replacing), and for a path
+    spelled any other way than the library lists it. Only "already in your library" is waived; a download of
+    the release already under way still refuses, and it never joins one - nor is it ever joined. The folder's
+    songs as they are now (replace_copy.snapshot) are kept with the job, with who is left out of the picking;
+    of the runners-up sent, only FLAC folders are kept. When it has downloaded it is checked, never filed
+    (poller._check_replacement).
     """
     user = _asker(user)
     try:
@@ -675,10 +756,13 @@ async def enqueue(request: Request, body: EnqueueRequest, user: str = Depends(cu
         files = [f.model_dump() for f in body.files]
         #? `manual` stored only when true (2.1.38): every other job's release_json is byte for byte as before
         release = body.release.model_dump(exclude=None if body.release.manual else {"manual"})
+        replacing = (await _replacing(request, body.replaces, release.get("release_mbid"), user, exact=True)
+                     if body.replaces else None)
 
         async with release_lock(release.get("release_mbid")):
             #? the whole pressing already coming for someone else: join it, under the same lock (logins on)
-            coming = await in_flight(store, release.get("release_mbid"), release=release) if Config.logins_on() else None
+            coming = (await in_flight(store, release.get("release_mbid"), release=release)
+                      if Config.logins_on() and replacing is None else None)
             if coming is not None and user not in await store.requesters(coming["id"]):
                 #? 'waiting', 'gone' (cleared since) or None fall through: already_have says what's true now
                 if await store.request_job(coming["id"], user) == "joined":
@@ -686,10 +770,22 @@ async def enqueue(request: Request, body: EnqueueRequest, user: str = Depends(cu
                                 f"from {coming.get('username')}", extra={"frontend": True, "src": "slskd"})
                     return {"status": "ok", "queued": 0, "job_id": coming["id"], "joined": True}
 
-            problem = await already_have(store, release)
+            problem = await already_have(store, release, replacing=replacing is not None)
             if problem:
                 #? the downloads panel shows this on the row you just asked for, as "refused: ..."
                 raise HTTPException(status_code=409, detail=problem)
+
+            replaces = None
+            if replacing is not None:
+                root = Config.LIBRARY_PATH or ""
+                held = await held_copy(store, root, release.get("release_mbid"), release)
+                refusal = replace_copy.folders_problem(held["paths"]) if held else None
+                if refusal is not None:
+                    raise HTTPException(status_code=refusal.status, detail=refusal.words)
+                #? the album as it is at the ask: a replace compares the folder against this, song by song
+                replaces = {"path": replacing["path"], "tries": 0,
+                            "old": await asyncio.to_thread(replace_copy.snapshot, Path(root) / replacing["path"]),
+                            "left_out": {person["username"]: person["reason"] for person in replacing["people"]}}
 
             ok, reason = await slskd_client.enqueue(body.username, files)
 
@@ -706,11 +802,14 @@ async def enqueue(request: Request, body: EnqueueRequest, user: str = Depends(cu
                 release=release,
                 #? a runner-up sent without a quality (or the rest of its card) is stored as it always was
                 alternatives=[a.model_dump(exclude={k for k in OPTIONAL_ALTERNATIVE if getattr(a, k) is None} or None)
-                              for a in body.alternatives],
+                              for a in body.alternatives
+                              #? (F4) only a FLAC folder can ever take a FLAC album's place
+                              if replaces is None or replace_copy.all_flac([f.model_dump() for f in a.files])],
                 user=user,
                 quality=body.quality.model_dump() if body.quality else None,
                 source={"score": body.score, "signals": body.signals, "has_free_slot": body.has_free_slot,
                         "queue_length": body.queue_length},
+                **({"replaces": replaces} if replaces is not None else {}),
             )
 
         return {"status": "ok", "queued": len(files), "job_id": job_id}
@@ -845,6 +944,11 @@ async def jobs(request: Request, user: str = Depends(current_user)):
                 #? (2.0.0-player.51) what its filing gave those who asked - 'added', 'incomplete', 'flagged'
                 #? or None - with logins on only (off, the one library isn't shown)
                 **({"library": job.get("library_grant")} if logins else {}),
+                #? (F4) a download fetched to replace a copy: where it stands, in what words, on what evidence,
+                #? and which answers POST .../replacement takes now (replace_copy.row) - its `detail`, the plan's
+                #? own words, for an admin alone
+                **({"replaces": replace_copy.row(job, len(untried_alternatives(job)), is_admin(user))}
+                   if job.get("replaces") else {}),
             })
 
         return {"jobs": merged, "tracking_enabled": store.available}
@@ -858,12 +962,14 @@ def earlier_sources(job: dict) -> list[dict]:
     """
     (Damaged downloads) Who a download came from before the source it is on - its `tried` list, oldest first, less
     the current source and the peers asked who refused to send anything (`declined`) - each {username, directory}
-    and, for a copy refused as damaged, `damaged`: why, in a listener's words.
+    and, for a copy refused as damaged, `damaged`: why, in a listener's words. (F4) One refused as a replacement
+    carries `refused`: copy_refused's code.
     """
     tried = [t for t in job.get("tried") or [] if isinstance(t, dict)]
     current = next((i for i in range(len(tried) - 1, -1, -1) if tried[i].get("username") == job.get("username")), None)
     return [{"username": t.get("username"), "directory": t.get("directory") or "",
-             **({"damaged": t["damaged"]} if t.get("damaged") else {})}
+             **({"damaged": t["damaged"]} if t.get("damaged") else {}),
+             **({"refused": t["refused"]} if t.get("refused") else {})}
             for i, t in enumerate(tried) if i != current and not t.get("declined")]
 
 
@@ -1096,6 +1202,13 @@ async def _cancel_download(request: Request, job: dict) -> dict:
     }
 
 
+async def _may_replace(request: Request, job: dict, user: str) -> None:
+    """(F4) Starting a download that replaces a copy again needs Look after the library, as starting it did: it
+    ends in songs being deleted. 403 in words without it; nothing asked of any other download."""
+    if job.get("replaces") and not await asyncio.to_thread(can, request, user, "library"):
+        raise HTTPException(status_code=403, detail=needs_words("library", user))
+
+
 @router.post("/jobs/{job_id}/retry", dependencies=GET_ALBUMS)
 async def retry_job(request: Request, job_id: int, user: str = Depends(current_user)):
     """
@@ -1107,6 +1220,7 @@ async def retry_job(request: Request, job_id: int, user: str = Depends(current_u
     """
     store = request.app.state.store
     job = await _job_for(request, job_id, _asker(user))
+    await _may_replace(request, job, _asker(user))
 
     #? (2.0.0-player.51) with logins on, also one downloaded that nothing of could be filed (poller.retryable)
     if not retryable(job):
@@ -1129,6 +1243,7 @@ async def retry_job_same_peer(request: Request, job_id: int, user: str = Depends
     """
     store = request.app.state.store
     job = await _job_for(request, job_id, _asker(user))
+    await _may_replace(request, job, _asker(user))
 
     if job["status"] not in RETRYABLE_STATUSES:
         raise HTTPException(status_code=409, detail=f"this download is {job['status']}, not failed or cancelled")
@@ -1181,6 +1296,8 @@ async def clear_jobs(request: Request, user: str = Depends(current_user)):
 
 #? the join route's 409 for a download deleted since the page asked
 CLEARED_SINCE = "that download has been cleared from the list since - get it again"
+#? (F4) ...and for one fetched to replace a copy: it files nothing, so there is nothing of it to be given
+NOT_JOINED = "That download is replacing a copy already in the library, so it can't be joined."
 
 
 @router.post("/jobs/{job_id}/join", dependencies=GET_ALBUMS)
@@ -1214,6 +1331,8 @@ async def join_job(request: Request, job_id: int, user: str = Depends(current_us
             raise HTTPException(status_code=409, detail=f"that download {ended} since - get it again to see where it stands")
         if not is_whole(job):
             raise HTTPException(status_code=409, detail="that download brings only part of this pressing, so it can't be joined")
+        if job.get("replaces"):
+            raise HTTPException(status_code=409, detail=NOT_JOINED)
         outcome = await store.request_job(job_id, user)
 
     if outcome is None:
@@ -1225,3 +1344,47 @@ async def join_job(request: Request, job_id: int, user: str = Depends(current_us
         logger.info(f"{user} joined the download of {job.get('artist')} - {job.get('album')} from {job.get('username')}",
                     extra={"frontend": True, "src": "slskd"})
     return {"status": "ok", "job_id": job_id, "joined": outcome == "joined"}
+
+
+#? (F4) the replacement route's refusals
+NOT_REPLACING = "That download isn't replacing a copy, so there is nothing to answer."
+NOT_OPEN = "That answer isn't open for this download as it stands now. Look at it again."
+
+
+class ReplacementAnswer(BaseModel):
+    answer: Literal["replace", "another", "keep", "finish"]
+
+
+@router.post("/jobs/{job_id}/replacement", dependencies=[Depends(require("library"))])
+async def replacement(request: Request, job_id: int, body: ReplacementAnswer, user: str = Depends(current_user)):
+    """
+    (F4, Find another copy) A listener's answer to a download fetched to replace a copy - Look after the
+    library's, since each ends in an album's songs being replaced or not. Open to whoever asked for the download
+    and to Everyone's downloads (_job_for); which answers are open now is /jobs' `replaces.answers`
+    (replace_copy.answers), and any other is a 409:
+
+    - `replace`: a copy held for you replaces anyway; one the server couldn't check or place is tried again.
+    - `another`: the copy in hand is given up and the next source asked, three more at most - so it also needs
+      Get albums, as every route that starts a download does.
+    - `keep`: you keep the copy you have; the peer is remembered and the download never filed.
+    - `finish`: a replace that stopped part done goes on from where it is.
+
+    Only recorded here, under the release's lock: the poller's next pass acts on it (poller.answer_replacement).
+    """
+    user = _asker(user)
+    job = await _job_for(request, job_id, user)
+    if body.answer == "another" and not await asyncio.to_thread(can, request, user, "request"):
+        raise HTTPException(status_code=403, detail=needs_words("request", user))
+    store = request.app.state.store
+    async with release_lock(job_lock_key(job)):
+        job = await store.get_job(job_id) or job
+        if not job.get("replaces"):
+            raise HTTPException(status_code=409, detail=NOT_REPLACING)
+        if body.answer not in replace_copy.answers(job, len(untried_alternatives(job))):
+            raise HTTPException(status_code=409, detail=NOT_OPEN)
+        if body.answer in ("replace", "finish") and not Config.organizing_enabled():
+            raise Explained(503, CANT_REPLACE, NOT_FILING_WHY)
+        await answer_replacement(store, request.app.state.slskd_client, job, body.answer)
+    logger.info(f"{user} answered '{body.answer}' to the copy of {job.get('artist')} - {job.get('album')} "
+                f"from {job.get('username')}", extra={"frontend": True, "src": "slskd"})
+    return {"status": "ok", "answer": body.answer}

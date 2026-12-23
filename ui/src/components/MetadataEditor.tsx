@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks'
 
 import { MusicBrainzUnavailable } from '../api/http'
@@ -97,6 +98,13 @@ interface Props {
   onIgnore?: ((album: LibraryAlbum, issues: string[]) => Promise<void>) | undefined
   /** Put an ignored album back into the queue - absent, and its button with it, as onIgnore is. */
   onUnignore?: ((album: LibraryAlbum) => Promise<void>) | undefined
+  /**
+   * (F4b) Find another copy, drawn by the panel that hosts this editor (app/FindAnother.tsx) at the end of an
+   * issue's line: asked for each issue still outstanding, with all of them, and the panel draws it on the
+   * FIRST of the audio check's - one button an album, whichever of the three it raises. Absent, and nothing
+   * is drawn; who is offered it is the button's own rule (lib/replaceCopy.ts).
+   */
+  findAnother?: ((code: string, outstanding: readonly string[]) => ComponentChildren) | undefined
 }
 
 /** The fields you can type into. Everything else comes from the release you pick. */
@@ -212,7 +220,7 @@ function ArtComparison(
  * what it shows is what will happen rather than a separate guess at it.
  */
 export function MetadataEditor(
-  { album, issueTypes, queue, onClose, onApplied, onIgnore, onUnignore }: Props,
+  { album, issueTypes, queue, onClose, onApplied, onIgnore, onUnignore, findAnother }: Props,
 ) {
   //? An override, normally empty. The search is built from the artist and album fields
   //? below, which are already on screen and editable - a second box holding the same two
@@ -722,6 +730,8 @@ export function MetadataEditor(
                   {/* (3.0.10) the audio check's issues say what was measured on THIS album (the server's sentence,
                       lib/audioCheck.ts) in place of the generic hint, which stays in the title */}
                   <span class="text white-tertiary">{audioEvidence(album, code) ?? issueTypes[code]?.hint}</span>
+                  {/* (F4b) Find another copy, on the first of the check's issues: one button an album */}
+                  {findAnother?.(code, issues)}
                 </span>
               ))}
 

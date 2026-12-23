@@ -1,10 +1,14 @@
-import type { DownloadJob } from '../api/types'
+import type { DownloadJob, ReplaceAnswer, ReplaceState } from '../api/types'
 import type { PendingDownload } from './downloadOverlay'
 import { formatSpeed } from './format'
 import { isActive } from './jobs'
 import { grantWords, partlyWords } from './myLibrary'
 import { CANCEL_WORDS, askedByText, cancelWords, type CancelWords } from './perPerson'
 import { jobErrorWords, safeWords } from './errorWords'
+import {
+  CHECKING, CHECKING_BRIEF, DONE_FALLBACK, REPLACING, REPLACING_BRIEF, replaceRow, replaceSection, replaceTone, staysListed,
+  type ReplaceRow,
+} from './replaceCopy'
 
 /**
  * The app's Requests tab and Home's Arriving (2.0.0-player.12): which download goes under which
@@ -28,6 +32,12 @@ import { jobErrorWords, safeWords } from './errorWords'
  *   from has runners-up and "Same source again" always, the two routes the downloads panel's buttons
  *   use - and a request slskd refused, which isn't a job at all and has neither.
  * - Done: finished, newest first, said by how it ended (the server's `outcome`) and how long ago.
+ *
+ * A DOWNLOAD THAT REPLACES A COPY (F4b, Find another copy - lib/replaceCopy.ts) goes where its own state puts it,
+ * whatever its status: being checked or put in place under Downloading (nothing to cancel); a copy that waits
+ * for an answer (held, paused, stopped), one refused and moving on, and one that failed under Needs attention,
+ * with the answers the server lists as its buttons; replaced, kept and ended under Done. Its words are the
+ * server's own sentence (`replaces.words`), as sent. "Clear done" never takes one that waits for an answer.
  *
  * ONE solid purple button on the screen (STYLE.md): only the first "Another source" is primary, and any
  * after it is tinted.
@@ -117,6 +127,17 @@ export interface RequestRow {
   /** (damaged downloads) what deadwax did of itself - a damaged copy refused and the next source asked - in the
    *  server's own sentence, drawn where the row's error line is; null for none, and where it is the error already */
   notice: string | null
+  /** (F4b) a download that replaces a copy: its sentence, its counts and the answers it takes (lib/replaceCopy.ts) -
+   *  null for any other download. Its main button is solid only where `replacePrimary` says (one on the screen). */
+  replace: ReplaceRow | null
+  replacePrimary: boolean
+}
+
+/** (F4b) An answer pressed on a download that replaces a copy, until the row shows it was taken. */
+export interface Answering {
+  answer: ReplaceAnswer
+  /** the state it was pressed in */
+  state: ReplaceState
 }
 
 export interface RequestsInput {
@@ -130,6 +151,8 @@ export interface RequestsInput {
   retryProblems: ReadonlyMap<number, RetryProblem>
   /** (2.0.6) logins on with libraries of their own: what the server calls "your library" is the collection */
   personal?: boolean
+  /** (F4b) answers to a replace on their way, by job id */
+  answering?: ReadonlyMap<number, Answering>
 }
 
 /** (2.0.4) Why a retry didn't start: the retry route's own words, or a sentence with the error's own beside it. */
@@ -307,7 +330,10 @@ const titleOf = (album: string | null | undefined, edition?: string | null) =>
 const files = (done: number, total: number) => `${done} of ${total} ${plural(total, 'file', 'files')}`
 
 /** Which heading a job goes under. */
-export function sectionOf(job: Pick<DownloadJob, 'status' | 'progress' | 'outcome'>): Section {
+export function sectionOf(job: Pick<DownloadJob, 'status' | 'progress' | 'outcome' | 'replaces'>): Section {
+  //? (F4b) a download that replaces a copy: by where the replace stands, once it is past coming
+  const replacing = job.replaces ? replaceSection(job.replaces.state) : null
+  if (replacing) return replacing
   if (job.status === 'downloading' || job.status === 'organizing') return 'downloading'
   //? bytes moving before the poller has moved it on from queued (it looks every 5 s)
   if (job.status === 'queued') return (job.progress ?? 0) > 0 ? 'downloading' : 'waiting'
@@ -323,6 +349,7 @@ const blank = (key: string, jobId: number | null, section: Section, title: strin
   reasonDetail: null, problem: null, problemDetail: null,
   progress: 0, data: null, brief: '', cancel: null, nextPeer: null, askAgain: null, busy: false, dimmed: false,
   arriving: false, album, release: null, plays: false, askedBy: null, cancelWords: CANCEL_WORDS, notice: null,
+  replace: null, replacePrimary: false,
 })
 
 /** The endings whose album is in the library (2.0.0-player.17): a Done row of one opens it... */
@@ -337,11 +364,26 @@ function jobRow(job: DownloadJob, input: RequestsInput, now: number): RequestRow
   row.askedBy = askedByText(job)
   row.cancelWords = cancelWords(job)
   row.notice = noticeWords(job)
+  //? (F4b) a download that replaces a copy - null for any other, and every line below is as it was
+  const replace = replaceRow(job, input.answering?.get(job.id)?.answer ?? null)
+  row.replace = replace
   const cancelling = input.cancelling.has(job.id)
   //? (2.0.0-player.49) a cancel that only withdraws your request says so while it is out
   const going = row.cancelWords.leaves ? 'leaving…' : 'cancelling…'
   const done = job.files_done ?? 0
   const total = job.files_total ?? 0
+
+  if (section === 'downloading' && replace && (replace.state === 'checking' || replace.state === 'replacing')) {
+    //? (F4b) downloaded, and being checked or put in place: nothing in slskd is left to cancel, and the server
+    //? refuses one (409) - so no ✕. Counted as arriving only while the badge's own count has it (organizing).
+    const checking = replace.state === 'checking'
+    row.line = who(row.artist, job.username, tryText(job))
+    row.progress = 100
+    row.data = `${files(done, total)} · ${checking ? CHECKING : REPLACING}`
+    row.brief = checking ? CHECKING_BRIEF : REPLACING_BRIEF
+    row.arriving = isActive(job)
+    return row
+  }
 
   if (section === 'downloading') {
     const organizing = job.status === 'organizing'
@@ -396,6 +438,31 @@ function jobRow(job: DownloadJob, input: RequestsInput, now: number): RequestRow
     const retried = retryProblemWords(input.retryProblems.get(job.id), input.personal)
     row.problem = retried.text
     row.problemDetail = retried.detail
+    if (replace) {
+      //? (F4b) a download that replaces a copy. Its own sentence is the server's, a listener's, as sent: of a
+      //? copy that waits (held, paused, stopped) it is drawn as the card's words, not as a failure's reason;
+      //? of a copy refused at this source it IS the reason. The ways on are the answers the server lists -
+      //? "Try another source" in place of the usual next source (it starts a new three) - and "Same source
+      //? again" only where the download stopped as any does, never for a copy the check refused.
+      const waits = replace.state === 'held' || replace.state === 'paused' || replace.state === 'stopped'
+      if (waits) {
+        row.reason = null
+        row.reasonTell = false
+        row.reasonDetail = null
+      } else if (replace.words) {
+        row.reason = replace.words
+        row.reasonTell = false
+        row.reasonDetail = null
+        //? the notice says the same thing: said once
+        if (row.notice && (row.notice === replace.words || replace.words.startsWith(row.notice.replace(/\.$/, '')))) row.notice = null
+      }
+      //? no ordinary next source: the row is done here, before one is worked out
+      row.askAgain = replace.same ? { label: same ? TRYING_SAME : SAME_SOURCE } : null
+      row.busy = retrying || replace.answering !== null
+      row.brief = row.busy ? 'retrying…' : ''
+      row.arriving = retrying
+      return row
+    }
     row.nextPeer = left > 0
       ? { left, primary: false, label: retrying && !same ? TRYING_ANOTHER : ANOTHER_SOURCE(left) }
       : null
@@ -409,7 +476,13 @@ function jobRow(job: DownloadJob, input: RequestsInput, now: number): RequestRow
     return row
   }
 
-  const outcome = outcomeWords(job)
+  const outcome = replace
+    //? (F4b) replaced, kept, or ended with nothing replaced: the server's sentence - never "In your library",
+    //? which a replace's `organized` would otherwise read as - its last full stop dropped, as the age follows it
+    //? on the line ("Replaced 10 songs with the copy from bob · 2 minutes ago"); the plan's own words for whoever
+    //? runs deadwax
+    ? { text: (replace.words ?? DONE_FALLBACK[replace.state] ?? '').replace(/\.$/, ''), tone: replaceTone(replace.state) as Tone, detail: replace.detail }
+    : outcomeWords(job)
   const age = ageText(job.updated_at, now)
   row.line = age ? `${outcome.text} · ${age}` : outcome.text
   row.lineTone = outcome.tone
@@ -419,7 +492,8 @@ function jobRow(job: DownloadJob, input: RequestsInput, now: number): RequestRow
   row.progress = 100
   //? the album it brought, where the library has it: the row opens it, and plays what was filed
   const release = (job.release_mbid ?? '').trim()
-  if (release && job.outcome && IN_THE_LIBRARY.has(job.outcome)) {
+  //? (F4b) a replace that ended with nothing replaced, or kept, brought nothing: the row opens no album
+  if (release && job.outcome && IN_THE_LIBRARY.has(job.outcome) && (!replace || replace.state === 'replaced')) {
     row.release = release
     row.plays = FILED.has(job.outcome)
   }
@@ -442,10 +516,14 @@ export function noticeWords(job: Pick<DownloadJob, 'notice' | 'error' | 'status'
  * names taken out, it names slskd ("slskd couldn't be reached to ask the next source…"): the error says the damage.
  * A notice of any other kind (none today) is held to safeWords, as every server sentence is.
  */
+//? (F4b) ...and so is a copy refused as a replacement (`refused`: src/poller.py _refuse_replacement, its `said` the
+//? copy's own sentence - "The copy from glassbeads looks lossy (...)"): shown as sent, by the same rule
+const MADE_FOR_LISTENERS = new Set(['damaged', 'refused'])
+
 export function noticeText(notice: DownloadJob['notice']): string | null {
   const text = (notice?.text ?? '').trim()
   if (!notice || !text) return null
-  if (notice.kind !== 'damaged') return safeWords(text, '').text || null
+  if (!MADE_FOR_LISTENERS.has(notice.kind ?? '')) return safeWords(text, '').text || null
   let rest = text
   for (const name of [notice.from, notice.to]) if (name) rest = rest.split(name).join('')
   return /\bslskd\b/i.test(rest) ? null : text
@@ -462,7 +540,7 @@ export function noticeIsError(job: Pick<DownloadJob, 'notice' | 'error'>): boole
   const text = (job.notice?.text ?? '').trim()
   const error = (job.error ?? '').trim().replace(/\.$/, '')
   if (!job.notice || !text || !error || !text.startsWith(error)) return false
-  return job.notice.kind === 'damaged' || noticeText(job.notice) !== null
+  return MADE_FOR_LISTENERS.has(job.notice.kind ?? '') || noticeText(job.notice) !== null
 }
 
 /**
@@ -514,9 +592,11 @@ export function requestsView(input: RequestsInput, now: number): RequestsView {
   })
 
   const attention = [...of('attention', pending), ...of('attention', rows)]
-  //? one solid purple button on the screen: the first "Next peer", and the rest tinted
-  const first = attention.find((row) => row.nextPeer)
+  //? one solid purple button on the screen: the first "Next peer" - or (F4b) the first replace's main answer,
+  //? whichever card comes first - and the rest tinted
+  const first = attention.find((row) => row.nextPeer || row.replace?.buttons.some((button) => button.kind === 'main'))
   if (first?.nextPeer) first.nextPeer = { ...first.nextPeer, primary: true }
+  else if (first) first.replacePrimary = true
 
   const sections: Record<Section, RequestRow[]> = {
     downloading: of('downloading', rows),
@@ -530,7 +610,8 @@ export function requestsView(input: RequestsInput, now: number): RequestsView {
   return {
     sections,
     arriving,
-    clearable: jobs.some((job) => !isActive(job)) || input.pending.some((p) => p.error !== undefined),
+    //? (F4b) a replace that waits for an answer is never cleared (the server keeps it: its row is the only way to answer)
+    clearable: jobs.some((job) => !isActive(job) && !staysListed(job)) || input.pending.some((p) => p.error !== undefined),
     empty: jobs.length === 0 && input.pending.length === 0,
   }
 }
@@ -626,7 +707,10 @@ export function changes(before: RequestsView | null, now: RequestsView): { said:
       } else if (row.problem && row.problem !== prev.problem) {
         phrases.push(`${row.title}: ${row.problem}`)
       } else if (row.busy && !prev.busy) {
-        const label = row.askAgain?.label === TRYING_SAME ? 'trying again…' : 'trying another source…'
+        //? (F4b) an answer to a replace on its way: what its button says meanwhile
+        const pressed = row.replace?.buttons.find((button) => button.answer === row.replace?.answering)
+        const label = pressed ? pressed.busy.charAt(0).toLowerCase() + pressed.busy.slice(1)
+          : row.askAgain?.label === TRYING_SAME ? 'trying again…' : 'trying another source…'
         phrases.push(`${row.title}: ${label}`)
       } else if (row.cancel === 'cancelling' && prev.cancel !== 'cancelling') {
         phrases.push(`${row.title}: ${row.cancelWords.leaves ? 'leaving…' : 'cancelling…'}`)

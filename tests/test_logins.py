@@ -125,6 +125,9 @@ ROUTES = {
     ("POST", "/deadwax/download/jobs/{job_id}/retry_same"): "request",
     ("POST", "/deadwax/download/jobs/clear"): "user",
     ("POST", "/deadwax/download/jobs/{job_id}/join"): "request",
+    #? (F4) a listener's answer to a download fetched to replace a copy - it ends in an album's songs being
+    #? replaced or not; "another" starts a download too, and asks for Get albums inside
+    ("POST", "/deadwax/download/jobs/{job_id}/replacement"): "library",
     ("GET", "/deadwax/library/albums"): "user",
     ("GET", "/deadwax/library/owned"): "user",
     ("POST", "/deadwax/library/rescan"): "library",
@@ -706,6 +709,179 @@ def test_a_cover_of_your_own_is_edit_albums_and_nothing_is_written_for_anyone_el
         assert answer.status_code == 200 and answer.json()["written"] == "cover.jpg"
         assert (album / "cover.jpg").read_bytes() == picture
         (album / "cover.jpg").unlink()
+
+
+def test_another_copy_is_look_after_the_library_as_well_as_get_albums(on, monkeypatch):
+    """(F4) POST /deadwax/download/find_candidates with `replaces` - Find another copy, which ends in songs being
+    deleted - needs Look after the library beside the route's own Get albums: a 403 in NEEDS' words without it and
+    nothing searched, while an ordinary Find stays Get albums' alone (tests/test_find_another_copy.py holds the
+    rest, logins off)."""
+    monkeypatch.setattr("src.audio_check_kept.missing_libraries", lambda: None)
+    searched = []
+
+    async def search_all(queries, **kwargs):
+        searched.append(list(queries))
+        return []
+
+    on.app.state.slskd_client = SimpleNamespace(search_all=search_all)
+    path = "/deadwax/download/find_candidates"
+    ordinary = {"artist": "Portishead", "album": "Dummy", "release_mbid": "rel-1"}
+    another = {**ordinary, "replaces": "Portishead/Dummy (1994)"}
+
+    assert on.client.post(path, json=another).status_code == 401
+    #? every category but Look after the library, given before he signs in (as the walk's)
+    give(on, "ethan", {category: category != "library" for category in CATEGORIES})
+    ethan = signed_in(on, "ethan")
+    refused = ethan.post(path, json=another)
+    assert refused.status_code == 403
+    assert refused.json()["detail"] == NEEDS.format(label=LABELS["library"], user="ethan")
+    assert searched == []
+    assert ethan.post(path, json=ordinary).status_code == 200 and searched == [["Portishead Dummy"]]
+
+    #? Look after the library without Get albums: the route's own guard refuses it
+    give(on, "ethan", {"request": False, "library": True})
+    assert ethan.post(path, json=another).json()["detail"] == NEEDS.format(label=LABELS["request"], user="ethan")
+    #? with both - and for a Navidrome admin and break-glass - the ask gets as far as the folder, which isn't there
+    give(on, "ethan", {"request": True, "library": True})
+    for who in (ethan, signed_in(on, "james"), signed_in(on, auth.BREAK_GLASS_USER)):
+        answer = who.post(path, json=another)
+        assert (answer.status_code, answer.json()["detail"]) == (400, "that album is not inside the library")
+    assert searched == [["Portishead Dummy"]]
+
+
+def test_a_download_that_replaces_a_copy_is_look_after_the_librarys_at_every_step(on, monkeypatch):
+    """(F4) What starts a download that replaces a copy, starts it again or answers it needs Look after the
+    library, each beside what the route asks for anyway: /enqueue with `replaces` and both retries of such a job
+    (Get albums' routes), and the replacement route - whose "another" starts a download, so needs Get albums
+    too. An ordinary download asks for nothing more than it did. (tests/test_replace_download.py holds the rest.)"""
+    monkeypatch.setattr("src.audio_check_kept.missing_libraries", lambda: None)
+    asked = []
+
+    async def enqueue(username, files):
+        asked.append(username)
+        return True, ""
+
+    async def get_downloads(usernames=()):
+        return []
+
+    on.app.state.slskd_client = SimpleNamespace(enqueue=enqueue, get_downloads=get_downloads)
+    files = [{"filename": "share\\Dummy\\01.flac", "size": 1}]
+    release = {"artist": "Portishead", "album": "Dummy", "release_mbid": "rel-1"}
+    ordinary = {"username": "bob", "directory": "share\\Dummy", "files": files, "release": release}
+    replaces = {"path": "Portishead/Dummy (1994)", "old": {}, "left_out": {}, "tries": 0}
+
+    def job(status, user="ethan", **more):
+        job_id = run(on.store.create_job("bob", "share\\Dummy", files, release,
+                                         [{"username": "carol", "directory": "x", "files": files}], user=user, **more))
+        run(on.store.update_status(job_id, status, "the peer refused to send it"))
+        return job_id
+
+    another, plain = job("failed", replaces=replaces), job("failed")
+    jamess = job("failed", user="james", replaces=replaces)
+    needs_library = NEEDS.format(label=LABELS["library"], user="ethan")
+    needs_request = NEEDS.format(label=LABELS["request"], user="ethan")
+
+    #? Get albums and everything else but Look after the library
+    give(on, "ethan", {category: category != "library" for category in CATEGORIES})
+    ethan = signed_in(on, "ethan")
+    for path, sent in (("/deadwax/download/enqueue", {**ordinary, "replaces": "Portishead/Dummy (1994)"}),
+                       (f"/deadwax/download/jobs/{another}/retry", None),
+                       (f"/deadwax/download/jobs/{another}/retry_same", None),
+                       (f"/deadwax/download/jobs/{another}/replacement", {"answer": "keep"})):
+        refused = ethan.post(path, json=sent)
+        assert (refused.status_code, refused.json()["detail"]) == (403, needs_library), path
+    assert asked == []
+    #? an ordinary download's retry is Get albums' alone, as it was
+    assert ethan.post(f"/deadwax/download/jobs/{plain}/retry").json()["moved"] is True and asked == ["carol"]
+
+    #? Look after the library without Get albums: the answers that start no download are his, "another" is not
+    give(on, "ethan", {"request": False, "library": True})
+    refused = ethan.post(f"/deadwax/download/jobs/{another}/replacement", json={"answer": "another"})
+    assert (refused.status_code, refused.json()["detail"]) == (403, needs_request)
+    assert run(on.store.get_job(another))["status"] == "failed" and asked == ["carol"]
+    kept = ethan.post(f"/deadwax/download/jobs/{another}/replacement", json={"answer": "keep"})
+    assert (kept.status_code, kept.json()["detail"]) == (409, "That answer isn't open for this download as it stands now. Look at it again.")
+
+    #? with both, "another" is taken - and somebody else's download is nobody's to answer but Everyone's downloads'
+    give(on, "ethan", {"request": True, "library": True})
+    assert ethan.post(f"/deadwax/download/jobs/{another}/replacement", json={"answer": "another"}).status_code == 200
+    assert run(on.store.get_job(another))["notice"]["moving"] is True
+    assert ethan.post(f"/deadwax/download/jobs/{jamess}/replacement", json={"answer": "another"}).status_code == 404
+    assert signed_in(on, "james").post(f"/deadwax/download/jobs/{another}/replacement", json={"answer": "keep"}).status_code == 409
+
+    #? a copy that waits for his answer is never taken by his Clear finished - nor by an admin's, for everyone
+    waiting = job("complete", replaces={**replaces, "state": "held"})
+    for client in (ethan, signed_in(on, "james")):
+        client.post("/deadwax/download/jobs/clear")
+        assert run(on.store.get_job(waiting))["replaces"]["state"] == "held"
+        assert waiting in [row["id"] for row in client.get("/deadwax/download/jobs").json()["jobs"]]
+
+
+def test_the_plans_own_words_of_a_replace_reach_an_admin_alone(on):
+    """(F4, C's review L2) /jobs' `replaces.words` is a listener's sentence for everyone; `replaces.detail` - what
+    the plan or an exception said, which can name a path or a folder's mode - is sent to an admin only: not to
+    whoever asked for the download, and not for holding every permission an admin can give."""
+    files = [{"filename": "share\\Dummy\\01.flac", "size": 1}]
+    said = "This copy is downloaded, but it couldn't be put in place yet. deadwax can't move files out of the download folder."
+    detail = "/data/slskd/Dummy (drwxr-xr-x root:root) can't be written by uid 1000"
+    job_id = run(on.store.create_job("bob", "share\\Dummy", files, {"artist": "Portishead", "album": "Dummy", "release_mbid": "rel-1"},
+                                     user="ethan", replaces={"path": "Portishead/Dummy (1994)", "old": {"01.flac": "s:1"},
+                                                             "left_out": {}, "tries": 0, "state": "paused",
+                                                             "said": said, "detail": detail}))
+    run(on.store.update_status(job_id, "complete", f"This copy is downloaded, but it couldn't be put in place yet: {detail}."))
+    give(on, "ethan", {category: True for category in CATEGORIES})
+
+    def row(client):
+        return next(job for job in client.get("/deadwax/download/jobs").json()["jobs"] if job["id"] == job_id)["replaces"]
+
+    theirs, admins = row(signed_in(on, "ethan")), row(signed_in(on, "james"))
+    assert theirs == {"path": "Portishead/Dummy (1994)", "state": "paused", "why": None, "evidence": None, "words": said,
+                      "answers": ["replace", "keep"], "sources_left": 0}
+    assert admins == {**theirs, "detail": detail}
+
+
+def test_a_replace_never_joins_a_download_and_nobody_joins_a_replace(on, monkeypatch):
+    """(F4) With logins on, a second ask for a pressing already coming JOINS it - but never across a replace:
+    a download fetched to replace a copy files nothing, so joining it gives nothing, and an ask to replace is
+    never answered by somebody's ordinary download. Each is told the release is already downloading."""
+    from src import store_index
+    from tests.test_damaged_downloads import FOLDERS, RELEASE, files_of
+    from tests.test_replace_copy import PATH, old_album
+
+    monkeypatch.setattr("src.audio_check_kept.missing_libraries", lambda: None)
+    for name in ("_ALBUM_LOCKS", "_SONGS_LOCKS", "_FILING_NOW"):
+        monkeypatch.setattr(store_index, name, {})
+    Path(Config.SLSKD_DOWNLOAD_PATH).mkdir()
+    old_album(Path(Config.LIBRARY_PATH))
+    asked = []
+
+    async def enqueue(username, files):
+        asked.append(username)
+        return True, ""
+
+    on.app.state.slskd_client = SimpleNamespace(enqueue=enqueue)
+    sent = {"username": "glassbeads", "directory": f"share\\{FOLDERS['glassbeads']}", "files": files_of("glassbeads"),
+            "release": RELEASE}
+    give(on, "ethan", {"request": True, "library": True})
+    ethan, james = signed_in(on, "ethan"), signed_in(on, "james")
+
+    #? james's download to replace the copy is coming: ethan's ordinary Get of the pressing neither joins nor starts
+    replacing = james.post("/deadwax/download/enqueue", json={**sent, "replaces": PATH}).json()["job_id"]
+    for again in (sent, {**sent, "replaces": PATH}):
+        refused = ethan.post("/deadwax/download/enqueue", json=again)
+        assert (refused.status_code, refused.json()["detail"]) == (409, "already downloading from glassbeads")
+    assert run(on.store.requesters(replacing)) == ["james"] and asked == ["glassbeads"]
+    assert ethan.post(f"/deadwax/download/jobs/{replacing}/join").json()["detail"] == (
+        "That download is replacing a copy already in the library, so it can't be joined.")
+
+    #? and the other way: an ordinary download of it coming for james, ethan's ask to replace doesn't join it
+    with sqlite3.connect(on.path) as connection:
+        connection.execute("UPDATE jobs SET replaces_json = NULL WHERE id = ?", (replacing,))
+    refused = ethan.post("/deadwax/download/enqueue", json={**sent, "replaces": PATH})
+    assert (refused.status_code, refused.json()["detail"]) == (409, "already downloading from glassbeads")
+    assert run(on.store.requesters(replacing)) == ["james"]
+    #? where an ordinary ask joins it, as it always did
+    assert ethan.post("/deadwax/download/enqueue", json=sent).json()["joined"] is True
 
 
 def test_an_admin_reaches_the_admin_routes(on):

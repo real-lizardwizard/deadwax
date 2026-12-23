@@ -602,6 +602,32 @@ CREATE TABLE IF NOT EXISTS refused_files (
     at        TEXT NOT NULL,
     PRIMARY KEY (path, size, mtime_ns)
 ) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS album_source (
+    -- (F4, Find another copy) Who an album's songs were downloaded from: the store_album row a filing ended in,
+    -- the peer and their folder, written as the filing's own step (poller._organize_if_enabled). Kept because a
+    -- cleared job is deleted (delete_jobs), and with it went the only record of where an album came from. A
+    -- row a peer: a download that filled another's gaps leaves both, and both are left out of the next ask.
+    -- Follows the album's id through a move, and a merge unions them (index_merge). Read only by Find another
+    -- copy (src/replace_copy.py).
+    album_id   INTEGER NOT NULL,
+    username   TEXT NOT NULL,
+    directory  TEXT,
+    at         TEXT NOT NULL,
+    PRIMARY KEY (album_id, username)
+) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS copy_refused (
+    -- (F4) Peers whose copy of a release deadwax refused, or its listener passed on, when it was fetched to
+    -- replace one already held - so the next ask for that release leaves them out as well. `why` is one of
+    -- replace_copy.WHY_WORDS's codes (same, lossy, padded, upsampled, incomplete, not_flac, damaged, kept); the
+    -- newest refusal of a peer's copy replaces the one before.
+    release_mbid  TEXT NOT NULL,
+    username      TEXT NOT NULL,
+    why           TEXT NOT NULL,
+    at            TEXT NOT NULL,
+    PRIMARY KEY (release_mbid, username)
+) WITHOUT ROWID;
 """
 
 #? (2.0.0-player.51) the states a library entry is held in - waiting or starred - beside `removed`
@@ -645,7 +671,20 @@ JOB_COLUMNS = {
     #? moved yet (begin_filing_check) - and 0 from the moment the filing itself starts (filing_began). A stop
     #? caught in the check is checked again at start (poller.check_again), never settled as INTERRUPTED_FILING.
     "checking": "INTEGER NOT NULL DEFAULT 0",
+    #? (F4, Find another copy) NULL for every ordinary download. For one fetched to REPLACE an album already held:
+    #? {path (the album's, as the library lists it), old (its songs' names and audio as they were at the ask -
+    #? replace_copy.snapshot), left_out ({peer: why they are left out of the picking}), tries (copies refused in
+    #? this ask)} and, once the copy has been checked, {new (the copy's snapshot), files (its files in slskd's
+    #? folder, as file_identity records them), evidence, why} - and `state`: what the job waits for or ended as
+    #? (check, replace, held, paused, stopped, kept, ended, replaced - replace_copy.row_state reads it).
+    "replaces_json": "TEXT",
 }
+
+#? (F4) a download that is replacing a copy and waits for its listener's answer - a copy held, a replace a stop or
+#? the server cut short, one asked to go on: "Clear finished" never takes it, since its row is the only way to
+#? answer it (and, part replaced, to finish it)
+REPLACE_WAITS = ("(json_valid(replaces_json) AND json_extract(replaces_json, '$.state') IN "
+                 "('held', 'paused', 'stopped', 'check', 'replace'))")
 
 #? (2.0.0-player.61) Columns added to `sessions` since it shipped (2.0.0-player.48), as JOB_COLUMNS are to jobs.
 #? Keep in step with SCHEMA.
@@ -931,6 +970,8 @@ class JobStore:
             job["source"] = json.loads(job.pop("source_json") or "{}")
         if "notice_json" in job:
             job["notice"] = json.loads(job.pop("notice_json") or "null")
+        if "replaces_json" in job:
+            job["replaces"] = json.loads(job.pop("replaces_json") or "null")
         if "requesters_json" in job:  # list_jobs() only
             job["requesters"] = json.loads(job.pop("requesters_json") or "[]")
         return job
@@ -939,11 +980,13 @@ class JobStore:
 
     async def create_job(self, username: str, directory: str, files: list[dict], release: dict,
                          alternatives: list[dict] | None = None, user: str = LOCAL_USER,
-                         quality: dict | None = None, source: dict | None = None) -> int | None:
+                         quality: dict | None = None, source: dict | None = None,
+                         replaces: dict | None = None) -> int | None:
         """
         Record a download slskd has accepted, and who asked for it (`user` - 2.0.0-player.49), in one
         transaction: a job nobody asked for would be in nobody's list. `username` is the PEER. `source` is the
-        rest of what its candidate showed (job_source - damaged downloads).
+        rest of what its candidate showed (job_source - damaged downloads). `replaces` (F4): the album this copy
+        is fetched to replace, and its songs as they were at the ask (replaces_json).
         """
         if not self.available:
             return None
@@ -955,8 +998,8 @@ class JobStore:
                     """
                     INSERT INTO jobs (release_mbid, artist, album, year, username, directory,
                                       release_json, files_json, status, created_at, updated_at,
-                                      alternatives_json, tried_json, quality_json, source_json)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?, ?, ?)
+                                      alternatives_json, tried_json, quality_json, source_json, replaces_json)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         release.get("release_mbid"),
@@ -973,6 +1016,7 @@ class JobStore:
                         json.dumps([{"username": username, "directory": directory}]),
                         json.dumps(job_quality(quality)),
                         json.dumps(job_source(source)),
+                        None if replaces is None else json.dumps(replaces),
                     ),
                 )
                 connection.execute("INSERT INTO job_requests (job_id, user, requested_at) VALUES (?, ?, ?)",
@@ -997,7 +1041,9 @@ class JobStore:
         runners-up's file lists; even having SQLite pull out just the usernames cost 3ms, for
         rows that mostly finished long ago. get_job() has the whole row. (Damaged downloads, 27 Nov: every row
         also has its quality, source and notice, small objects; /jobs' next source reads the one runner-up it
-        describes by itself - next_source_inputs.)
+        describes by itself - next_source_inputs.) (F4: a download replacing a copy also has `replaces`, less its
+        two snapshots and its files, and its runners-up's names whatever its status - "Try another source" is
+        offered on a copy that is held.)
 
         The app's Requests tab (2.0.0-player.12) also wants the release GROUP and the edition a
         row names ("Dummy · 2014 vinyl"). Both are read out of the stored release by SQLite, as
@@ -1045,7 +1091,10 @@ class JobStore:
                     """
                     SELECT id, release_mbid, artist, album, year, username, directory, files_json,
                            status, error, created_at, updated_at, tried_json, library_grant, album_id,
-                           quality_json, source_json, notice_json,
+                           quality_json, source_json, notice_json, checking,
+                           CASE WHEN json_valid(replaces_json) THEN
+                               json_remove(replaces_json, '$.old', '$.new', '$.files')
+                           END AS replaces_json,
                            CASE WHEN json_valid(release_json) THEN
                                json_extract(release_json, '$.release_group_mbid')
                            END AS release_group_mbid,
@@ -1056,7 +1105,7 @@ class JobStore:
                            CASE WHEN json_valid(release_json) THEN
                                json_extract(release_json, '$.manual')
                            END AS manual,
-                           CASE WHEN status IN ({retryable}){not_filed} THEN
+                           CASE WHEN status IN ({retryable}){not_filed} OR replaces_json IS NOT NULL THEN
                                (SELECT json_group_array(json_object('username', json_extract(value, '$.username')))
                                   FROM json_each(alternatives_json))
                            ELSE '[]' END AS alternatives_json{requesters}
@@ -1173,14 +1222,21 @@ class JobStore:
         except Exception:
             logger.error(f"failed to record what happened to job {job_id}")
 
-    async def refuse_copy(self, job_id: int, error: str, tried: list[dict], notice: dict,
-                          refused: list[tuple[str, int, int]], username: str | None) -> bool:
+    async def refuse_copy(self, job_id: int, error: str, tried: list[dict], notice: dict | None,
+                          refused: list[tuple[str, int, int]], username: str | None,
+                          copy_refused: tuple[str | None, str] | None = None, replaces: dict | None = None,
+                          status: str = "failed") -> bool:
         """
         (damaged downloads, review) A download refused as damaged, in ONE transaction: the job failed with `error`,
         its `tried` list (the refused source's entry saying why), its `notice` (`moving`: the move to the next
         source still to be made), and every file the copy left in slskd's folder in refused_files, for every job's
         filings to pass over. A stop after it finds the job as it says, and moves it on (poller.resume_moves).
         Whether it was written.
+
+        (F4) A copy fetched to replace one already held is refused the same way, and in the same transaction:
+        `copy_refused` is (the release, why) - that peer's copy_refused row, so the next ask leaves them out -
+        `replaces` the job's replaces_json as it is from here, and `status` "complete" for a copy its listener
+        kept theirs over, which moves nowhere.
         """
         if not self.available:
             return False
@@ -1189,13 +1245,18 @@ class JobStore:
             now = _now()
             with self._connect() as connection:
                 cursor = connection.execute(
-                    "UPDATE jobs SET status = 'failed', error = ?, tried_json = ?, notice_json = ?, checking = 0, "
-                    "updated_at = ? WHERE id = ?",
-                    (error, json.dumps(tried), json.dumps(notice), now, job_id))
+                    "UPDATE jobs SET status = ?, error = ?, tried_json = ?, notice_json = ?, checking = 0, "
+                    "replaces_json = COALESCE(?, replaces_json), updated_at = ? WHERE id = ?",
+                    (status, error, json.dumps(tried), None if notice is None else json.dumps(notice),
+                     None if replaces is None else json.dumps(replaces), now, job_id))
                 connection.executemany(
                     "INSERT OR IGNORE INTO refused_files (path, size, mtime_ns, job_id, username, at) "
                     "VALUES (?, ?, ?, ?, ?, ?)",
                     [(str(path), int(size), int(written), job_id, username, now) for path, size, written in refused])
+                if cursor.rowcount > 0 and copy_refused and copy_refused[0] and username:
+                    connection.execute(
+                        "INSERT OR REPLACE INTO copy_refused (release_mbid, username, why, at) VALUES (?, ?, ?, ?)",
+                        (copy_refused[0], username, copy_refused[1], now))
                 return cursor.rowcount > 0
 
         try:
@@ -1203,6 +1264,78 @@ class JobStore:
         except Exception:
             logger.error(f"failed to record job {job_id}'s refused copy")
             return False
+
+    async def replacement(self, job_id: int, replaces: dict, status: str | None = None, error: str | None = None,
+                          checking: bool = False) -> bool:
+        """(F4) Where a download that replaces a copy stands: its replaces_json and, with a `status`, the status,
+        the error and whether it is only being checked - in one statement. Whether it was written."""
+        if not self.available:
+            return False
+
+        def write() -> bool:
+            moved = "" if status is None else ", status = ?, error = ?, checking = ?, updated_at = ?"
+            with self._connect() as connection:
+                return connection.execute(
+                    f"UPDATE jobs SET replaces_json = ?{moved} WHERE id = ?",
+                    (json.dumps(replaces), *(() if status is None else (status, error, int(checking), _now())),
+                     job_id)).rowcount > 0
+
+        try:
+            return await asyncio.to_thread(write)
+        except Exception:
+            logger.error(f"failed to record where job {job_id}'s replace stands")
+            return False
+
+    async def replaced(self, job_id: int, album_id: int | None, release_mbid: str | None, username: str | None,
+                       directory: str | None, old_sources: list[str], replaces: dict) -> bool:
+        """
+        (F4) A copy has taken an album's place, in ONE transaction: the job `organized`; the album's album_source
+        rows become the one new peer's (every song is theirs now); and each of `old_sources` - who the replaced
+        copy came from - is in copy_refused as `replaced`, so the next ask leaves them out. Whether written.
+        """
+        if not self.available:
+            return False
+
+        def write() -> bool:
+            now = _now()
+            with self._connect() as connection:
+                if album_id is not None and username:
+                    connection.execute("DELETE FROM album_source WHERE album_id = ?", (int(album_id),))
+                    connection.execute(
+                        "INSERT INTO album_source (album_id, username, directory, at) VALUES (?, ?, ?, ?)",
+                        (int(album_id), username, directory or "", now))
+                if release_mbid:
+                    connection.executemany(
+                        "INSERT OR REPLACE INTO copy_refused (release_mbid, username, why, at) VALUES (?, ?, 'replaced', ?)",
+                        [(release_mbid, old, now) for old in old_sources if old and old != username])
+                return connection.execute(
+                    "UPDATE jobs SET status = 'organized', error = NULL, checking = 0, replaces_json = ?, "
+                    "updated_at = ? WHERE id = ?", (json.dumps(replaces), now, job_id)).rowcount > 0
+
+        try:
+            return await asyncio.to_thread(write)
+        except Exception:
+            logger.error(f"failed to record that job {job_id} replaced its album")
+            return False
+
+    async def replacements_due(self) -> list[dict]:
+        """(F4) Downloads whose listener answered "replace" or "finish" - `organizing`, their state `check` or
+        `replace` - for the poller's next pass to check or replace (poller.resume_replacements). Oldest first."""
+        if not self.available:
+            return []
+
+        def read():
+            with self._connect() as connection:
+                rows = connection.execute(
+                    "SELECT * FROM jobs WHERE status = 'organizing' AND json_valid(replaces_json) "
+                    "AND json_extract(replaces_json, '$.state') IN ('check', 'replace') ORDER BY id").fetchall()
+                return [self._row_to_job(r) for r in rows]
+
+        try:
+            return await asyncio.to_thread(read)
+        except Exception:
+            logger.error("failed to read the replaces waiting to go on")
+            return []
 
     async def refused_files(self) -> frozenset:
         """(damaged downloads) Every refused file's identity (path, size, mtime_ns) - what every filing passes over."""
@@ -1411,9 +1544,37 @@ class JobStore:
             return False
 
 
+    async def settle_open(self, job_id: int, status: str, error: str | None = None,
+                          username: str | None = None) -> bool:
+        """
+        (F4, C's review M1) The poller's own verdict on a download - `complete`, `failed`, `downloading` - written
+        ONLY while the job is still open (queued or downloading) and, with `username`, still coming from that
+        source: both in the statement itself. A poll pass reads its jobs once and can spend minutes on one of
+        them (a filing, a check, a replace), so by a later job's turn it may have been cancelled, or moved to
+        another source - and its row then says so, and stays so. Whether it was written: when not, nothing is
+        checked, replaced, filed or retried for it.
+        """
+        if not self.available:
+            return False
+
+        def write() -> bool:
+            peer = " AND username = ?" if username is not None else ""
+            with self._connect() as connection:
+                return connection.execute(
+                    f"UPDATE jobs SET status = ?, error = ?, updated_at = ? WHERE id = ? "
+                    f"AND status IN ({', '.join('?' * len(OPEN_STATUSES))}){peer}",
+                    (status, error, _now(), job_id, *OPEN_STATUSES, *([username] if username is not None else []))
+                ).rowcount > 0
+
+        try:
+            return await asyncio.to_thread(write)
+        except Exception:
+            logger.error(f"failed to update job {job_id} to {status}")
+            return False
+
     async def delete_jobs(self, statuses: tuple[str, ...]) -> int:
         """Forget finished jobs. Only ever removes rows in the given terminal states - and who asked
-        for each with it (job_requests)."""
+        for each with it (job_requests). (F4) Never a replace that waits for an answer (REPLACE_WAITS)."""
         if not self.available:
             return 0
 
@@ -1421,11 +1582,12 @@ class JobStore:
             placeholders = ",".join("?" for _ in statuses)
             with self._connect() as connection:
                 connection.execute(
-                    f"DELETE FROM job_requests WHERE job_id IN (SELECT id FROM jobs WHERE status IN ({placeholders}))",
+                    f"DELETE FROM job_requests WHERE job_id IN (SELECT id FROM jobs WHERE status IN ({placeholders}) "
+                    f"AND NOT COALESCE({REPLACE_WAITS}, 0))",
                     statuses,
                 )
                 cursor = connection.execute(
-                    f"DELETE FROM jobs WHERE status IN ({placeholders})", statuses
+                    f"DELETE FROM jobs WHERE status IN ({placeholders}) AND NOT COALESCE({REPLACE_WAITS}, 0)", statuses
                 )
                 return cursor.rowcount
 
@@ -1435,6 +1597,102 @@ class JobStore:
         except Exception:
             logger.error("failed to clear finished jobs")
             return 0
+
+    # ===== where an album came from, and whose copies were refused (F4) ========
+    #
+    # album_source and copy_refused in the schema say what each is. Read only by Find another copy
+    # (src/replace_copy.py); each degrades to "nothing known", which leaves nobody out - never a refusal.
+
+    async def record_album_source(self, album_id: int | None, username: str | None, directory: str | None) -> bool:
+        """(F4) This album's songs came from `username`'s `directory` - written as a filing's own step, and the
+        newest word on that peer for the album. Whether it was written."""
+        if not self.available or album_id is None or not username:
+            return False
+
+        def write():
+            with self._connect() as connection:
+                connection.execute(
+                    "INSERT OR REPLACE INTO album_source (album_id, username, directory, at) VALUES (?, ?, ?, ?)",
+                    (int(album_id), username, directory or "", _now()))
+            return True
+
+        try:
+            return await asyncio.to_thread(write)
+        except Exception:
+            logger.error(f"failed to record where album {album_id} came from")
+            return False
+
+    async def album_sources(self, album_id: int | None) -> list[dict]:
+        """(F4) Everyone this album's songs were downloaded from - [{username, directory, at}], newest first."""
+        if not self.available or album_id is None:
+            return []
+
+        def read():
+            with self._connect() as connection:
+                return [dict(row) for row in connection.execute(
+                    "SELECT username, directory, at FROM album_source WHERE album_id = ? ORDER BY at DESC, username",
+                    (int(album_id),))]
+
+        try:
+            return await asyncio.to_thread(read)
+        except Exception:
+            logger.error(f"failed to read where album {album_id} came from")
+            return []
+
+    async def record_copy_refused(self, release_mbid: str | None, username: str | None, why: str) -> bool:
+        """(F4) `username`'s copy of this release was refused, and `why` (a replace_copy.WHY_WORDS code) - the
+        newest word on that peer's copy. Whether it was written."""
+        if not self.available or not release_mbid or not username:
+            return False
+
+        def write():
+            with self._connect() as connection:
+                connection.execute(
+                    "INSERT OR REPLACE INTO copy_refused (release_mbid, username, why, at) VALUES (?, ?, ?, ?)",
+                    (release_mbid, username, why, _now()))
+            return True
+
+        try:
+            return await asyncio.to_thread(write)
+        except Exception:
+            logger.error(f"failed to record the refused copy of {release_mbid}")
+            return False
+
+    async def copies_refused(self, release_mbid: str | None) -> list[dict]:
+        """(F4) The peers whose copy of this release was refused - [{username, why, at}], newest first."""
+        if not self.available or not release_mbid:
+            return []
+
+        def read():
+            with self._connect() as connection:
+                return [dict(row) for row in connection.execute(
+                    "SELECT username, why, at FROM copy_refused WHERE release_mbid = ? ORDER BY at DESC, username",
+                    (release_mbid,))]
+
+        try:
+            return await asyncio.to_thread(read)
+        except Exception:
+            logger.error(f"failed to read the refused copies of {release_mbid}")
+            return []
+
+    async def last_filed_from(self, release_mbid: str | None) -> dict | None:
+        """(F4) The peer of the newest job still in the list that filed this release (`organized`) -
+        {username, directory, at} - for an album filed before album_source existed. None when there is none."""
+        if not self.available or not release_mbid:
+            return None
+
+        def read():
+            with self._connect() as connection:
+                row = connection.execute(
+                    "SELECT username, directory, updated_at AS at FROM jobs WHERE release_mbid = ? "
+                    "AND status = 'organized' ORDER BY updated_at DESC, id DESC LIMIT 1", (release_mbid,)).fetchone()
+                return dict(row) if row is not None else None
+
+        try:
+            return await asyncio.to_thread(read)
+        except Exception:
+            logger.error(f"failed to read who {release_mbid} was last filed from")
+            return None
 
     # ===== who asked for each download (2.0.0-player.49, step 4) ================
     #
@@ -1528,11 +1786,13 @@ class JobStore:
     def _finished_in_view(self, connection, user: str, everyone: bool, statuses: tuple[str, ...]) -> list[int]:
         """The finished downloads in `user`'s list (list_jobs' rule), ids only."""
         placeholders = ",".join("?" for _ in statuses)
+        #? (F4) never a replace that waits for its listener's answer
+        finished = f"status IN ({placeholders}) AND NOT COALESCE({REPLACE_WAITS}, 0)"
         if everyone:
-            sql = (f"SELECT id FROM jobs WHERE status IN ({placeholders}) AND NOT EXISTS (SELECT 1 FROM job_requests h "
+            sql = (f"SELECT id FROM jobs WHERE {finished} AND NOT EXISTS (SELECT 1 FROM job_requests h "
                    f"WHERE h.job_id = jobs.id AND h.user = ? AND h.hidden_at IS NOT NULL)")
         else:
-            sql = (f"SELECT id FROM jobs WHERE status IN ({placeholders}) AND EXISTS (SELECT 1 FROM job_requests r "
+            sql = (f"SELECT id FROM jobs WHERE {finished} AND EXISTS (SELECT 1 FROM job_requests r "
                    f"WHERE r.job_id = jobs.id AND r.user = ? AND {ACTIVE_REQUEST})")
         return [row["id"] for row in connection.execute(sql, (*statuses, user))]
 
@@ -1617,7 +1877,8 @@ class JobStore:
 
     async def in_flight_job(self, release_mbid: str | None, excluding_job_id: int | None = None,
                             filing: bool = True, now: datetime | None = None,
-                            covering: int = 0, retry_pending: frozenset[int] = frozenset()) -> dict | None:
+                            covering: int = 0, retry_pending: frozenset[int] = frozenset(),
+                            replacing: bool = False) -> dict | None:
         """
         The newest job still bringing this release in, or None (step 2).
 
@@ -1631,7 +1892,9 @@ class JobStore:
         the release's audio tracks, to ask for a job bringing the WHOLE pressing in - one for part
         of it (a lone disc folder, a 9-of-10 folder) is no reason to refuse the rest. And
         (2.0.0-player.49) a `failed` job in `retry_pending` - one the poller is moving to its next
-        peer this moment (AUTO_RETRY_PEER) - is still coming: still_coming says it all.
+        peer this moment (AUTO_RETRY_PEER) - is still coming: still_coming says it all. (F4) A download fetched
+        to REPLACE a copy already held counts only when `replacing` asks for those too: it is never one to join
+        or to stop an ordinary Find at, and always one a second download of the release is refused for.
         """
         if not self.available or not release_mbid:
             return None
@@ -1650,7 +1913,7 @@ class JobStore:
 
             for row in rows:
                 job = self._row_to_job(row)
-                if len(job["files"]) < covering:
+                if len(job["files"]) < covering or (job.get("replaces") and not replacing):
                     continue
                 if still_coming(job, filing=filing, now=at, retry_pending=retry_pending):
                     return job
@@ -2955,6 +3218,11 @@ class JobStore:
                     "WHERE id = ?", (target["id"], now, now, source["id"]))
                 #? (2.0.0-player.51) merging disc folders unions their holders, in the same transaction
                 self._ledger_union(connection, source["id"], target["id"], now)
+                #? (F4) and who their songs came from
+                connection.execute(
+                    "INSERT OR IGNORE INTO album_source (album_id, username, directory, at) "
+                    "SELECT ?, username, directory, at FROM album_source WHERE album_id = ?",
+                    (target["id"], source["id"]))
                 return target["id"]
 
         try:

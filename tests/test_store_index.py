@@ -54,7 +54,7 @@ def fresh(monkeypatch):
     library.clear_scan_cache()
     library_routes._cache_loaded_for = None
     monkeypatch.setattr(library_routes, "_HELD_RENAMES", {})
-    monkeypatch.setattr(library_routes, "_APPLY_LOCKS", {})
+    monkeypatch.setattr(store_index, "_ALBUM_LOCKS", {})
     monkeypatch.setattr(store_index, "_FILING_NOW", {})
     monkeypatch.setattr(Config, "NAVIDROME_URL", None)
     monkeypatch.setattr(Config, "AUTO_RETRY_PEER", "off")

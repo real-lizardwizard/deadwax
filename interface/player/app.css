@@ -2526,6 +2526,20 @@ button.app-result:active { background: var(--dw-pressed); }
 }
 
 .app-sources-footer { text-align: center; }
+
+/* (F4b) a search for another copy, under the head: that only FLAC copies are shown, and the server's word
+   on who is left out when it can't tell */
+.app-sources-replace {
+    flex: none;
+    margin: 0;
+    color: var(--dw-text-2);
+    font-size: var(--dw-text-footnote);
+    line-height: var(--dw-leading-note);
+    overflow-wrap: anywhere;
+}
+
+/* ...and, in amber, that "Get and replace" asked for nothing (review, L7) */
+.app-sources-replace.is-warning { color: var(--dw-amber-text); }
 .app-sources-state .app-button { min-width: 50%; }
 
 /* the query to edit when Soulseek found nothing: the search field's well, 17px so iOS doesn't zoom. Its
@@ -2649,6 +2663,10 @@ button.app-result:active { background: var(--dw-pressed); }
     outline-offset: var(--app-ring);
 }
 
+/* (F4b) a peer left out of a search for another copy: its Get stays where it was, off (aria-disabled, so
+   focus can still land on it and hear why) */
+.app-source-get[aria-disabled='true'] { opacity: var(--app-pin-off); }
+
 /* the speed leads: a well, the number large and saying where it comes from, and its bar */
 .app-source-speed {
     display: flex;
@@ -2710,7 +2728,8 @@ button.app-result:active { background: var(--dw-pressed); }
 .app-source-value.is-warning { color: var(--dw-amber-text); }
 .app-source-value.is-now { color: var(--dw-badge-green-text); }
 
-.app-source-missing {
+.app-source-missing,
+.app-source-left-out {
     margin: 0;
     color: var(--dw-amber-text);
     font-size: var(--dw-text-footnote);
@@ -5537,6 +5556,24 @@ html.app-picker-open { overflow: hidden; }
 
 /* Get albums taken away: its words where Get was (2.0.0-player.61) */
 .app-get-off { margin: 0; color: var(--dw-text-2); }
+
+/* (F4b) "Find another copy", beside what it is about in Needs a look, Library care and the Edit panel: a text
+   button a finger tall - or "Apply a release first." in its place - and, after it, why the last press opened
+   nothing. Where each sits is its page's (below, and app-desktop.css) */
+.app-find-another { display: flex; flex-wrap: wrap; align-items: center; gap: var(--app-line-gap) var(--pl-gap-sm); min-width: 0; }
+.app-find-another-button { flex: none; min-height: var(--pl-hit); padding: 0; font-size: var(--dw-text-footnote); }
+.app-find-another-button[aria-disabled='true'] { color: var(--dw-text-2); }
+
+.app-find-another-apply,
+.app-find-another-problem {
+    min-width: 0;
+    color: var(--dw-text-2);
+    font-size: var(--dw-text-footnote);
+    line-height: var(--dw-leading-note);
+    overflow-wrap: anywhere;
+}
+
+.app-find-another-problem { color: var(--dw-amber-text); }
 .app-you-unverified { color: var(--dw-amber-text); }
 .app-queue-no-edit { color: var(--dw-text-2); }
 
@@ -6919,6 +6956,18 @@ html.app-edit-open { overflow: hidden; }
     overflow-wrap: anywhere;
 }
 
+/* (F4b) Find another copy, under the row it is about: from where the names start */
+.app-shell:not(.app-desk) .app-queue-another {
+    padding: 0 var(--pl-gap-sm) 0 calc(var(--pl-gap-sm) + var(--dw-hairline) + var(--app-ph-queue-cover) + var(--app-ph-pad-x));
+}
+
+/* ...the button a finger tall, its words in the middle of that; words in its place, or after it, keep the row's
+   foot under them */
+.app-shell:not(.app-desk) .app-queue-another .app-find-another-apply,
+.app-shell:not(.app-desk) .app-queue-another .app-find-another-problem,
+.app-shell:not(.app-desk) .app-care-another .app-find-another-apply,
+.app-shell:not(.app-desk) .app-care-another .app-find-another-problem { padding-bottom: var(--app-ph-pad-y); }
+
 /* its chips under its name: whole, wrapping - one alone wider than the row ellipsizes */
 .app-shell:not(.app-desk) .app-queue-chips { display: flex; flex-wrap: wrap; gap: var(--app-ph-lines); min-width: 0; }
 .app-shell:not(.app-desk) .app-queue-chips:empty { display: none; }
@@ -7442,3 +7491,5 @@ html:has(.app-shell.has-mini:not(.app-desk) .app-pane:not([hidden]) .app-setting
 }
 
 .app-shell:not(.app-desk) .app-care-found-mark { font-size: var(--dw-text-label); font-weight: var(--dw-weight-semibold); }
+/* (F4b) Find another copy, under the found album it is about: in line with the row's words */
+.app-shell:not(.app-desk) .app-care-another { padding: 0 calc(var(--pl-gap-sm) + var(--dw-hairline)); }

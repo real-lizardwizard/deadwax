@@ -163,8 +163,79 @@ What to know before trusting it either way:
   is filed; everything else - what you had before, what another program copied in - waits for
   **Check for fake FLACs** in [Library care](#library-care).
 
-To replace a copy you don't trust, delete the album (**Edit → Delete**) and **Get** it again from
-another source ([choosing a source](downloading.md#choosing-a-source)).
+### Find another copy
+
+An album raised as one of these three has **Find another copy**: under its row in **Needs a look**,
+beside the chip's line in **Edit → Release**, and under its row in the **Flagged** list that
+[Library care](#library-care)'s **Check for fake FLACs** leaves. It looks on Soulseek for the same
+pressing from somebody else, checks the copy that comes, and - only if that copy passes - puts its
+songs in the places of yours. With logins on it needs both **Get albums** and **Look after the
+library** ([sharing deadwax](sharing.md#admins-permissions-and-everyone-else)); without both the
+button isn't drawn. An album you marked **It's fine as it is** for that issue has none.
+
+- **"Apply a release first."** stands in the button's place for an album that isn't matched to a
+  release: deadwax can't tell which pressing to look for. Match it in **Edit → Release**
+  ([below](#release-matching-it-to-a-release)) and the button is there at the next read.
+- **Pressing it** reads the album's pressings from MusicBrainz (*Finding…*) and opens the sources
+  ([choosing a source](downloading.md#choosing-a-source)) under the name **Find another copy**, with
+  *Only FLAC copies are shown.* under the pressing. The same cards, filters and sorts; nothing is ever
+  picked for you here, whatever **When I tap Get** says. Opened from the Edit panel, the panel closes
+  for it.
+- **Whose copy is left out.** deadwax keeps who each album's songs came from. That person's card says
+  so (*The copy you have came from here*), and so does anyone whose copy of this pressing was refused
+  before, with why and the day (*Their copy looked lossy, 20 Dec*). Their cards are listed last under
+  every sort, their **Get** is off, and they are never asked by themselves when a copy fails. For an
+  album filed before deadwax kept this, the line under the pressing says *deadwax doesn't know who this
+  copy came from, so nobody is left out.*
+- **Get asks first**, once, in a box of its own: which album and what it is now, the copy that would
+  take its place and from whom, and then *When a copy passes, your old songs are deleted and the new
+  ones take their places, keeping their file names, tags and pictures.* *If it fails, the next source
+  is tried, up to three. Anything doubtful waits for your answer in Requests.* **There is no undo.**
+  **Get and replace** starts it; **Cancel** (or Esc) goes back to the sources.
+
+**What "passes" means.** The copy is downloaded like any other, but it is not filed: it is checked
+where slskd put it.
+
+- It is **refused** - and the next source on the list asked, by itself - when it is damaged
+  ([the same check every download gets](downloading.md#when-a-download-arrives-damaged)), isn't all
+  FLAC, lacks one of the songs your copy has, is the very same audio as half or more of your songs, or
+  is flagged by the check above (half or more of its songs look lossy, padded or upsampled). A refused
+  copy's files stay in slskd's download folder, as a damaged download's do, and its owner is left out
+  of the next search for this pressing.
+- It **replaces yours by itself** only when every one of its songs could be checked and not one has a
+  finding or is borderline. That is stricter than what raises an album in Needs a look, on purpose: 5
+  lossy songs of 12 don't flag an album, and must not replace one either.
+- **Anything between waits for you** in [Requests](downloading.md#a-download-that-replaces-a-copy) -
+  an odd suspect song, songs that cut off where the best lossy files do, a song that couldn't be
+  checked - with **Replace anyway**, **Try another source** and **Keep what I have**.
+
+Three copies are refused at most for one ask; then the row says so and your album is as it was.
+
+**What is kept, and what isn't.** Each new song takes an old song's place under the old song's file
+name, in the same folder, so playlists, pins and Navidrome keep finding it. It is given the old song's
+tags as they are - your hand edits too - and its embedded pictures. Not carried: the old song's
+ReplayGain and R128 tags, which measured the old sound. The folder's cover, CD art and lyrics files
+aren't touched. Each of the copy's files is matched to the pressing's tracklist as any download's is,
+and takes the place of your song with that disc and track number; a song the new copy has and yours
+lacked is added, tagged from the release.
+
+**The old songs are deleted, and there is no undo.** Nothing is kept beside them and nothing goes to
+a trash. So, before trusting it with albums that matter:
+
+- **Try the check on albums you know first.** Run **Check for fake FLACs** over a part of the library
+  ([Library care](#library-care)'s **Narrow to**) holding rips you made yourself and files you know to
+  be lossy, and see what it says of each. Its limits are first guesses ([above](#flac-files-that-arent-what-they-say)):
+  it can call a real recording lossy, and it reads the best lossy files as nothing found - so a copy
+  that passes is one it found nothing in, never one proven genuine.
+- **A copy that passes isn't promised to be better.** It is the same pressing from someone else that
+  the check found nothing in. Nothing compares the two by ear.
+- **Only FLAC albums.** An album holding anything but FLAC is refused at the ask, and so is one kept
+  in two folders.
+
+Every way it can stop, with what to do: [troubleshooting](troubleshooting.md#find-another-copy-stopped-or-wont-start).
+
+The other way is still there: delete the album (**Edit → Delete**) and **Get** it again from another
+source.
 
 ## Editing an album
 
