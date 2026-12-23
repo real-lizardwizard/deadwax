@@ -45,6 +45,13 @@
  *    withheld for want of Get albums says so (L4); focus after Cancel is the Get's, taken from its tap
  *    (L6); "Get and replace" that asked for nothing says so (L7).
  *
+ *  - AN ANSWER NAMES THE COPY IT WAS PRESSED OVER (the apps' review, after 3.0.17): every answer carries the row's state
+ *    and peer as its card showed them (the request's body, read from the real api/download.ts); the card's
+ *    question closes when the row's peer changes under it though the state and answers are the same, and
+ *    never comes back; its yes sends what the question was opened over; the hook sends what the card gave
+ *    it, never the newest poll's; and the server's 409 for a row that changed is the row's problem line,
+ *    the jobs asked for again at once.
+ *
  * THE FIXTURES are the server's own: every code and sentence here is one src/replace_copy.py, src/poller.py
  * or src/audio_check.py makes (review - the first ones were invented, and a row was pinned to words no
  * server sends).
@@ -102,10 +109,12 @@ exports.root = (component) => {
 
 /* ===== deadwax, faked: each answer is what the test says next ===== */
 
+//? ...but the real api/download.ts is kept beside its fake, to see the request an answer really makes
+fs.copyFileSync(path.join(OUT, 'api/download.js'), path.join(OUT, 'api/download.real.js'))
 fs.writeFileSync(path.join(OUT, 'api/download.js'), `
 exports.findCandidates = (body, signal) => globalThis.__replace.find(body, signal)
 exports.listJobs = () => globalThis.__replace.list()
-exports.answerReplacement = (jobId, answer) => globalThis.__replace.answer(jobId, answer)
+exports.answerReplacement = (jobId, answer, seen) => globalThis.__replace.answer(jobId, answer, seen)
 exports.enqueue = () => new Promise(() => {})
 `)
 fs.writeFileSync(path.join(OUT, 'lib/downloadRequests.js'), `
@@ -148,7 +157,7 @@ globalThis.__replace = {
   jobs: [],
   listed: 0,
   list() { this.listed++; return Promise.resolve({ jobs: this.jobs, tracking_enabled: true }) },
-  answer(jobId, answer) { const d = deferred(); answers.push({ jobId, answer, ...d }); return d.promise },
+  answer(jobId, answer, seen) { const d = deferred(); answers.push({ jobId, answer, seen, ...d }); return d.promise },
   tracks(album) { const d = deferred(); trackAsks.push({ album, ...d }); return d.promise },
   group(id, signal) { const d = deferred(); groupAsks.push({ id, signal, ...d }); return d.promise },
 }
@@ -850,9 +859,11 @@ async function main() {
   console.log('\nRequests: the card')
   {
     const said = []
+    //? ...and the copy each answer was pressed over, as the card hands it on
+    const over = []
     const drawn = (row) => {
       const render = hooks.root(Cards.AttentionCard)
-      const props = { row, onRetry() {}, onAnswer: (which, answer) => said.push([which.jobId, answer]) }
+      const props = { row, onRetry() {}, onAnswer: (which, answer, seen) => { said.push([which.jobId, answer]); over.push(seen) } }
       const draw = () => { const tree = render(props); render.commit(); return deep(render(props)) }
       return draw
     }
@@ -882,6 +893,46 @@ async function main() {
     buttons(tree)[2].props.onClick()
     buttons(tree)[1].props.onClick()
     check('the others ask nothing first', said.slice(1), [[41, 'keep'], [41, 'another']])
+    check('every answer carries the copy it was pressed over: the row\'s state, and whose copy it is', over, [{ state: 'held', peer: 'bob' }, { state: 'held', peer: 'bob' }, { state: 'held', peer: 'bob' }])
+    check('...the rule: what a row shows of its copy', [R.seenCopy(heldRow.replace), heldRow.replace.peer, view([job('complete', { username: 'sofaking', replaces: PAUSED })]).sections.attention[0].replace.peer],
+      [{ state: 'held', peer: 'bob' }, 'bob', 'sofaking'])
+
+    /*
+     * (the apps' review, after 3.0.17) The question is the copy's it was asked over. Elsewhere "Try another source" is
+     * answered and the next peer's copy comes and is held too: the same download, the same state, the same
+     * three answers - only whose copy it is has changed.
+     */
+    {
+      const sent = []
+      const card = hooks.root(Cards.AttentionCard)
+      const cardProps = { row: null, onRetry() {}, onAnswer: (which, answer, seen) => sent.push([which.jobId, answer, seen]) }
+      const show = (row) => { cardProps.row = row; card(cardProps); card.commit(); return deep(card(cardProps)) }
+      const rowOf = (username) => view([job('complete', { id: 61, username, replaces: HELD })]).sections.attention[0]
+      const question = (within) => find(byClass('app-job-confirm-text'), within).length
+      let shown = show(rowOf('bob'))
+      buttons(shown)[0].props.onClick()
+      shown = show(rowOf('bob'))
+      check('(the question, up over bob\'s held copy - and still up at the next poll of the same row)', [question(shown), labels(shown), question(show(rowOf('bob')))], [1, ['Not now', 'Replace anyway'], 1])
+      shown = show(rowOf('sofaking'))
+      check('the row is at another peer\'s copy now - held too, the same answers on offer: the question closes, and nothing was sent',
+        [question(shown), labels(shown), sent.length], [0, ['Replace anyway', 'Try another source', 'Keep what I have'], 0])
+      check('...and is forgotten: it never comes back over a copy it wasn\'t asked about, even bob\'s again', question(show(rowOf('bob'))), 0)
+      buttons(show(rowOf('sofaking')))[0].props.onClick()
+      shown = show(rowOf('sofaking'))
+      buttons(shown)[1].props.onClick()
+      check('asked again, over the copy in hand: its yes sends the state and peer the question was opened over', sent, [[61, 'replace', { state: 'held', peer: 'sofaking' }]])
+      const asked = { answer: 'replace', seen: { state: 'held', peer: 'bob' } }
+      const asks = R.replaceButtons(HELD)
+      check('...the rule: a question stands only over the same state AND the same peer, while its answer is still one that asks',
+        [R.questionStands(asked, { state: 'held', peer: 'bob', buttons: asks }), R.questionStands(asked, { state: 'held', peer: 'sofaking', buttons: asks }),
+          R.questionStands(asked, { state: 'paused', peer: 'bob', buttons: asks }), R.questionStands(asked, { state: 'held', peer: 'bob', buttons: R.replaceButtons(PAUSED) }),
+          R.questionStands(asked, { state: 'held', peer: 'bob', buttons: asks.slice(1) }), R.questionStands(null, { state: 'held', peer: 'bob', buttons: asks }), R.questionStands(asked, null)],
+        [true, false, false, false, false, false, false])
+      //? a paused copy's "Try again" is the same `replace`, and asks nothing: it says which copy it was pressed over
+      const paused = view([job('complete', { id: 62, replaces: PAUSED })]).sections.attention[0]
+      buttons(show(paused))[0].props.onClick()
+      check('"Try again" on a paused row: sent at once, as an answer to a PAUSED copy - which the server refuses if it has been held since', sent.at(-1), [62, 'replace', { state: 'paused', peer: 'bob' }])
+    }
 
     const busyRow = view([job('complete', { id: 42, replaces: HELD })], { answering: new Map([[42, { answer: 'keep', state: 'held' }]]) }).sections.attention[0]
     tree = drawn(busyRow)()
@@ -960,7 +1011,7 @@ async function main() {
     await settle()
     let state = draw()
     check('the jobs as polled', state.jobs.map((each) => [each.id, each.replaces.state]), [[51, 'held']])
-    void state.answer(51, 'keep')
+    void state.answer(51, 'keep', { state: 'held', peer: 'bob' })
     state = draw()
     check('an answer: posted to that download\'s replacement route, and the row says so at once', [answers.map((each) => [each.jobId, each.answer]), [...state.answering]], [[[51, 'keep']], [[51, { answer: 'keep', state: 'held' }]]])
     const listed = globalThis.__replace.listed
@@ -978,15 +1029,52 @@ async function main() {
     redraw()
     await settle()
     state = redraw()
-    void state.answer(52, 'replace')
+    void state.answer(52, 'replace', { state: 'held', peer: 'bob' })
     answers[1].reject(new ApiError(409, "That answer isn't open for this download as it stands now. Look at it again.", 'POST /download/jobs/52/replacement failed', false, null, null, '/download/jobs/52/replacement'))
     await settle()
     state = redraw()
     check('refused: the server\'s own sentence on the row, and the button free again', [state.retryProblems.get(52)?.text, [...state.answering]], ["That answer isn't open for this download as it stands now. Look at it again.", []])
     const row = V.requestsView({ jobs: state.jobs, pending: [], speeds: new Map(), cancelling: new Set(), retrying: new Set(), retryingSame: new Set(), retryProblems: state.retryProblems, answering: state.answering }, NOW).sections.attention[0]
     check('...drawn as the row\'s problem', row.problem, "That answer isn't open for this download as it stands now. Look at it again.")
-    void state.answer(999, 'keep')
+    void state.answer(999, 'keep', { state: 'held', peer: 'bob' })
     check('an answer for a download that isn\'t a replace: nothing posted', answers.length, 2)
+    check('each answer went with the copy it was pressed over', answers.map((each) => each.seen), [{ state: 'held', peer: 'bob' }, { state: 'held', peer: 'bob' }])
+
+    /*
+     * (the apps' review, after 3.0.17) The card is a render behind the poll: it showed bob's held copy, and the jobs as last
+     * polled are already at sofaking's. The answer goes with what the CARD showed - the server then refuses
+     * it in words of its own, which are the row's, and the page looks again at once.
+     */
+    globalThis.__replace.jobs = [job('complete', { id: 53, username: 'sofaking', replaces: HELD })]
+    const ahead = hooks.root(({ open }) => useDownloadJobs(open))
+    const look = () => { ahead({ open: true }); ahead.commit(); return ahead({ open: true }) }
+    look()
+    await settle()
+    state = look()
+    check('(the newest poll: sofaking\'s copy, held)', state.jobs.map((each) => [each.id, each.username, each.replaces.state]), [[53, 'sofaking', 'held']])
+    void state.answer(53, 'replace', { state: 'held', peer: 'bob' })
+    state = look()
+    check('an answer is sent with the copy the card showed, never the newest poll\'s', [answers.at(-1).jobId, answers.at(-1).answer, answers.at(-1).seen, [...state.answering]],
+      [53, 'replace', { state: 'held', peer: 'bob' }, [[53, { answer: 'replace', state: 'held' }]]])
+    const CHANGED = 'This download has changed since you looked. Look again, then answer.'
+    const polled = globalThis.__replace.listed
+    answers.at(-1).reject(new ApiError(409, CHANGED, 'POST /download/jobs/53/replacement failed', false, null, null, '/download/jobs/53/replacement'))
+    await settle()
+    state = look()
+    check('the server\'s refusal of a row that changed: its own sentence on the row, the button free - and the jobs asked for again at once',
+      [state.retryProblems.get(53)?.text, [...state.answering], globalThis.__replace.listed > polled], [CHANGED, [], true])
+    check('...drawn as the row\'s problem, as written',
+      V.requestsView({ jobs: state.jobs, pending: [], speeds: new Map(), cancelling: new Set(), retrying: new Set(), retryingSame: new Set(), retryProblems: state.retryProblems, answering: state.answering }, NOW).sections.attention[0].problem, CHANGED)
+
+    //? the request itself, from the real api/download.ts over a fetch that keeps what it was sent
+    const fetched = []
+    globalThis.fetch = (address, init) => { fetched.push([address, init]); return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ status: 'ok', answer: 'keep' }) }) }
+    const Real = require(path.join(OUT, 'api/download.real.js'))
+    await Real.answerReplacement(7, 'keep', { state: 'held', peer: 'bob' })
+    await Real.answerReplacement(8, 'replace', { state: 'paused', peer: '' })
+    check('the request: POST …/jobs/{id}/replacement with the answer and BOTH of what the row showed - always, even an empty peer',
+      fetched.map(([address, init]) => [address.replace(/^.*\/download/, '/download'), init.method, JSON.parse(init.body)]),
+      [['/download/jobs/7/replacement', 'POST', { answer: 'keep', state: 'held', peer: 'bob' }], ['/download/jobs/8/replacement', 'POST', { answer: 'replace', state: 'paused', peer: '' }]])
   }
 
   /* ========================================================================== */

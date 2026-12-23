@@ -1134,8 +1134,8 @@ compares resolved paths, which there are the same folder).
 
 The web's half of F4: the button, Sources in this mode, the one question before a Get, and Requests' rows and
 answers. No server change but the one above ("F4a, after commit C"); no engine file has a diff. The pure rules are
-`ui/src/lib/replaceCopy.ts`, pinned by `ui/test/replace.sim.cjs` (159 checks since the review below, each rule broken
-once and seen red).
+`ui/src/lib/replaceCopy.ts`, pinned by `ui/test/replace.sim.cjs` (173 checks since the review and "An answer names
+the copy it was pressed over" below, each rule broken once and seen red).
 
 ### Who is offered it, and where (`offerFor`, `app/FindAnother.tsx`)
 
@@ -1310,3 +1310,43 @@ listener's - the job's error keeps them). An ordinary download's path is the sam
 
 Pinned by tests/test_replace_download.py (the row's `words` equal the error, and the ask's path, snapshot and count
 are kept). NOT verified: the other two endings by a test of their own for a replace; a browser.
+
+### An answer names the copy it was pressed over (after 3.0.17, `answer-seen`)
+
+Found by the apps' review, traced by App Design in `src/routes/download.py`. `POST /download/jobs/{id}/replacement`
+took only `{answer}`, so an answer pressed on an old row could be taken for a copy its asker never saw - and the old
+songs are then deleted with no undo. Two ways, both read in the code:
+
+- "Replace anyway"'s question is up over one peer's held copy; elsewhere "Try another source" is answered, the next
+  peer's copy arrives and is held too. The row reads the same (held, the same answers), the question still stood,
+  and its yes replaced with the second copy.
+- A paused row ("Try again") is drawn; someone else presses Try again, the check runs and HOLDS the copy. "Try
+  again" on the old row sends `replace`, which is open for a held copy too - so it replaced with a doubtful copy
+  and asked nothing.
+
+**The server.** `ReplacementAnswer` has two optional, declared fields, `state` and `peer`: the row's
+`replaces.state` and the job's `username` as the row showed them. Under the release's lock, the job read again,
+after NOT_REPLACING and BEFORE the answers-open check: `state` given and not `replace_copy.row_state(job)`, or
+`peer` given and not the job's `username`, is a 409 `CHANGED_SINCE` - "This download has changed since you looked.
+Look again, then answer." - its own sentence, since the same buttons may still be open and NOT_OPEN would send
+someone to press the same one again. `None` is absent (a page or an app from before sends neither and is answered
+as it was); an empty string is a value, and differs.
+
+**The web.** `ReplaceRow` carries `peer` (the job's `username`) beside `state`; `seenCopy(row)` is `{state, peer}`,
+and `answerReplacement(jobId, answer, seen)` always sends both. In the card (`AttentionCard`), every button sends
+the row's as the card shows it; "Replace anyway"'s question keeps the copy it was opened over (`AskedOver`) and
+stands only while `questionStands` says so - the same state AND the same peer, the answer still one that asks -
+closing otherwise and being forgotten (an effect clears it), and its yes sends what it was opened over. The hook
+(`useDownloadJobs.answer`) no longer reads the state from the newest poll in the tap: it sends what the card gave
+it, since the poll can be a copy ahead of the card. The 409 is the row's problem line as any refused answer is, and
+the catch already asks for the jobs again at once.
+
+Within the card, "what the question was opened over" and "the row's at the yes" cannot differ once the question
+closes on any change - the place they could differ was the hook's read of the newest poll, which is where the sim
+tells them apart.
+
+Pinned by tests/test_replace_download.py (both ways end to end - the held copy not replaced and still held - each
+field alone, both absent, null, a matching pair, the order against NOT_OPEN and NOT_REPLACING) and
+ui/test/replace.sim.cjs (the request's body from the real api/download.ts, the question closing on a peer change
+and never coming back, the yes, the hook against a newer poll, the 409 on the row). NOT verified: a browser; two
+devices against a real server; the apps (F4c), which send neither field until they are built to.

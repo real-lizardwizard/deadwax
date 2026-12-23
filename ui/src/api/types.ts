@@ -177,6 +177,17 @@ export type ReplaceState =
 export type ReplaceAnswer = 'replace' | 'another' | 'keep' | 'finish'
 
 /**
+ * What the row an answer was pressed on SHOWED of the copy it is about: where the replace stood
+ * (`replaces.state`) and whose copy it was (the job's `username`). Sent with every answer (`state`, `peer`): an
+ * answer names no copy, so the server takes it only while the download still stands there, at that source -
+ * and answers 409 "This download has changed since you looked. Look again, then answer." otherwise.
+ */
+export interface ReplaceSeen {
+  state: ReplaceState
+  peer: string
+}
+
+/**
  * `replaces` on a /download/jobs row (src/replace_copy.py row). `words` is the replace's own sentence for the
  * state it is in, a listener's, drawn as sent - null where the row's `error` and `notice` speak, as on any
  * download. `detail` is the plan's or an exception's own words: the key is there in an admin's answer only.

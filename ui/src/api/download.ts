@@ -9,6 +9,7 @@ import type {
   FindCandidatesResponse,
   JobsResponse,
   ReplaceAnswer,
+  ReplaceSeen,
   ReplacementResponse,
   RetryResponse,
   RetrySameResponse,
@@ -66,9 +67,13 @@ export function joinJob(jobId: number): Promise<JoinJobResponse> {
  * (give up the copy in hand and ask the next source), 'keep' (keep what you have - the download is never
  * filed) or 'finish' (go on with a replace cut short). Only recorded: the poller acts at its next pass, so the
  * row changes a poll or two later. 409 in words when that answer isn't open for the download as it stands now.
+ *
+ * `seen` is what the row it was pressed on showed (its state and its peer), always sent: the server refuses,
+ * 409 in words of its own, an answer for a download that has changed since - another copy in hand, or the same
+ * one somewhere else - so a yes is never taken for a copy nobody was shown.
  */
-export function answerReplacement(jobId: number, answer: ReplaceAnswer): Promise<ReplacementResponse> {
-  return post<ReplacementResponse>(`/download/jobs/${jobId}/replacement`, { answer })
+export function answerReplacement(jobId: number, answer: ReplaceAnswer, seen: ReplaceSeen): Promise<ReplacementResponse> {
+  return post<ReplacementResponse>(`/download/jobs/${jobId}/replacement`, { answer, state: seen.state, peer: seen.peer })
 }
 
 /** Cancel a download - with logins on, a user's cancel withdraws only their request while somebody

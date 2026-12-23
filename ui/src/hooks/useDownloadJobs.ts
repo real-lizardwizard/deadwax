@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks'
 
 import * as api from '../api/download'
-import type { DownloadJob, EnqueueRequest, EnqueueResponse, ReplaceAnswer } from '../api/types'
+import type { DownloadJob, EnqueueRequest, EnqueueResponse, ReplaceAnswer, ReplaceSeen } from '../api/types'
 import { isActive } from '../lib/jobs'
 import {
   NO_OVERLAYS, activeCount as countActive, finishedIds, reconcile, settlePending,
@@ -84,9 +84,11 @@ export interface DownloadJobsState {
   /**
    * (F4b) Answer a download that replaces a copy: replace it anyway (or try the replace again), try another
    * source, keep what you have, or finish a replace cut short. Never rejects: a refusal is the row's problem
-   * line (`retryProblems`), in a listener's words.
+   * line (`retryProblems`), in a listener's words. `seen` is what the row it was pressed on showed (its state
+   * and peer - lib/replaceCopy.ts seenCopy), sent as it is: never read again from the newest poll, which can be
+   * a copy ahead of the card the button was on.
    */
-  answer: (jobId: number, answer: ReplaceAnswer) => Promise<void>
+  answer: (jobId: number, answer: ReplaceAnswer, seen: ReplaceSeen) => Promise<void>
   refresh: () => void
   /**
    * Queue a download, with a row in the panel from the click rather than from slskd's answer.
@@ -294,9 +296,10 @@ export function useDownloadJobs(open: boolean): DownloadJobsState {
   const jobsRef = useRef<DownloadJob[]>([])
   jobsRef.current = jobs
 
-  const answer = useCallback(async (jobId: number, said: ReplaceAnswer) => {
-    const state = jobsRef.current.find((job) => job.id === jobId)?.replaces?.state
-    if (!state) return
+  const answer = useCallback(async (jobId: number, said: ReplaceAnswer, seen: ReplaceSeen) => {
+    //? only a download that replaces a copy is answered - but WHAT it is an answer to is the row's, as pressed
+    if (!jobsRef.current.find((job) => job.id === jobId)?.replaces) return
+    const state = seen.state
     const forget = () => setAnswering((current) => {
       if (!current.has(jobId)) return current
       const next = new Map(current)
@@ -312,14 +315,16 @@ export function useDownloadJobs(open: boolean): DownloadJobsState {
       return next
     })
     try {
-      await api.answerReplacement(jobId, said)
+      await api.answerReplacement(jobId, said, seen)
       refresh()
       //? the server records the answer at once, so the next poll shows it; this is for a row that never does
       setTimeout(forget, OPTIMISTIC_TTL_MS)
     } catch (caught) {
       forget()
       //? in a listener's words - the server's own where it refused in words ("That answer isn't open for this
-      //? download as it stands now. Look at it again.") - with the error's own for whoever runs deadwax
+      //? download as it stands now. Look at it again.", or "This download has changed since you looked. Look
+      //? again, then answer." for a row that showed another copy) - with the error's own for whoever runs
+      //? deadwax; and the jobs asked for again at once, so the row is what it is now
       const words = errorWords(caught, { service: 'downloads', failed: "That didn't work.", admin: true })
       setRetryProblems((current) => new Map(current).set(jobId, { text: words.text, detail: words.detail }))
       refresh()

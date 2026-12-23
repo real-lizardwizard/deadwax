@@ -23,7 +23,7 @@
  * Sentences the server wrote (`words`, `detail`, a left-out peer's `words`) are data, drawn as they are.
  */
 
-import type { AudioCheckAlbum, DownloadJob, FindReplaces, JobReplaces, LeftOut, ReplaceAnswer, ReplaceState, TrackDetails } from '../api/types'
+import type { AudioCheckAlbum, DownloadJob, FindReplaces, JobReplaces, LeftOut, ReplaceAnswer, ReplaceSeen, ReplaceState, TrackDetails } from '../api/types'
 import { AUDIO_ISSUES } from './audioCheck'
 import { formatSize } from './format'
 import { can, type Permissions } from './permissions'
@@ -299,6 +299,8 @@ export interface ReplaceRow {
   note: string | null
   /** the answers it takes now */
   buttons: ReplaceButton[]
+  /** whose copy the row is at (the job's `username`): with `state`, the copy an answer pressed here is about (seenCopy) */
+  peer: string
   /** "Same source again" may be offered: stopped as any download stops - not a copy the check refused */
   same: boolean
   /** an answer is on its way: every button waits, and the one pressed says what it is doing */
@@ -327,6 +329,7 @@ export function replaceRow(job: Pick<DownloadJob, 'replaces' | 'notice' | 'usern
     counts: state === 'held' ? countsLine(replaces.evidence) : null,
     note: state === 'coming' || stopped ? TO_REPLACE : state === 'moving' ? ASKING_NEXT : null,
     buttons: replaceButtons(replaces),
+    peer: job.username ?? '',
     same: stopped && !checkRefused(job),
     answering,
   }
@@ -352,6 +355,38 @@ export const DONE_FALLBACK: Readonly<Partial<Record<ReplaceState, string>>> = {
   replaced: 'Replaced with another copy',
   kept: 'You kept the copy you have',
   ended: 'Nothing was replaced',
+}
+
+/**
+ * THE COPY AN ANSWER IS ABOUT. An answer names no copy - only "replace", "keep"... - and each ends in an
+ * album's songs being replaced or not, with no undo. A row can change under a button: "Replace anyway" asked
+ * over one peer's held copy while, elsewhere, another source was tried and ITS copy came and was held (the row
+ * reads the same: held, the same answers); or a paused copy's "Try again" - the same `replace` - pressed after
+ * the copy was checked and held, which would replace with a doubtful copy and ask nothing. So every answer
+ * carries what the row it was pressed on showed (its state, its peer), the server refuses one for a download
+ * that has changed since, and a question asked over a copy is that copy's alone.
+ */
+
+/** What a replace's row shows of the copy an answer pressed on it is about. */
+export function seenCopy(row: Pick<ReplaceRow, 'state' | 'peer'>): ReplaceSeen {
+  return { state: row.state, peer: row.peer }
+}
+
+/** A question asked in a card ("Replace anyway" asks first): the answer its yes gives, and the copy it was opened over. */
+export interface AskedOver {
+  answer: ReplaceAnswer
+  seen: ReplaceSeen
+}
+
+/**
+ * Whether a question still stands: the row is still at the copy it was opened over - the same state AND the same
+ * peer, not only an answer still on offer (the next peer's held copy offers the very same ones) - and still
+ * takes that answer by asking first.
+ */
+export function questionStands(asked: AskedOver | null, row: Pick<ReplaceRow, 'state' | 'peer' | 'buttons'> | null): asked is AskedOver {
+  if (!asked || !row) return false
+  if (row.state !== asked.seen.state || row.peer !== asked.seen.peer) return false
+  return row.buttons.some((button) => button.answer === asked.answer && button.asks)
 }
 
 /**
