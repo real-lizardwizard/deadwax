@@ -45870,3 +45870,113 @@ DeadwaxAudio, App, Config or the project file; the app stays 0.13 (13), and `__v
 Verified: all 101 sims on Node 22 (the eight once red among them); DeadwaxCoreTests (3201 in 318 suites: one red, the
 title above, fixed and its three suites run again); every test_ios_*.py (the reds above, fixed and their files run
 again); check_project; pyflakes. The whole gate runs on the last commit. Not verified: check 1204's words on a screen.
+
+## Find Another Copy in the apps' Requests (F4c, 23 Dec)
+
+The second of F4c's slices, built first by ruling: a download that replaces a copy, drawn in Requests on the iPhone and
+the Mac as the web draws it (notes/audio-check.md "F4", F4b), and answered there. The button, Sources in its mode and the
+question before a Get are the next slice's; their words and rules are Core's already. No engine file, nothing under
+DeadwaxAudio; the app stays 0.13 (13).
+
+### The rulings (App Design, 23 Dec)
+
+1. No Home: the arriving words are ported and held by the vectors, and only the Requests badge's count uses them.
+2. A refused copy with nobody left to ask is said whole by the server (main's 3.0.17); nothing is worked round here.
+3. An answer whose reply never came: the row waits and a look is asked at once; the same state taking the same answers
+   brings the buttons back, with the ordinary timeout sentence.
+4. The Mac's button is the row's MAIN answer (`replaceButtons`), the rest in ••• in the server's order; Replace Anyway
+   asks first there too. On the phone every answer is a button.
+5. The Mac's Done chip: Replaced, Kept yours, Nothing replaced (that one amber) - in the case of the chips beside them,
+   Title Case being for buttons, menus and titles - the server's sentence in its help. Held,
+   paused, stopped: the Progress cell empty, the sentence in the row's note.
+6. The solid button: the phone follows the web's `replacePrimary`; the Mac counts only what the person can press.
+7. VoiceOver as a copy becomes held: the web's announcement.
+8. `earlier_sources[].refused` is decoded and the name shown alone. 9. The 409 on the editors: tests only - and the
+   refusals VoiceOver never heard, in commits of their own. 10. The exporters' guard. 11. Left-out people sorted last is the
+   next slice's.
+
+### Core
+
+- **ReplaceCopy.swift** is lib/replaceCopy.ts whole: the states (kept as sent, so one deadwax adds later goes under Needs
+  attention, as the web puts it), the answers (one this app doesn't know is left out, never guessed), each state's
+  heading, tone and settled words, the buttons, the counts, and the ask's own rules. `JobReplaces`, `LeftOutPerson` and
+  `FindReplaces` are read leniently, a field of another shape being that field's absence.
+- **A row** (RequestRow) carries `replace` - what it is for or the sentence it waits with, its counts, its answers, the one
+  on its way - and nothing on it is decided by the job's status alone: `ReplaceCopy.section` comes first, and an unknown
+  state or none at all leaves every row as it was. A refusal's own sentence is the row's reason AND its notice
+  (`noticeIsReason`), so the phone draws one red line and the Mac's note holds it, whole, with an empty Progress cell.
+- **`RequestRow.ways(gets:looksAfter:)`** is who may press what, one rule for both devices, the VoiceOver actions and the
+  lines that stand where a button would. `looksAfter` is false unless a page says otherwise, so a page that forgot it
+  would hide the answers, never show them to somebody who can't use them;
+  tests/test_ios_find_another_requests.py holds every call to it.
+- **An answer on its way** is `RequestOverlays.answering`: the answer pressed and the state it was pressed in. A look takes
+  it down once the row has moved or no longer takes it (`replaceAnswered`). `unanswered` marks one whose reply never came;
+  the next look that shows it untaken puts it in `answersLost`, and only then does the row say anything. `refusedIn`
+  remembers the state a refusal was said in, so its line goes when the row moves on.
+- **`questioned`** is the row Replace Anyway's question may still stand on: the key is the page's own state, never the
+  cancel question's, and each new board is asked again.
+
+### App
+
+- **RequestsModel.answer** draws the wait in the tap and sends once. A refusal puts the buttons back with its words; no
+  reply keeps the wait and looks (`kick`); 15 seconds with neither lets go, as every overlay does.
+- **The phone's card**: the sentence in the warning amber, its counts, whoever-runs' detail folded under it; the answers
+  stacked or side by side (ButtonPair); the question in the buttons' place, its two answers outside the card's one
+  VoiceOver element (CardQuestion, now both questions').
+- **The Mac's row**: the note holds all of it, and the question; the buttons column is Not Now and Replace Anyway while it
+  asks. The ••• and the right-click have the same answers.
+- **VoiceOver** is told the question as it opens, where the web moves the focus to it. It is the one line either page
+  announces: test_ios_stay_after_get.py, which forbade any, allows exactly that one and still forbids every other.
+
+### Refusals VoiceOver never heard: older than F4, all four
+
+Found while reading how the apps say a replace's 409; each was drawn on the page and never announced, for any refusal,
+since the page was made (November). None is about replacing a copy. Two commits of their own (3f8ba786, and the Release
+tab's after ed826d4c), each line seen red with its announcement taken out:
+
+- The tag editor's Apply announces `tags.applyError`.
+- An artist's Move albums announces everything the page draws (`Outcome.said`: what moved, then each failure and the
+  refusal that stopped it), where it said the first line alone.
+- The Release tab's Apply announces `retag.applyError`.
+- Replace Your Cover and Save This Cover announce `retag.coverResult`, which holds a refusal's words as it does a saved
+  cover's.
+
+All four are on both devices, the last too: the Mac opens the phone's own CompareCoversView in a sheet
+(MacAlbumEditor's `sheetRoot`), from Release's Compare Full Size… and Artwork's Compare with This Pressing…, and nothing
+under ios/App/Mac calls `saveCoverOnly()` or draws `coverResult` itself.
+
+For later, left out of this slice, each drawn and not announced: on the Release tab what went THROUGH - an Apply's own
+line, one that couldn't write some of its files among them (`applyEnded` puts that in `applyError`), and a saved cover's,
+where the tag editor announces both of its own; and a refused mark (Mark as fine, `markFailure`), found the same day.
+
+### The 409 while an album is being replaced
+
+Tests only (0ae7288d): `BEING_REPLACED` came with main's **3.0.13** (3b3f8824), where that commit's message says 3.0.12;
+Find's `replaces` and a candidate's `left_out` came with **3.0.12** (9d5862e5). The comments that had the two swapped are
+right since the last commit.
+
+### The exporters' guard
+
+An exporter that reads a label out of a component by pattern took `{LABEL}` for the label when the component began to say
+it from a constant - it happened to Sources' title in the last merge, whose fixture then held the expression.
+ios/scripts/caught-words.cjs now stands behind the readers of 23 scripts: 490 patterns, 90 of them of a shape an
+expression could satisfy. A group that caught a whole `{...}` stops the script, naming the file, the pattern and what it
+caught. A group whose own source begins with a brace asked for one and is left alone: care's block of a row's chips, read
+as code, says so now. ui/test/ioscaught.sim.cjs holds the rule and that every reader goes through it.
+
+**The deck's four are apart from the 490**: export-deck-vectors.cjs reads four labels an expression could satisfy
+(`looks.title`, `windDown`, `notes.look` and `notes.windDown` of deck/words.json) and is not guarded, since made.json holds
+the script's own sha256. The sim holds those four in the fixture instead, by the same rule: one that moves into a constant
+turns iosdeck.sim.cjs red, the script is run again as it asks, and the braces are then in words.json. (The guard's own
+commit, b469c04e, called this script code whole; it isn't.)
+
+Not covered: export-artist-vectors.cjs' and export-error-words.cjs' readers, whose groups sit in quotes, where no
+expression can; export-visualizer-vectors.cjs, which takes code whole and no words; and every `sourceHas`/`says`, which
+look for the words themselves. Every fixture came out as it was.
+
+### Not verified
+
+- Nothing here has been drawn on a screen, or run against a real deadwax or slskd (docs/ios.md, checks 1342-1357).
+- An answer still waiting on the release's lock when the app gives up after 60 s brings the buttons back with the timeout
+  sentence, though deadwax may still take it later; a second press then gets the 409's own sentence (App Design: left as
+  it is).

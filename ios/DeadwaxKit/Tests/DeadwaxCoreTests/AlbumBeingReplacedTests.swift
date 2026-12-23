@@ -3,7 +3,7 @@ import Testing
 @testable import DeadwaxCore
 
 /// The 409 the tag editor, Delete and Move albums get while another copy's songs are taking the album's places (F4c, item
-/// 6 - src/store_index.py BEING_REPLACED, server 3.0.12): a refusal, in deadwax's own sentence, with nothing written and
+/// 6 - src/store_index.py BEING_REPLACED, server 3.0.13): a refusal, in deadwax's own sentence, with nothing written and
 /// the same thing offered again. The pages that draw it are tests/test_ios_being_replaced.py's.
 @Suite struct AlbumBeingReplacedTests {
     /// The server's sentence (test_ios_being_replaced.py holds it to src/store_index.py's).

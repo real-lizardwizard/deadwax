@@ -1811,7 +1811,7 @@ def test_a_search_is_read_as_find_candidates_sends_it():
     serialized = set().union(*(literal_keys(one) for one in returned_literals(download_route._serialize_candidate)))
     measured = inspect.getsource(download_route._attach_measured_speeds)
     assert 'candidate["measured_speed"]' in measured and 'candidate["measured_samples"]' in measured
-    #? (F4c, server 3.0.13) who is left out of a Find for another copy, laid on by replace_copy.mark
+    #? (F4c, server 3.0.12) who is left out of a Find for another copy, laid on by replace_copy.mark
     assert '"left_out": by_name[' in inspect.getsource(download_route.replace_copy.mark)
     assert candidate <= serialized | {"measured_speed", "measured_samples", "left_out"}, sorted(candidate - serialized)
     # the answer: both returns (nothing searched for a pressing held or downloading whole, and a search) carry the
@@ -1825,7 +1825,7 @@ def test_a_search_is_read_as_find_candidates_sends_it():
     #? reads its absence as a server that would file the download as a matched pressing (ManualSearch.needsNewer)
     assert [answer for answer in answers if '**({"manual": True} if body.manual else {})' in answer] == [answers[1]]
     assert "manual = fields.looseField(Bool.self, .manual) ?? false" in swift_struct("FindCandidatesAnswer")
-    #? (F4c, server 3.0.13) and, for a Find for another copy alone, the album and who is left out
+    #? (F4c, server 3.0.12) and, for a Find for another copy alone, the album and who is left out
     assert [answer for answer in answers if '**({"replaces": replacing} if replacing is not None else {})' in answer] == \
         [answers[1]]
     assert "store = try StoreStateAnswer(from: decoder)" in swift_struct("FindCandidatesAnswer")

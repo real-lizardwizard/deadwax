@@ -87,7 +87,7 @@ public struct Candidate: Decodable, Sendable, Equatable, Identifiable {
     public let missingCount: Int?
     public let audioExpected: Double?
     public let files: [CandidateFile]
-    /// (F4c, server 3.0.13) Only on a Find for another copy: this peer is left out of the choice, and why - deadwax has
+    /// (F4c, server 3.0.12) Only on a Find for another copy: this peer is left out of the choice, and why - deadwax has
     /// sorted them last. Nil on every other Find, and from an older server.
     public let leftOut: LeftOutPerson?
 
@@ -217,7 +217,7 @@ public struct FindCandidatesAnswer: Decodable, Sendable, Equatable {
     /// manual download by its own tags, so Get is offered (ManualSearch.needsNewer). False for every other answer, and
     /// for a server that dropped the flag without a word.
     public let manual: Bool
-    /// (F4c, server 3.0.13) Find's for another copy of an album you have: the album as deadwax spells it, and who is left
+    /// (F4c, server 3.0.12) Find's for another copy of an album you have: the album as deadwax spells it, and who is left
     /// out. Nil on every other Find, and from an older server.
     public let replaces: FindReplaces?
 

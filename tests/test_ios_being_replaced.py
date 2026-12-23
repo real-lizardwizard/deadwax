@@ -1,5 +1,5 @@
 """
-The 409 a writer gets while another copy's songs are taking an album's places (server 3.0.12, F4c's item 6), where the
+The 409 a writer gets while another copy's songs are taking an album's places (server 3.0.13, F4c's item 6), where the
 apps show it: the tag editor's Apply, Delete, and an artist's Move albums. The server's half is each route's own test
 (test_track_tags, test_delete, test_artist_refile); what the apps make of the answer is DeadwaxCore's
 AlbumBeingReplacedTests, whose sentence is held to the server's here - and that each page draws it.

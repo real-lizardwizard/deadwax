@@ -28,7 +28,7 @@ from src.routes import download as download_route  # noqa: E402
 from tests import test_replace_download as served  # noqa: E402
 from tests.test_ios_contract import (CORE, app_routes, assert_decodes, fields, literal_keys, returned_literals,  # noqa: E402
                                      struct_in, swift_function, swift_raw_values)
-from tests.test_ios_requests_look import APP, bare, body, core, flat, kept, source  # noqa: E402
+from tests.test_ios_requests_look import APP, REPO, bare, body, core, flat, kept, source  # noqa: E402
 from tests.test_logins import ROUTES  # noqa: E402
 
 # tests/test_replace_download.py's fixtures, used by name: bound by assignment, since pyflakes reads an imported fixture
@@ -269,3 +269,23 @@ def test_the_words_this_slice_leaves_undrawn_are_the_next_ones():
     for struct in ("FindCandidatesBody", "EnqueueBody", "GetRelease"):
         assert "replaces" not in fields(struct), struct
     assert (CORE / COPY).exists()
+
+
+# ---------------------------------------------------------------------------- the guide
+
+def test_the_guide_says_it_with_the_apps_own_words_and_asks_checks_1342_to_1357():
+    docs = re.sub(r"\s+", " ", (REPO / "docs" / "ios.md").read_text(encoding="utf-8"))
+    said = docs[docs.index("**A download that replaces a copy.**"):docs.index("**The badge** on the tab")]
+    words = core(COPY)
+    for name in ("toReplace", "notNow", "replaceAnywayQuestion", "askingNext"):
+        sentence = re.search(rf'public static let {name} = "([^"]*)"', words).group(1).replace("\\u{2026}", "\u2026")
+        assert sentence.lower() in said.lower(), f"{name}: {sentence}"
+    assert "never one that replaces a copy and is waiting for your answer" in said
+    checks = docs[docs.index("#### A download that replaces a copy, in Requests (1342-1357)"):
+                  docs.index("## What it can't do yet")]
+    numbers = [int(n) for n in re.findall(r"- \*\*(\d{4}) ", checks)]
+    assert numbers == list(range(1342, 1358))
+    # the last is VoiceOver's: what is refused, heard rather than seen
+    assert checks.count("**Not done yet - nobody has seen this.**") == len(numbers) - 1
+    heard = checks[checks.index("- **1357 "):]
+    assert "**Not done yet - nobody has heard this.**" in heard and "VoiceOver" in heard

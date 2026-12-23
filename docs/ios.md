@@ -3232,8 +3232,34 @@ your request goes, and its ✕ reads "Leave …" to VoiceOver. An admin cancelli
 asked "Cancel this download for everyone? ethan asked for it too." with **Cancel for Everyone**. The card dims at once,
 "cancelling…", until deadwax agrees. Nothing can be cancelled once it's being filed.
 
+**A download that replaces a copy.** One started with **Find another copy** - in the web app, for now - is listed
+here too, and says what it is for: "To replace the copy in your library", under who it's coming from (on the Mac, in
+the row's note). With deadwax 3.0.14 or later; what each state means is in [the downloading
+guide](downloading.md#a-download-that-replaces-a-copy). What it looks like here:
+
+- **Once it has arrived** it stays under **Downloading** while deadwax checks it ("10 of 10 files · checking this
+  copy…") and then puts its songs in place ("replacing your songs…"). There's no ✕ by then: nothing is left to cancel.
+- **Waiting for you**, under **Needs Attention**: deadwax's sentence in amber - "This copy is waiting for you: …", or
+  why it couldn't be put in place yet, or that the replace didn't finish - and what the check counted under it ("Of its
+  10 songs: 1 looks lossy, 2 borderline."). Its buttons are the answers deadwax takes, and only those: **Replace
+  Anyway**, **Try Again** or **Finish Replacing**, then **Try Another Source** and **Keep What I Have**. On the Mac the
+  first is the row's button and the rest are in its **•••**. **Replace Anyway** asks in the row first - "The check
+  wasn't sure of this copy. Replace your songs with it anyway? There is no undo." - with **Not Now** and **Replace
+  Anyway**; the question goes away by itself once the row has moved on.
+- **An answer is sent once.** The button you pressed says what it's doing ("Replacing…", "Keeping yours…") and the
+  others wait until the row moves on. If deadwax refuses it, why is said on the row. If its reply never comes, the row
+  goes on waiting while the app looks again; only if nothing has changed do the buttons come back, saying so.
+- **Refused**: why, in red, and "Asking the next source…" while deadwax does. **Same Source Again** isn't offered for a
+  copy the check refused; it is after a transfer that failed or one you cancelled.
+- **Done**: "Replaced 10 songs with the copy from glassbeads", which opens and plays the album; "You kept the copy you
+  have"; or, in amber, "Nothing was replaced. …" with why. On the Mac the row says **Replaced**, **Kept yours** or
+  **Nothing replaced**, the sentence in its help.
+- With logins on, the answers are for someone with **Look after the library**, and **Try Another Source** and **Same
+  Source Again** need **Get albums** as well; without them the row says so where the buttons would be.
+
 **Clear Done**, at the top, takes every finished, failed and cancelled download off your list at once (with logins
-off, deadwax forgets them). It's dimmed with nothing to clear.
+off, deadwax forgets them) - but never one that replaces a copy and is waiting for your answer. It's dimmed with
+nothing to clear.
 
 **The badge** on the tab counts what's on its way - downloading, waiting, and anything being tried again - with
 none at 0, as the web app's does. VoiceOver reads the tab as "Requests, 2 arriving".
@@ -12974,6 +13000,87 @@ build. Narrow the runs to a few albums.
   Library care's status bar (1338 or 1340), the bar is read once, every fact in order - the ones gone too. Another
   page's status bar (Albums, say) is read as before.
 
+#### A download that replaces a copy, in Requests (1342-1357)
+
+A download started with the web app's **Find another copy**, as the app's Requests draws it (described under
+[Requests](#requests)). App 0.13 (a build after 23 Dec with it) with deadwax 3.0.17 or later, signed in as an admin. The
+button itself is still the web app's alone, so each of these starts there: in **Needs a look** on the web, Find another
+copy on an album you don't mind being replaced. **Not verified anywhere yet, and nobody has seen any of it**: read in
+the code and run in its tests, never drawn on a screen or run against a real deadwax. The phones: on Green Anole, then
+on Ethan's phone (or "not done yet"), after TestFlight's next build.
+
+What a download comes to depends on the copy that arrives, and nobody can choose that. The checks marked **may never come
+up** say what is right if you happen to see it: nothing to go looking for, and nothing to do to deadwax or its server.
+The rest can be brought about from the web app and this one.
+
+- **1342 On its way, and cancelled.** (Both.) **Not done yet - nobody has seen this.** The row is under Downloading or
+  Waiting like any other, with "To replace the copy in your library" under who it's from (on the Mac, in a note under
+  the row). Cancel it before it's all here: it goes under Needs Attention, still saying what it was for, with **Try
+  Another Source** (while a source is left) and **Same Source Again**. Your album is as it was.
+- **1343 Checked, then replaced.** (Both.) **Not done yet - nobody has seen this.** Leave one to finish. Once its songs
+  are here the row stays under Downloading: "… checking this copy…", then "… replacing your songs…", with no ✕ (on the
+  Mac, no Cancel). The second may be over before you see it.
+- **1344 Replaced.** (Both.) **Not done yet - nobody has seen this.** Where that one was good: under Done, "Replaced N
+  songs with the copy from …", never "In your library". It opens the album; **▶** plays it. On the Mac the row says
+  **Replaced**, and holding the pointer over that shows the sentence.
+- **1345 A copy that waits.** (Both.) **Not done yet - nobody has seen this.** **May never come up**: only for a copy
+  the check isn't sure of. Under Needs Attention: the sentence in amber, its counts under it, and **Replace Anyway**,
+  **Try Another Source** (while a source is left) and **Keep What I Have**. On the phone all are buttons, one above the
+  other where they don't fit side by side, nothing cut; on the Mac the first is the row's button and the others are in
+  **•••**, and the Progress column is empty.
+- **1346 Replace Anyway asks.** (Both.) **Not done yet - nobody has seen this.** **May never come up**: with a copy that
+  waits. It asks in the row, with **Not Now** and a red **Replace Anyway** where the buttons were. Not Now puts the
+  buttons back and nothing is sent. Again, and this time Replace Anyway: "Replacing…", then the row moves to Downloading
+  and on to Done.
+- **1347 The question goes with the row.** (Both.) **Not done yet - nobody has seen this.** **May never come up**: with
+  a copy that waits. Ask on one device, and answer the same row on the web (Keep what I have): within a few seconds the
+  question is gone here and the row is under Done.
+- **1348 Keep What I Have.** (Both.) **Not done yet - nobody has seen this.** **May never come up**: with a copy that
+  waits. "Keeping yours…", then "You kept the copy you have" under Done (on the Mac, **Kept yours**), and the album
+  still plays as it did.
+- **1349 Try Another Source.** (Both.) **Not done yet - nobody has seen this.** On the one you cancelled in 1342, while
+  a source is left: "Trying another source…", then the row moves to Waiting or Downloading with who it came from before.
+- **1350 Refused.** (Both.) **Not done yet - nobody has seen this.** **May never come up**: only for a copy the check
+  refuses, one with the very same audio as yours among them. It says why in red, once, and "Asking the next source…"
+  while it does, with nothing to press. After the last: no **Same Source Again**, and where no source is left the
+  sentence says "… and there is no other source."
+- **1351 Couldn't be put in place, or cut short.** (Both.) **Not done yet - nobody has seen this.** **May never come
+  up**: only if deadwax couldn't put a copy in place, or stopped part way through. Never bring this one about. Under
+  Needs Attention, the sentence in amber: with **Try Again** first where it couldn't be put in place, and **Finish
+  Replacing** alone, which finishes it, where it was cut short.
+- **1352 Clear Done.** (Both.) **Not done yet - nobody has seen this.** **May never come up**: with a copy that waits
+  and something under Done. Clear Done takes the Done rows and leaves that one - here and on the web.
+- **1353 Without the permissions.** (Both.) **Not done yet - nobody has seen this.** Only with logins on, and a person
+  who isn't an admin to sign in as here; the ticks are People's, on the web. As that person, with **Get albums** and
+  **Look after the library** both on, start one on the web and cancel it. Then take **Look after the library** off:
+  neither button, and "Answering this needs Look after the library - ask an admin." With that one back on and **Get
+  albums** off: neither again, and "Getting albums is off for you - ask an admin."
+- **1354 The purple button.** (Both.) **Not done yet - nobody has seen this.** With two rows under Needs Attention that
+  have **Try Another Source** - one that replaces a copy and an ordinary download, both cancelled by you - one of those
+  buttons is purple, the first row's.
+- **1355 VoiceOver.** (Both.) **Not done yet - nobody has seen this.** On the one you cancelled in 1342: the row is read
+  once with what it was for and why it stopped, its buttons among its actions. If a copy ever waits (**may never come
+  up**): its sentence and counts are read with it, and as Replace Anyway asks, the question is spoken and the actions
+  become **Not Now** and **Replace Anyway**.
+- **1356 An album being replaced is left alone.** (Both.) **Not done yet - nobody has seen this.** **May never come
+  up**: it is true only for the moments a row says "replacing your songs…", too short to wait for. A tag edit's Apply,
+  Delete or an artist's Move in those moments says "This album's songs are being replaced just now. Try again in a
+  minute.", and changes nothing.
+- **1357 Refusals, heard.** (Both, each of the four.) **Not done yet - nobody has heard this.** To be listened for with
+  VoiceOver on, not looked for: what deadwax refuses is spoken by itself, once, in the words the page then shows. None
+  of the four is about replacing a copy, and all were silent before this build. For the first three, open **Edit Album**
+  here on an album you can rename, and get one of them ready; on the web, add a word to that album's title in its Edit's
+  Release tab and Apply, so its folder has another name; then press here. Close Edit Album and open it again for the
+  next, and put the title back at the end.
+  - A tag edit's **Apply**.
+  - Release's **Apply**, with a field changed.
+  - The cover alone: **Replace Your Cover with This One**, or **Save This Cover**, once the release's cover shows. On
+    the iPhone it's in **Compare Covers**; on the Mac the same page opens over Release from **Compare Full Size…**, and
+    over Artwork from **Compare with This Pressing…**.
+  - An artist's **Move Albums**: what moved is said first, then why it stopped. **May never come up**: it needs an album
+    being replaced at that moment, or **Look after the library** taken from the person signed in here while the page is
+    open.
+
 ## What it can't do yet
 
 These are the web app's for now - open deadwax's address in a browser for them, since nothing in the app takes you
@@ -12982,6 +13089,8 @@ there. Looking after deadwax isn't among them any more: every managing tool is t
 - **The visualizer on the iPhone**: the web app's, on a desktop. On the Mac the player bar's **Visualizer** shows the
   five drawings, with their options and full screen (see [The Mac app](#the-mac-app)); each opening starts afresh -
   nothing it drew is kept once it closes - and it has no setting of its own for sensitivity to flashing light.
+- **Find another copy**: its button, and choosing the copy, are the web app's. A download started there is followed and
+  answered in the app's [Requests](#requests).
 - **The page following an artist** whose albums [Move albums](#managing-an-artist) moved to their name now.
 - In **Search**, an artist you don't have's page lists their albums, without their description or links, on the
   phone (on the Mac it's an artist's page, About included, still without the links). A search
@@ -13048,6 +13157,8 @@ there. Looking after deadwax isn't among them any more: every managing tool is t
 | Choose a source, with **Pick the Best Source for Me** on: **"deadwax went out of reach as the sources came in - choose a source yourself once it's back."** | The phone lost deadwax just as the answer came, so nothing was got for you - deadwax couldn't be asked for it then - and nothing is got later by itself. Once deadwax is back, tap a source's **Get**. |
 | Settings > Getting Albums: **"deadwax can't keep these: its database isn't writable."**, or a choice going back with **"Not saved. …"** | deadwax keeps the three in its database. Whoever runs deadwax checks `DB_PATH`, and that its folder can be written as `PUID`/`PGID`, then restarts the deadwax container - the choices in hand still apply to a Get meanwhile. |
 | A Get's row under Needs attention says **"didn't start"** and **"It's already downloading."** (or **"…already in your library."**) - and, wherever you were but Requests itself (on the phone, once Choose a Source had gone), the notice said **"… didn't start - see Requests"** | It was got - by you elsewhere, or by someone else - after the sheet searched. It's already in Requests, or already yours; **Clear Done** takes the refused row away. If the row's why is slskd's instead, the person sharing it has likely gone offline: get it again from another source. |
+| A download that replaces a copy says **"That answer isn't open for this download as it stands now. Look at it again."** | It moved on - answered on another device, or by deadwax - as you pressed. The row shows how it stands within a second or two. |
+| A tag edit, a delete or an artist's Move says **"This album's songs are being replaced just now. Try again in a minute."** | Another copy's songs are taking that album's places ([a download that replaces a copy](#requests)). Nothing was changed: try again once its row in Requests is under Done. |
 | A Get's row under Needs attention says **"no answer"** and **"deadwax didn't answer in time, so this may have started anyway."** | The person sharing it took more than ten minutes to be reached, or deadwax was stuck. Look under Waiting and Downloading - it may be there - and if it isn't, get it again. **Clear Done** takes the row away. |
 | An album you don't have says **"Getting albums is off for you - ask an admin."** where Get the album goes | With logins on, an admin gives **Get albums** in [People](#people) (on their phone, or the web app's). Open Settings afterwards, so the phone asks deadwax again. |
 | An album stays on **"Waiting for Wi-Fi"** (on the Mac, **"Waiting for Wi-Fi or Ethernet"**) | Download over is Wi-Fi only (Settings > Downloads): join a Wi-Fi network that isn't a phone's hotspot, with Low Data Mode off - or choose Wi-Fi and cellular. On the Mac it's **Wi-Fi or Ethernet Only**: join a Wi-Fi network or plug in a cable, not a phone's hotspot - or choose **Any Connection**. |
