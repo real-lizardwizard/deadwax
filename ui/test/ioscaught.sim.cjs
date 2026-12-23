@@ -5,7 +5,7 @@
  * The scripts under ios/scripts read some labels out of components by pattern, which the exporter can't compile without
  * Preact. A label that moves into a constant leaves `{LABEL}` where the text was, and `>([^<]+)<` is as happy with that -
  * so ios/scripts/caught-words.cjs stops the script instead. This holds the rule over its cases, and that every exporter
- * reading by pattern hands its match through it.
+ * reading by pattern hands its match through it - and the four labels of the one script that can't, from its fixture.
  *
  * Run it with:  node ui/test/ioscaught.sim.cjs
  */
@@ -49,13 +49,22 @@ check('a group is told from a class, an escape and a group that keeps nothing',
 const readers = /\n(?:function|const) (?:piece|lines|read|sourceMatch|sourceMatches)\b[^\n]*pattern[\s\S]*?\n}/g
 const exempt = {
   'export-visualizer-vectors.cjs': 'the prototype\'s own code, whole - no words, no group',
-  //? and its fixtures name the script's own sha256 (made.json), so only a change of theirs may touch it
-  'export-deck-vectors.cjs': 'the deck\'s own code, whole - no words, no group',
+  //? its fixtures name the script's own sha256 (made.json), so only a change of theirs may touch it. It reads four labels
+  //? an expression could stand for; those are held below, in what it wrote. Its others sit in quotes, or are code
+  'export-deck-vectors.cjs': 'held by its fixture',
 }
 for (const name of fs.readdirSync(SCRIPTS).filter((file) => /^export-.*\.cjs$/.test(file)).sort()) {
   const found = fs.readFileSync(path.join(SCRIPTS, name), 'utf8').match(readers) ?? []
   if (!found.length || exempt[name]) continue
   check(`${name} hands what it reads through it`, found.every((one) => /caughtWords\(|=> sourceMatches\(/.test(one)), `${found.length} reader(s)`)
+}
+
+//? the deck's four, by the same rule: one moved into a constant turns iosdeck.sim.cjs red, the script is run again as it
+//? asks, and the braces are then in words.json
+const deck = JSON.parse(fs.readFileSync(path.resolve(SCRIPTS, '..', 'DeadwaxKit/Tests/DeadwaxCoreTests/Fixtures/deck/words.json'), 'utf8'))
+for (const [name, words] of [['looks.title', deck.looks?.title], ['windDown', deck.windDown], ['notes.look', deck.notes?.look], ['notes.windDown', deck.notes?.windDown]]) {
+  const held = typeof words === 'string' && words.trim() ? read(/^([\s\S]+)$/, words) : 'there is nothing there'
+  check(`the deck's ${name} is words`, Array.isArray(held), held)
 }
 
 console.log(failures ? `\n${failures} FAILED` : '\nall passed')
