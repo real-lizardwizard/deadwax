@@ -1961,7 +1961,8 @@ def test_a_join_is_read_as_the_join_route_answers_it():
     assert "let allowed = server.access.can(.request)" in view and "onJoin: allowed ?" in view
     assert "joins: allowed" in view
     sheet = (app / "Get" / "SourcesSheet.swift").read_text(encoding="utf-8")
-    assert sheet.count("server.access.can(.request)") == 2
+    #? (F4c) three: the box, whether anything stands in the sources' place (SourcesFound.stands), the Join itself
+    assert sheet.count("server.access.can(.request)") == 3
     # it waits for the same release's lock an enqueue or Another source holds while it asks slskd: the phone gives
     # it Another source's time, and a second Join is harmless (`joined` false)
     assert "async with release_lock(job_lock_key(job)):" in source
@@ -2080,7 +2081,7 @@ def test_the_sources_sheet_runs_the_very_search_again_offline_and_lets_it_go_as_
     # lets it go (AppNavigation.endSources - since R19 the panel put away, MacSourcesTab; (Mac Sources on the page, S3)
     # its page left, the album's or Requests'), never the page's going
     assert ".background(SheetGoing { model.close() })" in sheet and ".onDisappear { if !docked { model.close() } }" in sheet
-    assert "model.close()\n                        dismiss()" in sheet
+    assert "model.close()\n                    dismiss()" in sheet
     view = _code((app / "Search" / "GroupView.swift").read_text(encoding="utf-8"))
     assert "if next == nil { getting?.search.close() }" in view
     for function in ("func start(", "private func run(", "private func pick(", "func download()"):
@@ -2097,12 +2098,12 @@ def test_search_again_sits_in_the_bar_as_well_as_under_the_cards():
     # (Mac Sources on the page, S1) the bar's items handed to SourcesBar, drawn wherever the page has a bar of its own
     #? (V3c's removal) SourcesBar's `hidden` and the items' `!docked` (the dock's, gone in S3) removed: the items are
     #? built only where the bar is drawn, the phone's sheet
-    toolbar = _block(sheet, sheet.index("{", sheet.index(".modifier(SourcesBar(drawn: !onPage) {")))
+    toolbar = _block(sheet, sheet.index("{", sheet.index(".modifier(SourcesBar(drawn: !onPage, title:")))
     assert "if foundFolders {" in toolbar and "ToolbarItem(placement: .topBarTrailing) {" in toolbar
     assert toolbar.index("placement: .cancellationAction") < toolbar.index("againInBar")
     # offered only while folders found are shown: not searching, no error, no store box, something found
     found_folders = _block(sheet, sheet.index("{", sheet.index("private var foundFolders: Bool")))
-    for part in ("!search.pending", "search.error == nil", "storeBox(found) == nil", "!found.answer.candidates.isEmpty"):
+    for part in ("!search.pending", "search.error == nil", "!stands(found)", "!found.answer.candidates.isEmpty"):
         assert part in found_folders, part
     # the bar's opens the words to change above the chips, outside the list, so no scroll takes them away
     body = _block(sheet, sheet.index("{", sheet.index("var body: some View {")))

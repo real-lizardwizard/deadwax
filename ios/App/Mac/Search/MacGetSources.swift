@@ -45,7 +45,7 @@ struct MacGetTabs: View {
     private var number: Int? {
         guard let search = get.request.search.search else { return nil }
         let boxed = search.found.map { (found: SourcesFound) -> Bool in
-            found.box(floor: settings.floorNow, joins: server.access.can(.request)) != nil
+            found.stands(floor: settings.floorNow, joins: server.access.can(.request))
         } ?? false
         return MacGet.found(pending: search.pending, failed: search.error != nil,
                             folders: search.answer?.candidates.count, boxed: boxed)
@@ -73,7 +73,7 @@ struct MacGetSources: View {
 
     var body: some View {
         let aside = get.from == .requests ? get.request.subtitle : nil
-        SourcesPage(request: get.request, pushed: false, kept: get.choices, onPage: true,
+        SourcesPage(request: get.request, kept: get.choices, onPage: true,
                     onJoined: { navigation.sourcesQueued(get.request.id) },
                     list: { (parts: SourcesOnPage) -> AnyView in
                         AnyView(MacSourcesOnPage(parts: parts, aside: aside))

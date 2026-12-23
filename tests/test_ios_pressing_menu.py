@@ -535,7 +535,7 @@ def test_a_rerun_never_picks_and_never_resets_the_chips_and_a_get_is_as_it_was()
     begin = body(sheet, "private func begin() {")
     # ((S1) Search again's words closed, the album page's tab row's too)
     assert begin.startswith("private func begin() { again = nil choices.againOpen = false "
-                            "let picking: SourcesSearch.Picking? = request.kind != .get ? nil : SourcesSearch.Picking(")
+                            "let picking: SourcesSearch.Picking? = request.kind != .get || another ? nil : SourcesSearch.Picking(")
     assert begin.endswith("model.start(client: server.client, settings: settings, picking: picking) }")
     assert "case .fresh: start(client: client, settings: settings, picking: lastPicking)" in code(
         "Models/SourcesSearch.swift")
@@ -571,7 +571,7 @@ def test_the_chips_sort_and_floor_are_handed_over_and_the_edited_words_are_not()
 def test_a_cards_get_after_a_pressing_change_is_the_docks_as_u8e_built_it():
     # (Mac Sources on the page, S1) the album page's Get hands its download over as the dock's did - ((S2) its table
     # handed in as `list`, the download the same)
-    assert ("SourcesPage(request: get.request, pushed: false, kept: get.choices, onPage: true, onJoined: { "
+    assert ("SourcesPage(request: get.request, kept: get.choices, onPage: true, onJoined: { "
             "navigation.sourcesQueued(get.request.id) }, list: { (parts: SourcesOnPage) -> AnyView in "
             "AnyView(MacSourcesOnPage(parts: parts, aside: aside)) }) { guard navigation.sourcesQueued(get.request.id) "
             "else { return } player.say(RequestWords.gotten(get.request.release.album)) }"

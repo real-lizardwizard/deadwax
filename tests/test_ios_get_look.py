@@ -102,12 +102,16 @@ def test_the_macs_sources_has_no_bar_and_one_search_again_in_the_dock_header():
     # (S1) the bar through SourcesBar: drawn off the album's page alone
     #? (V3c's removal) no `hidden`: it was the dock's (the stack's bar hidden under its folder tabs), and the dock's
     #? Sources went in S3 - the bar is drawn only off the page (`drawn`), the phone's sheet, where it was never hidden
-    assert ".modifier(SourcesBar(drawn: !onPage) {" in body
+    #? (F4c) its title what the search is for: "Choose a source", or "Find another copy"
+    assert (".modifier(SourcesBar(drawn: !onPage, title: another ? ReplaceCopy.sourcesTitle : SourcesWords.title) {"
+            in body)
     bar = flat(member(page, "private struct SourcesBar<Items: ToolbarContent>: ViewModifier"))
     assert ".toolbar(content: items) } else { content }" in bar and "hidden" not in bar
     # Close and the bar's Search again only where there is a bar
     #? (V3c's removal) no `!docked`: the items are built only where the bar is drawn, never with `kept`
-    assert "if !pushed { ToolbarItem(placement: .cancellationAction) { Button(SourcesLook.close.titled) {" in body
+    #? (F4c) no `pushed` either: nothing has pushed the page since U8c's sheet
+    assert ("SourcesWords.title) { ToolbarItem(placement: .cancellationAction) { Button(SourcesLook.close.titled) {"
+            in body) and "pushed" not in page
     assert "if foundFolders { ToolbarItem(placement: .topBarTrailing) { againInBar } }" in body
     assert "private var docked: Bool { kept != nil }" in flat(page)
     assert "closeDock" not in page
@@ -402,7 +406,9 @@ def drawn_words(name: str) -> set[str]:
 #? ArtistFindParts.swift's, tests/test_ios_artist_find.py).
 WORDS = {
     #? (V3c's removal) SOURCES 32 to 31: the cards' foot's Text(SourcesLook.speeds(shown)) went with the foot
-    STORE: 7, ERROR: 3, PRESSINGS: 11, HERO: 7, MB_ARTIST: 14, SOURCES: 31, PLAYLIST: 41, SETTINGS: 31,
+    #? (F4c) SOURCES 31 to 33: another copy's head's lines and why nothing could be asked for; its title is the page's own
+    #? or another copy's, titled where the bar draws it
+    STORE: 7, ERROR: 3, PRESSINGS: 11, HERO: 7, MB_ARTIST: 14, SOURCES: 33, PLAYLIST: 41, SETTINGS: 31,
     DOWNLOADS: 62, ROOT: 1, PICKER: 19,
 }
 SAID = {
@@ -412,7 +418,7 @@ SAID = {
     MB_ARTIST: {"MBArtistPage.studioOnly.titled", "MBArtistPage.loading", "SearchWords.tryAgain.titled",
                 "ArtistWords.albumsHeading.titled", "MBArtistPage.singlesAndEPs.titled",
                 "LibrarySwitchWords.cancelFind.titled"},
-    SOURCES: {"SourcesWords.searchAgain", "SourcesLook.close.titled", "request.subtitle", "SourcesWords.title.titled",
+    SOURCES: {"SourcesWords.searchAgain", "SourcesLook.close.titled", "request.subtitle", "title.titled", "notAsked.said",
               "Sources.searchingLine(search.release", "Sources.searchTakes", "notPicked", "Sources.nothingLosslessNote",
               "Sources.searchedLine(answer", "words"},
     PLAYLIST: {"PlaylistWords.needsAName", "PlaylistWords.sharedNote", "PlaylistWords.songsHeading.titled", "row.title",

@@ -158,5 +158,9 @@ import Testing
         for chip in Sources.signalChips(row) where !chip.meaning.isEmpty {
             #expect(open.contains(chip.meaning))
         }
+        // (F4c) left out of a search for another copy: why, after what it is missing and before the score's reasons
+        let left = "The copy you have came from here"
+        #expect(MacGet.Words.row(row, open: false, leftOut: left) == "\(closed), \(left)")
+        #expect(MacGet.Words.row(row, open: true, leftOut: left).hasPrefix("\(closed), \(left), Why it's a 92% match"))
     }
 }

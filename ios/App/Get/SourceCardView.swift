@@ -33,6 +33,8 @@ import SwiftUI
 ///   may be open at once); not kept across a new search, which shows "Looking for…" in the cards' place
 ///   (SourcesPage.content), so each answer's cards start closed. It never gets anything: only the card's Get does. A line
 ///   that names every track (one to three missing) is words, as before - nothing more to show.
+/// - (F4c) LEFT OUT of a search for another copy: why, in amber in the server's words, and its Get off - said with it to
+///   VoiceOver. The rest of the card as any other's.
 struct SourceCardView: View {
     let candidate: Candidate
     /// (2 Dec, after review) Each missing track's place on its own disc, from the release the search was for - built once
@@ -41,6 +43,8 @@ struct SourceCardView: View {
     let best: Bool
     /// Its Get can be asked: deadwax is in reach.
     let gets: Bool
+    /// (F4c) Why this person is left out of a search for another copy, in the server's words - nil for anyone else's card.
+    var leftOut: String? = nil
     let onGet: () -> Void
 
     /// Why it scored what it did, open: the score's chip toggles it.
@@ -83,6 +87,12 @@ struct SourceCardView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
+            if let leftOut {
+                Text(leftOut)
+                    .font(SourceCardLook.small)
+                    .foregroundStyle(DWPalette.amberText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if open {
                 reasons(percent)
             }
@@ -108,8 +118,9 @@ struct SourceCardView: View {
             Button(SourcesWords.get.titled, action: onGet)
                 .buttonStyle(DWButtonStyle(kind: best ? .pri : .normal, size: .small))
                 .fixedSize()
-                .disabled(!gets)
+                .disabled(!gets || leftOut != nil)
                 .accessibilityLabel(SourcesWords.getLabel(candidate))
+                .accessibilityHint(leftOut ?? "")
         }
     }
 

@@ -150,8 +150,10 @@ extension MacGet.Words {
     /// A row as VoiceOver reads it: the folder, who it's from, its score, then each fact by its label in the card's
     /// whole words - the speed's source, the start's sentence - and the missing line. Open, why it scored what it did
     /// (the part's heading, the edition words, each signal with what it measures); its missing list open, every track.
-    /// `missing`: its missing list, while that is open.
-    public static func row(_ candidate: Candidate, open: Bool, missing: Sources.MissingList? = nil) -> String {
+    /// `missing`: its missing list, while that is open. (F4c) `leftOut`: why its person is left out of a search for
+    /// another copy, after what it is missing.
+    public static func row(_ candidate: Candidate, open: Bool, missing: Sources.MissingList? = nil,
+                           leftOut: String? = nil) -> String {
         let percent = Sources.percent(candidate)
         let speed = Sources.speedFact(candidate)
         let size = Sources.size(candidate.totalSize)
@@ -170,6 +172,7 @@ extension MacGet.Words {
             }
             if missing.unnamed > 0 { said.append(SourcesWords.andMore(missing.unnamed)) }
         }
+        if let leftOut { said.append(leftOut) }
         if open {
             said.append(SourcesWords.reasons(percent))
             let tags = Sources.editionTags(candidate).map(\.tag)

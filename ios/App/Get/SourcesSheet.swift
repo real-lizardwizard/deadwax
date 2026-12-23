@@ -95,10 +95,9 @@ struct GetRequest: Identifiable {
 /// sheet starts going for good (SheetGoing, and GroupView's binding), not once it has slid away, so nothing is picked
 /// or asked for once you have let it go.
 ///
-/// - (Manual search, slice A1 - notes/ios.md "Manual search, slice A1") This is the PAGE, SourcesPage: the album page's
-///   sheet is it in a NavigationStack of its own (SourcesSheet, below - exactly as it was), and Requests' Search
-///   Soulseek pushes it from its form (ManualSearchSheet, `pushed`), where Back stands in Cancel's place and the search
-///   goes as the page does (onDisappear; SheetGoing still when the whole sheet goes). For a manual search the chips
+/// - (Manual search, slice A1 - notes/ios.md "Manual search, slice A1") This is the PAGE, SourcesPage: a phone's sheet
+///   is it in a NavigationStack of its own (SourcesSheet, below), the Mac's pages draw it on them (MacGetSources) - and
+///   nothing pushes it since U8c. For a manual search the chips
 ///   have no Complete albums only (no tracklist to judge by), nothing is picked (Sources.autoPick), and a server that
 ///   didn't echo the question (before deadwax 2.1.38, which would file it by the typed words) has every Get off, with
 ///   why above the cards (ManualSearch.tooOldLine) - said to VoiceOver with the outcome.
@@ -116,10 +115,15 @@ struct GetRequest: Identifiable {
 ///   dock's (Escape, or a click on the open tab, the panel put away: the Get ended then, as Close did). Still so:
 ///   The states (asking, nothing found, refused) are in the look's type on both devices, and the query's field the
 ///   look's well - square on the phone, `.in`'s corners on the Mac.
+/// - (F4c - notes/ios.md "Find Another Copy, the ask (F4c)") FIND ANOTHER COPY, a search for another copy of one album
+///   folder (`request.search.find.replaces`): the title says so, and under the album that only FLAC copies are shown and
+///   the server's own sentence when it doesn't know who yours came from. The album you hold is no bar to it, a download
+///   of it on its way still is - with no Join, which would replace nothing. A person left out (your copy came from them,
+///   or theirs was refused) keeps their place, last, saying why, their Get off and never the best match; nothing is ever
+///   picked for you. An answer that names no folder (a server from before it) shows no sources: none of them could be
+///   asked for, and it says so.
 struct SourcesPage: View {
     let request: GetRequest
-    /// Pushed from Search Soulseek's form: no Cancel - Back is there.
-    let pushed: Bool
     /// (R7) The Mac's Get's own chips and sort (MacSourcesGet): on its page (S1, S3), the page begins its search once
     /// and never lets it go itself. nil: a sheet's page, its chips its own.
     var kept: SourcesChoices? = nil
@@ -191,6 +195,12 @@ struct SourcesPage: View {
 
     private var floor: QualityFloor { settings.floorNow }
     private var online: Bool { reachability.online }
+    /// (F4c) This search is for another copy of an album you hold.
+    private var another: Bool { model.find.replaces }
+    /// (F4c) What the head says under the album then: only FLAC copies - and the server's own sentence, with its answer.
+    private var headLines: [String] {
+        another ? ReplaceCopy.sourcesHead(model.search?.found?.replaces) : []
+    }
     /// The page's parts in from its edges - (S1) none on the Mac's album page, whose own inset they are in.
     private var side: CGFloat { onPage ? 0 : SourcesPageLook.side }
 
@@ -206,7 +216,20 @@ struct SourcesPage: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, SourcesPageLook.side)
                     .padding(.top, SourcesPageLook.subtitleAbove)
-                    .padding(.bottom, SourcesPageLook.subtitleBelow)
+                    .padding(.bottom, another ? SourcesPageLook.headGap : SourcesPageLook.subtitleBelow)
+            }
+            if another {
+                VStack(alignment: .leading, spacing: SourcesPageLook.headGap) {
+                    ForEach(headLines, id: \.self) { (line: String) in
+                        Text(line)
+                            .font(Platform.mac ? Typeface.Look.text(.smallButton) : Typeface.Phone.text(.small))
+                            .foregroundStyle(DWPalette.t2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, side)
+                .padding(.bottom, SourcesPageLook.subtitleBelow)
             }
             if (onPage ? choices.againOpen : again == .top) && foundFolders {
                 // the bar's Search again: the words to change above the chips, where no scroll takes them away - (S1)
@@ -236,19 +259,16 @@ struct SourcesPage: View {
         .background(onPage ? Color.clear : DWPalette.page)
         // the sheet going for good - a swipe let go, not one pulled back: the search goes with it, there and then
         .background(SheetGoing { model.close() })
-        .modifier(SourcesBar(drawn: !onPage) {
-            // (manual search) pushed from Search Soulseek's form, Back is there in its place
-            if !pushed {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(SourcesLook.close.titled) {
-                        // the search let go in the tap, then the sheet closes
-                        model.close()
-                        dismiss()
-                    }
-                    // (the Mac app, slice 2) Escape is Close only with the search's words as searched: Close throws
-                    // edited words away without asking
-                    .escapeCloses(!model.edited)
+        .modifier(SourcesBar(drawn: !onPage, title: another ? ReplaceCopy.sourcesTitle : SourcesWords.title) {
+            ToolbarItem(placement: .cancellationAction) {
+                Button(SourcesLook.close.titled) {
+                    // the search let go in the tap, then the sheet closes
+                    model.close()
+                    dismiss()
                 }
+                // (the Mac app, slice 2) Escape is Close only with the search's words as searched: Close throws
+                // edited words away without asking
+                .escapeCloses(!model.edited)
             }
             if foundFolders {
                 // (James) at the right of the title, so a long list needn't be scrolled to its end to search again
@@ -302,11 +322,11 @@ struct SourcesPage: View {
 
     /// The search begun - a Get, or Try again - Search again closed, and a pick made as it lands when When I tap Get says
     /// so: the chips read then, the pick downloaded as a card's Get is. (U8b) Never for a re-run: choosing a pressing
-    /// isn't tapping Get.
+    /// isn't tapping Get. (F4c) Nor for another copy: what takes the place of songs you have is yours to choose.
     private func begin() {
         again = nil
         choices.againOpen = false
-        let picking: SourcesSearch.Picking? = request.kind != .get ? nil : SourcesSearch.Picking(
+        let picking: SourcesSearch.Picking? = request.kind != .get || another ? nil : SourcesSearch.Picking(
             filters: { chosenFilters },
             picked: { (candidate: Candidate, list: [Candidate]) -> SourcesSearch.Sent in
                 // out of reach as it landed: not asked - and not later either (the search says why)
@@ -333,6 +353,7 @@ struct SourcesPage: View {
     /// What the sheet says to VoiceOver as each outcome lands.
     private var announcement: String {
         guard let search = model.search else { return "" }
+        if !search.pending, let notAsked = search.found?.notAsked { return notAsked.said }
         let error = search.error.map { (error: any Error) -> String in
             ErrorWords.of(error, admin: server.access.seesDetail, service: .downloads,
                           failed: ErrorWords.down[.downloads], retry: true).said
@@ -354,6 +375,12 @@ struct SourcesPage: View {
         let box = found.box(floor: floor, joins: server.access.can(.request))
         guard let box, addedFrom == model.landed else { return box }
         return StoreLine.addedStatus(box)
+    }
+
+    /// Something stands where the sources would be: the store's box - or, looking for another copy, why none of them could
+    /// be asked for.
+    private func stands(_ found: SourcesFound) -> Bool {
+        found.stands(floor: floor, joins: server.access.can(.request))
     }
 
     // MARK: the chips
@@ -444,7 +471,7 @@ struct SourcesPage: View {
     /// answered with any.
     private var foundCount: (all: Int, shown: Int)? {
         guard let search = model.search, !search.pending, let found = search.found, !found.answer.candidates.isEmpty,
-              storeBox(found) == nil else { return nil }
+              !stands(found) else { return nil }
         return (found.answer.candidates.count, passing(found).count)
     }
 
@@ -452,7 +479,7 @@ struct SourcesPage: View {
     /// through the filters).
     private var shownCards: [Candidate]? {
         guard let search = model.search, !search.pending, search.error == nil, let found = search.found,
-              storeBox(found) == nil else { return nil }
+              !stands(found) else { return nil }
         let shown = passing(found)
         return shown.isEmpty ? nil : shown
     }
@@ -481,7 +508,7 @@ struct SourcesPage: View {
     /// match, whether they can be got, Show All N, and what was searched for. nil while there are none to show.
     private var pageTable: SourcesTable? {
         guard let search = model.search, !search.pending, search.error == nil, let found = search.found,
-              storeBox(found) == nil else { return nil }
+              !stands(found) else { return nil }
         let answer = found.answer
         let through = passing(found)
         guard !through.isEmpty else { return nil }
@@ -492,7 +519,8 @@ struct SourcesPage: View {
                             numbers: Sources.DiscNumbers(release.tracks),
                             searched: Sources.searchedLine(answer, shown: shown.count),
                             showAll: MacGet.showAll(found: answer.candidates.count, shown: through.count),
-                            clearFilters: clearFilters) { (candidate: Candidate) -> Void in
+                            clearFilters: clearFilters,
+                            leftOut: { (candidate: Candidate) -> String? in found.leftOutWords(candidate) }) { (candidate: Candidate) -> Void in
             get(candidate, shown: shown)
         }
     }
@@ -558,6 +586,11 @@ struct SourcesPage: View {
                           onJoin: server.access.can(.request) ? { (jobId: Int) in try await join(jobId, release: release) } : nil,
                           onAdd: { try await add(release) }, live: online)
                 .opacity(online ? 1 : DWPalette.off)
+        } else if let notAsked = found.notAsked {
+            // (F4c) a server that doesn't know how to replace: no source of this answer could be asked for
+            ErrorNote(text: notAsked.said, detail: notAsked.why)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 40)
         } else {
             StoreLineView(status: nil, notes: notes)
             if let notPicked = model.notPicked ?? model.search.flatMap({ tooOld($0) }) {
@@ -607,7 +640,7 @@ struct SourcesPage: View {
                 let numbers = Sources.DiscNumbers(release.tracks)
                 ForEach(shown) { (candidate: Candidate) in
                     SourceCardView(candidate: candidate, numbers: numbers, best: Sources.key(candidate) == best,
-                                   gets: gets) {
+                                   gets: gets, leftOut: found.leftOutWords(candidate)) {
                         get(candidate, shown: shown)
                     }
                 }
@@ -703,7 +736,7 @@ struct SourcesPage: View {
         guard let search = model.search, !search.pending, search.error == nil, let found = search.found else {
             return false
         }
-        return storeBox(found) == nil && !found.answer.candidates.isEmpty
+        return !stands(found) && !found.answer.candidates.isEmpty
     }
 
     /// Search again opened at `place`, or closed if it was open there already.
@@ -774,7 +807,7 @@ struct SourcesSheet: View {
 
     var body: some View {
         NavigationStack {
-            SourcesPage(request: request, pushed: false, onJoined: onJoined, onQueued: onQueued)
+            SourcesPage(request: request, onJoined: onJoined, onQueued: onQueued)
         }
     }
 }
@@ -836,12 +869,14 @@ private struct SourcesQueryField: View {
 /// would become "Choose a Source".
 private struct SourcesBar<Items: ToolbarContent>: ViewModifier {
     let drawn: Bool
+    /// "Choose a source" - (F4c) or "Find another copy".
+    let title: String
     @ToolbarContentBuilder let items: () -> Items
 
     @ViewBuilder func body(content: Content) -> some View {
         if drawn {
             content
-                .navigationTitle(SourcesWords.title.titled)
+                .navigationTitle(title.titled)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar(content: items)
         } else {
@@ -878,6 +913,9 @@ struct SourcesTable {
     let searched: String
     let showAll: Int?
     let clearFilters: () -> Void
+    /// (F4c) Why a person is left out of a search for another copy, in the server's words - their Get is off. nil for
+    /// everyone else, and in an ordinary Get.
+    let leftOut: (Candidate) -> String?
     /// A row's Get: the download asked for, as a card's Get asks it.
     let get: (Candidate) -> Void
 }
@@ -887,6 +925,7 @@ enum SourcesPageLook {
     static let side: CGFloat = 16           // drawn: iSources subtitle padding-left
     static let subtitleAbove: CGFloat = 2   // drawn: iSources subtitle padding-top
     static let subtitleBelow: CGFloat = 10  // drawn: iSources subtitle padding-bottom
+    static let headGap: CGFloat = 4         // own: (F4c) between the album and the lines under it
     static let sortGap: CGFloat = 8         // drawn: iSources sort line gap
     static let sortFold: CGFloat = 4        // own: the count folded under the pop-ups
     /// (R19) The query's field's words in from its well's edge.

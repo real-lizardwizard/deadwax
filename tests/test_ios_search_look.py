@@ -162,7 +162,7 @@ def test_get_opens_the_side_panels_sources_on_the_mac_and_the_sheet_on_the_phone
     # page, S1) a manual search's alone: the album page's is drawn on its page (MacGetSources,
     # test_ios_mac_get_sources.py) - (S3) and a manual search's on Requests, through the same view: no Sources tab
     tab = flat(bare(source(MAC_TAB)))
-    assert ("SourcesPage(request: get.request, pushed: false, kept: get.choices, onPage: true, onJoined: { "
+    assert ("SourcesPage(request: get.request, kept: get.choices, onPage: true, onJoined: { "
             "navigation.sourcesQueued(get.request.id) }, list:") in tab
     assert "{ guard navigation.sourcesQueued(get.request.id)" in tab
     assert ".id(get.request.id)" in tab
@@ -337,7 +337,7 @@ def test_the_macs_foot_says_what_the_speeds_are():
     assert "speeds: shownCards.map(SourcesLook.speeds)," in sheet
     # only while cards are shown: the cards through the filters, never the store's box or none passing
     cards = body(sheet, "private var shownCards: [Candidate]? {")
-    assert "storeBox(found) == nil" in cards and "return shown.isEmpty ? nil : shown" in cards
+    assert "!stands(found)" in cards and "return shown.isEmpty ? nil : shown" in cards
 
 
 # ----------------------------------------------------------------------------- by hand

@@ -279,13 +279,13 @@ Get/SourcesSheet.swift | SourcesWords.clearFilters | table: SourcesWords.clearFi
 Get/SourcesSheet.swift | SourcesWords.search | table: SourcesWords.search
 Get/SourcesSheet.swift | SourcesWords.searchAgain | table: SourcesWords.searchAgain
 Get/SourcesSheet.swift | SourcesWords.searchAgain | table: SourcesWords.searchAgain
-Get/SourcesSheet.swift | SourcesWords.title | table: SourcesWords.title
 Get/SourcesSheet.swift | SourcesWords.tryAgain | table: SourcesWords.tryAgain
 Get/SourcesSheet.swift | chip.label | table: GetSettings.Chip.label
 Get/SourcesSheet.swift | chip.label | table: GetSettings.Chip.label
 Get/SourcesSheet.swift | floor.label | table: SourcesLook.SampleRate.label
 Get/SourcesSheet.swift | order.label | table: CandidateSort.label
 Get/SourcesSheet.swift | sort.label | table: CandidateSort.label
+Get/SourcesSheet.swift | title | table: ReplaceCopy.sourcesTitle, SourcesWords.title
 Get/StoreLineView.swift | (phase == .busy ? words.busy : words.idle) | component
 Info/CreditsGroup.swift | CreditsWords.production | table: CreditsWords.production
 Info/CreditsGroup.swift | action.words | table: CreditsWords.addThem, CreditsWords.chooseRelease

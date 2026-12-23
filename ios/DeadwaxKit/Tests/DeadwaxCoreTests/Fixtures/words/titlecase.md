@@ -474,6 +474,7 @@ Not in it: server settings' choices and group names, which arrive from the serve
 | QueuePickWords.cancel | Cancel | Cancel |
 | RandomPullWords.playRandomAlbum | Play a random album | Play a Random Album |
 | ReplaceCopy.notNow | Not now | Not Now |
+| ReplaceCopy.sourcesTitle | Find another copy | Find Another Copy |
 | RequestColumns.title | Album | Album |
 | RequestColumns.title | Artist | Artist |
 | RequestColumns.title | From | From |

@@ -85,8 +85,9 @@ def test_the_tab_row_is_the_gets_own_with_sources_number_and_search_again():
     number = flat(member(row, "private var number: Int? {"))
     assert ("return MacGet.found(pending: search.pending, failed: search.error != nil, "
             "folders: search.answer?.candidates.count, boxed: boxed)") in number
-    #? (F4c) by the answer's own rule (SourcesFound.box), which SourcesPage draws by
-    assert "found.box(floor: settings.floorNow, joins: server.access.can(.request)) != nil" in number
+    #? (F4c) by the answer's own rule (SourcesFound.stands), which SourcesPage draws by: the store's box, or why no copy
+    #? of this answer could be asked for
+    assert "found.stands(floor: settings.floorNow, joins: server.access.can(.request))" in number
     # one Search Again, the Get's own: it opens the words above the filters, lit while they are open
     again = flat(member(row, "private var searchAgain: some View {"))
     assert ("Button(SourcesWords.searchAgain.titled) { get.choices.againOpen.toggle() } "
@@ -107,7 +108,7 @@ def test_the_page_draws_sources_with_no_stack_title_bar_or_second_search_again()
     sources = flat(member(code(GET_SOURCES), "struct MacGetSources: View {"))
     # the dock's hand-over, on the page: a download asked for ends the Get; a Get or a pick (not a Join) says so
     # ((S2) and the Mac's table handed in as its `list` - test_the_page_hands_its_parts_to_the_macs_drawing_...)
-    assert ("SourcesPage(request: get.request, pushed: false, kept: get.choices, onPage: true, onJoined: { "
+    assert ("SourcesPage(request: get.request, kept: get.choices, onPage: true, onJoined: { "
             "navigation.sourcesQueued(get.request.id) }, list: { (parts: SourcesOnPage) -> AnyView in "
             "AnyView(MacSourcesOnPage(parts: parts, aside: aside)) }) { guard navigation.sourcesQueued(get.request.id) "
             "else { return } player.say(RequestWords.gotten(get.request.release.album)) } "
@@ -120,7 +121,7 @@ def test_the_page_draws_sources_with_no_stack_title_bar_or_second_search_again()
     page = flat(member(sheet, "struct SourcesPage: View {"))
     # the title and bar only off the page path; no dock header, no Search again of its own, top or bottom
     #? (V3c's removal) SourcesBar's `hidden` (the dock's) gone
-    assert ".modifier(SourcesBar(drawn: !onPage) {" in page
+    assert ".modifier(SourcesBar(drawn: !onPage, title: another ? ReplaceCopy.sourcesTitle : SourcesWords.title) {" in page
     # ((S3) the dock header gone with the dock's Sources: the subtitle off the Mac's pages alone, the phone's as it was)
     assert "if !onPage, !request.subtitle.isEmpty {" in page and "dockHeader" not in sheet
     assert page.count("if !onPage { searchAgain }") == 2
@@ -168,7 +169,7 @@ def test_no_body_on_the_page_reads_the_words_being_typed():
     # `edited`: the Close's alone, in the bar's items - drawn by SourcesBar off the page path
     assert re.findall(r"\b\w+\.edited\b", sheet) == ["model.edited"]
     #? (V3c's removal) SourcesBar's `hidden` (the dock's) gone
-    items = member(sheet, ".modifier(SourcesBar(drawn: !onPage) {")
+    items = member(sheet, ".modifier(SourcesBar(drawn: !onPage, title: another ? ReplaceCopy.sourcesTitle : SourcesWords.title) {")
     assert ".escapeCloses(!model.edited)" in flat(items)
 
 
@@ -202,7 +203,8 @@ def test_the_page_hands_its_parts_to_the_macs_drawing_and_draws_no_card():
                  "let shown = Sources.sorted(through, sort)", "best: Sources.best(through)",
                  "gets: online && !ManualSearch.needsNewer(release, answer)",
                  "showAll: MacGet.showAll(found: answer.candidates.count, shown: through.count)",
-                 "clearFilters: clearFilters) { (candidate: Candidate) -> Void in get(candidate, shown: shown) }"):
+                 "clearFilters: clearFilters, leftOut: { (candidate: Candidate) -> String? in found.leftOutWords(candidate) }) "
+                 "{ (candidate: Candidate) -> Void in get(candidate, shown: shown) }"):
         assert said in table, said
     # Show All N clears the filters as Clear Filters does
     assert "Button(SourcesWords.clearFilters.titled, action: clearFilters)" in page

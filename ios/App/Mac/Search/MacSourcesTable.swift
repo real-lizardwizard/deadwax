@@ -139,6 +139,8 @@ struct MacSourcesOnPage: View {
 ///   Speed). The missing line under the row, opening every missing track where it ends in "and N more"; the edition
 ///   words and each signal (its meaning in its help) in the open part. A row is one element to VoiceOver
 ///   (MacGet.Words.row), Get and the missing list its actions.
+/// - (F4c) A person left out of a search for another copy: their Get off, why in the server's words under the row, amber
+///   as the missing line is and after it - and in the row's words to VoiceOver, with no Get among its actions.
 struct MacSourcesTable: View {
     let table: SourcesTable
     let wide: Bool
@@ -256,7 +258,7 @@ struct MacSourcesTable: View {
             Button(SourcesWords.get.titled) { table.get(row) }
                 .buttonStyle(DWButtonStyle(kind: Sources.key(row) == table.best ? .pri : .normal, size: .small))
                 .fixedSize()
-                .disabled(!table.gets)
+                .disabled(!table.gets || table.leftOut(row) != nil)
                 .accessibilityLabel(SourcesWords.getLabel(row))
         }
     }
@@ -293,8 +295,9 @@ struct MacSourcesTable: View {
     /// Get and the missing list as its actions.
     private func voice(_ row: Candidate, open: Bool, listOpen: Bool) -> MacRowVoice {
         let list = Sources.missingList(row, numbers: table.numbers)
+        let leftOut = table.leftOut(row)
         var actions: [MacRowAction] = []
-        if table.gets {
+        if table.gets, leftOut == nil {
             actions.append(MacRowAction(words: SourcesWords.getLabel(row)) { table.get(row) })
         }
         if list != nil {
@@ -302,15 +305,19 @@ struct MacSourcesTable: View {
                 toggleList(row)
             })
         }
-        return MacRowVoice(label: MacGet.Words.row(row, open: open, missing: listOpen ? list : nil), actions: actions)
+        return MacRowVoice(label: MacGet.Words.row(row, open: open, missing: listOpen ? list : nil, leftOut: leftOut),
+                           actions: actions)
     }
 
-    /// Under the row: the open part, then the missing line - nil for a closed row missing nothing.
+    /// Under the row: the open part, then the missing line, then why its person is left out - nil for a closed row with
+    /// neither.
     private func below(_ row: Candidate, open: Bool, listOpen: Bool) -> AnyView? {
         let line = Sources.missingLine(row)
-        guard open || line != nil else { return nil }
+        let leftOut = table.leftOut(row)
+        guard open || line != nil || leftOut != nil else { return nil }
         return AnyView(MacSourceBelow(candidate: row, open: open, line: line,
-                                      list: Sources.missingList(row, numbers: table.numbers), listOpen: listOpen) {
+                                      list: Sources.missingList(row, numbers: table.numbers), listOpen: listOpen,
+                                      leftOut: leftOut) {
             toggleList(row)
         })
     }
@@ -328,6 +335,8 @@ private struct MacSourceBelow: View {
     let line: String?
     let list: Sources.MissingList?
     let listOpen: Bool
+    /// (F4c) Why this person is left out of a search for another copy.
+    let leftOut: String?
     let toggle: () -> Void
 
     /// The drawing's numbers.
@@ -348,6 +357,13 @@ private struct MacSourceBelow: View {
             }
             if let line {
                 missing(line)
+            }
+            if let leftOut {
+                Text(leftOut)
+                    .font(Typeface.Mac.text(.small))
+                    .foregroundStyle(DWPalette.amberText)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(EdgeInsets(top: 0, leading: Drawn.inset, bottom: Drawn.lineBelow, trailing: Drawn.side))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

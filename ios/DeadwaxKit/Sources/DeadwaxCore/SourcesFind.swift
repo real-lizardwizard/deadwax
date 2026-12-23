@@ -145,6 +145,11 @@ public struct SourcesFound: Sendable, Equatable {
         StoreLine.drawn(store, floor: floor, joins: joins && !find.replaces)
     }
 
+    /// Something stands where the sources would be: that box, or why no source of this answer could be asked for.
+    public func stands(floor: QualityFloor?, joins: Bool) -> Bool {
+        notAsked != nil || box(floor: floor, joins: joins) != nil
+    }
+
     /// A person this search leaves out: the copy you have came from them, or theirs was refused before.
     func leavesOut(_ candidate: Candidate) -> Bool {
         if candidate.leftOut != nil { return true }

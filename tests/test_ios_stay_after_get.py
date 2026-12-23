@@ -216,7 +216,7 @@ def test_the_macs_dock_get_ends_and_the_page_stays_in_front():
                       "{ return false } endSources(got: true) return get.from != .requests }")
     # the dock's Sources tab hands over to it alone, as before - a Join saying nothing more, a Get or a pick the notice,
     # only when it ended the dock's Get - ((S3) the page's Sources, the album's and Requests', since)
-    assert ("SourcesPage(request: get.request, pushed: false, kept: get.choices, onPage: true, onJoined: { "
+    assert ("SourcesPage(request: get.request, kept: get.choices, onPage: true, onJoined: { "
             "navigation.sourcesQueued(get.request.id) }, list:") in code(MAC_TAB)
     assert ("{ guard navigation.sourcesQueued(get.request.id) else { return } "
             "player.say(RequestWords.gotten(get.request.release.album)) }") in code(MAC_TAB)
@@ -243,7 +243,7 @@ def test_a_join_from_choose_a_source_says_no_on_its_way():
     get = body(page, "private func get(_ candidate: Candidate, shown: [Candidate]) -> Bool {")
     assert "onQueued()" in get and "onJoined" not in get
     assert "var onJoined: (() -> Void)? = nil" in page and page.count("var onJoined: (() -> Void)? = nil") == 2
-    assert "SourcesPage(request: request, pushed: false, onJoined: onJoined, onQueued: onQueued)" in page
+    assert "SourcesPage(request: request, onJoined: onJoined, onQueued: onQueued)" in page
     # the phone's Join held, its line its box's words (Core's SheetHold.gone) - never "on its way" - once the sheet has
     # gone; the Mac's says nothing after its box
     view = code(GROUP)

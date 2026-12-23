@@ -66,17 +66,16 @@ def test_the_sources_sheet_is_the_page_in_a_stack_of_its_own():
     sheet = app["Get/SourcesSheet.swift"]
     wrapper = _body(sheet, "struct SourcesSheet: View {")
     #? (U8e's fix round) a Join handed over through `onJoined` where the opener gives one (nil: `onQueued`, as before)
-    assert re.search(r"NavigationStack \{\s*SourcesPage\(request: request, pushed: false, onJoined: onJoined, "
+    assert re.search(r"NavigationStack \{\s*SourcesPage\(request: request, onJoined: onJoined, "
                      r"onQueued: onQueued\)\s*\}", wrapper), wrapper
     page = _body(sheet, "struct SourcesPage: View {")
     assert "NavigationStack" not in page, "the page has no stack of its own: SourcesSheet's, or the Mac's dock"
-    #? (U8c, App Design's Q17) `pushed` has no caller pushing since the form went - left for U10, which takes dead code
-    #? out last
-    assert "let pushed: Bool" in page
-    # the Cancel only on a sheet of its own - a pushed page has Back
+    #? (F4c) `pushed`, which had no caller pushing since the form went (U8c, App Design's Q17), taken out: the Cancel is
+    #? the bar's own, and the bar is drawn on a sheet alone (SourcesBar's `drawn`)
+    assert "pushed" not in page
     cancel = page.index("placement: .cancellationAction")
-    # (the panel review's R19) nor in the Mac's dock, where there is no bar: its Close is the dock's
-    assert re.search(r"if !pushed (?:&& !docked )?\{\s*ToolbarItem\($", page[:cancel]), page[cancel - 200:cancel]
+    assert re.search(r"\.modifier\(SourcesBar\(drawn: !onPage, [^{]*\) \{\s*ToolbarItem\($", page[:cancel]), \
+        page[cancel - 200:cancel]
     # who builds which: the album's Get the sheet, and (U8c) the phone's manual search the sheet too - nobody else
     builds = {name: (code.count("SourcesSheet("), code.count("SourcesPage(")) for name, code in app.items()
               if "SourcesSheet(" in code or "SourcesPage(" in code}
@@ -92,7 +91,7 @@ def test_the_sources_sheet_is_the_page_in_a_stack_of_its_own():
     assert "Get/ManualSearchSheet.swift" not in app_sources(), "the form is retired (U8c)"
     #? (U8e's fix round) the album's Gets hand a Join over on its own (onJoined) - (S3) the Mac's one page for both its
     #? Gets, the album's and your own search's, as MacSourcesTab did for the manual search's
-    assert ("SourcesPage(request: get.request, pushed: false, kept: get.choices, onPage: true,"
+    assert ("SourcesPage(request: get.request, kept: get.choices, onPage: true,"
             in app["Mac/Search/MacGetSources.swift"])
     assert "SourcesSheet(request: request, onJoined: {" in app["Search/GroupView.swift"]
     assert "SourcesSheet(request: request) {" in app["Requests/RequestsScreen.swift"]
