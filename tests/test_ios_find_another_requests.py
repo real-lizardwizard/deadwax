@@ -281,8 +281,9 @@ def test_the_guide_says_it_with_the_apps_own_words_and_asks_checks_1342_to_1357(
         sentence = re.search(rf'public static let {name} = "([^"]*)"', words).group(1).replace("\\u{2026}", "\u2026")
         assert sentence.lower() in said.lower(), f"{name}: {sentence}"
     assert "never one that replaces a copy and is waiting for your answer" in said
-    checks = docs[docs.index("#### A download that replaces a copy, in Requests (1342-1357)"):
-                  docs.index("## What it can't do yet")]
+    # its own section, to the next heading: the next slice's checks come after it
+    at = docs.index("#### A download that replaces a copy, in Requests (1342-1357)")
+    checks = docs[at:re.compile(r" #{2,4} ").search(docs, at + 5).start()]
     numbers = [int(n) for n in re.findall(r"- \*\*(\d{4}) ", checks)]
     assert numbers == list(range(1342, 1358))
     # the last is VoiceOver's: what is refused, heard rather than seen

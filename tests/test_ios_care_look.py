@@ -1098,8 +1098,9 @@ def test_the_guide_says_it_and_asks_checks_1335_to_1341():
             "shows and the run ends" in checks and "Say how long it took and whether the album was counted." in checks)
     assert "which may hold for its whole wait" not in checks and "(with four-digit counts a run's is, known)" not in checks
     assert "the bar drops whole facts from its left side's end - see 1338-1340." in checks
-    own = docs[docs.index("#### Letting go out of reach, and the Mac's status bar (1335-1341)"):
-               docs.index("## What it can't do yet")]
+    # its own section, to the next heading: later slices' checks come after it
+    at = docs.index("#### Letting go out of reach, and the Mac's status bar (1335-1341)")
+    own = docs[at:re.compile(r" #{2,4} ").search(docs, at + 5).start()]
     assert docs.index("#### Fake FLACs in Needs a look (1325-1334)") < docs.index("#### Letting go out of reach")
     for check in range(1335, 1342):
         assert f"- **{check} " in own, check
