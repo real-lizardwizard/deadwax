@@ -1349,10 +1349,21 @@ async def join_job(request: Request, job_id: int, user: str = Depends(current_us
 #? (F4) the replacement route's refusals
 NOT_REPLACING = "That download isn't replacing a copy, so there is nothing to answer."
 NOT_OPEN = "That answer isn't open for this download as it stands now. Look at it again."
+#? ...and an answer pressed on a row that no longer shows what the download is (the apps' review, after 3.0.17): another copy in
+#? hand, or the same one somewhere else. Its own sentence, not NOT_OPEN: the same buttons may well still be
+#? open, and whoever pressed one should know why nothing happened
+CHANGED_SINCE = "This download has changed since you looked. Look again, then answer."
 
 
 class ReplacementAnswer(BaseModel):
     answer: Literal["replace", "another", "keep", "finish"]
+    #? What the row the answer was pressed on SHOWED: its `replaces.state` and the job's `username`. An answer
+    #? names no copy, and each ends in an album's songs being replaced or not with no undo - so a "Replace
+    #? anyway" asked over one peer's held copy must not be taken for the next peer's, nor a paused copy's "Try
+    #? again" (the same `replace`) for a copy that has since been checked and held. Both optional, and declared
+    #? (pydantic drops what isn't): a page or an app from before sends neither and is answered as it was.
+    state: str | None = None
+    peer: str | None = None
 
 
 @router.post("/jobs/{job_id}/replacement", dependencies=[Depends(require("library"))])
@@ -1369,6 +1380,11 @@ async def replacement(request: Request, job_id: int, body: ReplacementAnswer, us
     - `keep`: you keep the copy you have; the peer is remembered and the download never filed.
     - `finish`: a replace that stopped part done goes on from where it is.
 
+    `state` and `peer`, when sent, are what the row the answer was pressed on showed (/jobs' `replaces.state` and
+    `username`): if the job - read again under the lock - no longer stands there, or is at another source, the
+    answer is for a copy nobody was shown and is a 409 in words of its own (CHANGED_SINCE), said before whether
+    the answer is open. Left out, nothing is compared.
+
     Only recorded here, under the release's lock: the poller's next pass acts on it (poller.answer_replacement).
     """
     user = _asker(user)
@@ -1380,6 +1396,9 @@ async def replacement(request: Request, job_id: int, body: ReplacementAnswer, us
         job = await store.get_job(job_id) or job
         if not job.get("replaces"):
             raise HTTPException(status_code=409, detail=NOT_REPLACING)
+        if ((body.state is not None and body.state != replace_copy.row_state(job))
+                or (body.peer is not None and body.peer != (job.get("username") or ""))):
+            raise HTTPException(status_code=409, detail=CHANGED_SINCE)
         if body.answer not in replace_copy.answers(job, len(untried_alternatives(job))):
             raise HTTPException(status_code=409, detail=NOT_OPEN)
         if body.answer in ("replace", "finish") and not Config.organizing_enabled():

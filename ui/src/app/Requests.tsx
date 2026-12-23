@@ -2,7 +2,7 @@ import type { JSX } from 'preact'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 
 import { storeAlbum } from '../api/store'
-import type { ReplaceAnswer, StoreAlbumResponse } from '../api/types'
+import type { ReplaceAnswer, ReplaceSeen, StoreAlbumResponse } from '../api/types'
 import { isAbort, latestOnly } from '../lib/latest'
 import {
   SECTIONS, SECTION_TITLES, changes, doneLooks, type RequestRow, type RequestsView, type Section,
@@ -134,7 +134,7 @@ export function Requests({
   onCancel: (jobId: number) => Promise<void>
   onRetry: (jobId: number, samePeer?: boolean) => Promise<void>
   /** (F4b) an answer to a download that replaces a copy - useDownloadJobs' `answer`, which says its own failure on the row */
-  onAnswer?: (jobId: number, answer: ReplaceAnswer) => Promise<void>
+  onAnswer?: (jobId: number, answer: ReplaceAnswer, seen: ReplaceSeen) => Promise<void>
   onClear: () => Promise<void>
   /** a Done row's album, opened on this tab */
   onOpenAlbum?: (album: Album) => void
@@ -379,8 +379,9 @@ export function Requests({
     if (row.jobId !== null) void onRetry(row.jobId, samePeer)
   }
 
-  const answer = (row: RequestRow, said: ReplaceAnswer) => {
-    if (row.jobId !== null) void onAnswer?.(row.jobId, said)
+  //? `seen`: the copy the card's button was pressed over (JobCard), handed on as it is
+  const answer = (row: RequestRow, said: ReplaceAnswer, seen: ReplaceSeen) => {
+    if (row.jobId !== null) void onAnswer?.(row.jobId, said, seen)
   }
 
   const clear = () => {

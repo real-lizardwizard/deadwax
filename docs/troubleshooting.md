@@ -182,6 +182,11 @@ and what to do:
 - **"That answer isn't open for this download as it stands now. Look at it again."** The download
   moved on between your seeing it and your press - answered from another device, say. The row shows
   where it stands now.
+- **"This download has changed since you looked. Look again, then answer."** The row you pressed on
+  no longer showed what the download is: someone else answered it meanwhile, and it is now at another
+  source's copy, or the same copy has since been checked and is waiting. Nothing was done - an answer
+  is only ever taken for the copy you were shown. The row is read again at once; answer what it says
+  now. A **Replace anyway** question that was open closes by itself when this happens.
 - **Refused copies fill slskd's download folder.** They are left where slskd put them, as a damaged
   download's are; deadwax remembers each file and never files it later, so they are safe to delete
   from there.

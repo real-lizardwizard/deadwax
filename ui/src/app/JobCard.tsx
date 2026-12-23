@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 
-import type { ReplaceAnswer } from '../api/types'
+import type { ReplaceAnswer, ReplaceSeen } from '../api/types'
 import { GET_OFF, can, gets } from '../lib/permissions'
-import { NOT_NOW, REPLACE_ANYWAY_QUESTION, REPLACE_OFF, TO_REPLACE, type ReplaceButton } from '../lib/replaceCopy'
+import { NOT_NOW, REPLACE_ANYWAY_QUESTION, REPLACE_OFF, TO_REPLACE, questionStands, seenCopy, type AskedOver, type ReplaceButton } from '../lib/replaceCopy'
 import type { RequestRow } from '../lib/requestsView'
 import { CloseIcon, PlayIcon } from '../player/icons'
 import { TELL } from '../lib/errorWords'
@@ -180,8 +180,9 @@ export function AttentionCard({
 }: {
   row: RequestRow
   onRetry: (row: RequestRow, samePeer: boolean) => void
-  /** (F4b) an answer to a download that replaces a copy (lib/replaceCopy.ts) */
-  onAnswer?: (row: RequestRow, answer: ReplaceAnswer) => void
+  /** (F4b) an answer to a download that replaces a copy (lib/replaceCopy.ts), and the copy it was pressed over:
+   *  the row's state and peer as this card showed them - or, for a question's yes, as the question was opened over */
+  onAnswer?: (row: RequestRow, answer: ReplaceAnswer, seen: ReplaceSeen) => void
 }) {
   //? (2.0.0-player.61) Another source and Same source again start a download: Get albums' - without it, its words in their place
   const access = useAccess()
@@ -208,12 +209,23 @@ export function AttentionCard({
   //? what the download is for comes before what became of it; that the next source is being asked, after
   const purpose = replace?.note === TO_REPLACE ? replace.note : null
   const waits = replace !== null && (replace.state === 'held' || replace.state === 'paused' || replace.state === 'stopped')
-  const [asking, setAsking] = useState<ReplaceAnswer | null>(null)
-  const question = asking !== null && answers.some((button) => button.answer === asking && button.asks) && !row.busy
+  /*
+   * The question is the copy's it was asked over (lib/replaceCopy.ts questionStands): it closes when the row's
+   * peer or state changes - the next peer's held copy offers the very same answers, so "still offered" isn't
+   * enough - and is forgotten then, never to come back over another copy. Its yes sends the state and peer it
+   * was OPENED over; every other button, the row's as this card shows it. The server compares, and refuses an
+   * answer for a download that has changed since.
+   */
+  const [asking, setAsking] = useState<AskedOver | null>(null)
+  const stands = questionStands(asking, replace && looksAfter ? { ...replace, buttons: answers } : null)
+  const question = stands && !row.busy
+  useEffect(() => {
+    if (asking && !stands) setAsking(null)
+  }, [asking, stands])
   const press = (button: ReplaceButton) => {
-    if (row.busy) return
-    if (button.asks) setAsking(button.answer)
-    else onAnswer?.(row, button.answer)
+    if (row.busy || !replace) return
+    if (button.asks) setAsking({ answer: button.answer, seen: seenCopy(replace) })
+    else onAnswer?.(row, button.answer, seenCopy(replace))
   }
   const drawn = answers.length + (askAgain ? 1 : 0) + (nextPeer ? 1 : 0)
   //? the question takes the buttons' place, and focus with it: to "Not now" as it opens, back to the button as it shuts
@@ -259,12 +271,13 @@ export function AttentionCard({
               type="button"
               class="app-job-action is-secondary is-danger"
               onClick={() => {
-                const answer = asking
+                const over = asking
                 setAsking(null)
-                if (answer) onAnswer?.(row, answer)
+                //? what the question was opened over - never the row's as it is by now
+                if (over) onAnswer?.(row, over.answer, over.seen)
               }}
             >
-              <span class="app-job-action-label">{answers.find((button) => button.answer === asking)?.label}</span>
+              <span class="app-job-action-label">{answers.find((button) => button.answer === asking?.answer)?.label}</span>
             </button>
           </div>
         </div>

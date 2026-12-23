@@ -176,8 +176,9 @@ def row_of(world, slskd, job_id) -> dict:
     return next(job for job in listed if job["id"] == job_id)
 
 
-def answer(world, slskd, job_id, said):
-    return app_of(world[2], slskd).post(f"{JOBS}/{job_id}/replacement", json={"answer": said})
+def answer(world, slskd, job_id, said, **seen):
+    """An answer - with `state` and `peer` when given, what the row it was pressed on showed."""
+    return app_of(world[2], slskd).post(f"{JOBS}/{job_id}/replacement", json={"answer": said, **seen})
 
 
 # ================================================================ /enqueue with `replaces`
@@ -903,6 +904,118 @@ def test_only_a_download_that_replaces_a_copy_is_answered(world):
     assert (refused.status_code, refused.json()["detail"]) == (409, routes.NOT_REPLACING)
     assert answer(world, slskd, 999, "keep").status_code == 404
     assert app_of(store, slskd).post(f"{JOBS}/{ordinary}/replacement", json={"answer": "undo"}).status_code == 422
+
+
+# ================================================================ an answer names the copy it was pressed on
+
+def test_replace_anyway_asked_over_one_peers_copy_is_never_taken_for_the_next_peers(world, says):
+    """The question is up over the first peer's held copy; elsewhere "Try another source" is answered, and the
+    second peer's copy arrives and is held too. The row reads the same - held, the same three answers - and the
+    old question's yes must not replace the album with a copy its asker never saw."""
+    downloads, music, store = world
+    slskd = Slskd()
+    job_id = held(world, says, slskd)
+    seen = row_of(world, slskd, job_id)
+    assert (seen["replaces"]["state"], seen["username"]) == ("held", FIRST)
+    assert answer(world, slskd, job_id, "another").status_code == 200
+    poll(world, slskd)
+    says.update({NEW[SECOND][0]: BORDERLINE})
+    arrives(world, slskd, SECOND)
+    poll(world, slskd)
+    now = row_of(world, slskd, job_id)
+    assert (now["replaces"]["state"], now["username"]) == ("held", SECOND)
+    assert now["replaces"]["answers"] == seen["replaces"]["answers"] == ["replace", "another", "keep"]
+    before = job_of(world, job_id)
+
+    refused = answer(world, slskd, job_id, "replace", state=seen["replaces"]["state"], peer=seen["username"])
+
+    assert (refused.status_code, refused.json()["detail"]) == (409, routes.CHANGED_SINCE)
+    assert refused.json()["detail"] == "This download has changed since you looked. Look again, then answer."
+    assert job_of(world, job_id) == before, "nothing recorded"
+    poll(world, slskd)
+    assert job_of(world, job_id)["replaces"]["state"] == "held" and audio(world) == OLD
+    #? looked at again - the row as it is now - the same answer is taken
+    assert answer(world, slskd, job_id, "replace", state="held", peer=SECOND).status_code == 200
+    poll(world, slskd)
+    assert job_of(world, job_id)["status"] == "organized" and audio(world) == NEW[SECOND]
+
+
+def test_try_again_pressed_on_a_paused_row_never_replaces_a_copy_held_since(world, says, monkeypatch):
+    """A paused copy's "Try again" is `replace`, and so is a held copy's "Replace anyway" - which asks first. The
+    paused row is drawn; someone else presses Try again, the check runs and HOLDS the copy; the old row's button
+    must not replace the album with a doubtful copy that nobody was asked about."""
+    downloads, music, store = world
+    job_id = ask(world)
+    slskd = Slskd()
+    arrives(world, slskd, FIRST)
+    with monkeypatch.context() as patch:
+        patch.setattr(replace_copy.shutil, "disk_usage", lambda folder: type("Usage", (), {"free": 10})())
+        poll(world, slskd)
+    seen = row_of(world, slskd, job_id)
+    assert (seen["replaces"]["state"], seen["username"], seen["replaces"]["answers"]) == \
+        ("paused", FIRST, ["replace", "another", "keep"])
+    #? somebody else's Try again: checked at the next pass, and this time a song of it is doubtful
+    assert answer(world, slskd, job_id, "replace").status_code == 200
+    says.update({NEW[FIRST][1]: BORDERLINE})
+    poll(world, slskd)
+    now = row_of(world, slskd, job_id)
+    assert (now["replaces"]["state"], now["username"]) == ("held", FIRST)
+    assert "replace" in now["replaces"]["answers"], "the very answer the old row sends is open for a held copy too"
+    before = job_of(world, job_id)
+
+    refused = answer(world, slskd, job_id, "replace", state="paused", peer=FIRST)
+
+    assert (refused.status_code, refused.json()["detail"]) == (409, routes.CHANGED_SINCE)
+    assert job_of(world, job_id) == before
+    poll(world, slskd)
+    after = job_of(world, job_id)
+    assert (after["status"], after["replaces"]["state"]) == ("complete", "held"), "NOT replaced, and still held"
+    assert audio(world) == OLD
+
+
+@pytest.mark.parametrize("seen, taken", [
+    ({}, True),
+    ({"state": None, "peer": None}, True),
+    ({"state": "held", "peer": FIRST}, True),
+    ({"state": "held"}, True),
+    ({"peer": FIRST}, True),
+    ({"state": "paused"}, False),
+    ({"peer": SECOND}, False),
+    ({"state": "held", "peer": SECOND}, False),
+    ({"state": "paused", "peer": FIRST}, False),
+    ({"state": ""}, False),
+    ({"peer": ""}, False),
+])
+def test_an_answer_is_taken_only_for_the_row_it_was_pressed_on_and_as_ever_when_it_names_none(world, says, seen, taken):
+    downloads, music, store = world
+    slskd = Slskd()
+    job_id = held(world, says, slskd)
+    before = job_of(world, job_id)
+
+    answered = answer(world, slskd, job_id, "keep", **seen)
+
+    if taken:
+        assert answered.status_code == 200 and job_of(world, job_id)["replaces"]["state"] == "kept"
+    else:
+        assert (answered.status_code, answered.json()["detail"]) == (409, routes.CHANGED_SINCE)
+        assert job_of(world, job_id) == before and rows(store, "copy_refused") == []
+
+
+def test_a_row_that_changed_is_said_before_whether_the_answer_is_open(world, says):
+    """`another` isn't open with no source left (NOT_OPEN) - but pressed on a row that has changed, the reason
+    nothing happened is that it changed. And a download that replaces nothing is said first of all."""
+    downloads, music, store = world
+    slskd = Slskd()
+    job_id = held(world, says, slskd, alternatives=())
+
+    changed = answer(world, slskd, job_id, "another", state="paused", peer=FIRST)
+    assert (changed.status_code, changed.json()["detail"]) == (409, routes.CHANGED_SINCE)
+    as_it_is = answer(world, slskd, job_id, "another", state="held", peer=FIRST)
+    assert (as_it_is.status_code, as_it_is.json()["detail"]) == (409, routes.NOT_OPEN)
+    ordinary = run(store.create_job(SECOND, f"share\\{FOLDERS[SECOND]}", files_of(SECOND), RELEASE))
+    nothing = answer(world, slskd, ordinary, "keep", state="held", peer=FIRST)
+    assert (nothing.status_code, nothing.json()["detail"]) == (409, routes.NOT_REPLACING)
+    assert job_of(world, job_id)["replaces"]["state"] == "held"
 
 
 # ================================================================ a stop, and the start after it
