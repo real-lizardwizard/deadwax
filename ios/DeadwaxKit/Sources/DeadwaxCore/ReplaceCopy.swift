@@ -5,7 +5,7 @@ import Foundation
 // ios/scripts/export-replace-vectors.cjs makes by running the TypeScript as it is, checked current by
 // ui/test/iosreplace.sim.cjs). An album the audio check suspects can be looked for again on Soulseek and, when a copy
 // passes the same check, have its songs replaced where they are. The finding, the checking and the replacing are
-// deadwax's (server 3.0.12 to 3.0.17); this is what the apps make of its answers:
+// deadwax's (server 3.0.12 to 3.0.18); this is what the apps make of its answers:
 //
 // - what a download that replaces a copy says of itself on `/download/jobs` (`JobReplaces`), where its row goes
 //   (`ReplaceCopy.section`), its words, its counts and the answers it takes (`ReplaceRow`) - only the answers the server
@@ -456,20 +456,47 @@ public enum ReplaceCopy {
         access.can(.request) && access.can(.library)
     }
 
-    /// What an album's row is offered: the button, or the words in its place.
+    /// The first deadwax a copy may be asked of to replace one: its /enqueue takes `replaces`. 3.0.12 and 3.0.13 name the
+    /// folder in Find's answer, and drop `replaces` from a download without a word - it would be an ordinary Get, filed
+    /// beside the copy it was to take the place of. The web's page is never newer than its server; an app may be.
+    static let since = [3, 0, 14]
+
+    /// Whether a deadwax of `version` (/me's) can be asked for a copy to replace one.
+    public static func offered(version: String?) -> Bool { ServerVersion.reaches(version, since) }
+
+    /// What an album's row is offered: the button, the words in its place - or the button off, on a deadwax too old for
+    /// what it leads to (`since`), with why under it.
     public enum Offer: String, Sendable, Equatable {
-        case button, apply
+        case button, apply, tooOld
     }
 
     /// `offerFor`: what an album is offered - nil for nothing. `outstanding`: its issues not marked fine; `checks`: false
-    /// where the scan says this server can't check FLACs, so no copy could ever be passed.
+    /// where the scan says this server can't check FLACs, so no copy could ever be passed; `version`: /me's.
     public static func offer(releaseMbid: String?, releaseGroupMbid: String?, outstanding: [String], access: Access,
-                             checks: Bool = true) -> Offer? {
+                             checks: Bool = true, version: String?) -> Offer? {
         guard mayReplace(access), checks else { return nil }
         guard raisedBy(outstanding) != nil else { return nil }
         let release = JSText.trim(releaseMbid ?? "")
         let group = JSText.trim(releaseGroupMbid ?? "")
-        return release.isEmpty || group.isEmpty ? .apply : .button
+        if release.isEmpty || group.isEmpty { return .apply }
+        return offered(version: version) ? .button : .tooOld
+    }
+
+    /// Why the button is off on a deadwax too old for it, under it: the sentence, and its detail for whoever runs deadwax
+    /// (`seesDetail`). Nothing for the other offers.
+    public static func offWhy(_ offer: Offer, seesDetail: Bool) -> [String] {
+        guard offer == .tooOld else { return [] }
+        return seesDetail ? [notAsked, noFolderWhyHere] : [notAsked]
+    }
+
+    /// What VoiceOver hears of an offer in a row it reads as one element (the Mac's Needs a look), where the words under
+    /// the button are no element of their own: a release to apply first, why the button is off, and why the last press
+    /// opened nothing (`problem`). The button's own press is among the row's actions.
+    public static func offerSpoken(_ offer: Offer?, problem: String?, seesDetail: Bool) -> [String] {
+        guard let offer else { return [] }
+        var said = offer == .apply ? [applyFirst] : offWhy(offer, seesDetail: seesDetail)
+        if let problem { said.append(problem) }
+        return said
     }
 
     /// The issue the button goes under in an editor, which lists them all: the first of the check's still outstanding, so

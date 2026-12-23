@@ -100,7 +100,8 @@ extension EnvironmentValues {
 /// editor's line for one of the audio check's issues, and Library Care's Fake FLACs list, on both devices. For someone with
 /// BOTH Get albums and Look after the library, on an album with one of the check's issues outstanding, while deadwax can
 /// check FLACs; "Apply a Release First." in its place for an album with no release id or none for its release group; and
-/// nothing at all otherwise. Under it, why the last press opened nothing.
+/// nothing at all otherwise. Off, with why under it, on a deadwax too old to replace a copy (`ReplaceCopy.offered`): what it
+/// leads to could ask for nothing. Under it, why the last press opened nothing.
 struct FindAnotherButton: View {
     let album: ScanAlbum
     /// Whether this deadwax can check FLACs, as the scan the album is from says (LibraryScanModel.checksFLACs).
@@ -113,19 +114,25 @@ struct FindAnotherButton: View {
     @Environment(\.anotherOpener) private var opener
 
     var body: some View {
-        if let opener, let offer = Self.offer(album, checks: checks, access: server.access) {
+        if let opener, let offer = Self.offer(album, checks: checks, server: server) {
             VStack(alignment: .leading, spacing: FindAnotherLook.gap) {
                 switch offer {
-                case .button:
+                case .button, .tooOld:
                     let finding = another.finds(album.path)
                     Button((finding ? ReplaceCopy.finding : ReplaceCopy.findAnother).titled) {
                         another.find(album) { (request: GetRequest) -> Void in opener.open(request, on: navigation) }
                     }
                     .buttonStyle(DWButtonStyle(size: .small))
-                    .disabled(finding || !reachability.online)
+                    .disabled(finding || offer == .tooOld || !reachability.online)
                     .accessibilityLabel(finding ? ReplaceCopy.finding : ReplaceCopy.findAnotherLabel(AudioCheck.name(album)))
                 case .apply:
                     Text(ReplaceCopy.applyFirst.titled)
+                        .font(FindAnotherLook.face)
+                        .foregroundStyle(DWPalette.t2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                ForEach(ReplaceCopy.offWhy(offer, seesDetail: server.access.seesDetail), id: \.self) { (line: String) in
+                    Text(line)
                         .font(FindAnotherLook.face)
                         .foregroundStyle(DWPalette.t2)
                         .fixedSize(horizontal: false, vertical: true)
@@ -144,10 +151,11 @@ struct FindAnotherButton: View {
         }
     }
 
-    /// What this person is offered for the album - nil for nothing (`ReplaceCopy.offer`).
-    static func offer(_ album: ScanAlbum, checks: Bool, access: Access) -> ReplaceCopy.Offer? {
+    /// What this person is offered for the album by this deadwax - nil for nothing (`ReplaceCopy.offer`).
+    static func offer(_ album: ScanAlbum, checks: Bool, server: ServerModel) -> ReplaceCopy.Offer? {
         ReplaceCopy.offer(releaseMbid: album.releaseMbid, releaseGroupMbid: album.releaseGroupMbid,
-                          outstanding: MetadataQueue.outstanding(album), access: access, checks: checks)
+                          outstanding: MetadataQueue.outstanding(album), access: server.access, checks: checks,
+                          version: server.me?.version)
     }
 }
 

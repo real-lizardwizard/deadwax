@@ -537,8 +537,9 @@ def test_a_rerun_never_picks_and_never_resets_the_chips_and_a_get_is_as_it_was()
     #? (F4c) nor does what another copy's question came to outlast a new search (notAsked)
     assert begin.startswith("private func begin() { again = nil notAsked = nil choices.againOpen = false "
                             "let picking: SourcesSearch.Picking? = request.kind != .get || another ? nil : SourcesSearch.Picking(")
-    assert begin.endswith("model.start(client: server.client, settings: settings, picking: picking) }")
-    assert "case .fresh: start(client: client, settings: settings, picking: lastPicking)" in code(
+    assert begin.endswith("model.start(client: server.client, server: server.me?.version, settings: settings, "
+                          "picking: picking) }")
+    assert "case .fresh: start(client: client, server: server, settings: settings, picking: lastPicking)" in code(
         "Models/SourcesSearch.swift")
     # the floor landing late re-makes the chips only while none was tapped - and `touched` is handed over with them
     assert (".onChange(of: settings.settings?.floor) { _, landed in guard let landed, !touched else { return } "

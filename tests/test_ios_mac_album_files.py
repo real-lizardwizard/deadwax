@@ -56,7 +56,9 @@ def body(text: str, opening: str) -> str:
 def test_offered_from_deadwax_3_0_7_by_mes_version():
     words = code(WORDS)
     assert "static let since = [3, 0, 7]" in words
-    offered = body(words, "public static func offered(version: String?) -> Bool {")
+    assert "public static func offered(version: String?) -> Bool { ServerVersion.reaches(version, since) }" in words
+    #? (F4c) the parse, shared with Find Another Copy's own first version
+    offered = body(code(CORE / "ServerVersion.swift"), "public static func reaches(_ version: String?, _ since: [Int]) -> Bool {")
     assert offered == ('let parts = (version ?? "").prefix { $0 != "-" }.split(separator: ".", '
                        'omittingEmptySubsequences: false) let numbers = parts.compactMap { $0.allSatisfy { $0.isASCII '
                        '&& $0.isNumber } ? Int($0) : nil } return parts.count == 3 && numbers.count == 3 && '

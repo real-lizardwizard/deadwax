@@ -11,6 +11,8 @@ import Foundation
 //    nothing of a replace - so Search Again, Try Again and deadwax coming back ask as it was asked.
 //  - An answer is only ever read beside the search it answers (SourcesFound). An ordinary one makes a Get's body, which
 //    has no `replaces` at all, whatever its answer carries; another copy's makes no body, only a question (CopyQuestion).
+//    Beside the server's version as well: before 3.0.14 /enqueue dropped `replaces` without a word, and what it sent was
+//    an ordinary download - so there no answer names a folder here, whatever it says (ReplaceCopy.offered).
 //  - A question is made for one copy of that very answer: never of a person left out, never where the answer named no
 //    folder. Said yes to, it gives one consent (CopyConsent, which nothing else can make), and the body is built from the
 //    CONSENT'S own fields - the copy the question named, its files, the runners-up as they were shown then - so a list
@@ -84,7 +86,7 @@ public struct SourcesFind: Sendable, Equatable {
 
 /// Why nothing was asked for: `ReplaceCopy.notAsked` for anyone, and `why` for whoever runs deadwax.
 public enum NotAsked: Error, Sendable, Equatable {
-    /// The answer named no folder to replace: a server from before Find Another Copy.
+    /// The answer named no folder to replace, or the server is from before a download could replace one (3.0.14).
     case noFolder
     /// The search is another folder's than the one the question named.
     case otherSearch
@@ -102,14 +104,20 @@ public enum NotAsked: Error, Sendable, Equatable {
 /// A search's answer, beside the search it answers: everything Sources draws of it and every download asked from it.
 public struct SourcesFound: Sendable, Equatable {
     public let find: SourcesFind
+    /// The answer - in a search for another copy, with everyone it leaves out marked on their own cards (markingLeftOut),
+    /// which is all the cards, their order, the best match and the question go by.
     public let answer: FindCandidatesAnswer
     /// The Format it was scored by.
     public let format: FormatPreference?
+    /// The server takes a copy to replace one (ReplaceCopy.offered).
+    private let offered: Bool
 
-    public init(_ find: SourcesFind, answer: FindCandidatesAnswer, format: FormatPreference? = nil) {
+    /// `server`: the version of the deadwax that answered, as /me says it.
+    public init(_ find: SourcesFind, answer: FindCandidatesAnswer, format: FormatPreference? = nil, server: String?) {
         self.find = find
-        self.answer = answer
+        self.answer = find.replaces ? answer.markingLeftOut() : answer
         self.format = format
+        offered = ReplaceCopy.offered(version: server)
     }
 
     public var release: GetRelease { find.release }
@@ -126,15 +134,16 @@ public struct SourcesFound: Sendable, Equatable {
     /// Find's `replaces` - nil for an ordinary search, whatever its answer carries.
     public var replaces: FindReplaces? { find.replaces ? answer.replaces : nil }
 
-    /// The folder as the server spells it: what a download for this copy sends, exactly. Nil where the answer named none.
+    /// The folder as the server spells it: what a download for this copy sends, exactly. Nil where the answer named none,
+    /// and from a server that wouldn't replace it if it were sent.
     var folder: String? {
-        guard let path = replaces?.path, !path.isEmpty else { return nil }
+        guard offered, let path = replaces?.path, !path.isEmpty else { return nil }
         return path
     }
 
-    /// Another copy looked for on a server that doesn't know how (before 3.0.12): its answer names no folder, and isn't
-    /// the early one for a download on its way, which never does. Said where the sources would be - no copy of this
-    /// answer could be asked for.
+    /// Another copy looked for on a server that doesn't know how (before 3.0.14): no folder to ask about, and not the
+    /// early answer for a download on its way, which never names one. Said where the sources would be - no copy of this
+    /// answer could be asked for. The button is off there first (ReplaceCopy.Offer.tooOld).
     public var notAsked: NotAsked? {
         find.replaces && folder == nil && answer.store.downloading == nil ? .noFolder : nil
     }
@@ -150,7 +159,8 @@ public struct SourcesFound: Sendable, Equatable {
         notAsked != nil || box(floor: floor, joins: joins) != nil
     }
 
-    /// A person this search leaves out: the copy you have came from them, or theirs was refused before.
+    /// A person this search leaves out: the copy you have came from them, or theirs was refused before. Every card of
+    /// this answer says so itself; a card of an earlier one, from before they were, goes by the people this one names.
     func leavesOut(_ candidate: Candidate) -> Bool {
         if candidate.leftOut != nil { return true }
         let people = replaces?.people ?? []
@@ -235,28 +245,46 @@ public struct CopyConsent: Sendable, Equatable {
     }
 }
 
-/// The question as it stands on a Sources page: one at a time, answered once.
+/// The question as it stands on a Sources page: one at a time, answered once - and not before it could have been read. The
+/// second tap of a double tap on a copy's Get can land on the red button as its sheet comes up, and songs would be deleted
+/// for it with no undo: so a yes counts only `leastUp` after the question said it was up, by a time that only goes forward
+/// (seconds). A press before that does nothing: the question stays, to be pressed again.
 public struct CopyAsking: Sendable, Equatable {
+    /// How long a question has been up before a yes to it counts, in seconds.
+    public static let leastUp = 0.5
+
     /// The question up - nil for none.
     public private(set) var question: CopyQuestion?
+    /// When it said it was up - nil until it has: its sheet still sliding in, however slowly.
+    private var upAt: Double?
 
     public init() {}
 
-    /// A copy's Get in a search for another copy.
+    /// A copy's Get in a search for another copy. The question already up stays the question: its sheet has said it is up,
+    /// and says it once.
     public mutating func ask(_ question: CopyQuestion) {
+        guard self.question == nil else { return }
         self.question = question
+        upAt = nil
     }
 
-    /// "Get and Replace": the question's one consent. The question is over with it, so a second press - its sheet still
-    /// going down - has nothing to consent to.
-    public mutating func yes() -> CopyConsent? {
-        guard let question else { return nil }
-        self.question = nil
+    /// `question`'s sheet has come up, its slide over. Only the question up now is up, and only its first word of it counts.
+    public mutating func isUp(_ question: CopyQuestion, at now: Double) {
+        guard self.question == question, upAt == nil else { return }
+        upAt = now
+    }
+
+    /// "Get and Replace": the question's one consent, once it has been up for `leastUp`. The question is over with it, so a
+    /// second press - its sheet still going down - has nothing to consent to.
+    public mutating func yes(at now: Double) -> CopyConsent? {
+        guard let question, let upAt, now - upAt >= Self.leastUp else { return nil }
+        away()
         return CopyConsent(question)
     }
 
     /// Cancel, Escape, the sheet pulled down - and another answer landing under it, whose sources it isn't about.
     public mutating func away() {
         question = nil
+        upAt = nil
     }
 }

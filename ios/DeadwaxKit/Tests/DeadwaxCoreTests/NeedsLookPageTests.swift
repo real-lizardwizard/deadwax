@@ -97,6 +97,12 @@ import Testing
                 == "Arrival, ABBA, Looks Upsampled, No cover art, Looks Like a Lossy Copy. Stretched, measured. Lossy, measured.")
         #expect(NeedsLookWords.row(row, chips: chips, current: true)
                 == "Arrival, ABBA, Looks Upsampled, No cover art, Looks Like a Lossy Copy, Open")
+        // (F4c) what stands under a row read as one of Find Another Copy, last: a whole sentence each
+        #expect(NeedsLookWords.row(row, chips: [], current: false, evidence: ["Lossy, measured."],
+                                   another: ["Apply a release first."])
+                == "Arrival, ABBA. Lossy, measured. Apply a release first.")
+        #expect(NeedsLookWords.row(row, chips: [], current: false, another: [ReplaceCopy.askFailed])
+                == "Arrival, ABBA. MusicBrainz couldn't be asked about this album.")
         for mark in [NeedsLook.RowMark.fixed, .ignored, .deleted] {
             #expect(NeedsLookPage.evidence(NeedsLook.DrawnRow(key: album.path, album: album, mark: mark)).isEmpty)
         }

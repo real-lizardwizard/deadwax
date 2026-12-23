@@ -130,6 +130,18 @@ public struct Candidate: Decodable, Sendable, Equatable, Identifiable {
         self.leftOut = leftOut
     }
 
+    /// This copy, its person left out of the search for `person`'s reason: everything else of it as it is.
+    func leavingOut(_ person: LeftOutPerson) -> Candidate {
+        Candidate(username: username, directory: directory, directoryName: directoryName, score: score, signals: signals,
+                  matchedTracks: matchedTracks, expectedTracks: expectedTracks, audioFileCount: audioFileCount,
+                  detectedEditionTags: detectedEditionTags, discFolders: discFolders, formats: formats,
+                  uploadSpeed: uploadSpeed, measuredSpeed: measuredSpeed, measuredSamples: measuredSamples,
+                  queueLength: queueLength, hasFreeSlot: hasFreeSlot, totalSize: totalSize, bitrates: bitrates,
+                  bitDepths: bitDepths, sampleRates: sampleRates, variableBitrate: variableBitrate,
+                  missingTracks: missingTracks, missingCount: missingCount, audioExpected: audioExpected, files: files,
+                  leftOut: person)
+    }
+
     enum CodingKeys: String, CodingKey {
         case username, directory, score, signals, formats, bitrates, files
         case directoryName = "directory_name"
@@ -230,6 +242,25 @@ public struct FindCandidatesAnswer: Decodable, Sendable, Equatable {
         self.store = store
         self.manual = manual
         self.replaces = replaces
+    }
+
+    /// (F4c) This answer with everyone it leaves out marked on their own cards: a person it names in `replaces.people`, or
+    /// marks on one card of theirs, is left out on every one. The cards' words, their Gets, the order, the best match and
+    /// the question all go by the card's mark alone, so none of them can say otherwise than another.
+    func markingLeftOut() -> FindCandidatesAnswer {
+        var people = replaces?.people ?? []
+        for card in candidates {
+            if let leftOut = card.leftOut { people.append(FindReplaces.Person(username: card.username, leftOut: leftOut)) }
+        }
+        guard !people.isEmpty else { return self }
+        let marked = candidates.map { (card: Candidate) -> Candidate in
+            guard card.leftOut == nil, let person = people.first(where: { (person: FindReplaces.Person) -> Bool in
+                WebText.same(person.username, card.username)
+            }) else { return card }
+            return card.leavingOut(person.leftOut)
+        }
+        return FindCandidatesAnswer(query: query, queries: queries, responseCount: responseCount, candidates: marked,
+                                    store: store, manual: manual, replaces: replaces)
     }
 
     enum CodingKeys: String, CodingKey {
@@ -397,8 +428,9 @@ public struct EnqueueBody: Encodable, Sendable, Equatable {
     public let release: GetRelease
     public let alternatives: [Alternative]
     public let quality: JobQuality
-    /// (F4c, server 3.0.13) The album folder this copy is to REPLACE the songs of, as the server's Find spelled it. A Get
-    /// has none, and its body no such field.
+    /// (F4c, server 3.0.14) The album folder this copy is to REPLACE the songs of, as the server's Find spelled it. A Get
+    /// has none, and its body no such field. An older server drops it without a word, so it is never asked (SourcesFound's
+    /// `folder`).
     public let replaces: String?
 
     /// Made by a search's answer (`SourcesFound.get`) or by a question said yes to (`SourcesFind.replace`), and by nothing

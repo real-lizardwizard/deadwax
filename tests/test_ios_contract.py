@@ -2063,7 +2063,8 @@ def test_the_sources_sheet_runs_the_very_search_again_offline_and_lets_it_go_as_
     # as typed: never `start`, which empties it), and only a fresh Get picks
     opened = sheet.index(".onChange(of: online)")
     back = _block(sheet, sheet.index("{", opened))
-    assert "model.rerunOnReturn(client: server.client, settings: settings)" in back and "begin(" not in back
+    assert ("model.rerunOnReturn(client: server.client, server: server.me?.version, settings: settings)" in back
+            and "begin(" not in back)
     rerun = _block(search, search.index("{", search.index("func rerunOnReturn(")))
     assert "SourcesRun.onReturn(lastRun, error: search.error)" in rerun
     #? (F4c) of the search it is, which nothing hands it anew: its release and what it is for are fixed as it is made

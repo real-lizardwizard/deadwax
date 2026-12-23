@@ -36,15 +36,16 @@ import Testing
                                     replaces: replaces)
     }
 
-    static func found(_ find: SourcesFind, _ answer: FindCandidatesAnswer) -> SourcesFound {
-        SourcesFound(find, answer: answer, format: .preferLossless)
+    static func found(_ find: SourcesFind, _ answer: FindCandidatesAnswer, server: String? = "3.0.14") -> SourcesFound {
+        SourcesFound(find, answer: answer, format: .preferLossless, server: server)
     }
 
-    /// The question's one consent, as a page gives it.
+    /// The question's one consent, as a page gives it: asked, up, and pressed once it could have been read.
     static func yes(_ question: CopyQuestion) throws -> CopyConsent {
         var asking = CopyAsking()
         asking.ask(question)
-        let consent = asking.yes()
+        asking.isUp(question, at: 100)
+        let consent = asking.yes(at: 101)
         return try #require(consent)
     }
 
@@ -232,18 +233,71 @@ import Testing
         let bob = Self.copy("bob")
         let question = try #require(Self.found(Self.another, Self.answer([bob])).question(bob, shown: [bob]))
         var asking = CopyAsking()
-        let unasked = asking.yes()
+        let unasked = asking.yes(at: 9)
         #expect(unasked == nil, "nothing asked")
         asking.ask(question)
         #expect(asking.question == question)
-        let first = asking.yes()
-        let second = asking.yes()
+        asking.isUp(question, at: 10)
+        let first = asking.yes(at: 11)
+        let second = asking.yes(at: 11)
         #expect(first != nil)
         #expect(second == nil && asking.question == nil, "a second press")
         asking.ask(question)
+        asking.isUp(question, at: 20)
         asking.away()
-        let cancelled = asking.yes()
+        let cancelled = asking.yes(at: 30)
         #expect(cancelled == nil, "after Cancel")
+        // and its being up is over with it: asked again, it is up only once it says so again
+        asking.ask(question)
+        let early = asking.yes(at: 40)
+        #expect(early == nil && asking.question == question)
+    }
+
+    /// The second tap of a double tap on a copy's Get can land on the red button: a yes counts only half a second after
+    /// the question said it was up, never from the tap that asked it - and before that a press does nothing at all.
+    @Test func aYesCountsOnlyOnceTheQuestionCouldHaveBeenRead() throws {
+        let bob = Self.copy("bob")
+        let question = try #require(Self.found(Self.another, Self.answer([bob])).question(bob, shown: [bob]))
+        #expect(CopyAsking.leastUp == 0.5)
+        // asked at 100, its sheet a slow slide: however long that takes, no yes counts before it says it is up
+        var asking = CopyAsking()
+        asking.ask(question)
+        for now in [100, 100.4, 100.6, 160] {
+            let sliding = asking.yes(at: now)
+            #expect(sliding == nil && asking.question == question, "still sliding at \(now)")
+        }
+        // up at 200: either side of the half second, the question staying for the press that counts
+        asking.isUp(question, at: 200)
+        for now in [200, 200.1, 200.499] {
+            let soon = asking.yes(at: now)
+            #expect(soon == nil && asking.question == question, "too soon at \(now)")
+        }
+        // its sheet saying so again (something over it gone) doesn't begin the half second again
+        asking.isUp(question, at: 200.4)
+        let read = asking.yes(at: 200.5)
+        #expect(read != nil && asking.question == nil)
+    }
+
+    /// One question at a time: a press on another copy's Get as the first one's sheet comes up changes nothing of it, and
+    /// only its own sheet says it is up.
+    @Test func theQuestionUpIsTheOneAsked() throws {
+        let cards = [Self.copy("bob"), Self.copy("amy")]
+        let found = Self.found(Self.another, Self.answer(cards))
+        let bobs = try #require(found.question(cards[0], shown: cards))
+        let amys = try #require(found.question(cards[1], shown: cards))
+        var asking = CopyAsking()
+        asking.ask(bobs)
+        asking.isUp(bobs, at: 10)
+        asking.ask(amys)
+        asking.ask(bobs)
+        #expect(asking.question == bobs)
+        let consent = asking.yes(at: 10.5)
+        #expect(consent?.candidate.username == "bob", "and it is still up: asked for twice, answered as it was")
+        // the first one's sheet, going, says nothing for the second
+        asking.ask(amys)
+        asking.isUp(bobs, at: 11)
+        let early = asking.yes(at: 12)
+        #expect(early == nil && asking.question == amys)
     }
 
     // MARK: which folder
@@ -284,6 +338,30 @@ import Testing
             #expect(try Self.sentFolder(find.replace(try Self.yes(question)).get()) == Array(path.utf8))
         }
         #expect(Array(debut.path.utf8) != Array(composed.utf8))
+    }
+
+    /// 3.0.12 and 3.0.13 name the folder and mark who is left out, and drop `replaces` from the download sent back: a yes
+    /// there would be an ordinary Get. So their answers are read as the older ones that name none - no question, so no
+    /// consent and no body - and said the same. As is a server whose version isn't known.
+    @Test func aServerThatWouldDropTheFolderIsNeverAsked() {
+        let bob = Self.copy("bob")
+        let coming = StoreStateAnswer(downloading: DownloadInFlight(jobId: 1, status: "queued", username: "x", files: 1,
+                                                                    doneFiles: 0))
+        for server in ["3.0.11", "3.0.12", "3.0.13", "3.0.13-player.9", "x", nil] as [String?] {
+            let found = Self.found(Self.another, Self.answer([bob]), server: server)
+            let said = server ?? "nil"
+            #expect(found.question(bob, shown: [bob]) == nil, "\(said)")
+            #expect(found.get(bob, shown: [bob]) == nil, "nor an ordinary Get of it: \(said)")
+            #expect(found.notAsked == .noFolder && found.stands(floor: nil, joins: true), "\(said)")
+            #expect(Self.found(Self.another, Self.answer([], store: coming), server: server).notAsked == nil, "\(said)")
+            // an ordinary search is every server's, as it was
+            let ordinary = Self.found(Self.get, Self.answer([bob], path: nil), server: server)
+            #expect(ordinary.get(bob, shown: [bob]) != nil && ordinary.notAsked == nil, "\(said)")
+        }
+        for server in ["3.0.14", "3.0.19", "3.1.0", "4.0.0"] {
+            let found = Self.found(Self.another, Self.answer([bob]), server: server)
+            #expect(found.question(bob, shown: [bob]) != nil && found.notAsked == nil, "\(server)")
+        }
     }
 
     /// A server from before Find Another Copy (3.0.8 to 3.0.11) names no folder: nothing can be asked about, let alone
@@ -341,6 +419,60 @@ import Testing
         #expect(found.leftOutWords(jane) == "The copy you have came from here" && found.leftOutWords(cards[1]) == nil)
     }
 
+    /// Whichever half of the answer says it - a card's own mark, or the people beside the cards - a person is left out on
+    /// every card of theirs, and all that reads a card goes by the one mark: its words, its place, the best match, the
+    /// question and the runners-up. So no card has a live Get that does nothing.
+    @Test func everythingGoesByOneMark() throws {
+        let refused = LeftOutPerson(reason: "refused", why: "lossy", words: "Their copy was refused")
+        let cards = [Self.copy("jane", score: 1, size: 9), Self.copy("bob", score: 0.5, size: 1),
+                     Self.copy("kim", "Third", score: 0.95, size: 8, leftOut: refused),
+                     Self.copy("kim", "Third (Deluxe)", score: 0.9, size: 7), Self.copy("Jane", score: 0.4, size: 2)]
+        let people = [FindReplaces.Person(username: "jane", leftOut: Self.source)]
+        let found = Self.found(Self.another, Self.answer(cards, people: people))
+        let read = found.answer.candidates
+        #expect(read.map(\.username) == cards.map(\.username) && read.map(\.files) == cards.map(\.files))
+        #expect(read.map { (each: Candidate) -> String? in found.leftOutWords(each) }
+                == ["The copy you have came from here", nil, "Their copy was refused", "Their copy was refused", nil])
+        #expect(Sources.best(read) == Sources.key(cards[1]))
+        for sort in CandidateSort.allCases {
+            let shown = Sources.sorted(read, sort)
+            #expect(shown.prefix(2).allSatisfy { $0.leftOut == nil } && shown.dropFirst(2).allSatisfy { $0.leftOut != nil })
+            for card in shown {
+                let question = found.question(card, shown: shown)
+                #expect((question == nil) == (found.leftOutWords(card) != nil), "\(card.username) \(card.directory)")
+                if let question { #expect(question.runnersUp.allSatisfy { $0.leftOut == nil }) }
+            }
+        }
+        // an ordinary search's cards are as they came
+        #expect(Self.found(Self.get, Self.answer(cards, people: people)).answer.candidates == cards)
+    }
+
+    /// Marking a card changes nothing else of it: every other thing a card has is there after as before.
+    @Test func aCardMarkedIsOtherwiseTheSame() throws {
+        let json = #"""
+        {"username": "jane", "directory": "Music\\Third", "directory_name": "Third", "score": 0.9,
+         "signals": {"tracks": 1, "edition": 0.5}, "matched_tracks": 10, "expected_tracks": 11, "audio_file_count": 12,
+         "detected_edition_tags": ["deluxe"], "disc_folders": ["CD1"], "formats": ["flac"], "upload_speed": 5,
+         "measured_speed": 6, "measured_samples": 7, "queue_length": 8, "has_free_slot": true, "total_size": 9,
+         "bitrates": [900], "bit_depths": [24], "sample_rates": [96000], "variable_bitrate": true,
+         "missing_tracks": [{"position": 3, "title": "Nylon Smile"}], "missing_count": 1, "audio_expected": 13,
+         "files": [{"filename": "Music\\Third\\01.flac", "size": 14}]}
+        """#
+        let card = try JSONDecoder().decode(Candidate.self, from: Data(json.utf8))
+        let marked = card.leavingOut(Self.source)
+        #expect(marked.leftOut == Self.source)
+        let blank = Candidate(username: "", score: 0)
+        let fields = Array(Mirror(reflecting: card).children)
+        let after = Array(Mirror(reflecting: marked).children)
+        let none = Array(Mirror(reflecting: blank).children)
+        #expect(fields.count == 26, "a field more: put it in the JSON here, and in leavingOut")
+        for (at, field) in fields.enumerated() where field.label != "leftOut" {
+            let label = field.label ?? ""
+            #expect(String(describing: field.value) == String(describing: after[at].value), "\(label)")
+            #expect(String(describing: field.value) != String(describing: none[at].value), "the JSON has \(label)")
+        }
+    }
+
     // MARK: what it says
 
     /// The question says what the scan knows until the album's files are read, and what they are once they are - its songs
@@ -392,6 +524,43 @@ import Testing
         for issue in AudioCheck.issues { #expect(ReplaceCopy.raisedBy(["no_cover", issue]) == issue) }
         #expect(ReplaceCopy.raisedBy(["no_cover"] + AudioCheck.issues.reversed()) == AudioCheck.issues.last)
         #expect(ReplaceCopy.raisedBy(["no_cover", "no_release"]) == nil && ReplaceCopy.raisedBy([]) == nil)
+    }
+
+    /// On a deadwax too old to replace a copy the button is there and off, with why under it - for the people and the
+    /// albums it would have been offered to, and nobody else.
+    @Test func onAnOldDeadwaxTheButtonIsOffAndSaysWhy() throws {
+        let issue = try #require(AudioCheck.issues.first)
+        let both = Access(user: "ethan", permissions: [.request, .library], on: true, unverified: false, admin: false)
+        let listener = Access(user: "ada", permissions: [.request], on: true, unverified: false, admin: false)
+        func offer(_ version: String?, _ access: Access, release: String = "r", issues: [String]? = nil,
+                   checks: Bool = true) -> ReplaceCopy.Offer? {
+            ReplaceCopy.offer(releaseMbid: release, releaseGroupMbid: "g", outstanding: issues ?? [issue], access: access,
+                              checks: checks, version: version)
+        }
+        for version in ["3.0.11", "3.0.12", "3.0.13", nil] as [String?] { #expect(offer(version, both) == .tooOld) }
+        for version in ["3.0.14", "3.0.19", "4.0.0"] { #expect(offer(version, both) == .button) }
+        for version in ["3.0.13", "3.0.14"] {
+            #expect(offer(version, listener) == nil && offer(version, both, issues: []) == nil)
+            #expect(offer(version, both, checks: false) == nil)
+            #expect(offer(version, both, release: "") == .apply, "a release first, whatever the server")
+        }
+        // the sentence for anyone, its detail for whoever runs deadwax
+        #expect(ReplaceCopy.offWhy(.tooOld, seesDetail: false) == [ReplaceCopy.notAsked])
+        #expect(ReplaceCopy.offWhy(.tooOld, seesDetail: true) == [ReplaceCopy.notAsked, ReplaceCopy.noFolderWhyHere])
+        for other in [ReplaceCopy.Offer.button, .apply] { #expect(ReplaceCopy.offWhy(other, seesDetail: true).isEmpty) }
+    }
+
+    /// In a row VoiceOver reads as one element, all that stands under it is in what is read: a release to apply first, why
+    /// the button is off, why its last press opened nothing.
+    @Test func aRowReadAsOneSaysWhatStandsUnderIt() {
+        func said(_ offer: ReplaceCopy.Offer?, _ problem: String? = nil, detail: Bool = false) -> [String] {
+            ReplaceCopy.offerSpoken(offer, problem: problem, seesDetail: detail)
+        }
+        #expect(said(.button).isEmpty && said(nil, ReplaceCopy.notFound).isEmpty)
+        #expect(said(.button, ReplaceCopy.notFound) == [ReplaceCopy.notFound])
+        #expect(said(.apply) == ["Apply a release first."])
+        #expect(said(.tooOld) == [ReplaceCopy.notAsked])
+        #expect(said(.tooOld, detail: true) == [ReplaceCopy.notAsked, ReplaceCopy.noFolderWhyHere])
     }
 
     // MARK: the look-up

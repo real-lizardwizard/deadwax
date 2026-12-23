@@ -321,7 +321,7 @@ struct SourcesPage: View {
             getFailure = nil
             //? nothing answered it, or not in time (this fires only on deadwax coming back): the very search again - a
             //? search again by hand stays one, its words and the chips as you left them, and never picks
-            model.rerunOnReturn(client: server.client, settings: settings)
+            model.rerunOnReturn(client: server.client, server: server.me?.version, settings: settings)
         }
         .onChange(of: model.landed) { (_: Int, _: Int) -> Void in notAsked = nil }
         // (F4c) the one question before a copy takes the album's place - put away by Cancel, a pull down, and another
@@ -333,7 +333,8 @@ struct SourcesPage: View {
             replaced = false
             onQueued()
         }) { (question: CopyQuestion) in
-            ReplaceCopySheet(question: question, cancel: { model.away() }, replace: { replaceCopy() })
+            ReplaceCopySheet(question: question, isUp: { model.isUp(question) }, cancel: { model.away() },
+                             replace: { replaceCopy() })
                 .macSheet()
         }
     }
@@ -354,7 +355,7 @@ struct SourcesPage: View {
                 guard online else { return .offline }
                 return get(candidate, shown: list) ? .asked : .notAsked
             })
-        model.start(client: server.client, settings: settings, picking: picking)
+        model.start(client: server.client, server: server.me?.version, settings: settings, picking: picking)
     }
 
     /// The same pressing again, with the field's query where it was edited - Search again closed as it starts.
@@ -363,7 +364,7 @@ struct SourcesPage: View {
         notAsked = nil
         choices.againOpen = false
         againFocused = false
-        model.requery(client: server.client, settings: settings)
+        model.requery(client: server.client, server: server.me?.version, settings: settings)
     }
 
     /// The folders through the chips and the sample-rate floor, in the server's order (best match first).

@@ -35,13 +35,7 @@ struct SheetGoing: UIViewControllerRepresentable {
 
         required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
-        override func loadView() {
-            let view = UIView()
-            view.isUserInteractionEnabled = false
-            view.isAccessibilityElement = false
-            view.accessibilityElementsHidden = true
-            self.view = view
-        }
+        override func loadView() { view = UIView.unseen() }
 
         override func viewWillDisappear(_ animated: Bool) {
             super.viewWillDisappear(animated)
@@ -62,5 +56,48 @@ struct SheetGoing: UIViewControllerRepresentable {
             while let parent = top.parent { top = parent }
             return top.isBeingDismissed
         }
+    }
+}
+
+/// (F4c) Says once the sheet it is drawn in has come up - its slide over: UIKit's viewDidAppear, which comes as the
+/// transition ends. SwiftUI's onAppear comes as it begins.
+struct SheetUp: UIViewControllerRepresentable {
+    let up: () -> Void
+
+    func makeUIViewController(context: Context) -> Watcher {
+        Watcher(up: up)
+    }
+
+    func updateUIViewController(_ watcher: Watcher, context: Context) {
+        watcher.up = up
+    }
+
+    final class Watcher: UIViewController {
+        var up: () -> Void
+
+        init(up: @escaping () -> Void) {
+            self.up = up
+            super.init(nibName: nil, bundle: nil)
+        }
+
+        required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+        override func loadView() { view = UIView.unseen() }
+
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            up()
+        }
+    }
+}
+
+private extension UIView {
+    /// A view that is only there to be told: nothing to see, to touch or to say.
+    static func unseen() -> UIView {
+        let view = UIView()
+        view.isUserInteractionEnabled = false
+        view.isAccessibilityElement = false
+        view.accessibilityElementsHidden = true
+        return view
     }
 }

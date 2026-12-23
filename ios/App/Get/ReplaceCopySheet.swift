@@ -13,8 +13,12 @@ import SwiftUI
 ///   it as it was; nothing of it is an error to show.
 /// - Out of reach, Get and Replace is off with the rest of deadwax: nothing could be asked of it.
 /// - It sends nothing itself: `replace` is Sources' (SourcesSearch.replace), which takes the question's one consent.
+/// - The second tap of a double tap on the copy's Get can land on the red button: it says when it has come up (`isUp`,
+///   SheetUp), and a press before it has been up for half a second does nothing (CopyAsking). The button isn't drawn dim
+///   for that long: nobody who has read the question is that quick.
 struct ReplaceCopySheet: View {
     let question: CopyQuestion
+    let isUp: () -> Void
     let cancel: () -> Void
     let replace: () -> Void
 
@@ -61,6 +65,7 @@ struct ReplaceCopySheet: View {
             }
         }
         .presentationBackground(ManageLook.sheetGround)
+        .background(SheetUp(up: isUp))
         .task {
             guard let client = server.client else { return }
             files = try? await client.albumFiles(folder: question.target.path)

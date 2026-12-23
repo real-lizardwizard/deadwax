@@ -126,8 +126,9 @@ def test_the_searchs_aim_is_fixed_and_every_run_of_it_asks_by_it():
     assert "nonisolated let find: SourcesFind" in search
     for declared in ("func start(client:", "func requery(client:", "func rerunOnReturn(client:"):
         assert declared in search, "no run takes a release, or an aim"
-    run = flat(body(search, "private func run(_ kind: SourcesRun, client: DeadwaxClient?, settings: GetSettingsModel) {"))
-    assert "let find = self.find" in run and "SourcesFound(find, answer: answer, format: format)" in run
+    run = flat(body(search, "private func run(_ kind: SourcesRun, client: DeadwaxClient?, server: String?, "
+                            "settings: GetSettingsModel) {"))
+    assert "let find = self.find" in run and "SourcesFound(find, answer: answer, format: format, server: server)" in run
     # a question is about the answer it was asked over: it goes as a search starts, as an answer lands, as the page does
     assert run.count("asking.away()") == 2
     assert "asking.away()" in body(search, "func close() {")
@@ -140,6 +141,24 @@ def test_the_searchs_aim_is_fixed_and_every_run_of_it_asks_by_it():
     typed = [name for name, aims in makes.items() if "find" in aims]
     assert typed == ["Mac/Requests/MacRequestsPage.swift", "Requests/RequestsScreen.swift"]
     assert all("let find = SourcesFind(GetRelease.manual(" in bare(source(name)) for name in typed)
+
+
+def test_no_answer_is_read_without_the_servers_version():
+    # deadwax 3.0.12 and 3.0.13 name the folder and drop `replaces` from the download, which would be an ordinary Get
+    # filed beside the copy: the version is in the answer's own type, which can't be made without it (FindAnotherCopyTests)
+    made = bare(core(FIND))
+    assert ("public init(_ find: SourcesFind, answer: FindCandidatesAnswer, format: FormatPreference? = nil, "
+            "server: String?) {") in made, "no default: whoever makes one says which deadwax answered"
+    assert "static let since = [3, 0, 14]" in bare(core("ReplaceCopy.swift"))
+    # /me's as it is when the search is begun: a Get or Try Again, Search Again, and deadwax back
+    sheet = flat(bare(source(SHEET)))
+    for run in ("start", "requery", "rerunOnReturn"):
+        assert f"model.{run}(client: server.client, server: server.me?.version, settings: settings" in sheet, run
+    assert sheet.count("server.me?.version") == 3
+    # the parse is one, shared with the album files' columns
+    assert "ServerVersion.reaches(version, since)" in bare(core("ReplaceCopy.swift"))
+    assert "ServerVersion.reaches(version, since)" in bare(core("AlbumFilesColumns.swift"))
+    assert who_calls(core_code(), r"omittingEmptySubsequences: false\)\s+let numbers") == ["ServerVersion.swift"]
 
 
 def test_every_press_on_a_source_asks_the_question():
@@ -189,13 +208,34 @@ def test_the_page_says_what_the_search_is_for_and_picks_nothing():
 def test_the_red_button_sends_once():
     # (f) the question's one consent is taken with it (CopyAsking), then once a search (`download`), as every Get
     replace = flat(body(bare(source(SEARCH)), "func replace() -> Result<EnqueueBody, NotAsked>? {"))
-    assert replace == "func replace() -> Result<EnqueueBody, NotAsked>? { guard let consent = asking.yes() else { return nil } " \
-                      "return find.replace(consent) }"
+    assert replace == "func replace() -> Result<EnqueueBody, NotAsked>? { guard let consent = asking.yes(at: " \
+                      "Monotonic.seconds()) else { return nil } return find.replace(consent) }"
     assert "guard model.download() else { return false }" in flat(bare(source(SHEET)))
     # the sheet itself sends nothing
     asked = bare(source(ASK))
     for sends in ("enqueue", "client.find", "requests", "RequestsModel"):
         assert sends not in asked, sends
+
+
+def test_a_double_taps_second_tap_is_no_yes():
+    # a yes counts half a second after the question said it was up (CopyAsking, FindAnotherCopyTests), and it says so
+    # once its slide is over - UIKit's viewDidAppear - never as it begins, nor from the tap that asked it
+    asked = flat(bare(source(ASK)))
+    assert ".background(SheetUp(up: isUp))" in asked and "onAppear" not in asked
+    sheet = flat(bare(source(SHEET)))
+    assert "ReplaceCopySheet(question: question, isUp: { model.isUp(question) }, cancel:" in sheet
+    assert sheet.count("isUp(") == 1, "from the question's sheet alone"
+    search = bare(source(SEARCH))
+    assert flat(body(search, "func isUp(_ question: CopyQuestion) {")) == (
+        "func isUp(_ question: CopyQuestion) { asking.isUp(question, at: Monotonic.seconds()) }")
+    assert search.count("asking.isUp(") == 1
+    up = flat(body(bare(source("Get/SheetGoing.swift")), "struct SheetUp: UIViewControllerRepresentable {"))
+    assert "override func viewDidAppear(_ animated: Bool) { super.viewDidAppear(animated) up() }" in up
+    assert up.count("up()") == 1
+    # a press too soon does nothing at all: nothing said, the question left up, its button not drawn dim for it
+    press = flat(body(bare(source(SHEET)), "private func replaceCopy() {"))
+    assert press.startswith("private func replaceCopy() { guard online, let said = model.replace() else { return } switch")
+    assert asked.count(".disabled(") == 1, "out of reach, and nothing else"
 
 
 # ---------------------------------------------------------------------------- the question
@@ -258,8 +298,11 @@ def test_the_button_downloads_nothing_and_opens_only_the_newest():
     host = text[text.index("struct FindAnotherHost: ViewModifier"):]
     assert ".onDisappear { another.stop() }" in host and host.count("another.stop()") == 2
     assert "if next == nil { opener.getting?.search.close() }" in host
-    # out of reach it is off with the rest
-    assert ".disabled(finding || !reachability.online)" in text
+    # out of reach it is off with the rest - and on a deadwax too old to replace a copy, with why under it
+    assert ".disabled(finding || offer == .tooOld || !reachability.online)" in text
+    assert "ForEach(ReplaceCopy.offWhy(offer, seesDetail: server.access.seesDetail), id: \\.self) { (line: String) in " \
+           "Text(line)" in text
+    assert "access: server.access, checks: checks, version: server.me?.version)" in text
 
 
 def test_both_editors_stay_as_they_were_under_the_sources():

@@ -102,28 +102,30 @@ final class SourcesSearch {
 
     /// A Get, or Try again: the pressing searched for afresh, the last album's query let go (a search again would take
     /// it for an edit) - and a pick made as it lands, when When I tap Get says so (`picking`).
-    func start(client: DeadwaxClient?, settings: GetSettingsModel, picking: Picking? = nil) {
+    /// (F4c) `server`, in every run: deadwax's version as /me says it now, which the answer is read beside (SourcesFound).
+    func start(client: DeadwaxClient?, server: String?, settings: GetSettingsModel, picking: Picking? = nil) {
         guard !closed else { return }
         query = ""
         shownQuery = ""
         lastPicking = picking
-        run(.fresh, client: client, settings: settings)
+        run(.fresh, client: client, server: server, settings: settings)
     }
 
     /// The same pressing searched again - with the field's query only when it was edited. Never picks.
-    func requery(client: DeadwaxClient?, settings: GetSettingsModel) {
+    func requery(client: DeadwaxClient?, server: String?, settings: GetSettingsModel) {
         guard search != nil else { return }
-        run(.requery(override: Sources.queryOverride(query, shownQuery)), client: client, settings: settings)
+        run(.requery(override: Sources.queryOverride(query, shownQuery)), client: client, server: server,
+            settings: settings)
     }
 
     /// (Slice 3's review, finding 1) deadwax is back: a search that failed for want of it runs again as the very run it
     /// was (SourcesRun.onReturn) - a Get or Try again afresh, with its pick; a search again by hand with the query it
     /// sent and the field left as typed (a fresh start would empty it), never picking. Nothing otherwise.
-    func rerunOnReturn(client: DeadwaxClient?, settings: GetSettingsModel) {
+    func rerunOnReturn(client: DeadwaxClient?, server: String?, settings: GetSettingsModel) {
         guard let search, let kind = SourcesRun.onReturn(lastRun, error: search.error) else { return }
         switch kind {
-        case .fresh: start(client: client, settings: settings, picking: lastPicking)
-        case .requery: run(kind, client: client, settings: settings)
+        case .fresh: start(client: client, server: server, settings: settings, picking: lastPicking)
+        case .requery: run(kind, client: client, server: server, settings: settings)
         }
     }
 
@@ -153,15 +155,21 @@ final class SourcesSearch {
         asking.ask(question)
     }
 
+    /// The question's sheet is up, its slide over: from here a yes to it can count (CopyAsking.leastUp).
+    func isUp(_ question: CopyQuestion) {
+        asking.isUp(question, at: Monotonic.seconds())
+    }
+
     /// Cancel, and the sheet pulled down: nothing is asked for.
     func away() {
         asking.away()
     }
 
     /// "Get and Replace": the question's one download, or why there is none - nil where no question is up (a second press
-    /// of the button, its sheet still going down).
+    /// of the button, its sheet still going down), and where it has only just come up (the second tap of a double tap on
+    /// the copy's Get): that one stays.
     func replace() -> Result<EnqueueBody, NotAsked>? {
-        guard let consent = asking.yes() else { return nil }
+        guard let consent = asking.yes(at: Monotonic.seconds()) else { return nil }
         return find.replace(consent)
     }
 
@@ -178,7 +186,7 @@ final class SourcesSearch {
         asked = false
     }
 
-    private func run(_ kind: SourcesRun, client: DeadwaxClient?, settings: GetSettingsModel) {
+    private func run(_ kind: SourcesRun, client: DeadwaxClient?, server: String?, settings: GetSettingsModel) {
         guard !closed else { return }
         stop()
         let number = runs
@@ -204,7 +212,7 @@ final class SourcesSearch {
                 guard number == self.runs, !Task.isCancelled, !self.closed else { return }
                 self.landed += 1
                 self.asking.away()
-                let found = SourcesFound(find, answer: answer, format: format)
+                let found = SourcesFound(find, answer: answer, format: format, server: server)
                 self.search = Search(find: find, pending: false, found: found)
                 self.query = answer.query
                 self.shownQuery = answer.query

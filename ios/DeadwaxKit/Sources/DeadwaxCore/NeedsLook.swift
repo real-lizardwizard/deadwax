@@ -706,12 +706,14 @@ public enum NeedsLookWords {
     public static func stepped(_ nav: NeedsLook.Nav, album: String) -> String { "\(nav.place): \(album)" }
 
     /// A row to VoiceOver, read once: its title, its byline, and its chips or mark - "The Slow Rush, Tame Impala,
-    /// New, No cover art" - and (F3b) the audio check's sentences last, after Open: the short words first.
+    /// New, No cover art" - and (F3b) the audio check's sentences last, after Open: the short words first. (F4c) After
+    /// them `another`, what stands under the row of Find Another Copy (ReplaceCopy.offerSpoken) where the row is read as one.
     public static func row(_ row: NeedsLook.DrawnRow, chips: [String], current: Bool,
-                           evidence: [String] = []) -> String {
+                           evidence: [String] = [], another: [String] = []) -> String {
         let said = ([NeedsLook.title(row.album), NeedsLook.byline(row.album)] + chips + (current ? [currentWord] : []))
             .filter { !$0.isEmpty }.joined(separator: ", ")
-        return evidence.isEmpty ? said : "\(said). \(evidence.joined(separator: " "))"
+        let after = evidence + another
+        return after.isEmpty ? said : "\(said). \(after.joined(separator: " "))"
     }
     public static let currentWord = "Open"
 }

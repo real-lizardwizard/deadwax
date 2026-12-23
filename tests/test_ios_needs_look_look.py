@@ -284,7 +284,10 @@ def test_the_macs_list_is_drawn_as_NeedsALook():
     assert "width: .fixed(MacNeedsLookLook.artistWidth)" in listing and "width: .fixed(MacNeedsLookLook.issuesWidth)" in listing
     assert ("MacRowVoice(label: NeedsLookWords.row(row, chips: chipWords(row), current: row.key == open, "
             #? (F4c) Find Another Copy its one action, where the row has the button (tests/test_ios_find_another_ask.py)
-            "evidence: NeedsLookPage.evidence(row)), actions: anotherActions(row))") in listing
+            "evidence: NeedsLookPage.evidence(row), another: anotherSpoken(row)), actions: anotherActions(row))") in listing
+    #? ...and what stands under it said with the row: a release to apply first, why it is off, why its press opened nothing
+    assert ("private func anotherSpoken(_ row: NeedsLook.DrawnRow) -> [String] { ReplaceCopy.offerSpoken(offer(row), "
+            "problem: another.problem(at: row.album.path), seesDetail: server.access.seesDetail) }") in listing
     assert ".help(NeedsLookPage.help(row, chips: chips.map(\\.words)))" in listing
     # the title and every chip; else the first and how many more; else the title alone
     assert ("ViewThatFits(in: .horizontal) { titled(title, chips, shown: chips.count) titled(title, chips, shown: 1) "

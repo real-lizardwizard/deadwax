@@ -232,7 +232,7 @@ struct NeedsLookScreen: View {
     /// what became of, nor while its rows are held after one (NeedsALook.tsx).
     private func offersAnother(_ row: NeedsLook.DrawnRow) -> Bool {
         row.mark == nil && model.ending == nil
-            && FindAnotherButton.offer(row.album, checks: model.scan.checksFLACs, access: server.access) != nil
+            && FindAnotherButton.offer(row.album, checks: model.scan.checksFLACs, server: server) != nil
     }
 
     // MARK: Marked fine

@@ -61,13 +61,8 @@ public enum AlbumFilesWords {
         public let help: String
     }
 
-    /// Whether a deadwax of `version` (/me's) has the three: its three leading whole numbers - anything from a hyphen on
-    /// ignored - at `since` or later. Anything else isn't a version: not offered.
-    public static func offered(version: String?) -> Bool {
-        let parts = (version ?? "").prefix { $0 != "-" }.split(separator: ".", omittingEmptySubsequences: false)
-        let numbers = parts.compactMap { $0.allSatisfy { $0.isASCII && $0.isNumber } ? Int($0) : nil }
-        return parts.count == 3 && numbers.count == 3 && !numbers.lexicographicallyPrecedes(since)
-    }
+    /// Whether a deadwax of `version` (/me's) has the three (ServerVersion.reaches).
+    public static func offered(version: String?) -> Bool { ServerVersion.reaches(version, since) }
 
     /// A kind's Format: its suffix in capitals - an MP4 ALAC over Album info's 400 kbps, else AAC, by its bit rate, or its
     /// suffix ("M4A") with none; "" for no suffix.

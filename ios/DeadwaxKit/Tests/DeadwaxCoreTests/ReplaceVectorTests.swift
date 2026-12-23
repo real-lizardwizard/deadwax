@@ -275,7 +275,7 @@ enum ReplaceVectors {
             let access = Access(user: "ethan", permissions: permissions, on: true, unverified: false, admin: false)
             let offer: ReplaceCopy.Offer? = ReplaceCopy.offer(releaseMbid: each.release, releaseGroupMbid: each.group,
                                                               outstanding: each.outstanding, access: access,
-                                                              checks: each.checks)
+                                                              checks: each.checks, version: "3.0.14")
             #expect(offer?.rawValue == each.offer, "\(each)")
         }
         for each in vectors.qualities {

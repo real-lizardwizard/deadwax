@@ -520,7 +520,8 @@ private struct MacNeedsLookList: View {
             MacColumnList(columns: columns.map(column), rows: rows,
                           voice: { (row: NeedsLook.DrawnRow) -> MacRowVoice in
                               MacRowVoice(label: NeedsLookWords.row(row, chips: chipWords(row), current: row.key == open,
-                                                                    evidence: NeedsLookPage.evidence(row)),
+                                                                    evidence: NeedsLookPage.evidence(row),
+                                                                    another: anotherSpoken(row)),
                                           actions: anotherActions(row))
                           },
                           // (U6a) its albums named for type to select; its selection the editor's album beside it,
@@ -628,7 +629,7 @@ private struct MacNeedsLookList: View {
     /// became of, nor while the rows are held after one (NeedsALook.tsx).
     private func offer(_ row: NeedsLook.DrawnRow) -> ReplaceCopy.Offer? {
         guard row.mark == nil, model.ending == nil else { return nil }
-        return FindAnotherButton.offer(row.album, checks: model.scan.checksFLACs, access: server.access)
+        return FindAnotherButton.offer(row.album, checks: model.scan.checksFLACs, server: server)
     }
 
     /// (F4c) Find Another Copy among a row's actions to VoiceOver, which reads the row as one element: the button's own
@@ -638,6 +639,13 @@ private struct MacNeedsLookList: View {
         return [MacRowAction(words: ReplaceCopy.findAnother.titled) {
             another.find(row.album) { (request: GetRequest) -> Void in opener.open(request, on: navigation) }
         }]
+    }
+
+    /// (F4c) ...and what stands under it: a release to apply first, why the button is off, why its last press opened
+    /// nothing - seen in the row, and said nowhere else in it.
+    private func anotherSpoken(_ row: NeedsLook.DrawnRow) -> [String] {
+        ReplaceCopy.offerSpoken(offer(row), problem: another.problem(at: row.album.path),
+                                seesDetail: server.access.seesDetail)
     }
 
     /// What a row holds under its cells: its evidence, and (F4c) Find Another Copy.

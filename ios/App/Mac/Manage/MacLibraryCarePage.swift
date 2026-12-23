@@ -795,7 +795,7 @@ private struct MacFoundRow: View {
         VStack(alignment: .leading, spacing: 0) {
             opens
             if let album = care.scanned(row),
-               FindAnotherButton.offer(album, checks: care.scan.checksFLACs, access: server.access) != nil {
+               FindAnotherButton.offer(album, checks: care.scan.checksFLACs, server: server) != nil {
                 MacCareCell(width: nil) {
                     FindAnotherButton(album: album, checks: care.scan.checksFLACs)
                         .padding(.bottom, 7)

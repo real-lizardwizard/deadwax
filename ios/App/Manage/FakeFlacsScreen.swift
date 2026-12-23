@@ -74,7 +74,7 @@ private struct FoundRowView: View {
     /// The row's album, where this person is offered another copy of it.
     private var offered: ScanAlbum? {
         guard let album = care.scanned(row),
-              FindAnotherButton.offer(album, checks: care.scan.checksFLACs, access: server.access) != nil else { return nil }
+              FindAnotherButton.offer(album, checks: care.scan.checksFLACs, server: server) != nil else { return nil }
         return album
     }
 
