@@ -1293,3 +1293,20 @@ spacing under a row, and the Done line's doubled full stop.
 - **The docs' sentences were read from the code**, not from a run: `docs/library.md` "Find another copy",
   `docs/downloading.md` "A download that replaces a copy", `docs/troubleshooting.md` "Find another copy stopped, or
   won't start".
+
+### A refused copy with nobody left to ask says so on its row (3.0.17)
+
+Found by the apps' build session reading the code for F4c, traced by App Design. When the check refused a copy and
+no source was left (or none would send it), `_move_on` wrote the job's error - "The copy from X is the same copy
+you have and there is no other source." - but left `replaces.said` as the refusal alone, and `replace_copy.row`
+gives `said` as the row's `words`, which the web (lib/requestsView.ts) draws in the error's place while hiding the
+notice the error already said. With no source left there is no "Try another source" either, so the row read "The
+copy from X is the same copy you have." with no button and no word on why nothing followed.
+
+`_move_on` now writes a replace's `said` with the error, in one statement (store.replacement): the same sentence
+for "and there is no other source." and "and no other source would send it."; for "it wasn't tried again: <problem>"
+the row's words stop at "it wasn't tried again." (a problem's words aren't the replace's to vouch for as a
+listener's - the job's error keeps them). An ordinary download's path is the same statement as before.
+
+Pinned by tests/test_replace_download.py (the row's `words` equal the error, and the ask's path, snapshot and count
+are kept). NOT verified: the other two endings by a test of their own for a replace; a browser.

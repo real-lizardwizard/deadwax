@@ -45830,12 +45830,13 @@ b083ff61, no amends. Sources added against cd2fff5e after it: Core 26 (stop 35),
   connection's own failure (either is right: the album counted, or let go); `/health` answering at once under a check
   on a NAS.
 
-## Main's 3.0.12-3.0.16 merged (23 Dec)
+## Main's 3.0.12-3.0.17 merged (23 Dec)
 
 Main at ffa92d7d - Find another copy's server half (3.0.12-3.0.15) and its web half (3.0.16), notes/audio-check.md
-"F4" - merged into ios at fba67a30. What the apps' ports of the web's words needed of it followed; the feature itself is
-F4c's, in slices of its own (deadwax-plans/find-another-copy-apps-start-note.md). No engine file, nothing under
-DeadwaxAudio, App, Config or the project file; the app stays 0.13 (13), and `__version__` came in at main's 3.0.16.
+"F4" - merged into ios at fba67a30, and then 3efc5f20 (3.0.17: a refused replacement with nobody left to ask says so on
+its row), which touches nothing the apps read. What the apps' ports of the web's words needed of it followed; the feature
+itself is F4c's, in slices of its own (deadwax-plans/find-another-copy-apps-start-note.md). No engine file, nothing under
+DeadwaxAudio, App, Config or the project file; the app stays 0.13 (13), and `__version__` came in at main's 3.0.17.
 
 ### What followed
 

@@ -504,13 +504,21 @@ async def _move_on(slskd_client, store, job: dict) -> None:
                 await _say_damaged(store, job, {**about, "text": waiting, "to": None, "moving": True})
             return
         if not before:
-            text = f"{said} and there is no other source."
+            text = own = f"{said} and there is no other source."
         elif outcome["left"] == before:
             #? nobody was asked: the album is filed, or coming, some other way meanwhile (already_have)
             text = f"{said}, and it wasn't tried again: {outcome['problem']}."
+            own = f"{said}, and it wasn't tried again."
         else:
-            text = f"{said} and no other source would send it."
-        await store.update_status(job["id"], "failed", text)
+            text = own = f"{said} and no other source would send it."
+        if job.get("replaces"):
+            #? (3.0.17) a replace's row says its own sentence in the error's place (replace_copy.row), so that
+            #? sentence says how it ended too - or the row reads "The copy from X is the same copy you have." with
+            #? no button and no word on why nothing follows. `own` leaves out a problem's words, which aren't the
+            #? replace's to vouch for as a listener's; the job's error has them, as ever
+            await store.replacement(job["id"], {**job["replaces"], "said": own}, "failed", text)
+        else:
+            await store.update_status(job["id"], "failed", text)
         await _say_damaged(store, job, {**about, "text": text, "to": None})
         #? the refused attempt tidied as a cancelled one is - the move does the same when it moves
         await _tidy_refused(slskd_client, job)
