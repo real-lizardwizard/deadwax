@@ -4,8 +4,9 @@
  *
  * The scripts under ios/scripts read some labels out of components by pattern, which the exporter can't compile without
  * Preact. A label that moves into a constant leaves `{LABEL}` where the text was, and `>([^<]+)<` is as happy with that -
- * so ios/scripts/caught-words.cjs stops the script instead. This holds the rule over its cases, and that every exporter
- * reading by pattern hands its match through it - and the four labels of the one script that can't, from its fixture.
+ * so ios/scripts/caught-words.cjs stops the script instead. This holds the rule over its cases, and that every export
+ * script either hands what it reads through it or is named here with why it needn't - a new one is red until it is one or
+ * the other - and the four labels of the one script that can't, from its fixture.
  *
  * Run it with:  node ui/test/ioscaught.sim.cjs
  */
@@ -47,17 +48,39 @@ check('a group is told from a class, an escape and a group that keeps nothing',
 
 //? every exporter with a reader of its own - a function that takes a pattern and hands back what it caught
 const readers = /\n(?:function|const) (?:piece|lines|read|sourceMatch|sourceMatches)\b[^\n]*pattern[\s\S]*?\n}/g
+//? the scripts that needn't, a closed list. NO_PATTERN's are held to it: one that begins to read by pattern is red
+const NO_PATTERN = 'reads nothing by pattern'
 const exempt = {
-  'export-visualizer-vectors.cjs': 'the prototype\'s own code, whole - no words, no group',
+  'export-artist-vectors.cjs': 'one group sits in quotes, and the other must be a plain quoted string or JSON.parse stops it',
+  'export-deck-recording.cjs': NO_PATTERN,
   //? its fixtures name the script's own sha256 (made.json), so only a change of theirs may touch it. It reads four labels
   //? an expression could stand for; those are held below, in what it wrote. Its others sit in quotes, or are code
   'export-deck-vectors.cjs': 'held by its fixture',
+  'export-error-words.cjs': 'every group sits in quotes, or is a number',
+  'export-gate-vectors.cjs': NO_PATTERN,
+  'export-level-vectors.cjs': NO_PATTERN,
+  'export-lyrics-vectors.cjs': NO_PATTERN,
+  'export-playlist-vectors.cjs': NO_PATTERN,
+  'export-replace-vectors.cjs': NO_PATTERN,
+  'export-scrub-window.py': NO_PATTERN,
+  'export-visualizer-vectors.cjs': 'the prototype\'s own code, whole - no words, no group',
 }
-for (const name of fs.readdirSync(SCRIPTS).filter((file) => /^export-.*\.cjs$/.test(file)).sort()) {
-  const found = fs.readFileSync(path.join(SCRIPTS, name), 'utf8').match(readers) ?? []
-  if (!found.length || exempt[name]) continue
-  check(`${name} hands what it reads through it`, found.every((one) => /caughtWords\(|=> sourceMatches\(/.test(one)), `${found.length} reader(s)`)
+const scripts = fs.readdirSync(SCRIPTS).filter((file) => /^export-/.test(file)).sort()
+for (const name of scripts) {
+  const text = fs.readFileSync(path.join(SCRIPTS, name), 'utf8')
+  const guarded = text.includes("require('./caught-words.cjs')")
+  check(`${name} goes through it or is named here with why not, one of the two`, guarded !== Boolean(exempt[name]),
+    guarded ? 'it does both' : 'it does neither')
+  if (guarded) {
+    const found = text.match(readers) ?? []
+    check(`${name} hands what it reads through it`, found.length > 0 && found.every((one) => /caughtWords\(|=> sourceMatches\(/.test(one)), `${found.length} reader(s)`)
+  } else if (exempt[name] === NO_PATTERN) {
+    const by = text.match(/\.(?:match|matchAll|exec)\(|\bre\.(?:search|match|fullmatch|findall|finditer|compile)\(/g) ?? []
+    check(`${name} ${NO_PATTERN}`, !by.length, by.join(' '))
+  }
 }
+const gone = Object.keys(exempt).filter((name) => !scripts.includes(name))
+check('no script is named here that has gone', !gone.length, gone.join(', '))
 
 //? the deck's four, by the same rule: one moved into a constant turns iosdeck.sim.cjs red, the script is run again as it
 //? asks, and the braces are then in words.json
