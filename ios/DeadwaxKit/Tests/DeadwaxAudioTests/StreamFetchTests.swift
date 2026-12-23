@@ -184,10 +184,12 @@ final class ResumeOnce: @unchecked Sendable {
     @Test func aSkippedFetchIsCancelledAndItsPartDeleted() async {
         let dir = folder()
         defer { try? FileManager.default.removeItem(at: dir) }
-        // held open 10 minutes without a byte: with the fetch's own 20 s, this test held off its thread
-        // that long (the cooperative pool cut to one thread, under load) saw the fetch time out and delete
-        // its part before the skip (notes/ios.md "The engine's tests under load")
-        let (fetch, finished) = await fetch("declared=100000&send=4000&hold=1", into: dir, seconds: 0.5, idle: 600)
+        // held open a day without a byte: this test held off its thread longer than the fetch may idle sees it
+        // time out and delete its part before the skip. The fetch's own 20 s ran out here under load, and 600 s
+        // on GitHub's runner (23 Dec: 611 s before it had its thread back). A day is longer than any run of it:
+        // ios.yml sets no timeout-minutes, so a job may last as long as GitHub lets one, 6 hours. Nothing waits
+        // the day out: the test ends its fetch with cancel() (notes/ios.md "The engine's tests under load")
+        let (fetch, finished) = await fetch("declared=100000&send=4000&hold=1", into: dir, seconds: 0.5, idle: 86_400)
         #expect(!finished, "still arriving")
         let waited = Uptime()
         while fetch.bytesWritten < 4000, !waited.passed(60) { await pause(0.01) }

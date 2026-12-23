@@ -1175,7 +1175,18 @@ Every failure was aNewRouteGoesOnFromTheFrameHeard, neither of CI's two. What wa
   - A scratch test holding its task 21 s after the bytes saw the same: at 21.0 s, the part deleted. With a 600 s
     idle, nothing ended the fetch.
   - The fix: StreamFetch's `idleTimeout` (internal, 20 s, set before start), and the test holds its fetch open
-    for 600. Its wait now asserts the 4000 bytes, and that nothing ended the fetch before the skip.
+    for 600 - (23 Dec) a day since. Its wait now asserts the 4000 bytes, and that nothing ended the fetch before
+    the skip.
+  - **(23 Dec) 600 s wasn't enough for GitHub's runner.** The test takes 0.5 s here; in the first of ios.yml's two
+    runs of it there, by its own logs, it took 452 s (67d1f79f), 659 s (895a2ba9), 657 s (cd2fff5e), 681 s
+    (182a74a4) and 576 s (fba67a30), all green, and 612 s on 78a15fa5, red: "The request timed out." and the part
+    gone, 611.5 s after it started. Longer than 600 s could pass because its fetch then began after the hold did,
+    and so had idled for less than the test had waited (inferred from the times, not measured).
+  - It holds its fetch for a day now (`idle: 86_400`). ios.yml sets no `timeout-minutes`, so a job there may last
+    GitHub's own limit, 6 hours: no run can outlast it. Nothing waits the day out, since the test ends its fetch
+    with `cancel()`. Nothing under Sources/DeadwaxAudio changed.
+  - Shown here with the test's thread held 2 s after its fetch began (a `usleep` in a scratch edit, not kept): with
+    `idle: 1` the same two checks failed as on GitHub, and with `idle: 86_400` it passed.
   - On the phone, nothing changes: 20 s without a byte still ends a stream as a network failure.
 - **70cbef6's `guard engine.isRunning` in played(), re-checked: sound.**
   - Every stop the engine makes resets first (or comes with nothing scheduled), and every way on from iOS's stop
