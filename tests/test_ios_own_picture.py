@@ -55,7 +55,7 @@ def test_the_answers_the_app_says_are_2_1_81s_own(monkeypatch, tmp_path):
 
     monkeypatch.setattr(Config, "LIBRARY_PATH", str(tmp_path))
     monkeypatch.setattr(Config, "NAVIDROME_URL", None)
-    monkeypatch.setattr(library, "_APPLY_LOCKS", {})
+    monkeypatch.setattr("src.store_index._ALBUM_LOCKS", {})
     app = FastAPI()
     app.include_router(library.router, prefix="/deadwax/library")
     routes = TestClient(app)

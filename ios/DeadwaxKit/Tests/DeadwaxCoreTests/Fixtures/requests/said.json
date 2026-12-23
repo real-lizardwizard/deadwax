@@ -56,10 +56,10 @@
     ],
     "notice": {
      "kind": "damaged",
-     "text": "The copy from glassbeads was damaged (extra data after the end of 3 of 11 songs). Now coming from sofaking, as good a match: same quality, songs and edition.",
      "from": "glassbeads",
-     "to": "sofaking",
      "reason": "extra data after the end of 3 of 11 songs",
+     "text": "The copy from glassbeads was damaged (extra data after the end of 3 of 11 songs). Now coming from sofaking, as good a match: same quality, songs and edition.",
+     "to": "sofaking",
      "verdict": "as_good",
      "match": "as good a match",
      "differences": [],
@@ -170,10 +170,10 @@
     "earlier_sources": [],
     "notice": {
      "kind": "damaged",
-     "text": "The copy from glassbeads was damaged (extra data after the end of 1 of 11 songs) and there is no other source.",
      "from": "glassbeads",
-     "to": null,
      "reason": "extra data after the end of 1 of 11 songs",
+     "text": "The copy from glassbeads was damaged (extra data after the end of 1 of 11 songs) and there is no other source.",
+     "to": null,
      "at": 1764669600.0
     }
    }
@@ -356,10 +356,10 @@
     "earlier_sources": [],
     "notice": {
      "kind": "damaged",
-     "text": "The copy from glassbeads was damaged (extra data after the end of 2 of 11 songs), and the sources asked next wouldn't send it; asking the next.",
      "from": "glassbeads",
-     "to": null,
      "reason": "extra data after the end of 2 of 11 songs",
+     "text": "The copy from glassbeads was damaged (extra data after the end of 2 of 11 songs), and the sources asked next wouldn't send it; asking the next.",
+     "to": null,
      "moving": true,
      "at": 1764669600.0
     },
@@ -532,10 +532,10 @@
     "earlier_sources": [],
     "notice": {
      "kind": "damaged",
-     "text": "The copy from glassbeads was damaged (extra data after the end of 2 of 11 songs). slskd couldn't be reached to ask the next source; it asks again shortly.",
      "from": "glassbeads",
-     "to": null,
      "reason": "extra data after the end of 2 of 11 songs",
+     "text": "The copy from glassbeads was damaged (extra data after the end of 2 of 11 songs). slskd couldn't be reached to ask the next source; it asks again shortly.",
+     "to": null,
      "moving": true,
      "at": 1764669600.0
     },
@@ -661,10 +661,10 @@
     ],
     "notice": {
      "kind": "damaged",
-     "text": "The copy from FLAC_HUNTER was damaged (extra data after the end of 1 of 11 songs). Now coming from SoundError, a weaker match: 10 of 11 songs, was all 11 (missing: Trial and Error) \u00b7 match 94%, was 100% (titles 91, was 100; count 91, was 100).",
      "from": "FLAC_HUNTER",
-     "to": "SoundError",
      "reason": "extra data after the end of 1 of 11 songs",
+     "text": "The copy from FLAC_HUNTER was damaged (extra data after the end of 1 of 11 songs). Now coming from SoundError, a weaker match: 10 of 11 songs, was all 11 (missing: Trial and Error) \u00b7 match 94%, was 100% (titles 91, was 100; count 91, was 100).",
+     "to": "SoundError",
      "verdict": "weaker",
      "match": "a weaker match",
      "differences": [
@@ -794,10 +794,10 @@
     "earlier_sources": [],
     "notice": {
      "kind": "damaged",
-     "text": "The copy from FLAC_HUNTER was damaged (extra data after the end of 2 of 11 songs). slskd couldn't be reached to ask the next source; it asks again shortly.",
      "from": "FLAC_HUNTER",
-     "to": null,
      "reason": "extra data after the end of 2 of 11 songs",
+     "text": "The copy from FLAC_HUNTER was damaged (extra data after the end of 2 of 11 songs). slskd couldn't be reached to ask the next source; it asks again shortly.",
+     "to": null,
      "moving": true,
      "at": 1764669600.0
     },

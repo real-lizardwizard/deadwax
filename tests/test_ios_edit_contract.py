@@ -75,7 +75,7 @@ def nothing_left_over(monkeypatch):
     library.clear_scan_cache()
     monkeypatch.setattr(library_route, "_cache_loaded_for", None)
     monkeypatch.setattr(library_route, "_HELD_RENAMES", {})
-    monkeypatch.setattr(library_route, "_APPLY_LOCKS", {})
+    monkeypatch.setattr("src.store_index._ALBUM_LOCKS", {})
     monkeypatch.setattr(Config, "NAVIDROME_URL", None)
     monkeypatch.setattr(Config, "AUTH_MODE", None)
     monkeypatch.setattr(Config, "RETAG_RENAME_WAIT", "0")

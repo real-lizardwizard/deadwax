@@ -45849,6 +45849,12 @@ DeadwaxAudio, App, Config or the project file; the app stays 0.13 (13), and `__v
 - **Fixtures written again by their exporters**: people (LINES.library's words), requests (every row gains `replace`
   null and `replacePrimary` false - no board's inputs carry a `replaces` yet), and care, library-care, edit, log,
   managing and server for one hash each, their cases unchanged. Get's came out byte for byte as it was.
+- **The apps' own Python tests** (after the merge's commit: pytest found them, which no sim or Swift test could):
+  test_ios_edit_contract and test_ios_own_picture emptied `_APPLY_LOCKS` in routes/library.py, which F4a moved to
+  store_index's `_ALBUM_LOCKS`; test_ios_contract holds the join route's sixth 409 (`NOT_JOINED`, a download replacing
+  a copy - no Find offers one to join, so only a page left open can meet it, and the apps say it as sent); and
+  requests/said.json was written again by requests_said_answers.py - a damaged copy's notice has its keys in another
+  order now, every value the same.
 - **Two conflicts**: CLAUDE.md's test count (counted again on the merge, 8258) and notes/audio-check.md, where the
   apps' F3a and F3b and main's F4 both followed F2 - both kept, F3 first.
 
@@ -45861,5 +45867,5 @@ DeadwaxAudio, App, Config or the project file; the app stays 0.13 (13), and `__v
   merge: no words of its own, no answers, and it is answered on the web.
 
 Verified: all 101 sims on Node 22 (the eight once red among them); DeadwaxCoreTests (3201 in 318 suites: one red, the
-title above, fixed and its three suites run again); check_project; pyflakes. The whole gate runs on the commit. Not
-verified: check 1204's words on a screen.
+title above, fixed and its three suites run again); every test_ios_*.py (the reds above, fixed and their files run
+again); check_project; pyflakes. The whole gate runs on the last commit. Not verified: check 1204's words on a screen.

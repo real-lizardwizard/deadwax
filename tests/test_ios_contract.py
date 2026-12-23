@@ -1906,10 +1906,13 @@ def test_a_join_is_read_as_the_join_route_answers_it():
     assert set(fields("JoinAnswer")) == literal_keys(joined) == {"status", "job_id", "joined"}
     assert swift_struct("JoinAnswer").count("looseField(") == len(fields("JoinAnswer"))
     # its refusals are 409s in words, the phone's .refused (said as deadwax said them): cleared since, landed or
-    # stopped since, or only part of the pressing (cleared is said at three moments) - and a database that won't write, a
-    # 503 in words
+    # stopped since, or only part of the pressing (cleared is said at three moments), or (main's 3.0.14) one replacing a
+    # copy, which no Find offers to join - and a database that won't write, a 503 in words
     source = inspect.getsource(download_route.join_job)
-    assert source.count("raise HTTPException(status_code=409") == 5
+    assert source.count("raise HTTPException(status_code=409") == 6
+    assert "status_code=409, detail=NOT_JOINED)" in source
+    assert download_route.NOT_JOINED == ("That download is replacing a copy already in the library, so it can't be "
+                                         "joined.")
     assert "status_code=503, detail=" in source
     assert download_route.CLEARED_SINCE == "that download has been cleared from the list since - get it again"
     # a POST with no body, Get albums its permission - as the line draws Join only for someone with it
