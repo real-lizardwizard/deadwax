@@ -42,7 +42,8 @@ QUESTION = {**RELEASE, "format_preference": "prefer_lossless", "query_override":
 
 def test_the_bodies_here_are_the_apps():
     assert set(RELEASE) == sent_fields("GetRelease") - PRESSING_ONLY
-    assert set(QUESTION) - set(RELEASE) == sent_fields("FindCandidatesBody")
+    #? (F4c) `replaces` is another copy's alone, no such field in any other search (FindAnotherCopyTests)
+    assert set(QUESTION) - set(RELEASE) == sent_fields("FindCandidatesBody") - {"replaces"}
 
 
 # ---------------------------------------------------------------------------- the app's Swift
@@ -99,8 +100,10 @@ def test_the_sources_sheet_is_the_page_in_a_stack_of_its_own():
 
 def test_a_manual_search_gets_nothing_from_a_server_that_would_file_it_as_a_pressing():
     page = _body(_app()["Get/SourcesSheet.swift"], "struct SourcesPage: View {")
-    get = _body(page, "private func get(_ candidate: Candidate, release: GetRelease, shown: [Candidate]) -> Bool {")
-    assert "guard online, !ManualSearch.needsNewer(release, model.search?.answer), model.download() else { return false }" in get
+    get = _flat(_body(page, "private func get(_ candidate: Candidate, shown: [Candidate]) -> Bool {"))
+    #? (F4c) the release the answer's own (SourcesFound)
+    assert ("guard online, let found = model.search?.found, !ManualSearch.needsNewer(found.release, found.answer), "
+            "let body = found.get(candidate, shown: shown), model.download() else { return false }") in get
     assert "let gets = online && !ManualSearch.needsNewer(release, answer)" in page
     # and says why, where the page says why nothing was picked
     assert "model.notPicked ?? tooOld(search)" in page
@@ -179,7 +182,7 @@ def test_return_in_the_boxes_moves_on_or_searches_and_nothing_else():
     search = _body(requests, "private func search() {")
     assert search.split("\n", 1)[1].lstrip().startswith("guard words.searchable, reachability.online, results == nil else "
                                                         "{ return }")
-    assert "GetRelease.manual(artist: words.artist, album: words.album)" in search and "search: SourcesSearch()" in search
+    assert "GetRelease.manual(artist: words.artist, album: words.album)" in search and "search: SourcesSearch(find)" in search
     assert "GetRequest(id: GetRequest.numbered()," in search and "subtitle: ManualSearch.subtitle" in search
     assert "download" not in search and "onQueued" not in search and "enqueue" not in search
     # the search on the results goes with them: the sheet let go (the binding), and however it went the page's own
@@ -267,9 +270,9 @@ def test_the_macs_search_opens_sources_in_the_side_panel_never_a_sheet():
     #? (U8d's fix round) the words it asks with remembered, as typed (`searchedWith`), before the Get is handed over
     assert _body(page, "private func search() {") == (
         "private func search() { guard boxes.searchable, reachability.online else { return } searchedWith = boxes "
+        "let find = SourcesFind(GetRelease.manual(artist: boxes.artist, album: boxes.album)) "
         "navigation.getManual(GetRequest(id: GetRequest.numbered(), "
-        "release: GetRelease.manual(artist: boxes.artist, album: boxes.album), "
-        "subtitle: ManualSearch.subtitle, search: SourcesSearch())) }")
+        "subtitle: ManualSearch.subtitle, search: SourcesSearch(find))) }")
     for gone in ("SourcesSheet(", "SourcesPage(", ".appSheet(", ".macSheet()", "getting"):
         assert gone not in page, gone
     routes = _flat(app[ROUTES])
@@ -287,7 +290,7 @@ def test_the_macs_search_opens_sources_in_the_side_panel_never_a_sheet():
     # the closed search refuses a card's Get; the new Get's page its own, its chips the floor as it appears
     search = _flat(app["Models/SourcesSearch.swift"])
     assert "func close() { closed = true stop() }" in search
-    assert "guard !closed, search?.answer != nil, !asked else { return false }" in search
+    assert "guard !closed, search?.found != nil, !asked else { return false }" in search
     #? (S3) MacGetSources' key now, the album's and Requests' Gets both
     assert ".id(get.request.id)" in _flat(app["Mac/Search/MacGetSources.swift"])
     assert "if request.kind == .get { filters = GetSettings.floorFilters(floor) }" in _flat(app["Get/SourcesSheet.swift"])

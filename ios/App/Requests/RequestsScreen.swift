@@ -119,9 +119,8 @@ struct RequestsScreen: View {
     private func search() {
         guard words.searchable, reachability.online, results == nil else { return }
         asking = nil
-        results = GetRequest(id: GetRequest.numbered(),
-                             release: GetRelease.manual(artist: words.artist, album: words.album),
-                             subtitle: ManualSearch.subtitle, search: SourcesSearch())
+        let find = SourcesFind(GetRelease.manual(artist: words.artist, album: words.album))
+        results = GetRequest(id: GetRequest.numbered(), subtitle: ManualSearch.subtitle, search: SourcesSearch(find))
     }
 
     /// What the list's top is: (manual search) Search Soulseek's boxes, else a card above the rows, or the first row.

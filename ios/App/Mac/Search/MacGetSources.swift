@@ -44,8 +44,8 @@ struct MacGetTabs: View {
     /// SourcesPage draws it.
     private var number: Int? {
         guard let search = get.request.search.search else { return nil }
-        let boxed = search.answer.map { (answer: FindCandidatesAnswer) -> Bool in
-            StoreLine.drawn(answer.store, floor: settings.floorNow, joins: server.access.can(.request)) != nil
+        let boxed = search.found.map { (found: SourcesFound) -> Bool in
+            found.box(floor: settings.floorNow, joins: server.access.can(.request)) != nil
         } ?? false
         return MacGet.found(pending: search.pending, failed: search.error != nil,
                             folders: search.answer?.candidates.count, boxed: boxed)

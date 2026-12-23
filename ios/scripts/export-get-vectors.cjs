@@ -38,6 +38,8 @@
  *   picks       (slice 3) seeded answers, releases, chips and sorts: autoPickBlocked, autoGrabPick (the pick and the
  *               list it tops) and notPickedLine
  *   added       (slice 3) addedStatus over storeStatusFor's statuses of seeded store answers, at every floor
+ *   lefts       (F4c) seeded answers of a search for another copy, some of their people left out: every sort, and the
+ *               best match
  *
  * Every random choice is seeded, and the output is plain ASCII (anything else as a \u escape), so a run on any machine
  * writes the same bytes. Never edit the fixture by hand - change the TypeScript, then run this.
@@ -730,6 +732,32 @@ function added() {
 
 /* ===== out ===== */
 
+/* ===== F4c: the people left out of a search for another copy ===== */
+
+function lefts() {
+  const WHY = [
+    { reason: 'source', why: null, words: 'The copy you have came from here', at: null },
+    { reason: 'refused', why: 'lossy', words: 'Their copy looked lossy, 20 Dec', at: '2026-12-20T10:00:00+00:00' },
+  ]
+  //? Sources.tsx works the best match out inline: the top of the list by score, unless that is somebody left out
+  sourceHas('src/app/Sources.tsx', 'return top && !top.left_out ? candidateKey(top) : null')
+  //? what a sort reads, and who it is
+  const READ = ['username', 'directory', 'score', 'total_size', 'formats', 'bitrates', 'bit_depths', 'sample_rates']
+  return [...Array(40).keys()].map((n) => {
+    const candidates = [...Array(between(1, 7)).keys()].map((at) => {
+      const one = only({ ...candidate(), username: `peer${at}` }, READ)
+      //? every one of them left out, one time in ten
+      return n % 10 === 0 || chance(0.35) ? { ...one, left_out: pick(WHY) } : one
+    })
+    const top = C.sortCandidates(candidates, 'score')[0]
+    return {
+      candidates,
+      sorted: Object.keys(C.SORT_LABELS).map((sort) => ({ sort, keys: C.sortCandidates(candidates, sort).map(C.candidateKey) })),
+      best: top && !top.left_out ? C.candidateKey(top) : null,
+    }
+  })
+}
+
 function vectors() {
   return {
     numbers: numbers(),
@@ -749,6 +777,8 @@ function vectors() {
     overrides: overrides(),
     picks: picks(),
     added: added(),
+    //? last, so no seeded case above it changed
+    lefts: lefts(),
   }
 }
 

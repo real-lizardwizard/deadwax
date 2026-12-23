@@ -223383,5 +223383,4999 @@
     }
    ]
   }
+ ],
+ "lefts": [
+  {
+   "candidates": [
+    {
+     "username": "peer0",
+     "directory": "@@abcde\\P\\1316",
+     "score": 1,
+     "total_size": 1503238553,
+     "formats": [
+      "mp3"
+     ],
+     "bitrates": [
+      128,
+      320
+     ],
+     "bit_depths": [],
+     "sample_rates": [
+      22050.5
+     ],
+     "left_out": {
+      "reason": "refused",
+      "why": "lossy",
+      "words": "Their copy looked lossy, 20 Dec",
+      "at": "2026-12-20T10:00:00+00:00"
+     }
+    },
+    {
+     "username": "peer1",
+     "directory": "Music\\Portishead\\1317",
+     "score": 0,
+     "total_size": 52428800,
+     "formats": [
+      "mp3"
+     ],
+     "bitrates": [
+      245,
+      256
+     ],
+     "bit_depths": [
+      16,
+      24
+     ],
+     "sample_rates": [
+      88200
+     ],
+     "left_out": {
+      "reason": "source",
+      "why": null,
+      "words": "The copy you have came from here",
+      "at": null
+     }
+    }
+   ],
+   "sorted": [
+    {
+     "sort": "score",
+     "keys": [
+      "peer0\n@@abcde\\P\\1316",
+      "peer1\nMusic\\Portishead\\1317"
+     ]
+    },
+    {
+     "sort": "quality",
+     "keys": [
+      "peer1\nMusic\\Portishead\\1317",
+      "peer0\n@@abcde\\P\\1316"
+     ]
+    },
+    {
+     "sort": "size_desc",
+     "keys": [
+      "peer0\n@@abcde\\P\\1316",
+      "peer1\nMusic\\Portishead\\1317"
+     ]
+    },
+    {
+     "sort": "size_asc",
+     "keys": [
+      "peer1\nMusic\\Portishead\\1317",
+      "peer0\n@@abcde\\P\\1316"
+     ]
+    }
+   ],
+   "best": null
+  },
+  {
+   "candidates": [
+    {
+     "username": "peer0",
+     "directory": "share\\P\\1318",
+     "score": 0.07027733325958252,
+     "total_size": 1073741823,
+     "formats": [
+      "mp3"
+     ],
+     "bitrates": [
+      320
+     ],
+     "bit_depths": [
+      16,
+      24
+     ],
+     "sample_rates": [
+      96000
+     ],
+     "left_out": {
+      "reason": "source",
+      "why": null,
+      "words": "The copy you have came from here",
+      "at": null
+     }
+    },
+    {
+     "username": "peer1",
+     "directory": "@@abcde\\Portishead\\1319",
+     "score": 0,
+     "total_size": 313524224,
+     "formats": [
+      "alac"
+     ],
+     "bitrates": [],
+     "bit_depths": [
+      16,
+      24
+     ],
+     "sample_rates": [
+      44100
+     ]
+    },
+    {
+     "username": "peer2",
+     "directory": "share\\Portishead\\1320",
+     "score": 0.09368860721588135,
+     "total_size": 313524224,
+     "formats": [
+      "m4a",
+      "flac"
+     ],
+     "bitrates": [],
+     "bit_depths": [
+      32
+     ],
+     "sample_rates": [
+      44100
+     ]
+    },
+    {
+     "username": "peer3",
+     "directory": "Music\\P\\1321",
+     "score": 0.8722445070743561,
+     "total_size": 313524224,
+     "formats": [
+      "flac",
+      "mp3"
+     ],
+     "bitrates": [
+      320
+     ],
+     "bit_depths": [
+      16,
+      24
+     ],
+     "sample_rates": []
+    },
+    {
+     "username": "peer4",
+     "directory": "@@abcde\\Portishead\\1322",
+     "score": 0.5647153854370117,
+     "total_size": 52428800,
+     "formats": [
+      "m4a",
+      "flac"
+     ],
+     "bitrates": [
+      245,
+      256
+     ],
+     "bit_depths": [],
+     "sample_rates": [
+      48000
+     ]
+    },
+    {
+     "username": "peer5",
+     "directory": "@@abcde\\P\\1323",
+     "score": 0.75,
+     "total_size": 1073741823,
+     "formats": [
+      "m4a",
+      "flac"
+     ],
+     "bitrates": [
+      1411
+     ],
+     "bit_depths": [
+      16,
+      24
+     ],
+     "sample_rates": [
+      44100
+     ],
+     "left_out": {
+      "reason": "refused",
+      "why": "lossy",
+      "words": "Their copy looked lossy, 20 Dec",
+      "at": "2026-12-20T10:00:00+00:00"
+     }
+    },
+    {
+     "username": "peer6",
+     "directory": "share\\Portishead\\1324",
+     "score": 0.4,
+     "total_size": 1073741824,
+     "formats": [
+      "alac"
+     ],
+     "bitrates": [
+      319
+     ],
+     "bit_depths": [
+      16
+     ],
+     "sample_rates": [
+      88200
+     ],
+     "left_out": {
+      "reason": "source",
+      "why": null,
+      "words": "The copy you have came from here",
+      "at": null
+     }
+    }
+   ],
+   "sorted": [
+    {
+     "sort": "score",
+     "keys": [
+      "peer1\n@@abcde\\Portishead\\1319",
+      "peer2\nshare\\Portishead\\1320",
+      "peer3\nMusic\\P\\1321",
+      "peer4\n@@abcde\\Portishead\\1322",
+      "peer0\nshare\\P\\1318",
+      "peer5\n@@abcde\\P\\1323",
+      "peer6\nshare\\Portishead\\1324"
+     ]
+    },
+    {
+     "sort": "quality",
+     "keys": [
+      "peer1\n@@abcde\\Portishead\\1319",
+      "peer2\nshare\\Portishead\\1320",
+      "peer3\nMusic\\P\\1321",
+      "peer4\n@@abcde\\Portishead\\1322",
+      "peer6\nshare\\Portishead\\1324",
+      "peer0\nshare\\P\\1318",
+      "peer5\n@@abcde\\P\\1323"
+     ]
+    },
+    {
+     "sort": "size_desc",
+     "keys": [
+      "peer1\n@@abcde\\Portishead\\1319",
+      "peer2\nshare\\Portishead\\1320",
+      "peer3\nMusic\\P\\1321",
+      "peer4\n@@abcde\\Portishead\\1322",
+      "peer6\nshare\\Portishead\\1324",
+      "peer0\nshare\\P\\1318",
+      "peer5\n@@abcde\\P\\1323"
+     ]
+    },
+    {
+     "sort": "size_asc",
+     "keys": [
+      "peer4\n@@abcde\\Portishead\\1322",
+      "peer1\n@@abcde\\Portishead\\1319",
+      "peer2\nshare\\Portishead\\1320",
+      "peer3\nMusic\\P\\1321",
+      "peer0\nshare\\P\\1318",
+      "peer5\n@@abcde\\P\\1323",
+      "peer6\nshare\\Portishead\\1324"
+     ]
+    }
+   ],
+   "best": "peer1\n@@abcde\\Portishead\\1319"
+  },
+  {
+   "candidates": [
+    {
+     "username": "peer0",
+     "directory": "share\\Portishead\\1325",
+     "score": 1,
+     "total_size": 52428800,
+     "formats": [
+      "ogg"
+     ],
+     "bitrates": [
+      320
+     ],
+     "bit_depths": [
+      16
+     ],
+     "sample_rates": [
+      44100,
+      96000
+     ]
+    },
+    {
+     "username": "peer1",
+     "directory": "share\\Portishead\\1326",
+     "score": 0,
+     "total_size": 313524224,
+     "formats": [
+      "m4a",
+      "flac"
+     ],
+     "bitrates": [
+      320
+     ],
+     "bit_depths": [
+      16,
+      24
+     ],
+     "sample_rates": [
+      88200
+     ]
+    }
+   ],
+   "sorted": [
+    {
+     "sort": "score",
+     "keys": [
+      "peer0\nshare\\Portishead\\1325",
+      "peer1\nshare\\Portishead\\1326"
+     ]
+    },
+    {
+     "sort": "quality",
+     "keys": [
+      "peer1\nshare\\Portishead\\1326",
+      "peer0\nshare\\Portishead\\1325"
+     ]
+    },
+    {
+     "sort": "size_desc",
+     "keys": [
+      "peer1\nshare\\Portishead\\1326",
+      "peer0\nshare\\Portishead\\1325"
+     ]
+    },
+    {
+     "sort": "size_asc",
+     "keys": [
+      "peer0\nshare\\Portishead\\1325",
+      "peer1\nshare\\Portishead\\1326"
+     ]
+    }
+   ],
+   "best": "peer0\nshare\\Portishead\\1325"
+  },
+  {
+   "candidates": [
+    {
+     "username": "peer0",
+     "directory": "Music\\Portishead\\1327",
+     "score": 0.15783345699310303,
+     "total_size": 1073741824,
+     "formats": [],
+     "bitrates": [
+      128,
+      320
+     ],
+     "bit_depths": [
+      32
+     ],
+     "sample_rates": []
+    },
+    {
+     "username": "peer1",
+     "directory": "share\\Portishead\\1328",
+     "score": 1,
+     "total_size": 52428800,
+     "formats": [
+      "flac",
+      "mp3"
+     ],
+     "bitrates": [
+      319
+     ],
+     "bit_depths": [
+      24
+     ],
+     "sample_rates": []
+    },
+    {
+     "username": "peer2",
+     "directory": "Music\\Portishead\\1329",
+     "score": 0.20662438869476318,
+     "total_size": 0,
+     "formats": [
+      "m4a",
+      "flac"
+     ],
+     "bitrates": [
+      319
+     ],
+     "bit_depths": [
+      16
+     ],
+     "sample_rates": [
+      44100
+     ]
+    },
+    {
+     "username": "peer3",
+     "directory": "@@abcde\\Portishead\\1330",
+     "score": 0.75,
+     "total_size": 1073741824,
+     "formats": [],
+     "bitrates": [
+      1411
+     ],
+     "bit_depths": [],
+     "sample_rates": [
+      88200
+     ],
+     "left_out": {
+      "reason": "source",
+      "why": null,
+      "words": "The copy you have came from here",
+      "at": null
+     }
+    },
+    {
+     "username": "peer4",
+     "directory": "Music\\Portishead\\1331",
+     "score": 0.7478796243667603,
+     "total_size": 52428800,
+     "formats": [
+      "flac"
+     ],
+     "bitrates": [],
+     "bit_depths": [
+      16,
+      24
+     ],
+     "sample_rates": [
+      88200
+     ]
+    },
+    {
+     "username": "peer5",
+     "directory": "Music\\P\\1332",
+     "score": 0.864405632019043,
+     "total_size": 1073741824,
+     "formats": [],
+     "bitrates": [
+      1411
+     ],
+     "bit_depths": [
+      32
+     ],
+     "sample_rates": [
+      22050.5
+     ]
+    },
+    {
+     "username": "peer6",
+     "directory": "share\\Portishead\\1333",
+     "score": 0.4,
+     "total_size": 1073741824,
+     "formats": [
+      "mp3"
+     ],
+     "bitrates": [
+      1411
+     ],
+     "bit_depths": [
+      16,
+      24
+     ],
+     "sample_rates": [
+      88200
+     ]
+    }
+   ],
+   "sorted": [
+    {
+     "sort": "score",
+     "keys": [
+      "peer0\nMusic\\Portishead\\1327",
+      "peer1\nshare\\Portishead\\1328",
+      "peer2\nMusic\\Portishead\\1329",
+      "peer4\nMusic\\Portishead\\1331",
+      "peer5\nMusic\\P\\1332",
+      "peer6\nshare\\Portishead\\1333",
+      "peer3\n@@abcde\\Portishead\\1330"
+     ]
+    },
+    {
+     "sort": "quality",
+     "keys": [
+      "peer4\nMusic\\Portishead\\1331",
+      "peer5\nMusic\\P\\1332",
+      "peer0\nMusic\\Portishead\\1327",
+      "peer1\nshare\\Portishead\\1328",
+      "peer6\nshare\\Portishead\\1333",
+      "peer2\nMusic\\Portishead\\1329",
+      "peer3\n@@abcde\\Portishead\\1330"
+     ]
+    },
+    {
+     "sort": "size_desc",
+     "keys": [
+      "peer0\nMusic\\Portishead\\1327",
+      "peer5\nMusic\\P\\1332",
+      "peer6\nshare\\Portishead\\1333",
+      "peer1\nshare\\Portishead\\1328",
+      "peer4\nMusic\\Portishead\\1331",
+      "peer2\nMusic\\Portishead\\1329",
+      "peer3\n@@abcde\\Portishead\\1330"
+     ]
+    },
+    {
+     "sort": "size_asc",
+     "keys": [
+      "peer2\nMusic\\Portishead\\1329",
+      "peer1\nshare\\Portishead\\1328",
+      "peer4\nMusic\\Portishead\\1331",
+      "peer0\nMusic\\Portishead\\1327",
+      "peer5\nMusic\\P\\1332",
+      "peer6\nshare\\Portishead\\1333",
+      "peer3\n@@abcde\\Portishead\\1330"
+     ]
+    }
+   ],
+   "best": "peer0\nMusic\\Portishead\\1327"
+  },
+  {
+   "candidates": [
+    {
+     "username": "peer0",
+     "directory": "share\\Portishead\\1334",
+     "score": 0.3781655430793762,
+     "total_size": 1503238553,
+     "formats": [
+      "alac"
+     ],
+     "bitrates": [],
+     "bit_depths": [
+      24
+     ],
+     "sample_rates": [],
+     "left_out": {
+      "reason": "source",
+      "why": null,
+      "words": "The copy you have came from here",
+      "at": null
+     }
+    },
+    {
+     "username": "peer1",
+     "directory": "Music\\Portishead\\1335",
+     "score": 0.4,
+     "total_size": 313524224,
+     "formats": [
+      "flac",
+      "mp3"
+     ],
+     "bitrates": [
+      128,
+      320
+     ],
+     "bit_depths": [
+      24
+     ],
+     "sample_rates": [
+      88200
+     ],
+     "left_out": {
+      "reason": "source",
+      "why": null,
+      "words": "The copy you have came from here",
+      "at": null
+     }
+    },
+    {
+     "username": "peer2",
+     "directory": "Music\\Portishead\\1336",
+     "score": 0,
+     "total_size": 0,
+     "formats": [
+      "wav"
+     ],
+     "bitrates": [],
+     "bit_depths": [
+      16,
+      24
+     ],
+     "sample_rates": [
+      44100,
+      96000
+     ]
+    },
+    {
+     "username": "peer3",
+     "directory": "Music\\Portishead\\1337",
+     "score": 0.75,
+     "total_size": 1503238553,
+     "formats": [
+      "m4a",
+      "flac"
+     ],
+     "bitrates": [
+      319
+     ],
+     "bit_depths": [],
+     "sample_rates": [
+      44100,
+      96000
+     ]
+    },
+    {
+     "username": "peer4",
+     "directory": "Music\\Portishead\\1338",
+     "score": 0.75,
+     "total_size": 1073741824,
+     "formats": [],
+     "bitrates": [
+      245,
+      256
+     ],
+     "bit_depths": [
+      24
+     ],
+     "sample_rates": [
+      88200
+     ],
+     "left_out": {
+      "reason": "source",
+      "why": null,
+      "words": "The copy you have came from here",
+      "at": null
+     }
+    },
+    {
+     "username": "peer5",
+     "directory": "@@abcde\\Portishead\\1339",
+     "score": 1,
+     "total_size": 0,
+     "formats": [
+      "ogg"
+     ],
+     "bitrates": [],
+     "bit_depths": [
+      16,
+      24
+     ],
+     "sample_rates": [],
+     "left_out": {
+      "reason": "refused",
+      "why": "lossy",
+      "words": "Their copy looked lossy, 20 Dec",
+      "at": "2026-12-20T10:00:00+00:00"
+     }
+    },
+    {
+     "username": "peer6",
+     "directory": "@@abcde\\P\\1340",
+     "score": 1,
+     "total_size": 52428800,
+     "formats": [
+      "ogg"
+     ],
+     "bitrates": [
+      320
+     ],
+     "bit_depths": [
+      16,
+      24
+     ],
+     "sample_rates": []
+    }
+   ],
+   "sorted": [
+    {
+     "sort": "score",
+     "keys": [
+      "peer2\nMusic\\Portishead\\1336",
+      "peer3\nMusic\\Portishead\\1337",
+      "peer6\n@@abcde\\P\\1340",
+      "peer0\nshare\\Portishead\\1334",
+      "peer1\nMusic\\Portishead\\1335",
+      "peer4\nMusic\\Portishead\\1338",
+      "peer5\n@@abcde\\Portishead\\1339"
+     ]
+    },
+    {
+     "sort": "quality",
+     "keys": [
+      "peer2\nMusic\\Portishead\\1336",
+      "peer6\n@@abcde\\P\\1340",
+      "peer3\nMusic\\Portishead\\1337",
+      "peer0\nshare\\Portishead\\1334",
+      "peer4\nMusic\\Portishead\\1338",
+      "peer1\nMusic\\Portishead\\1335",
+      "peer5\n@@abcde\\Portishead\\1339"
+     ]
+    },
+    {
+     "sort": "size_desc",
+     "keys": [
+      "peer3\nMusic\\Portishead\\1337",
+      "peer6\n@@abcde\\P\\1340",
+      "peer2\nMusic\\Portishead\\1336",
+      "peer0\nshare\\Portishead\\1334",
+      "peer4\nMusic\\Portishead\\1338",
+      "peer1\nMusic\\Portishead\\1335",
+      "peer5\n@@abcde\\Portishead\\1339"
+     ]
+    },
+    {
+     "sort": "size_asc",
+     "keys": [
+      "peer2\nMusic\\Portishead\\1336",
+      "peer6\n@@abcde\\P\\1340",
+      "peer3\nMusic\\Portishead\\1337",
+      "peer5\n@@abcde\\Portishead\\1339",
+      "peer1\nMusic\\Portishead\\1335",
+      "peer4\nMusic\\Portishead\\1338",
+      "peer0\nshare\\Portishead\\1334"
+     ]
+    }
+   ],
+   "best": "peer2\nMusic\\Portishead\\1336"
+  },
+  {
+   "candidates": [
+    {
+     "username": "peer0",
+     "directory": "Music\\Portishead\\1341",
+     "score": 1,
+     "total_size": 0,
+     "formats": [
+      "",
+      "flac"
+     ],
+     "bitrates": [
+      320
+     ],
+     "bit_depths": [
+      16,
+      24
+     ],
+     "sample_rates": [
+      88200
+     ],
+     "left_out": {
+      "reason": "source",
+      "why": null,
+      "words": "The copy you have came from here",
+      "at": null
+     }
+    },
+    {
+     "username": "peer1",
+     "directory": "@@abcde\\Portishead\\1342",
+     "score": 0.31119921803474426,
+     "total_size": 1503238553,
+     "formats": [
+      "m4a",
+      "flac"
+     ],
+     "bitrates": [
+      319
+     ],
+     "bit_depths": [
+      16,
+      24
+     ],
+     "sample_rates": [],
+     "left_out": {
+      "reason": "refused",
+      "why": "lossy",
+      "words": "Their copy looked lossy, 20 Dec",
+      "at": "2026-12-20T10:00:00+00:00"
+     }
+    },
+    {
+     "username": "peer2",
+     "directory": "share\\P\\1343",
+     "score": 1,
+     "total_size": 313524224,
+     "formats": [
+      "alac"
+     ],
+     "bitrates": [],
+     "bit_depths": [
+      16
+     ],
+     "sample_rates": [
+      44100,
+      96000
+     ]
+    }
+   ],
+   "sorted": [
+    {
+     "sort": "score",
+     "keys": [
+      "peer2\nshare\\P\\1343",
+      "peer0\nMusic\\Portishead\\1341",
+      "peer1\n@@abcde\\Portishead\\1342"
+     ]
+    },
+    {
+     "sort": "quality",
+     "keys": [
+      "peer2\nshare\\P\\1343",
+      "peer0\nMusic\\Portishead\\1341",
+      "peer1\n@@abcde\\Portishead\\1342"
+     ]
+    },
+    {
+     "sort": "size_desc",
+     "keys": [
+      "peer2\nshare\\P\\1343",
+      "peer1\n@@abcde\\Portishead\\1342",
+      "peer0\nMusic\\Portishead\\1341"
+     ]
+    },
+    {
+     "sort": "size_asc",
+     "keys": [
+      "peer2\nshare\\P\\1343",
+      "peer0\nMusic\\Portishead\\1341",
+      "peer1\n@@abcde\\Portishead\\1342"
+     ]
+    }
+   ],
+   "best": "peer2\nshare\\P\\1343"
+  },
+  {
+   "candidates": [
+    {
+     "username": "peer0",
+     "directory": "Music\\P\\1344",
+     "score": 0.745,
+     "total_size": 52428800,
+     "formats": [],
+     "bitrates": [
+      128,
+      320
+     ],
+     "bit_depths": [
+      32
+     ],
+     "sample_rates": [
+      44100,
+      96000
+     ],
+     "left_out": {
+      "reason": "source",
+      "why": null,
+      "words": "The copy you have came from here",
+      "at": null
+     }
+    },
+    {
+     "username": "peer1",
+     "directory": "@@abcde\\P\\1345",
+     "score": 1,
+     "total_size": 313524224,
+     "formats": [
+      "alac"
+     ],
+     "bitrates": [],
+     "bit_depths": [],
+     "sample_rates": [
+      48000
+     ],
+     "left_out": {
+      "reason": "source",
+      "why": null,
+      "words": "The copy you have came from here",
+      "at": null
+     }
+    },
+    {
+     "username": "peer2",
+     "directory": "@@abcde\\Portishead\\1346",
+     "score": 0.8672103881835938,
+     "total_size": 52428800,
+     "formats": [
+      "",
+      "flac"
+     ],
+     "bitrates": [
+      245,
+      256
+     ],
+     "bit_depths": [
+      32
+     ],
+     "sample_rates": [
+      22050.5
+     ],
+     "left_out": {
+      "reason": "source",
+      "why": null,
+      "words": "The copy you have came from here",
+      "at": null
+     }
+    },
+    {
+     "username": "peer3",
+     "directory": "Music\\Portishead\\1347",
+     "score": 0.18759441375732422,
+     "total_size": 313524224,
+     "formats": [
+      "alac"
+     ],
+     "bitrates": [],
+     "bit_depths": [
+      32
+     ],
+     "sample_rates": []
+    },
+    {
+     "username": "peer4",
+     "directory": "@@abcde\\Portishead\\1348",
+     "score": 0.44432905316352844,
+     "total_size": 1073741823,
+     "formats": [
+      "flac"
+     ],
+     "bitrates": [],
+     "bit_depths": [],
+     "sample_rates": [
+      44100
+     ]
+    },
+    {
+     "username": "peer5",
+     "directory": "Music\\Portishead\\1349",
+     "score": 0.31754428148269653,
+     "total_size": 1073741823,
+     "formats": [
+      "mp3"
+     ],
+     "bitrates": [
+      320
+     ],
+     "bit_depths": [
+      24
+     ],
+     "sample_rates": [
+      96000
+     ]
+    },
+    {
+     "username": "peer6",
+     "directory": "@@abcde\\P\\1350",
+     "score": 0.4,
+     "total_size": 313524224,
+     "formats": [],
+     "bitrates": [],
+     "bit_depths": [
+      16
+     ],
+     "sample_rates": [
+      44100
+     ]
+    }
+   ],
+   "sorted": [
+    {
+     "sort": "score",
+     "keys": [
+      "peer3\nMusic\\Portishead\\1347",
+      "peer4\n@@abcde\\Portishead\\1348",
+      "peer5\nMusic\\Portishead\\1349",
+      "peer6\n@@abcde\\P\\1350",
+      "peer0\nMusic\\P\\1344",
+      "peer1\n@@abcde\\P\\1345",
+      "peer2\n@@abcde\\Portishead\\1346"
+     ]
+    },
+    {
+     "sort": "quality",
+     "keys": [
+      "peer3\nMusic\\Portishead\\1347",
+      "peer4\n@@abcde\\Portishead\\1348",
+      "peer5\nMusic\\Portishead\\1349",
+      "peer6\n@@abcde\\P\\1350",
+      "peer1\n@@abcde\\P\\1345",
+      "peer0\nMusic\\P\\1344",
+      "peer2\n@@abcde\\Portishead\\1346"
+     ]
+    },
+    {
+     "sort": "size_desc",
+     "keys": [
+      "peer4\n@@abcde\\Portishead\\1348",
+      "peer5\nMusic\\Portishead\\1349",
+      "peer3\nMusic\\Portishead\\1347",
+      "peer6\n@@abcde\\P\\1350",
+      "peer1\n@@abcde\\P\\1345",
+      "peer0\nMusic\\P\\1344",
+      "peer2\n@@abcde\\Portishead\\1346"
+     ]
+    },
+    {
+     "sort": "size_asc",
+     "keys": [
+      "peer3\nMusic\\Portishead\\1347",
+      "peer6\n@@abcde\\P\\1350",
+      "peer4\n@@abcde\\Portishead\\1348",
+      "peer5\nMusic\\Portishead\\1349",
+      "peer0\nMusic\\P\\1344",
+      "peer2\n@@abcde\\Portishead\\1346",
+      "peer1\n@@abcde\\P\\1345"
+     ]
+    }
+   ],
+   "best": "peer3\nMusic\\Portishead\\1347"
+  },
+  {
+   "candidates": [
+    {
+     "username": "peer0",
+     "directory": "Music\\Portishead\\1351",
+     "score": 0.1713610589504242,
+     "total_size": 0,
+     "formats": [
+      "mp3"
+     ],
+     "bitrates": [
+      320
+     ],
+     "bit_depths": [],
+     "sample_rates": [
+      48000
+     ],
+     "left_out": {
+      "reason": "source",
+      "why": null,
+      "words": "The copy you have came from here",
+      "at": null
+     }
+    },
+    {
+     "username": "peer1",
+     "directory": "share\\Portishead\\1352",
+     "score": 0.42882633209228516,
+     "total_size": 1073741824,
+     "formats": [
+      "mp3"
+     ],
+     "bitrates": [
+      319
+     ],
+     "bit_depths": [
+      24
+     ],
+     "sample_rates": [
+      22050.5
+     ]
+    },
+    {
+     "username": "peer2",
+     "directory": "@@abcde\\Portishead\\1353",
+     "score": 1,
+     "total_size": 313524224,
+     "formats": [],
+     "bitrates": [
+      245,
+      256
+     ],
+     "bit_depths": [
+      32
+     ],
+     "sample_rates": [
+      48000
+     ]
+    },
+    {
+     "username": "peer3",
+     "directory": "share\\Portishead\\1354",
+     "score": 0.4,
+     "total_size": 0,
+     "formats": [
+      "flac",
+      "mp3"
+     ],
+     "bitrates": [],
+     "bit_depths": [
+      16
+     ],
+     "sample_rates": [
+      44100,
+      96000
+     ]
+    },
+    {
+     "username": "peer4",
+     "directory": "@@abcde\\Portishead\\1355",
+     "score": 0.75,
+     "total_size": 0,
+     "formats": [
+      "flac",
+      "mp3"
+     ],
+     "bitrates": [
+      1411
+     ],
+     "bit_depths": [],
+     "sample_rates": [
+      96000
+     ]
+    },
+    {
+     "username": "peer5",
+     "directory": "@@abcde\\P\\1356",
+     "score": 0.75,
+     "total_size": 1073741823,
+     "formats": [
+      "ogg"
+     ],
+     "bitrates": [
+      128,
+      320
+     ],
+     "bit_depths": [
+      16
+     ],
+     "sample_rates": [
+      22050.5
+     ]
+    }
+   ],
+   "sorted": [
+    {
+     "sort": "score",
+     "keys": [
+      "peer1\nshare\\Portishead\\1352",
+      "peer2\n@@abcde\\Portishead\\1353",
+      "peer3\nshare\\Portishead\\1354",
+      "peer4\n@@abcde\\Portishead\\1355",
+      "peer5\n@@abcde\\P\\1356",
+      "peer0\nMusic\\Portishead\\1351"
+     ]
+    },
+    {
+     "sort": "quality",
+     "keys": [
+      "peer2\n@@abcde\\Portishead\\1353",
+      "peer1\nshare\\Portishead\\1352",
+      "peer3\nshare\\Portishead\\1354",
+      "peer5\n@@abcde\\P\\1356",
+      "peer4\n@@abcde\\Portishead\\1355",
+      "peer0\nMusic\\Portishead\\1351"
+     ]
+    },
+    {
+     "sort": "size_desc",
+     "keys": [
+      "peer1\nshare\\Portishead\\1352",
+      "peer5\n@@abcde\\P\\1356",
+      "peer2\n@@abcde\\Portishead\\1353",
+      "peer3\nshare\\Portishead\\1354",
+      "peer4\n@@abcde\\Portishead\\1355",
+      "peer0\nMusic\\Portishead\\1351"
+     ]
+    },
+    {
+     "sort": "size_asc",
+     "keys": [
+      "peer3\nshare\\Portishead\\1354",
+      "peer4\n@@abcde\\Portishead\\1355",
+      "peer2\n@@abcde\\Portishead\\1353",
+      "peer5\n@@abcde\\P\\1356",
+      "peer1\nshare\\Portishead\\1352",
+      "peer0\nMusic\\Portishead\\1351"
+     ]
+    }
+   ],
+   "best": "peer1\nshare\\Portishead\\1352"
+  },
+  {
+   "candidates": [
+    {
+     "username": "peer0",
+     "directory": "Music\\P\\1357",
+     "score": 0.6182212829589844,
+     "total_size": 1073741823,
+     "formats": [
+      "mp3"
+     ],
+     "bitrates": [
+      319
+     ],
+     "bit_depths": [
+      16
+     ],
+     "sample_rates": [
+      44100,
+      96000
+     ],
+     "left_out": {
+      "reason": "refused",
+      "why": "lossy",
+      "words": "Their copy looked lossy, 20 Dec",
+      "at": "2026-12-20T10:00:00+00:00"
+     }
+    }
+   ],
+   "sorted": [
+    {
+     "sort": "score",
+     "keys": [
+      "peer0\nMusic\\P\\1357"
+     ]
+    },
+    {
+     "sort": "quality",
+     "keys": [
+      "peer0\nMusic\\P\\1357"
+     ]
+    },
+    {
+     "sort": "size_desc",
+     "keys": [
+      "peer0\nMusic\\P\\1357"
+     ]
+    },
+    {
+     "sort": "size_asc",
+     "keys": [
+      "peer0\nMusic\\P\\1357"
+     ]
+    }
+   ],
+   "best": null
+  },
+  {
+   "candidates": [
+    {
+     "username": "peer0",
+     "directory": "Music\\P\\1358",
+     "score": 0.1828160285949707,
+     "total_size": 1503238553,
+     "formats": [
+      "flac"
+     ],
+     "bitrates": [
+      245,
+      256
+     ],
+     "bit_depths": [
+      24
+     ],
+     "sample_rates": [
+      44100,
+      96000
+     ],
+     "left_out": {
+      "reason": "refused",
+      "why": "lossy",
+      "words": "Their copy looked lossy, 20 Dec",
+      "at": "2026-12-20T10:00:00+00:00"
+     }
+    },
+    {
+     "username": "peer1",
+     "directory": "Music\\Portishead\\1359",
+     "score": 0.1486513614654541,
+     "total_size": 52428800,
+     "formats": [],
+     "bitrates": [],
+     "bit_depths": [
+      32
+     ],
+     "sample_rates": [
+      44100,
+      96000
+     ]
+    }
+   ],
+   "sorted": [
+    {
+     "sort": "score",
+     "keys": [
+      "peer1\nMusic\\Portishead\\1359",
+      "peer0\nMusic\\P\\1358"
+     ]
+    },
+    {
+     "sort": "quality",
+     "keys": [
+      "peer1\nMusic\\Portishead\\1359",
+      "peer0\nMusic\\P\\1358"
+     ]
+    },
+    {
+     "sort": "size_desc",
+     "keys": [
+      "peer1\nMusic\\Portishead\\1359",
+      "peer0\nMusic\\P\\1358"
+     ]
+    },
+    {
+     "sort": "size_asc",
+     "keys": [
+      "peer1\nMusic\\Portishead\\1359",
+      "peer0\nMusic\\P\\1358"
+     ]
+    }
+   ],
+   "best": "peer1\nMusic\\Portishead\\1359"
+  },
+  {
+   "candidates": [
+    {
+     "username": "peer0",
+     "directory": "Music\\P\\1360",
+     "score": 0.75,
+     "total_size": 52428800,
+     "formats": [
+      "flac",
+      "mp3"
+     ],
+     "bitrates": [
+      128,
+      320
+     ],
+     "bit_depths": [
+      16,
+      24
+     ],
+     "sample_rates": [
+      48000
+     ],
+     "left_out": {
+      "reason": "source",
+      "why": null,
+      "words": "The copy you have came from here",
+      "at": null
+     }
+    },
+    {
+     "username": "peer1",
+     "directory": "Music\\P\\1361",
+     "score": 0.3949,
+     "total_size": 0,
+     "formats": [
+      "m4a",
+      "flac"
+     ],
+     "bitrates": [
+      319
+     ],
+     "bit_depths": [
+      16
+     ],
+     "sample_rates": [
+      44100
+     ],
+     "left_out": {
+      "reason": "refused",
+      "why": "lossy",
+      "words": "Their copy looked lossy, 20 Dec",
+      "at": "2026-12-20T10:00:00+00:00"
+     }
+    },
+    {
+     "username": "peer2",
+     "directory": "@@abcde\\P\\1362",
+     "score": 0.75,
+     "total_size": 52428800,
+     "formats": [
+      "mp3"
+     ],
+     "bitrates": [
+      319
+     ],
+     "bit_depths": [
+      32
+     ],
+     "sample_rates": [],
+     "left_out": {
+      "reason": "source",
+      "why": null,
+      "words": "The copy you have came from here",
+      "at": null
+     }
+    },
+    {
+     "username": "peer3",
+     "directory": "@@abcde\\Portishead\\1363",
+     "score": 0.6351393461227417,
+     "total_size": 52428800,
+     "formats": [
+      "alac"
+     ],
+     "bitrates": [],
+     "bit_depths": [],
+     "sample_rates": [
+      44100,
+      96000
+     ],
+     "left_out": {
+      "reason": "source",
+      "why": null,
+      "words": "The copy you have came from here",
+      "at": null
+     }
+    }
+   ],
+   "sorted": [
+    {
+     "sort": "score",
+     "keys": [
+      "peer0\nMusic\\P\\1360",
+      "peer1\nMusic\\P\\1361",
+      "peer2\n@@abcde\\P\\1362",
+      "peer3\n@@abcde\\Portishead\\1363"
+     ]
+    },
+    {
+     "sort": "quality",
+     "keys": [
+      "peer3\n@@abcde\\Portishead\\1363",
+      "peer2\n@@abcde\\P\\1362",
+      "peer0\nMusic\\P\\1360",
+      "peer1\nMusic\\P\\1361"
+     ]
+    },
+    {
+     "sort": "size_desc",
+     "keys": [
+      "peer0\nMusic\\P\\1360",
+      "peer2\n@@abcde\\P\\1362",
+      "peer3\n@@abcde\\Portishead\\1363",
+      "peer1\nMusic\\P\\1361"
+     ]
+    },
+    {
+     "sort": "size_asc",
+     "keys": [
+      "peer1\nMusic\\P\\1361",
+      "peer0\nMusic\\P\\1360",
+      "peer2\n@@abcde\\P\\1362",
+      "peer3\n@@abcde\\Portishead\\1363"
+     ]
+    }
+   ],
+   "best": null
+  },
+  {
+   "candidates": [
+    {
+     "username": "peer0",
+     "directory": "@@abcde\\Portishead\\1364",
+     "score": 0,
+     "total_size": 0,
+     "formats": [
+      "flac",
+      "mp3"
+     ],
+     "bitrates": [],
+     "bit_depths": [
+      24
+     ],
+     "sample_rates": [
+      96000
+     ]
+    },
+    {
+     "username": "peer1",
+     "directory": "share\\Portishead\\1365",
+     "score": 0.028033137321472168,
+     "total_size": 1503238553,
+     "formats": [
+      "m4a",
+      "flac"
+     ],
+     "bitrates": [
+      245,
+      256
+     ],
+     "bit_depths": [
+      16,
+      24
+     ],
+     "sample_rates": [
+      88200
+     ],
+     "left_out": {
+      "reason": "source",
+      "why": null,
+      "words": "The copy you have came from here",
+      "at": null
+     }
+    },
+    {
+     "username": "peer2",
+     "directory": "share\\Portishead\\1366",
+     "score": 0.745,
+     "total_size": 52428800,
+     "formats": [
+      "ogg"
+     ],
+     "bitrates": [
+      1411
+     ],
+     "bit_depths": [
+      24
+     ],
+     "sample_rates": [
+      48000
+     ]
+    }
+   ],
+   "sorted": [
+    {
+     "sort": "score",
+     "keys": [
+      "peer0\n@@abcde\\Portishead\\1364",
+      "peer2\nshare\\Portishead\\1366",
+      "peer1\nshare\\Portishead\\1365"
+     ]
+    },
+    {
+     "sort": "quality",
+     "keys": [
+      "peer0\n@@abcde\\Portishead\\1364",
+      "peer2\nshare\\Portishead\\1366",
+      "peer1\nshare\\Portishead\\1365"
+     ]
+    },
+    {
+     "sort": "size_desc",
+     "keys": [
+      "peer2\nshare\\Portishead\\1366",
+      "peer0\n@@abcde\\Portishead\\1364",
+      "peer1\nshare\\Portishead\\1365"
+     ]
+    },
+    {
+     "sort": "size_asc",
+     "keys": [
+      "peer0\n@@abcde\\Portishead\\1364",
+      "peer2\nshare\\Portishead\\1366",
+      "peer1\nshare\\Portishead\\1365"
+     ]
+    }
+   ],
+   "best": "peer0\n@@abcde\\Portishead\\1364"
+  },
+  {
+   "candidates": [
+    {
+     "username": "peer0",
+     "directory": "share\\Portishead\\1367",
+     "score": 0.6620511710643768,
+     "total_size": 0,
+     "formats": [
+      "flac"
+     ],
+     "bitrates": [],
+     "bit_depths": [],
+     "sample_rates": [
+      96000
+     ]
+    },
+    {
+     "username": "peer1",
+     "directory": "Music\\Portishead\\1368",
+     "score": 0.7100964784622192,
+     "total_size": 1503238553,
+     "formats": [
+      "flac",
+      "mp3"
+     ],
+     "bitrates": [
+      128,
+      320
+     ],
+     "bit_depths": [
+      24
+     ],
+     "sample_rates": []
+    },
+    {
+     "username": "peer2",
+     "directory": "share\\P\\1369",
+     "score": 0.3949,
+     "total_size": 1503238553,
+     "formats": [
+      "ogg"
+     ],
+     "bitrates": [
+      320
+     ],
+     "bit_depths": [
+      32
+     ],
+     "sample_rates": [
+      88200
+     ]
+    }
+   ],
+   "sorted": [
+    {
+     "sort": "score",
+     "keys": [
+      "peer0\nshare\\Portishead\\1367",
+      "peer1\nMusic\\Portishead\\1368",
+      "peer2\nshare\\P\\1369"
+     ]
+    },
+    {
+     "sort": "quality",
+     "keys": [
+      "peer0\nshare\\Portishead\\1367",
+      "peer2\nshare\\P\\1369",
+      "peer1\nMusic\\Portishead\\1368"
+     ]
+    },
+    {
+     "sort": "size_desc",
+     "keys": [
+      "peer1\nMusic\\Portishead\\1368",
+      "peer2\nshare\\P\\1369",
+      "peer0\nshare\\Portishead\\1367"
+     ]
+    },
+    {
+     "sort": "size_asc",
+     "keys": [
+      "peer0\nshare\\Portishead\\1367",
+      "peer1\nMusic\\Portishead\\1368",
+      "peer2\nshare\\P\\1369"
+     ]
+    }
+   ],
+   "best": "peer0\nshare\\Portishead\\1367"
+  },
+  {
+   "candidates": [
+    {
+     "username": "peer0",
+     "directory": "share\\Portishead\\1370",
+     "score": 0.745,
+     "total_size": 1503238553,
+     "formats": [
+      "flac"
+     ],
+     "bitrates": [],
+     "bit_depths": [],
+     "sample_rates": [
+      96000
+     ]
+    },
+    {
+     "username": "peer1",
+     "directory": "Music\\Portishead\\1371",
+     "score": 1,
+     "total_size": 52428800,
+     "formats": [
+      "wav"
+     ],
+     "bitrates": [],
+     "bit_depths": [
+      32
+     ],
+     "sample_rates": [
+      44100,
+      96000
+     ],
+     "left_out": {
+      "reason": "source",
+      "why": null,
+      "words": "The copy you have came from here",
+      "at": null
+     }
+    },
+    {
+     "username": "peer2",
+     "directory": "@@abcde\\Portishead\\1372",
+     "score": 0.4092619717121124,
+     "total_size": 1073741824,
+     "formats": [
+      "m4a",
+      "flac"
+     ],
+     "bitrates": [
+      1411
+     ],
+     "bit_depths": [
+      24
+     ],
+     "sample_rates": [
+      22050.5
+     ]
+    },
+    {
+     "username": "peer3",
+     "directory": "Music\\P\\1373",
+     "score": 0.01871243119239807,
+     "total_size": 1073741823,
+     "formats": [
+      "flac",
+      "mp3"
+     ],
+     "bitrates": [
+      1411
+     ],
+     "bit_depths": [
+      32
+     ],
+     "sample_rates": [
+      44100
+     ]
+    },
+    {
+     "username": "peer4",
+     "directory": "Music\\Portishead\\1374",
+     "score": 1,
+     "total_size": 52428800,
+     "formats": [
+      "ogg"
+     ],
+     "bitrates": [
+      319
+     ],
+     "bit_depths": [
+      16,
+      24
+     ],
+     "sample_rates": [
+      44100,
+      96000
+     ],
+     "left_out": {
+      "reason": "source",
+      "why": null,
+      "words": "The copy you have came from here",
+      "at": null
+     }
+    }
+   ],
+   "sorted": [
+    {
+     "sort": "score",
+     "keys": [
+      "peer0\nshare\\Portishead\\1370",
+      "peer2\n@@abcde\\Portishead\\1372",
+      "peer3\nMusic\\P\\1373",
+      "peer1\nMusic\\Portishead\\1371",
+      "peer4\nMusic\\Portishead\\1374"
+     ]
+    },
+    {
+     "sort": "quality",
+     "keys": [
+      "peer0\nshare\\Portishead\\1370",
+      "peer3\nMusic\\P\\1373",
+      "peer2\n@@abcde\\Portishead\\1372",
+      "peer1\nMusic\\Portishead\\1371",
+      "peer4\nMusic\\Portishead\\1374"
+     ]
+    },
+    {
+     "sort": "size_desc",
+     "keys": [
+      "peer0\nshare\\Portishead\\1370",
+      "peer2\n@@abcde\\Portishead\\1372",
+      "peer3\nMusic\\P\\1373",
+      "peer1\nMusic\\Portishead\\1371",
+      "peer4\nMusic\\Portishead\\1374"
+     ]
+    },
+    {
+     "sort": "size_asc",
+     "keys": [
+      "peer3\nMusic\\P\\1373",
+      "peer2\n@@abcde\\Portishead\\1372",
+      "peer0\nshare\\Portishead\\1370",
+      "peer1\nMusic\\Portishead\\1371",
+      "peer4\nMusic\\Portishead\\1374"
+     ]
+    }
+   ],
+   "best": "peer0\nshare\\Portishead\\1370"
+  },
+  {
+   "candidates": [
+    {
+     "username": "peer0",
+     "directory": "Music\\Portishead\\1375",
+     "score": 1,
+     "total_size": 1503238553,
+     "formats": [
+      "wav"
+     ],
+     "bitrates": [],
+     "bit_depths": [
+      24
+     ],
+     "sample_rates": [
+      44100,
+      96000
+     ]
+    },
+    {
+     "username": "peer1",
+     "directory": "@@abcde\\Portishead\\1376",
+     "score": 0.42978930473327637,
+     "total_size": 0,
+     "formats": [
+      "flac",
+      "mp3"
+     ],
+     "bitrates": [],
+     "bit_depths": [
+      16,
+      24
+     ],
+     "sample_rates": [
+      48000
+     ],
+     "left_out": {
+      "reason": "refused",
+      "why": "lossy",
+      "words": "Their copy looked lossy, 20 Dec",
+      "at": "2026-12-20T10:00:00+00:00"
+     }
+    },
+    {
+     "username": "peer2",
+     "directory": "@@abcde\\Portishead\\1377",
+     "score": 0.745,
+     "total_size": 52428800,
+     "formats": [],
+     "bitrates": [
+      320
+     ],
+     "bit_depths": [
+      16,
+      24
+     ],
+     "sample_rates": [
+      48000
+     ],
+     "left_out": {
+      "reason": "refused",
+      "why": "lossy",
+      "words": "Their copy looked lossy, 20 Dec",
+      "at": "2026-12-20T10:00:00+00:00"
+     }
+    }
+   ],
+   "sorted": [
+    {
+     "sort": "score",
+     "keys": [
+      "peer0\nMusic\\Portishead\\1375",
+      "peer1\n@@abcde\\Portishead\\1376",
+      "peer2\n@@abcde\\Portishead\\1377"
+     ]
+    },
+    {
+     "sort": "quality",
+     "keys": [
+      "peer0\nMusic\\Portishead\\1375",
+      "peer2\n@@abcde\\Portishead\\1377",
+      "peer1\n@@abcde\\Portishead\\1376"
+     ]
+    },
+    {
+     "sort": "size_desc",
+     "keys": [
+      "peer0\nMusic\\Portishead\\1375",
+      "peer2\n@@abcde\\Portishead\\1377",
+      "peer1\n@@abcde\\Portishead\\1376"
+     ]
+    },
+    {
+     "sort": "size_asc",
+     "keys": [
+      "peer0\nMusic\\Portishead\\1375",
+      "peer1\n@@abcde\\Portishead\\1376",
+      "peer2\n@@abcde\\Portishead\\1377"
+     ]
+    }
+   ],
+   "best": "peer0\nMusic\\Portishead\\1375"
+  },
+  {
+   "candidates": [
+    {
+     "username": "peer0",
+     "directory": "Music\\P\\1378",
+     "score": 0.3949,
+     "total_size": 1503238553,
+     "formats": [
+      "flac",
+      "mp3"
+     ],
+     "bitrates": [],
+     "bit_depths": [],
+     "sample_rates": [
+      88200
+     ]
+    },
+    {
+     "username": "peer1",
+     "directory": "@@abcde\\P\\1379",
+     "score": 0.019197702407836914,
+     "total_size": 0,
+     "formats": [
+      "alac"
+     ],
+     "bitrates": [
+      1411
+     ],
+     "bit_depths": [
+      16,
+      24
+     ],
+     "sample_rates": [
+      48000
+     ]
+    }
+   ],
+   "sorted": [
+    {
+     "sort": "score",
+     "keys": [
+      "peer0\nMusic\\P\\1378",
+      "peer1\n@@abcde\\P\\1379"
+     ]
+    },
+    {
+     "sort": "quality",
+     "keys": [
+      "peer1\n@@abcde\\P\\1379",
+      "peer0\nMusic\\P\\1378"
+     ]
+    },
+    {
+     "sort": "size_desc",
+     "keys": [
+      "peer0\nMusic\\P\\1378",
+      "peer1\n@@abcde\\P\\1379"
+     ]
+    },
+    {
+     "sort": "size_asc",
+     "keys": [
+      "peer1\n@@abcde\\P\\1379",
+      "peer0\nMusic\\P\\1378"
+     ]
+    }
+   ],
+   "best": "peer0\nMusic\\P\\1378"
+  },
+  {
+   "candidates": [
+    {
+     "username": "peer0",
+     "directory": "Music\\Portishead\\1380",
+     "score": 0.3949,
+     "total_size": 0,
+     "formats": [
+      "mp3"
+     ],
+     "bitrates": [
+      1411
+     ],
+     "bit_depths": [
+      16
+     ],
+     "sample_rates": [
+      44100,
+      96000
+     ],
+     "left_out": {
+      "reason": "refused",
+      "why": "lossy",
+      "words": "Their copy looked lossy, 20 Dec",
+      "at": "2026-12-20T10:00:00+00:00"
+     }
+    },
+    {
+     "username": "peer1",
+     "directory": "share\\P\\1381",
+     "score": 1,
+     "total_size": 0,
+     "formats": [
+      "wav"
+     ],
+     "bitrates": [],
+     "bit_depths": [
+      16
+     ],
+     "sample_rates": [
+      44100,
+      96000
+     ]
+    },
+    {
+     "username": "peer2",
+     "directory": "Music\\P\\1382",
+     "score": 0.6269172430038452,
+     "total_size": 52428800,
+     "formats": [
+      "m4a",
+      "flac"
+     ],
+     "bitrates": [
+      319
+     ],
+     "bit_depths": [
+      16,
+      24
+     ],
+     "sample_rates": []
+    },
+    {
+     "username": "peer3",
+     "directory": "share\\Portishead\\1383",
+     "score": 0.7792593240737915,
+     "total_size": 52428800,
+     "formats": [
+      "flac"
+     ],
+     "bitrates": [],
+     "bit_depths": [
+      32
+     ],
+     "sample_rates": [
+      22050.5
+     ],
+     "left_out": {
+      "reason": "source",
+      "why": null,
+      "words": "The copy you have came from here",
+      "at": null
+     }
+    },
+    {
+     "username": "peer4",
+     "directory": "share\\Portishead\\1384",
+     "score": 0.4,
+     "total_size": 1073741824,
+     "formats": [
+      "alac"
+     ],
+     "bitrates": [],
+     "bit_depths": [
+      16,
+      24
+     ],
+     "sample_rates": [
+      48000
+     ],
+     "left_out": {
+      "reason": "source",
+      "why": null,
+      "words": "The copy you have came from here",
+      "at": null
+     }
+    }
+   ],
+   "sorted": [
+    {
+     "sort": "score",
+     "keys": [
+      "peer1\nshare\\P\\1381",
+      "peer2\nMusic\\P\\1382",
+      "peer0\nMusic\\Portishead\\1380",
+      "peer3\nshare\\Portishead\\1383",
+      "peer4\nshare\\Portishead\\1384"
+     ]
+    },
+    {
+     "sort": "quality",
+     "keys": [
+      "peer1\nshare\\P\\1381",
+      "peer2\nMusic\\P\\1382",
+      "peer3\nshare\\Portishead\\1383",
+      "peer4\nshare\\Portishead\\1384",
+      "peer0\nMusic\\Portishead\\1380"
+     ]
+    },
+    {
+     "sort": "size_desc",
+     "keys": [
+      "peer2\nMusic\\P\\1382",
+      "peer1\nshare\\P\\1381",
+      "peer4\nshare\\Portishead\\1384",
+      "peer3\nshare\\Portishead\\1383",
+      "peer0\nMusic\\Portishead\\1380"
+     ]
+    },
+    {
+     "sort": "size_asc",
+     "keys": [
+      "peer1\nshare\\P\\1381",
+      "peer2\nMusic\\P\\1382",
+      "peer0\nMusic\\Portishead\\1380",
+      "peer3\nshare\\Portishead\\1383",
+      "peer4\nshare\\Portishead\\1384"
+     ]
+    }
+   ],
+   "best": "peer1\nshare\\P\\1381"
+  },
+  {
+   "candidates": [
+    {
+     "username": "peer0",
+     "directory": "@@abcde\\P\\1385",
+     "score": 0.912038829177618,
+     "total_size": 1073741823,
+     "formats": [
+      "ogg"
+     ],
+     "bitrates": [
+      1411
+     ],
+     "bit_depths": [
+      16
+     ],
+     "sample_rates": [
+      48000
+     ]
+    },
+    {
+     "username": "peer1",
+     "directory": "@@abcde\\Portishead\\1386",
+     "score": 0.5262181758880615,
+     "total_size": 1503238553,
+     "formats": [
+      "flac",
+      "mp3"
+     ],
+     "bitrates": [
+      1411
+     ],
+     "bit_depths": [
+      16
+     ],
+     "sample_rates": [
+      48000
+     ],
+     "left_out": {
+      "reason": "source",
+      "why": null,
+      "words": "The copy you have came from here",
+      "at": null
+     }
+    },
+    {
+     "username": "peer2",
+     "directory": "Music\\P\\1387",
+     "score": 0.4,
+     "total_size": 1073741823,
+     "formats": [
+      "wav"
+     ],
+     "bitrates": [],
+     "bit_depths": [
+      16
+     ],
+     "sample_rates": [
+      44100
+     ]
+    },
+    {
+     "username": "peer3",
+     "directory": "@@abcde\\P\\1388",
+     "score": 0.75,
+     "total_size": 1073741824,
+     "formats": [
+      "ogg"
+     ],
+     "bitrates": [
+      245,
+      256
+     ],
+     "bit_depths": [
+      16,
+      24
+     ],
+     "sample_rates": [
+      48000
+     ],
+     "left_out": {
+      "reason": "source",
+      "why": null,
+      "words": "The copy you have came from here",
+      "at": null
+     }
+    },
+    {
+     "username": "peer4",
+     "directory": "@@abcde\\P\\1389",
+     "score": 1,
+     "total_size": 1073741824,
+     "formats": [
+      "ogg"
+     ],
+     "bitrates": [
+      128,
+      320
+     ],
+     "bit_depths": [
+      24
+     ],
+     "sample_rates": [
+      22050.5
+     ],
+     "left_out": {
+      "reason": "refused",
+      "why": "lossy",
+      "words": "Their copy looked lossy, 20 Dec",
+      "at": "2026-12-20T10:00:00+00:00"
+     }
+    },
+    {
+     "username": "peer5",
+     "directory": "Music\\P\\1390",
+     "score": 0.3949,
+     "total_size": 0,
+     "formats": [
+      "mp3"
+     ],
+     "bitrates": [
+      245,
+      256
+     ],
+     "bit_depths": [],
+     "sample_rates": [
+      48000
+     ]
+    }
+   ],
+   "sorted": [
+    {
+     "sort": "score",
+     "keys": [
+      "peer0\n@@abcde\\P\\1385",
+      "peer2\nMusic\\P\\1387",
+      "peer5\nMusic\\P\\1390",
+      "peer1\n@@abcde\\Portishead\\1386",
+      "peer3\n@@abcde\\P\\1388",
+      "peer4\n@@abcde\\P\\1389"
+     ]
+    },
+    {
+     "sort": "quality",
+     "keys": [
+      "peer2\nMusic\\P\\1387",
+      "peer0\n@@abcde\\P\\1385",
+      "peer5\nMusic\\P\\1390",
+      "peer4\n@@abcde\\P\\1389",
+      "peer1\n@@abcde\\Portishead\\1386",
+      "peer3\n@@abcde\\P\\1388"
+     ]
+    },
+    {
+     "sort": "size_desc",
+     "keys": [
+      "peer0\n@@abcde\\P\\1385",
+      "peer2\nMusic\\P\\1387",
+      "peer5\nMusic\\P\\1390",
+      "peer1\n@@abcde\\Portishead\\1386",
+      "peer3\n@@abcde\\P\\1388",
+      "peer4\n@@abcde\\P\\1389"
+     ]
+    },
+    {
+     "sort": "size_asc",
+     "keys": [
+      "peer5\nMusic\\P\\1390",
+      "peer0\n@@abcde\\P\\1385",
+      "peer2\nMusic\\P\\1387",
+      "peer3\n@@abcde\\P\\1388",
+      "peer4\n@@abcde\\P\\1389",
+      "peer1\n@@abcde\\Portishead\\1386"
+     ]
+    }
+   ],
+   "best": "peer0\n@@abcde\\P\\1385"
+  },
+  {
+   "candidates": [
+    {
+     "username": "peer0",
+     "directory": "Music\\P\\1391",
+     "score": 0.75,
+     "total_size": 1073741824,
+     "formats": [
+      "flac"
+     ],
+     "bitrates": [],
+     "bit_depths": [
+      16
+     ],
+     "sample_rates": [
+      96000
+     ],
+     "left_out": {
+      "reason": "source",
+      "why": null,
+      "words": "The copy you have came from here",
+      "at": null
+     }
+    },
+    {
+     "username": "peer1",
+     "directory": "@@abcde\\P\\1392",
+     "score": 0.3949,
+     "total_size": 1503238553,
+     "formats": [
+      "mp3"
+     ],
+     "bitrates": [
+      319
+     ],
+     "bit_depths": [],
+     "sample_rates": [
+      88200
+     ],
+     "left_out": {
+      "reason": "refused",
+      "why": "lossy",
+      "words": "Their copy looked lossy, 20 Dec",
+      "at": "2026-12-20T10:00:00+00:00"
+     }
+    },
+    {
+     "username": "peer2",
+     "directory": "Music\\P\\1393",
+     "score": 0,
+     "total_size": 1503238553,
+     "formats": [
+      "flac",
+      "mp3"
+     ],
+     "bitrates": [],
+     "bit_depths": [
+      32
+     ],
+     "sample_rates": [],
+     "left_out": {
+      "reason": "source",
+      "why": null,
+      "words": "The copy you have came from here",
+      "at": null
+     }
+    }
+   ],
+   "sorted": [
+    {
+     "sort": "score",
+     "keys": [
+      "peer0\nMusic\\P\\1391",
+      "peer1\n@@abcde\\P\\1392",
+      "peer2\nMusic\\P\\1393"
+     ]
+    },
+    {
+     "sort": "quality",
+     "keys": [
+      "peer0\nMusic\\P\\1391",
+      "peer2\nMusic\\P\\1393",
+      "peer1\n@@abcde\\P\\1392"
+     ]
+    },
+    {
+     "sort": "size_desc",
+     "keys": [
+      "peer1\n@@abcde\\P\\1392",
+      "peer2\nMusic\\P\\1393",
+      "peer0\nMusic\\P\\1391"
+     ]
+    },
+    {
+     "sort": "size_asc",
+     "keys": [
+      "peer0\nMusic\\P\\1391",
+      "peer1\n@@abcde\\P\\1392",
+      "peer2\nMusic\\P\\1393"
+     ]
+    }
+   ],
+   "best": null
+  },
+  {
+   "candidates": [
+    {
+     "username": "peer0",
+     "directory": "share\\P\\1394",
+     "score": 0.4,
+     "total_size": 1073741823,
+     "formats": [
+      "flac",
+      "mp3"
+     ],
+     "bitrates": [
+      1411
+     ],
+     "bit_depths": [
+      32
+     ],
+     "sample_rates": [
+      96000
+     ]
+    },
+    {
+     "username": "peer1",
+     "directory": "@@abcde\\Portishead\\1395",
+     "score": 1,
+     "total_size": 52428800,
+     "formats": [
+      "flac",
+      "mp3"
+     ],
+     "bitrates": [
+      320
+     ],
+     "bit_depths": [
+      16,
+      24
+     ],
+     "sample_rates": [
+      48000
+     ],
+     "left_out": {
+      "reason": "refused",
+      "why": "lossy",
+      "words": "Their copy looked lossy, 20 Dec",
+      "at": "2026-12-20T10:00:00+00:00"
+     }
+    },
+    {
+     "username": "peer2",
+     "directory": "share\\P\\1396",
+     "score": 1,
+     "total_size": 1073741824,
+     "formats": [
+      "mp3"
+     ],
+     "bitrates": [
+      319
+     ],
+     "bit_depths": [
+      16,
+      24
+     ],
+     "sample_rates": [
+      88200
+     ]
+    },
+    {
+     "username": "peer3",
+     "directory": "share\\P\\1397",
+     "score": 0.4,
+     "total_size": 1073741824,
+     "formats": [],
+     "bitrates": [
+      319
+     ],
+     "bit_depths": [
+      16,
+      24
+     ],
+     "sample_rates": [
+      44100
+     ]
+    },
+    {
+     "username": "peer4",
+     "directory": "@@abcde\\Portishead\\1398",
+     "score": 0.8005521297454834,
+     "total_size": 52428800,
+     "formats": [
+      "flac",
+      "mp3"
+     ],
+     "bitrates": [
+      245,
+      256
+     ],
+     "bit_depths": [],
+     "sample_rates": [
+      96000
+     ]
+    }
+   ],
+   "sorted": [
+    {
+     "sort": "score",
+     "keys": [
+      "peer0\nshare\\P\\1394",
+      "peer2\nshare\\P\\1396",
+      "peer3\nshare\\P\\1397",
+      "peer4\n@@abcde\\Portishead\\1398",
+      "peer1\n@@abcde\\Portishead\\1395"
+     ]
+    },
+    {
+     "sort": "quality",
+     "keys": [
+      "peer0\nshare\\P\\1394",
+      "peer2\nshare\\P\\1396",
+      "peer3\nshare\\P\\1397",
+      "peer4\n@@abcde\\Portishead\\1398",
+      "peer1\n@@abcde\\Portishead\\1395"
+     ]
+    },
+    {
+     "sort": "size_desc",
+     "keys": [
+      "peer2\nshare\\P\\1396",
+      "peer3\nshare\\P\\1397",
+      "peer0\nshare\\P\\1394",
+      "peer4\n@@abcde\\Portishead\\1398",
+      "peer1\n@@abcde\\Portishead\\1395"
+     ]
+    },
+    {
+     "sort": "size_asc",
+     "keys": [
+      "peer4\n@@abcde\\Portishead\\1398",
+      "peer0\nshare\\P\\1394",
+      "peer2\nshare\\P\\1396",
+      "peer3\nshare\\P\\1397",
+      "peer1\n@@abcde\\Portishead\\1395"
+     ]
+    }
+   ],
+   "best": "peer0\nshare\\P\\1394"
+  },
+  {
+   "candidates": [
+    {
+     "username": "peer0",
+     "directory": "share\\P\\1399",
+     "score": 0.3949,
+     "total_size": 0,
+     "formats": [
+      "mp3"
+     ],
+     "bitrates": [
+      128,
+      320
+     ],
+     "bit_depths": [
+      24
+     ],
+     "sample_rates": [
+      44100,
+      96000
+     ],
+     "left_out": {
+      "reason": "source",
+      "why": null,
+      "words": "The copy you have came from here",
+      "at": null
+     }
+    },
+    {
+     "username": "peer1",
+     "directory": "@@abcde\\P\\1400",
+     "score": 0.49906688602641225,
+     "total_size": 313524224,
+     "formats": [
+      "m4a",
+      "flac"
+     ],
+     "bitrates": [
+      245,
+      256
+     ],
+     "bit_depths": [],
+     "sample_rates": [
+      88200
+     ],
+     "left_out": {
+      "reason": "source",
+      "why": null,
+      "words": "The copy you have came from here",
+      "at": null
+     }
+    },
+    {
+     "username": "peer2",
+     "directory": "@@abcde\\Portishead\\1401",
+     "score": 1,
+     "total_size": 313524224,
+     "formats": [
+      "wav"
+     ],
+     "bitrates": [],
+     "bit_depths": [
+      32
+     ],
+     "sample_rates": [
+      48000
+     ],
+     "left_out": {
+      "reason": "source",
+      "why": null,
+      "words": "The copy you have came from here",
+      "at": null
+     }
+    }
+   ],
+   "sorted": [
+    {
+     "sort": "score",
+     "keys": [
+      "peer0\nshare\\P\\1399",
+      "peer1\n@@abcde\\P\\1400",
+      "peer2\n@@abcde\\Portishead\\1401"
+     ]
+    },
+    {
+     "sort": "quality",
+     "keys": [
+      "peer2\n@@abcde\\Portishead\\1401",
+      "peer0\nshare\\P\\1399",
+      "peer1\n@@abcde\\P\\1400"
+     ]
+    },
+    {
+     "sort": "size_desc",
+     "keys": [
+      "peer1\n@@abcde\\P\\1400",
+      "peer2\n@@abcde\\Portishead\\1401",
+      "peer0\nshare\\P\\1399"
+     ]
+    },
+    {
+     "sort": "size_asc",
+     "keys": [
+      "peer0\nshare\\P\\1399",
+      "peer1\n@@abcde\\P\\1400",
+      "peer2\n@@abcde\\Portishead\\1401"
+     ]
+    }
+   ],
+   "best": null
+  },
+  {
+   "candidates": [
+    {
+     "username": "peer0",
+     "directory": "share\\P\\1402",
+     "score": 0.3949,
+     "total_size": 0,
+     "formats": [
+      "alac"
+     ],
+     "bitrates": [
+      128,
+      320
+     ],
+     "bit_depths": [
+      16,
+      24
+     ],
+     "sample_rates": [
+      96000
+     ],
+     "left_out": {
+      "reason": "source",
+      "why": null,
+      "words": "The copy you have came from here",
+      "at": null
+     }
+    },
+    {
+     "username": "peer1",
+     "directory": "@@abcde\\P\\1403",
+     "score": 0.745,
+     "total_size": 1503238553,
+     "formats": [
+      "alac"
+     ],
+     "bitrates": [
+      128,
+      320
+     ],
+     "bit_depths": [
+      24
+     ],
+     "sample_rates": [
+      44100,
+      96000
+     ],
+     "left_out": {
+      "reason": "source",
+      "why": null,
+      "words": "The copy you have came from here",
+      "at": null
+     }
+    },
+    {
+     "username": "peer2",
+     "directory": "@@abcde\\P\\1404",
+     "score": 1,
+     "total_size": 1073741824,
+     "formats": [
+      "flac",
+      "mp3"
+     ],
+     "bitrates": [],
+     "bit_depths": [
+      24
+     ],
+     "sample_rates": [
+      22050.5
+     ]
+    },
+    {
+     "username": "peer3",
+     "directory": "share\\P\\1405",
+     "score": 0.4,
+     "total_size": 1073741824,
+     "formats": [
+      "ogg"
+     ],
+     "bitrates": [
+      320
+     ],
+     "bit_depths": [
+      32
+     ],
+     "sample_rates": [
+      48000
+     ]
+    },
+    {
+     "username": "peer4",
+     "directory": "@@abcde\\P\\1406",
+     "score": 0,
+     "total_size": 52428800,
+     "formats": [
+      "flac"
+     ],
+     "bitrates": [
+      245,
+      256
+     ],
+     "bit_depths": [
+      16,
+      24
+     ],
+     "sample_rates": []
+    },
+    {
+     "username": "peer5",
+     "directory": "Music\\Portishead\\1407",
+     "score": 0.5534669458866119,
+     "total_size": 1073741824,
+     "formats": [
+      "ogg"
+     ],
+     "bitrates": [
+      320
+     ],
+     "bit_depths": [
+      32
+     ],
+     "sample_rates": [
+      44100
+     ],
+     "left_out": {
+      "reason": "source",
+      "why": null,
+      "words": "The copy you have came from here",
+      "at": null
+     }
+    }
+   ],
+   "sorted": [
+    {
+     "sort": "score",
+     "keys": [
+      "peer2\n@@abcde\\P\\1404",
+      "peer3\nshare\\P\\1405",
+      "peer4\n@@abcde\\P\\1406",
+      "peer0\nshare\\P\\1402",
+      "peer1\n@@abcde\\P\\1403",
+      "peer5\nMusic\\Portishead\\1407"
+     ]
+    },
+    {
+     "sort": "quality",
+     "keys": [
+      "peer4\n@@abcde\\P\\1406",
+      "peer3\nshare\\P\\1405",
+      "peer2\n@@abcde\\P\\1404",
+      "peer1\n@@abcde\\P\\1403",
+      "peer0\nshare\\P\\1402",
+      "peer5\nMusic\\Portishead\\1407"
+     ]
+    },
+    {
+     "sort": "size_desc",
+     "keys": [
+      "peer2\n@@abcde\\P\\1404",
+      "peer3\nshare\\P\\1405",
+      "peer4\n@@abcde\\P\\1406",
+      "peer1\n@@abcde\\P\\1403",
+      "peer5\nMusic\\Portishead\\1407",
+      "peer0\nshare\\P\\1402"
+     ]
+    },
+    {
+     "sort": "size_asc",
+     "keys": [
+      "peer4\n@@abcde\\P\\1406",
+      "peer2\n@@abcde\\P\\1404",
+      "peer3\nshare\\P\\1405",
+      "peer0\nshare\\P\\1402",
+      "peer5\nMusic\\Portishead\\1407",
+      "peer1\n@@abcde\\P\\1403"
+     ]
+    }
+   ],
+   "best": "peer2\n@@abcde\\P\\1404"
+  },
+  {
+   "candidates": [
+    {
+     "username": "peer0",
+     "directory": "share\\Portishead\\1408",
+     "score": 0,
+     "total_size": 52428800,
+     "formats": [],
+     "bitrates": [
+      320
+     ],
+     "bit_depths": [
+      16
+     ],
+     "sample_rates": [
+      22050.5
+     ]
+    },
+    {
+     "username": "peer1",
+     "directory": "@@abcde\\P\\1409",
+     "score": 0.745,
+     "total_size": 0,
+     "formats": [],
+     "bitrates": [
+      245,
+      256
+     ],
+     "bit_depths": [
+      24
+     ],
+     "sample_rates": [
+      96000
+     ]
+    },
+    {
+     "username": "peer2",
+     "directory": "share\\Portishead\\1410",
+     "score": 0,
+     "total_size": 52428800,
+     "formats": [
+      "alac"
+     ],
+     "bitrates": [
+      128,
+      320
+     ],
+     "bit_depths": [
+      16,
+      24
+     ],
+     "sample_rates": [
+      48000
+     ]
+    },
+    {
+     "username": "peer3",
+     "directory": "@@abcde\\Portishead\\1411",
+     "score": 0,
+     "total_size": 313524224,
+     "formats": [
+      "flac"
+     ],
+     "bitrates": [],
+     "bit_depths": [
+      16
+     ],
+     "sample_rates": [
+      96000
+     ]
+    },
+    {
+     "username": "peer4",
+     "directory": "@@abcde\\Portishead\\1412",
+     "score": 0.4714754819869995,
+     "total_size": 1073741823,
+     "formats": [
+      "",
+      "flac"
+     ],
+     "bitrates": [
+      320
+     ],
+     "bit_depths": [],
+     "sample_rates": [
+      22050.5
+     ],
+     "left_out": {
+      "reason": "refused",
+      "why": "lossy",
+      "words": "Their copy looked lossy, 20 Dec",
+      "at": "2026-12-20T10:00:00+00:00"
+     }
+    }
+   ],
+   "sorted": [
+    {
+     "sort": "score",
+     "keys": [
+      "peer0\nshare\\Portishead\\1408",
+      "peer1\n@@abcde\\P\\1409",
+      "peer2\nshare\\Portishead\\1410",
+      "peer3\n@@abcde\\Portishead\\1411",
+      "peer4\n@@abcde\\Portishead\\1412"
+     ]
+    },
+    {
+     "sort": "quality",
+     "keys": [
+      "peer3\n@@abcde\\Portishead\\1411",
+      "peer2\nshare\\Portishead\\1410",
+      "peer1\n@@abcde\\P\\1409",
+      "peer0\nshare\\Portishead\\1408",
+      "peer4\n@@abcde\\Portishead\\1412"
+     ]
+    },
+    {
+     "sort": "size_desc",
+     "keys": [
+      "peer3\n@@abcde\\Portishead\\1411",
+      "peer0\nshare\\Portishead\\1408",
+      "peer2\nshare\\Portishead\\1410",
+      "peer1\n@@abcde\\P\\1409",
+      "peer4\n@@abcde\\Portishead\\1412"
+     ]
+    },
+    {
+     "sort": "size_asc",
+     "keys": [
+      "peer1\n@@abcde\\P\\1409",
+      "peer0\nshare\\Portishead\\1408",
+      "peer2\nshare\\Portishead\\1410",
+      "peer3\n@@abcde\\Portishead\\1411",
+      "peer4\n@@abcde\\Portishead\\1412"
+     ]
+    }
+   ],
+   "best": "peer0\nshare\\Portishead\\1408"
+  },
+  {
+   "candidates": [
+    {
+     "username": "peer0",
+     "directory": "@@abcde\\P\\1413",
+     "score": 0.745,
+     "total_size": 1503238553,
+     "formats": [
+      "flac"
+     ],
+     "bitrates": [],
+     "bit_depths": [],
+     "sample_rates": [
+      44100
+     ]
+    },
+    {
+     "username": "peer1",
+     "directory": "Music\\P\\1414",
+     "score": 0.745,
+     "total_size": 313524224,
+     "formats": [
+      "wav"
+     ],
+     "bitrates": [],
+     "bit_depths": [],
+     "sample_rates": [
+      48000
+     ]
+    },
+    {
+     "username": "peer2",
+     "directory": "@@abcde\\Portishead\\1415",
+     "score": 0.75,
+     "total_size": 52428800,
+     "formats": [],
+     "bitrates": [
+      319
+     ],
+     "bit_depths": [],
+     "sample_rates": [
+      88200
+     ]
+    }
+   ],
+   "sorted": [
+    {
+     "sort": "score",
+     "keys": [
+      "peer0\n@@abcde\\P\\1413",
+      "peer1\nMusic\\P\\1414",
+      "peer2\n@@abcde\\Portishead\\1415"
+     ]
+    },
+    {
+     "sort": "quality",
+     "keys": [
+      "peer1\nMusic\\P\\1414",
+      "peer0\n@@abcde\\P\\1413",
+      "peer2\n@@abcde\\Portishead\\1415"
+     ]
+    },
+    {
+     "sort": "size_desc",
+     "keys": [
+      "peer0\n@@abcde\\P\\1413",
+      "peer1\nMusic\\P\\1414",
+      "peer2\n@@abcde\\Portishead\\1415"
+     ]
+    },
+    {
+     "sort": "size_asc",
+     "keys": [
+      "peer2\n@@abcde\\Portishead\\1415",
+      "peer1\nMusic\\P\\1414",
+      "peer0\n@@abcde\\P\\1413"
+     ]
+    }
+   ],
+   "best": "peer0\n@@abcde\\P\\1413"
+  },
+  {
+   "candidates": [
+    {
+     "username": "peer0",
+     "directory": "share\\P\\1416",
+     "score": 0.745,
+     "total_size": 1503238553,
+     "formats": [
+      "wav"
+     ],
+     "bitrates": [
+      1411
+     ],
+     "bit_depths": [
+      24
+     ],
+     "sample_rates": [
+      44100
+     ]
+    },
+    {
+     "username": "peer1",
+     "directory": "Music\\Portishead\\1417",
+     "score": 0.4,
+     "total_size": 1073741824,
+     "formats": [
+      "mp3"
+     ],
+     "bitrates": [
+      1411
+     ],
+     "bit_depths": [
+      16,
+      24
+     ],
+     "sample_rates": [
+      44100
+     ],
+     "left_out": {
+      "reason": "refused",
+      "why": "lossy",
+      "words": "Their copy looked lossy, 20 Dec",
+      "at": "2026-12-20T10:00:00+00:00"
+     }
+    },
+    {
+     "username": "peer2",
+     "directory": "@@abcde\\P\\1418",
+     "score": 0.3949,
+     "total_size": 52428800,
+     "formats": [
+      "alac"
+     ],
+     "bitrates": [],
+     "bit_depths": [
+      16
+     ],
+     "sample_rates": []
+    }
+   ],
+   "sorted": [
+    {
+     "sort": "score",
+     "keys": [
+      "peer0\nshare\\P\\1416",
+      "peer2\n@@abcde\\P\\1418",
+      "peer1\nMusic\\Portishead\\1417"
+     ]
+    },
+    {
+     "sort": "quality",
+     "keys": [
+      "peer0\nshare\\P\\1416",
+      "peer2\n@@abcde\\P\\1418",
+      "peer1\nMusic\\Portishead\\1417"
+     ]
+    },
+    {
+     "sort": "size_desc",
+     "keys": [
+      "peer0\nshare\\P\\1416",
+      "peer2\n@@abcde\\P\\1418",
+      "peer1\nMusic\\Portishead\\1417"
+     ]
+    },
+    {
+     "sort": "size_asc",
+     "keys": [
+      "peer2\n@@abcde\\P\\1418",
+      "peer0\nshare\\P\\1416",
+      "peer1\nMusic\\Portishead\\1417"
+     ]
+    }
+   ],
+   "best": "peer0\nshare\\P\\1416"
+  },
+  {
+   "candidates": [
+    {
+     "username": "peer0",
+     "directory": "Music\\Portishead\\1419",
+     "score": 1,
+     "total_size": 52428800,
+     "formats": [
+      "flac",
+      "mp3"
+     ],
+     "bitrates": [
+      1411
+     ],
+     "bit_depths": [
+      32
+     ],
+     "sample_rates": [
+      96000
+     ]
+    },
+    {
+     "username": "peer1",
+     "directory": "Music\\Portishead\\1420",
+     "score": 0.5016120672225952,
+     "total_size": 1503238553,
+     "formats": [
+      "",
+      "flac"
+     ],
+     "bitrates": [
+      245,
+      256
+     ],
+     "bit_depths": [
+      16,
+      24
+     ],
+     "sample_rates": [
+      22050.5
+     ]
+    },
+    {
+     "username": "peer2",
+     "directory": "@@abcde\\Portishead\\1421",
+     "score": 0.745,
+     "total_size": 1073741824,
+     "formats": [
+      "flac"
+     ],
+     "bitrates": [],
+     "bit_depths": [
+      16
+     ],
+     "sample_rates": [
+      44100,
+      96000
+     ],
+     "left_out": {
+      "reason": "source",
+      "why": null,
+      "words": "The copy you have came from here",
+      "at": null
+     }
+    },
+    {
+     "username": "peer3",
+     "directory": "Music\\Portishead\\1422",
+     "score": 0.3949,
+     "total_size": 52428800,
+     "formats": [
+      "mp3"
+     ],
+     "bitrates": [
+      245,
+      256
+     ],
+     "bit_depths": [
+      32
+     ],
+     "sample_rates": [
+      48000
+     ],
+     "left_out": {
+      "reason": "source",
+      "why": null,
+      "words": "The copy you have came from here",
+      "at": null
+     }
+    },
+    {
+     "username": "peer4",
+     "directory": "share\\Portishead\\1423",
+     "score": 0.3949,
+     "total_size": 1073741823,
+     "formats": [
+      "wav"
+     ],
+     "bitrates": [],
+     "bit_depths": [
+      16
+     ],
+     "sample_rates": [
+      96000
+     ]
+    }
+   ],
+   "sorted": [
+    {
+     "sort": "score",
+     "keys": [
+      "peer0\nMusic\\Portishead\\1419",
+      "peer1\nMusic\\Portishead\\1420",
+      "peer4\nshare\\Portishead\\1423",
+      "peer2\n@@abcde\\Portishead\\1421",
+      "peer3\nMusic\\Portishead\\1422"
+     ]
+    },
+    {
+     "sort": "quality",
+     "keys": [
+      "peer4\nshare\\Portishead\\1423",
+      "peer0\nMusic\\Portishead\\1419",
+      "peer1\nMusic\\Portishead\\1420",
+      "peer2\n@@abcde\\Portishead\\1421",
+      "peer3\nMusic\\Portishead\\1422"
+     ]
+    },
+    {
+     "sort": "size_desc",
+     "keys": [
+      "peer1\nMusic\\Portishead\\1420",
+      "peer4\nshare\\Portishead\\1423",
+      "peer0\nMusic\\Portishead\\1419",
+      "peer2\n@@abcde\\Portishead\\1421",
+      "peer3\nMusic\\Portishead\\1422"
+     ]
+    },
+    {
+     "sort": "size_asc",
+     "keys": [
+      "peer0\nMusic\\Portishead\\1419",
+      "peer4\nshare\\Portishead\\1423",
+      "peer1\nMusic\\Portishead\\1420",
+      "peer3\nMusic\\Portishead\\1422",
+      "peer2\n@@abcde\\Portishead\\1421"
+     ]
+    }
+   ],
+   "best": "peer0\nMusic\\Portishead\\1419"
+  },
+  {
+   "candidates": [
+    {
+     "username": "peer0",
+     "directory": "share\\P\\1424",
+     "score": 0,
+     "total_size": 1503238553,
+     "formats": [
+      "ogg"
+     ],
+     "bitrates": [
+      128,
+      320
+     ],
+     "bit_depths": [
+      24
+     ],
+     "sample_rates": [
+      88200
+     ]
+    },
+    {
+     "username": "peer1",
+     "directory": "share\\P\\1425",
+     "score": 0.3949,
+     "total_size": 0,
+     "formats": [
+      "ogg"
+     ],
+     "bitrates": [
+      128,
+      320
+     ],
+     "bit_depths": [
+      32
+     ],
+     "sample_rates": [
+      44100,
+      96000
+     ]
+    },
+    {
+     "username": "peer2",
+     "directory": "@@abcde\\Portishead\\1426",
+     "score": 0.3949,
+     "total_size": 52428800,
+     "formats": [
+      "",
+      "flac"
+     ],
+     "bitrates": [
+      128,
+      320
+     ],
+     "bit_depths": [
+      32
+     ],
+     "sample_rates": [
+      88200
+     ]
+    },
+    {
+     "username": "peer3",
+     "directory": "share\\Portishead\\1427",
+     "score": 0,
+     "total_size": 1073741824,
+     "formats": [
+      "flac",
+      "mp3"
+     ],
+     "bitrates": [],
+     "bit_depths": [],
+     "sample_rates": []
+    }
+   ],
+   "sorted": [
+    {
+     "sort": "score",
+     "keys": [
+      "peer0\nshare\\P\\1424",
+      "peer1\nshare\\P\\1425",
+      "peer2\n@@abcde\\Portishead\\1426",
+      "peer3\nshare\\Portishead\\1427"
+     ]
+    },
+    {
+     "sort": "quality",
+     "keys": [
+      "peer2\n@@abcde\\Portishead\\1426",
+      "peer1\nshare\\P\\1425",
+      "peer0\nshare\\P\\1424",
+      "peer3\nshare\\Portishead\\1427"
+     ]
+    },
+    {
+     "sort": "size_desc",
+     "keys": [
+      "peer0\nshare\\P\\1424",
+      "peer3\nshare\\Portishead\\1427",
+      "peer2\n@@abcde\\Portishead\\1426",
+      "peer1\nshare\\P\\1425"
+     ]
+    },
+    {
+     "sort": "size_asc",
+     "keys": [
+      "peer1\nshare\\P\\1425",
+      "peer2\n@@abcde\\Portishead\\1426",
+      "peer3\nshare\\Portishead\\1427",
+      "peer0\nshare\\P\\1424"
+     ]
+    }
+   ],
+   "best": "peer0\nshare\\P\\1424"
+  },
+  {
+   "candidates": [
+    {
+     "username": "peer0",
+     "directory": "share\\Portishead\\1428",
+     "score": 1,
+     "total_size": 1073741824,
+     "formats": [
+      "",
+      "flac"
+     ],
+     "bitrates": [
+      245,
+      256
+     ],
+     "bit_depths": [
+      16,
+      24
+     ],
+     "sample_rates": [
+      44100,
+      96000
+     ]
+    },
+    {
+     "username": "peer1",
+     "directory": "share\\P\\1429",
+     "score": 1,
+     "total_size": 1503238553,
+     "formats": [
+      "ogg"
+     ],
+     "bitrates": [
+      128,
+      320
+     ],
+     "bit_depths": [
+      24
+     ],
+     "sample_rates": [
+      22050.5
+     ]
+    }
+   ],
+   "sorted": [
+    {
+     "sort": "score",
+     "keys": [
+      "peer0\nshare\\Portishead\\1428",
+      "peer1\nshare\\P\\1429"
+     ]
+    },
+    {
+     "sort": "quality",
+     "keys": [
+      "peer1\nshare\\P\\1429",
+      "peer0\nshare\\Portishead\\1428"
+     ]
+    },
+    {
+     "sort": "size_desc",
+     "keys": [
+      "peer1\nshare\\P\\1429",
+      "peer0\nshare\\Portishead\\1428"
+     ]
+    },
+    {
+     "sort": "size_asc",
+     "keys": [
+      "peer0\nshare\\Portishead\\1428",
+      "peer1\nshare\\P\\1429"
+     ]
+    }
+   ],
+   "best": "peer0\nshare\\Portishead\\1428"
+  },
+  {
+   "candidates": [
+    {
+     "username": "peer0",
+     "directory": "share\\Portishead\\1430",
+     "score": 0.745,
+     "total_size": 1073741824,
+     "formats": [
+      "alac"
+     ],
+     "bitrates": [
+      245,
+      256
+     ],
+     "bit_depths": [
+      24
+     ],
+     "sample_rates": [
+      48000
+     ]
+    },
+    {
+     "username": "peer1",
+     "directory": "share\\P\\1431",
+     "score": 0,
+     "total_size": 1503238553,
+     "formats": [
+      "flac"
+     ],
+     "bitrates": [],
+     "bit_depths": [
+      16
+     ],
+     "sample_rates": []
+    },
+    {
+     "username": "peer2",
+     "directory": "share\\P\\1432",
+     "score": 0.4,
+     "total_size": 0,
+     "formats": [
+      "flac",
+      "mp3"
+     ],
+     "bitrates": [
+      245,
+      256
+     ],
+     "bit_depths": [
+      16,
+      24
+     ],
+     "sample_rates": []
+    },
+    {
+     "username": "peer3",
+     "directory": "@@abcde\\Portishead\\1433",
+     "score": 0.10503938794136047,
+     "total_size": 313524224,
+     "formats": [
+      "wav"
+     ],
+     "bitrates": [
+      319
+     ],
+     "bit_depths": [],
+     "sample_rates": [],
+     "left_out": {
+      "reason": "refused",
+      "why": "lossy",
+      "words": "Their copy looked lossy, 20 Dec",
+      "at": "2026-12-20T10:00:00+00:00"
+     }
+    },
+    {
+     "username": "peer4",
+     "directory": "@@abcde\\P\\1434",
+     "score": 0.4,
+     "total_size": 1073741823,
+     "formats": [
+      "wav"
+     ],
+     "bitrates": [],
+     "bit_depths": [
+      32
+     ],
+     "sample_rates": [
+      96000
+     ],
+     "left_out": {
+      "reason": "refused",
+      "why": "lossy",
+      "words": "Their copy looked lossy, 20 Dec",
+      "at": "2026-12-20T10:00:00+00:00"
+     }
+    }
+   ],
+   "sorted": [
+    {
+     "sort": "score",
+     "keys": [
+      "peer0\nshare\\Portishead\\1430",
+      "peer1\nshare\\P\\1431",
+      "peer2\nshare\\P\\1432",
+      "peer3\n@@abcde\\Portishead\\1433",
+      "peer4\n@@abcde\\P\\1434"
+     ]
+    },
+    {
+     "sort": "quality",
+     "keys": [
+      "peer0\nshare\\Portishead\\1430",
+      "peer1\nshare\\P\\1431",
+      "peer2\nshare\\P\\1432",
+      "peer4\n@@abcde\\P\\1434",
+      "peer3\n@@abcde\\Portishead\\1433"
+     ]
+    },
+    {
+     "sort": "size_desc",
+     "keys": [
+      "peer1\nshare\\P\\1431",
+      "peer0\nshare\\Portishead\\1430",
+      "peer2\nshare\\P\\1432",
+      "peer4\n@@abcde\\P\\1434",
+      "peer3\n@@abcde\\Portishead\\1433"
+     ]
+    },
+    {
+     "sort": "size_asc",
+     "keys": [
+      "peer2\nshare\\P\\1432",
+      "peer0\nshare\\Portishead\\1430",
+      "peer1\nshare\\P\\1431",
+      "peer3\n@@abcde\\Portishead\\1433",
+      "peer4\n@@abcde\\P\\1434"
+     ]
+    }
+   ],
+   "best": "peer0\nshare\\Portishead\\1430"
+  },
+  {
+   "candidates": [
+    {
+     "username": "peer0",
+     "directory": "share\\P\\1435",
+     "score": 0.6085310280323029,
+     "total_size": 0,
+     "formats": [
+      "ogg"
+     ],
+     "bitrates": [
+      319
+     ],
+     "bit_depths": [
+      32
+     ],
+     "sample_rates": [
+      44100
+     ]
+    },
+    {
+     "username": "peer1",
+     "directory": "@@abcde\\Portishead\\1436",
+     "score": 0.75,
+     "total_size": 1073741824,
+     "formats": [
+      "wav"
+     ],
+     "bitrates": [],
+     "bit_depths": [
+      32
+     ],
+     "sample_rates": [
+      48000
+     ]
+    }
+   ],
+   "sorted": [
+    {
+     "sort": "score",
+     "keys": [
+      "peer0\nshare\\P\\1435",
+      "peer1\n@@abcde\\Portishead\\1436"
+     ]
+    },
+    {
+     "sort": "quality",
+     "keys": [
+      "peer1\n@@abcde\\Portishead\\1436",
+      "peer0\nshare\\P\\1435"
+     ]
+    },
+    {
+     "sort": "size_desc",
+     "keys": [
+      "peer1\n@@abcde\\Portishead\\1436",
+      "peer0\nshare\\P\\1435"
+     ]
+    },
+    {
+     "sort": "size_asc",
+     "keys": [
+      "peer0\nshare\\P\\1435",
+      "peer1\n@@abcde\\Portishead\\1436"
+     ]
+    }
+   ],
+   "best": "peer0\nshare\\P\\1435"
+  },
+  {
+   "candidates": [
+    {
+     "username": "peer0",
+     "directory": "share\\P\\1437",
+     "score": 1,
+     "total_size": 0,
+     "formats": [],
+     "bitrates": [
+      1411
+     ],
+     "bit_depths": [
+      16
+     ],
+     "sample_rates": [
+      88200
+     ],
+     "left_out": {
+      "reason": "refused",
+      "why": "lossy",
+      "words": "Their copy looked lossy, 20 Dec",
+      "at": "2026-12-20T10:00:00+00:00"
+     }
+    },
+    {
+     "username": "peer1",
+     "directory": "@@abcde\\Portishead\\1438",
+     "score": 0.4610433578491211,
+     "total_size": 0,
+     "formats": [],
+     "bitrates": [
+      128,
+      320
+     ],
+     "bit_depths": [
+      32
+     ],
+     "sample_rates": [],
+     "left_out": {
+      "reason": "refused",
+      "why": "lossy",
+      "words": "Their copy looked lossy, 20 Dec",
+      "at": "2026-12-20T10:00:00+00:00"
+     }
+    },
+    {
+     "username": "peer2",
+     "directory": "@@abcde\\Portishead\\1439",
+     "score": 0.4,
+     "total_size": 52428800,
+     "formats": [
+      "alac"
+     ],
+     "bitrates": [],
+     "bit_depths": [
+      32
+     ],
+     "sample_rates": [
+      48000
+     ],
+     "left_out": {
+      "reason": "source",
+      "why": null,
+      "words": "The copy you have came from here",
+      "at": null
+     }
+    },
+    {
+     "username": "peer3",
+     "directory": "share\\Portishead\\1440",
+     "score": 0.4,
+     "total_size": 1503238553,
+     "formats": [
+      "flac",
+      "mp3"
+     ],
+     "bitrates": [
+      320
+     ],
+     "bit_depths": [
+      16,
+      24
+     ],
+     "sample_rates": [
+      48000
+     ],
+     "left_out": {
+      "reason": "source",
+      "why": null,
+      "words": "The copy you have came from here",
+      "at": null
+     }
+    },
+    {
+     "username": "peer4",
+     "directory": "@@abcde\\P\\1441",
+     "score": 0.745,
+     "total_size": 313524224,
+     "formats": [
+      "flac",
+      "mp3"
+     ],
+     "bitrates": [
+      1411
+     ],
+     "bit_depths": [
+      16
+     ],
+     "sample_rates": [
+      44100,
+      96000
+     ],
+     "left_out": {
+      "reason": "refused",
+      "why": "lossy",
+      "words": "Their copy looked lossy, 20 Dec",
+      "at": "2026-12-20T10:00:00+00:00"
+     }
+    },
+    {
+     "username": "peer5",
+     "directory": "share\\Portishead\\1442",
+     "score": 0.3949,
+     "total_size": 313524224,
+     "formats": [
+      "wav"
+     ],
+     "bitrates": [],
+     "bit_depths": [
+      16,
+      24
+     ],
+     "sample_rates": [
+      88200
+     ],
+     "left_out": {
+      "reason": "source",
+      "why": null,
+      "words": "The copy you have came from here",
+      "at": null
+     }
+    }
+   ],
+   "sorted": [
+    {
+     "sort": "score",
+     "keys": [
+      "peer0\nshare\\P\\1437",
+      "peer1\n@@abcde\\Portishead\\1438",
+      "peer2\n@@abcde\\Portishead\\1439",
+      "peer3\nshare\\Portishead\\1440",
+      "peer4\n@@abcde\\P\\1441",
+      "peer5\nshare\\Portishead\\1442"
+     ]
+    },
+    {
+     "sort": "quality",
+     "keys": [
+      "peer2\n@@abcde\\Portishead\\1439",
+      "peer5\nshare\\Portishead\\1442",
+      "peer1\n@@abcde\\Portishead\\1438",
+      "peer0\nshare\\P\\1437",
+      "peer3\nshare\\Portishead\\1440",
+      "peer4\n@@abcde\\P\\1441"
+     ]
+    },
+    {
+     "sort": "size_desc",
+     "keys": [
+      "peer3\nshare\\Portishead\\1440",
+      "peer4\n@@abcde\\P\\1441",
+      "peer5\nshare\\Portishead\\1442",
+      "peer2\n@@abcde\\Portishead\\1439",
+      "peer0\nshare\\P\\1437",
+      "peer1\n@@abcde\\Portishead\\1438"
+     ]
+    },
+    {
+     "sort": "size_asc",
+     "keys": [
+      "peer0\nshare\\P\\1437",
+      "peer1\n@@abcde\\Portishead\\1438",
+      "peer2\n@@abcde\\Portishead\\1439",
+      "peer4\n@@abcde\\P\\1441",
+      "peer5\nshare\\Portishead\\1442",
+      "peer3\nshare\\Portishead\\1440"
+     ]
+    }
+   ],
+   "best": null
+  },
+  {
+   "candidates": [
+    {
+     "username": "peer0",
+     "directory": "@@abcde\\Portishead\\1443",
+     "score": 0.6081241369247437,
+     "total_size": 1503238553,
+     "formats": [
+      "m4a",
+      "flac"
+     ],
+     "bitrates": [],
+     "bit_depths": [
+      16
+     ],
+     "sample_rates": [
+      44100
+     ]
+    },
+    {
+     "username": "peer1",
+     "directory": "share\\Portishead\\1444",
+     "score": 0.8329643276520073,
+     "total_size": 1503238553,
+     "formats": [
+      "flac",
+      "mp3"
+     ],
+     "bitrates": [
+      128,
+      320
+     ],
+     "bit_depths": [
+      16
+     ],
+     "sample_rates": [
+      96000
+     ],
+     "left_out": {
+      "reason": "refused",
+      "why": "lossy",
+      "words": "Their copy looked lossy, 20 Dec",
+      "at": "2026-12-20T10:00:00+00:00"
+     }
+    },
+    {
+     "username": "peer2",
+     "directory": "@@abcde\\Portishead\\1445",
+     "score": 0.75,
+     "total_size": 1503238553,
+     "formats": [
+      "",
+      "flac"
+     ],
+     "bitrates": [
+      319
+     ],
+     "bit_depths": [
+      16
+     ],
+     "sample_rates": [
+      44100,
+      96000
+     ],
+     "left_out": {
+      "reason": "refused",
+      "why": "lossy",
+      "words": "Their copy looked lossy, 20 Dec",
+      "at": "2026-12-20T10:00:00+00:00"
+     }
+    },
+    {
+     "username": "peer3",
+     "directory": "Music\\P\\1446",
+     "score": 0.75,
+     "total_size": 0,
+     "formats": [
+      "flac"
+     ],
+     "bitrates": [],
+     "bit_depths": [
+      16
+     ],
+     "sample_rates": [
+      88200
+     ]
+    },
+    {
+     "username": "peer4",
+     "directory": "Music\\P\\1447",
+     "score": 0.5371080935001373,
+     "total_size": 313524224,
+     "formats": [
+      "wav"
+     ],
+     "bitrates": [],
+     "bit_depths": [
+      24
+     ],
+     "sample_rates": [],
+     "left_out": {
+      "reason": "source",
+      "why": null,
+      "words": "The copy you have came from here",
+      "at": null
+     }
+    },
+    {
+     "username": "peer5",
+     "directory": "@@abcde\\Portishead\\1448",
+     "score": 0.8675289154052734,
+     "total_size": 1073741823,
+     "formats": [
+      "",
+      "flac"
+     ],
+     "bitrates": [
+      128,
+      320
+     ],
+     "bit_depths": [
+      16
+     ],
+     "sample_rates": [
+      22050.5
+     ]
+    },
+    {
+     "username": "peer6",
+     "directory": "share\\Portishead\\1449",
+     "score": 0.4,
+     "total_size": 313524224,
+     "formats": [
+      "ogg"
+     ],
+     "bitrates": [
+      128,
+      320
+     ],
+     "bit_depths": [
+      32
+     ],
+     "sample_rates": [
+      22050.5
+     ],
+     "left_out": {
+      "reason": "refused",
+      "why": "lossy",
+      "words": "Their copy looked lossy, 20 Dec",
+      "at": "2026-12-20T10:00:00+00:00"
+     }
+    }
+   ],
+   "sorted": [
+    {
+     "sort": "score",
+     "keys": [
+      "peer0\n@@abcde\\Portishead\\1443",
+      "peer3\nMusic\\P\\1446",
+      "peer5\n@@abcde\\Portishead\\1448",
+      "peer1\nshare\\Portishead\\1444",
+      "peer2\n@@abcde\\Portishead\\1445",
+      "peer4\nMusic\\P\\1447",
+      "peer6\nshare\\Portishead\\1449"
+     ]
+    },
+    {
+     "sort": "quality",
+     "keys": [
+      "peer3\nMusic\\P\\1446",
+      "peer0\n@@abcde\\Portishead\\1443",
+      "peer5\n@@abcde\\Portishead\\1448",
+      "peer4\nMusic\\P\\1447",
+      "peer6\nshare\\Portishead\\1449",
+      "peer1\nshare\\Portishead\\1444",
+      "peer2\n@@abcde\\Portishead\\1445"
+     ]
+    },
+    {
+     "sort": "size_desc",
+     "keys": [
+      "peer0\n@@abcde\\Portishead\\1443",
+      "peer5\n@@abcde\\Portishead\\1448",
+      "peer3\nMusic\\P\\1446",
+      "peer1\nshare\\Portishead\\1444",
+      "peer2\n@@abcde\\Portishead\\1445",
+      "peer4\nMusic\\P\\1447",
+      "peer6\nshare\\Portishead\\1449"
+     ]
+    },
+    {
+     "sort": "size_asc",
+     "keys": [
+      "peer3\nMusic\\P\\1446",
+      "peer5\n@@abcde\\Portishead\\1448",
+      "peer0\n@@abcde\\Portishead\\1443",
+      "peer4\nMusic\\P\\1447",
+      "peer6\nshare\\Portishead\\1449",
+      "peer1\nshare\\Portishead\\1444",
+      "peer2\n@@abcde\\Portishead\\1445"
+     ]
+    }
+   ],
+   "best": "peer0\n@@abcde\\Portishead\\1443"
+  },
+  {
+   "candidates": [
+    {
+     "username": "peer0",
+     "directory": "share\\P\\1450",
+     "score": 0.08658862113952637,
+     "total_size": 313524224,
+     "formats": [
+      "flac"
+     ],
+     "bitrates": [],
+     "bit_depths": [
+      32
+     ],
+     "sample_rates": [
+      22050.5
+     ]
+    },
+    {
+     "username": "peer1",
+     "directory": "share\\Portishead\\1451",
+     "score": 0.6181817054748535,
+     "total_size": 1503238553,
+     "formats": [
+      "ogg"
+     ],
+     "bitrates": [
+      320
+     ],
+     "bit_depths": [
+      24
+     ],
+     "sample_rates": [
+      88200
+     ]
+    }
+   ],
+   "sorted": [
+    {
+     "sort": "score",
+     "keys": [
+      "peer0\nshare\\P\\1450",
+      "peer1\nshare\\Portishead\\1451"
+     ]
+    },
+    {
+     "sort": "quality",
+     "keys": [
+      "peer0\nshare\\P\\1450",
+      "peer1\nshare\\Portishead\\1451"
+     ]
+    },
+    {
+     "sort": "size_desc",
+     "keys": [
+      "peer1\nshare\\Portishead\\1451",
+      "peer0\nshare\\P\\1450"
+     ]
+    },
+    {
+     "sort": "size_asc",
+     "keys": [
+      "peer0\nshare\\P\\1450",
+      "peer1\nshare\\Portishead\\1451"
+     ]
+    }
+   ],
+   "best": "peer0\nshare\\P\\1450"
+  },
+  {
+   "candidates": [
+    {
+     "username": "peer0",
+     "directory": "Music\\Portishead\\1452",
+     "score": 0.4,
+     "total_size": 52428800,
+     "formats": [
+      "alac"
+     ],
+     "bitrates": [
+      128,
+      320
+     ],
+     "bit_depths": [
+      32
+     ],
+     "sample_rates": [
+      48000
+     ]
+    },
+    {
+     "username": "peer1",
+     "directory": "@@abcde\\Portishead\\1453",
+     "score": 0.75,
+     "total_size": 1073741823,
+     "formats": [
+      "flac",
+      "mp3"
+     ],
+     "bitrates": [
+      320
+     ],
+     "bit_depths": [
+      32
+     ],
+     "sample_rates": []
+    },
+    {
+     "username": "peer2",
+     "directory": "@@abcde\\P\\1454",
+     "score": 0,
+     "total_size": 52428800,
+     "formats": [
+      "flac",
+      "mp3"
+     ],
+     "bitrates": [
+      128,
+      320
+     ],
+     "bit_depths": [
+      16
+     ],
+     "sample_rates": [
+      48000
+     ]
+    },
+    {
+     "username": "peer3",
+     "directory": "share\\P\\1455",
+     "score": 0,
+     "total_size": 1073741823,
+     "formats": [
+      "ogg"
+     ],
+     "bitrates": [
+      320
+     ],
+     "bit_depths": [
+      24
+     ],
+     "sample_rates": [
+      44100
+     ]
+    }
+   ],
+   "sorted": [
+    {
+     "sort": "score",
+     "keys": [
+      "peer0\nMusic\\Portishead\\1452",
+      "peer1\n@@abcde\\Portishead\\1453",
+      "peer2\n@@abcde\\P\\1454",
+      "peer3\nshare\\P\\1455"
+     ]
+    },
+    {
+     "sort": "quality",
+     "keys": [
+      "peer0\nMusic\\Portishead\\1452",
+      "peer1\n@@abcde\\Portishead\\1453",
+      "peer3\nshare\\P\\1455",
+      "peer2\n@@abcde\\P\\1454"
+     ]
+    },
+    {
+     "sort": "size_desc",
+     "keys": [
+      "peer1\n@@abcde\\Portishead\\1453",
+      "peer3\nshare\\P\\1455",
+      "peer0\nMusic\\Portishead\\1452",
+      "peer2\n@@abcde\\P\\1454"
+     ]
+    },
+    {
+     "sort": "size_asc",
+     "keys": [
+      "peer0\nMusic\\Portishead\\1452",
+      "peer2\n@@abcde\\P\\1454",
+      "peer1\n@@abcde\\Portishead\\1453",
+      "peer3\nshare\\P\\1455"
+     ]
+    }
+   ],
+   "best": "peer0\nMusic\\Portishead\\1452"
+  },
+  {
+   "candidates": [
+    {
+     "username": "peer0",
+     "directory": "share\\P\\1456",
+     "score": 0.75,
+     "total_size": 1073741824,
+     "formats": [
+      "flac"
+     ],
+     "bitrates": [],
+     "bit_depths": [
+      32
+     ],
+     "sample_rates": [
+      22050.5
+     ],
+     "left_out": {
+      "reason": "refused",
+      "why": "lossy",
+      "words": "Their copy looked lossy, 20 Dec",
+      "at": "2026-12-20T10:00:00+00:00"
+     }
+    },
+    {
+     "username": "peer1",
+     "directory": "Music\\P\\1457",
+     "score": 0.4437141716480255,
+     "total_size": 52428800,
+     "formats": [
+      "alac"
+     ],
+     "bitrates": [
+      319
+     ],
+     "bit_depths": [],
+     "sample_rates": []
+    }
+   ],
+   "sorted": [
+    {
+     "sort": "score",
+     "keys": [
+      "peer1\nMusic\\P\\1457",
+      "peer0\nshare\\P\\1456"
+     ]
+    },
+    {
+     "sort": "quality",
+     "keys": [
+      "peer1\nMusic\\P\\1457",
+      "peer0\nshare\\P\\1456"
+     ]
+    },
+    {
+     "sort": "size_desc",
+     "keys": [
+      "peer1\nMusic\\P\\1457",
+      "peer0\nshare\\P\\1456"
+     ]
+    },
+    {
+     "sort": "size_asc",
+     "keys": [
+      "peer1\nMusic\\P\\1457",
+      "peer0\nshare\\P\\1456"
+     ]
+    }
+   ],
+   "best": "peer1\nMusic\\P\\1457"
+  },
+  {
+   "candidates": [
+    {
+     "username": "peer0",
+     "directory": "share\\Portishead\\1458",
+     "score": 0,
+     "total_size": 1073741824,
+     "formats": [
+      "ogg"
+     ],
+     "bitrates": [
+      245,
+      256
+     ],
+     "bit_depths": [
+      16
+     ],
+     "sample_rates": [
+      48000
+     ]
+    },
+    {
+     "username": "peer1",
+     "directory": "@@abcde\\P\\1459",
+     "score": 0.745,
+     "total_size": 0,
+     "formats": [
+      "",
+      "flac"
+     ],
+     "bitrates": [],
+     "bit_depths": [
+      24
+     ],
+     "sample_rates": [],
+     "left_out": {
+      "reason": "refused",
+      "why": "lossy",
+      "words": "Their copy looked lossy, 20 Dec",
+      "at": "2026-12-20T10:00:00+00:00"
+     }
+    },
+    {
+     "username": "peer2",
+     "directory": "@@abcde\\Portishead\\1460",
+     "score": 0.3949,
+     "total_size": 1073741824,
+     "formats": [],
+     "bitrates": [],
+     "bit_depths": [
+      32
+     ],
+     "sample_rates": [
+      48000
+     ]
+    },
+    {
+     "username": "peer3",
+     "directory": "@@abcde\\P\\1461",
+     "score": 0.8012562990188599,
+     "total_size": 1073741824,
+     "formats": [
+      "flac"
+     ],
+     "bitrates": [],
+     "bit_depths": [
+      16
+     ],
+     "sample_rates": [
+      96000
+     ]
+    },
+    {
+     "username": "peer4",
+     "directory": "share\\Portishead\\1462",
+     "score": 0.745,
+     "total_size": 1073741824,
+     "formats": [
+      "m4a",
+      "flac"
+     ],
+     "bitrates": [
+      245,
+      256
+     ],
+     "bit_depths": [
+      16
+     ],
+     "sample_rates": [
+      48000
+     ],
+     "left_out": {
+      "reason": "source",
+      "why": null,
+      "words": "The copy you have came from here",
+      "at": null
+     }
+    }
+   ],
+   "sorted": [
+    {
+     "sort": "score",
+     "keys": [
+      "peer0\nshare\\Portishead\\1458",
+      "peer2\n@@abcde\\Portishead\\1460",
+      "peer3\n@@abcde\\P\\1461",
+      "peer1\n@@abcde\\P\\1459",
+      "peer4\nshare\\Portishead\\1462"
+     ]
+    },
+    {
+     "sort": "quality",
+     "keys": [
+      "peer3\n@@abcde\\P\\1461",
+      "peer2\n@@abcde\\Portishead\\1460",
+      "peer0\nshare\\Portishead\\1458",
+      "peer1\n@@abcde\\P\\1459",
+      "peer4\nshare\\Portishead\\1462"
+     ]
+    },
+    {
+     "sort": "size_desc",
+     "keys": [
+      "peer0\nshare\\Portishead\\1458",
+      "peer2\n@@abcde\\Portishead\\1460",
+      "peer3\n@@abcde\\P\\1461",
+      "peer4\nshare\\Portishead\\1462",
+      "peer1\n@@abcde\\P\\1459"
+     ]
+    },
+    {
+     "sort": "size_asc",
+     "keys": [
+      "peer0\nshare\\Portishead\\1458",
+      "peer2\n@@abcde\\Portishead\\1460",
+      "peer3\n@@abcde\\P\\1461",
+      "peer1\n@@abcde\\P\\1459",
+      "peer4\nshare\\Portishead\\1462"
+     ]
+    }
+   ],
+   "best": "peer0\nshare\\Portishead\\1458"
+  },
+  {
+   "candidates": [
+    {
+     "username": "peer0",
+     "directory": "Music\\Portishead\\1463",
+     "score": 0.19820129871368408,
+     "total_size": 1073741823,
+     "formats": [],
+     "bitrates": [
+      1411
+     ],
+     "bit_depths": [],
+     "sample_rates": []
+    },
+    {
+     "username": "peer1",
+     "directory": "share\\P\\1464",
+     "score": 0.3949,
+     "total_size": 0,
+     "formats": [
+      "",
+      "flac"
+     ],
+     "bitrates": [
+      319
+     ],
+     "bit_depths": [
+      16
+     ],
+     "sample_rates": [
+      22050.5
+     ]
+    },
+    {
+     "username": "peer2",
+     "directory": "@@abcde\\Portishead\\1465",
+     "score": 0.862990140914917,
+     "total_size": 1073741823,
+     "formats": [],
+     "bitrates": [
+      128,
+      320
+     ],
+     "bit_depths": [
+      16
+     ],
+     "sample_rates": [
+      44100
+     ]
+    },
+    {
+     "username": "peer3",
+     "directory": "Music\\P\\1466",
+     "score": 1,
+     "total_size": 1073741824,
+     "formats": [
+      "alac"
+     ],
+     "bitrates": [
+      319
+     ],
+     "bit_depths": [],
+     "sample_rates": [
+      44100,
+      96000
+     ]
+    },
+    {
+     "username": "peer4",
+     "directory": "@@abcde\\Portishead\\1467",
+     "score": 1,
+     "total_size": 313524224,
+     "formats": [
+      "m4a",
+      "flac"
+     ],
+     "bitrates": [
+      128,
+      320
+     ],
+     "bit_depths": [
+      16
+     ],
+     "sample_rates": [
+      22050.5
+     ]
+    },
+    {
+     "username": "peer5",
+     "directory": "Music\\P\\1468",
+     "score": 0.3949,
+     "total_size": 1503238553,
+     "formats": [
+      "ogg"
+     ],
+     "bitrates": [
+      319
+     ],
+     "bit_depths": [],
+     "sample_rates": [
+      44100
+     ]
+    }
+   ],
+   "sorted": [
+    {
+     "sort": "score",
+     "keys": [
+      "peer0\nMusic\\Portishead\\1463",
+      "peer1\nshare\\P\\1464",
+      "peer2\n@@abcde\\Portishead\\1465",
+      "peer3\nMusic\\P\\1466",
+      "peer4\n@@abcde\\Portishead\\1467",
+      "peer5\nMusic\\P\\1468"
+     ]
+    },
+    {
+     "sort": "quality",
+     "keys": [
+      "peer3\nMusic\\P\\1466",
+      "peer2\n@@abcde\\Portishead\\1465",
+      "peer1\nshare\\P\\1464",
+      "peer4\n@@abcde\\Portishead\\1467",
+      "peer5\nMusic\\P\\1468",
+      "peer0\nMusic\\Portishead\\1463"
+     ]
+    },
+    {
+     "sort": "size_desc",
+     "keys": [
+      "peer5\nMusic\\P\\1468",
+      "peer3\nMusic\\P\\1466",
+      "peer0\nMusic\\Portishead\\1463",
+      "peer2\n@@abcde\\Portishead\\1465",
+      "peer4\n@@abcde\\Portishead\\1467",
+      "peer1\nshare\\P\\1464"
+     ]
+    },
+    {
+     "sort": "size_asc",
+     "keys": [
+      "peer1\nshare\\P\\1464",
+      "peer4\n@@abcde\\Portishead\\1467",
+      "peer0\nMusic\\Portishead\\1463",
+      "peer2\n@@abcde\\Portishead\\1465",
+      "peer3\nMusic\\P\\1466",
+      "peer5\nMusic\\P\\1468"
+     ]
+    }
+   ],
+   "best": "peer0\nMusic\\Portishead\\1463"
+  },
+  {
+   "candidates": [
+    {
+     "username": "peer0",
+     "directory": "share\\P\\1469",
+     "score": 0.745,
+     "total_size": 313524224,
+     "formats": [
+      "",
+      "flac"
+     ],
+     "bitrates": [
+      1411
+     ],
+     "bit_depths": [],
+     "sample_rates": [
+      22050.5
+     ],
+     "left_out": {
+      "reason": "source",
+      "why": null,
+      "words": "The copy you have came from here",
+      "at": null
+     }
+    },
+    {
+     "username": "peer1",
+     "directory": "Music\\P\\1470",
+     "score": 1,
+     "total_size": 313524224,
+     "formats": [
+      "mp3"
+     ],
+     "bitrates": [
+      320
+     ],
+     "bit_depths": [
+      16
+     ],
+     "sample_rates": [
+      48000
+     ]
+    },
+    {
+     "username": "peer2",
+     "directory": "share\\P\\1471",
+     "score": 0.6422271728515625,
+     "total_size": 52428800,
+     "formats": [],
+     "bitrates": [],
+     "bit_depths": [
+      16
+     ],
+     "sample_rates": [
+      22050.5
+     ]
+    },
+    {
+     "username": "peer3",
+     "directory": "share\\P\\1472",
+     "score": 0.37741708755493164,
+     "total_size": 313524224,
+     "formats": [],
+     "bitrates": [
+      1411
+     ],
+     "bit_depths": [
+      24
+     ],
+     "sample_rates": [
+      44100
+     ]
+    },
+    {
+     "username": "peer4",
+     "directory": "@@abcde\\P\\1473",
+     "score": 0.75,
+     "total_size": 52428800,
+     "formats": [
+      "ogg"
+     ],
+     "bitrates": [],
+     "bit_depths": [
+      16
+     ],
+     "sample_rates": [
+      44100
+     ]
+    },
+    {
+     "username": "peer5",
+     "directory": "@@abcde\\Portishead\\1474",
+     "score": 0.745,
+     "total_size": 52428800,
+     "formats": [
+      "m4a",
+      "flac"
+     ],
+     "bitrates": [
+      1411
+     ],
+     "bit_depths": [
+      16,
+      24
+     ],
+     "sample_rates": [
+      22050.5
+     ]
+    }
+   ],
+   "sorted": [
+    {
+     "sort": "score",
+     "keys": [
+      "peer1\nMusic\\P\\1470",
+      "peer2\nshare\\P\\1471",
+      "peer3\nshare\\P\\1472",
+      "peer4\n@@abcde\\P\\1473",
+      "peer5\n@@abcde\\Portishead\\1474",
+      "peer0\nshare\\P\\1469"
+     ]
+    },
+    {
+     "sort": "quality",
+     "keys": [
+      "peer3\nshare\\P\\1472",
+      "peer1\nMusic\\P\\1470",
+      "peer4\n@@abcde\\P\\1473",
+      "peer5\n@@abcde\\Portishead\\1474",
+      "peer2\nshare\\P\\1471",
+      "peer0\nshare\\P\\1469"
+     ]
+    },
+    {
+     "sort": "size_desc",
+     "keys": [
+      "peer1\nMusic\\P\\1470",
+      "peer3\nshare\\P\\1472",
+      "peer2\nshare\\P\\1471",
+      "peer4\n@@abcde\\P\\1473",
+      "peer5\n@@abcde\\Portishead\\1474",
+      "peer0\nshare\\P\\1469"
+     ]
+    },
+    {
+     "sort": "size_asc",
+     "keys": [
+      "peer2\nshare\\P\\1471",
+      "peer4\n@@abcde\\P\\1473",
+      "peer5\n@@abcde\\Portishead\\1474",
+      "peer1\nMusic\\P\\1470",
+      "peer3\nshare\\P\\1472",
+      "peer0\nshare\\P\\1469"
+     ]
+    }
+   ],
+   "best": "peer1\nMusic\\P\\1470"
+  },
+  {
+   "candidates": [
+    {
+     "username": "peer0",
+     "directory": "share\\Portishead\\1475",
+     "score": 0,
+     "total_size": 1073741823,
+     "formats": [
+      "",
+      "flac"
+     ],
+     "bitrates": [
+      128,
+      320
+     ],
+     "bit_depths": [
+      16
+     ],
+     "sample_rates": []
+    }
+   ],
+   "sorted": [
+    {
+     "sort": "score",
+     "keys": [
+      "peer0\nshare\\Portishead\\1475"
+     ]
+    },
+    {
+     "sort": "quality",
+     "keys": [
+      "peer0\nshare\\Portishead\\1475"
+     ]
+    },
+    {
+     "sort": "size_desc",
+     "keys": [
+      "peer0\nshare\\Portishead\\1475"
+     ]
+    },
+    {
+     "sort": "size_asc",
+     "keys": [
+      "peer0\nshare\\Portishead\\1475"
+     ]
+    }
+   ],
+   "best": "peer0\nshare\\Portishead\\1475"
+  },
+  {
+   "candidates": [
+    {
+     "username": "peer0",
+     "directory": "share\\P\\1476",
+     "score": 0,
+     "total_size": 1503238553,
+     "formats": [
+      "flac",
+      "mp3"
+     ],
+     "bitrates": [
+      320
+     ],
+     "bit_depths": [
+      32
+     ],
+     "sample_rates": [
+      22050.5
+     ]
+    },
+    {
+     "username": "peer1",
+     "directory": "Music\\Portishead\\1477",
+     "score": 0.32251930236816406,
+     "total_size": 1073741824,
+     "formats": [
+      "flac",
+      "mp3"
+     ],
+     "bitrates": [
+      319
+     ],
+     "bit_depths": [],
+     "sample_rates": [
+      44100
+     ],
+     "left_out": {
+      "reason": "refused",
+      "why": "lossy",
+      "words": "Their copy looked lossy, 20 Dec",
+      "at": "2026-12-20T10:00:00+00:00"
+     }
+    },
+    {
+     "username": "peer2",
+     "directory": "share\\Portishead\\1478",
+     "score": 0.6741149425506592,
+     "total_size": 1073741823,
+     "formats": [
+      "ogg"
+     ],
+     "bitrates": [
+      245,
+      256
+     ],
+     "bit_depths": [
+      32
+     ],
+     "sample_rates": [
+      88200
+     ],
+     "left_out": {
+      "reason": "source",
+      "why": null,
+      "words": "The copy you have came from here",
+      "at": null
+     }
+    },
+    {
+     "username": "peer3",
+     "directory": "Music\\Portishead\\1479",
+     "score": 0,
+     "total_size": 1503238553,
+     "formats": [
+      "flac",
+      "mp3"
+     ],
+     "bitrates": [
+      1411
+     ],
+     "bit_depths": [],
+     "sample_rates": [],
+     "left_out": {
+      "reason": "refused",
+      "why": "lossy",
+      "words": "Their copy looked lossy, 20 Dec",
+      "at": "2026-12-20T10:00:00+00:00"
+     }
+    }
+   ],
+   "sorted": [
+    {
+     "sort": "score",
+     "keys": [
+      "peer0\nshare\\P\\1476",
+      "peer1\nMusic\\Portishead\\1477",
+      "peer2\nshare\\Portishead\\1478",
+      "peer3\nMusic\\Portishead\\1479"
+     ]
+    },
+    {
+     "sort": "quality",
+     "keys": [
+      "peer0\nshare\\P\\1476",
+      "peer2\nshare\\Portishead\\1478",
+      "peer1\nMusic\\Portishead\\1477",
+      "peer3\nMusic\\Portishead\\1479"
+     ]
+    },
+    {
+     "sort": "size_desc",
+     "keys": [
+      "peer0\nshare\\P\\1476",
+      "peer3\nMusic\\Portishead\\1479",
+      "peer1\nMusic\\Portishead\\1477",
+      "peer2\nshare\\Portishead\\1478"
+     ]
+    },
+    {
+     "sort": "size_asc",
+     "keys": [
+      "peer0\nshare\\P\\1476",
+      "peer2\nshare\\Portishead\\1478",
+      "peer1\nMusic\\Portishead\\1477",
+      "peer3\nMusic\\Portishead\\1479"
+     ]
+    }
+   ],
+   "best": "peer0\nshare\\P\\1476"
+  }
  ]
 }

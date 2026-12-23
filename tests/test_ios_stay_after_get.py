@@ -240,7 +240,7 @@ def test_a_join_from_choose_a_source_says_no_on_its_way():
     assert join.endswith("(onJoined ?? onQueued)() }")
     # a Get or a pick hands over through onQueued, a Join through onJoined where the opener gives one - nothing else
     assert page.count("onQueued()") == 1 and page.count("(onJoined ?? onQueued)()") == 1
-    get = body(page, "private func get(_ candidate: Candidate, release: GetRelease, shown: [Candidate]) -> Bool {")
+    get = body(page, "private func get(_ candidate: Candidate, shown: [Candidate]) -> Bool {")
     assert "onQueued()" in get and "onJoined" not in get
     assert "var onJoined: (() -> Void)? = nil" in page and page.count("var onJoined: (() -> Void)? = nil") == 2
     assert "SourcesPage(request: request, pushed: false, onJoined: onJoined, onQueued: onQueued)" in page
@@ -363,7 +363,7 @@ def test_the_phones_sheet_holds_its_get_until_it_has_gone():
         "public mutating func gone(refused: (String) -> Bool) -> String? { guard let handed else { return nil } "
         "self.handed = nil switch handed {")
     # the Get's row is the one its own tap laid down: onQueued comes in the same tap, nothing awaited between
-    get = body(code(SHEET), "private func get(_ candidate: Candidate, release: GetRelease, shown: [Candidate]) -> Bool {")
+    get = body(code(SHEET), "private func get(_ candidate: Candidate, shown: [Candidate]) -> Bool {")
     assert "await" not in get and get.index("requests.enqueue(") < get.index("onQueued()")
     # the Mac's dock has no slide, and holds nothing
     assert "hold" not in code(MAC_TAB) and "hold" not in body(code(ROUTES), "func sourcesQueued(_ id: Int) -> Bool {")

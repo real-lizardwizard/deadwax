@@ -609,6 +609,8 @@ public enum ReplaceCopy {
     /// "Get and replace" that asked for nothing, as Sources says it - and why, for whoever runs deadwax.
     public static let notAsked = "Nothing was asked for: deadwax couldn't tell which album this copy would replace."
     public static let noFolderWhy = "the search's answer named no folder to replace - is the server older than this page?"
+    /// ...in the app, which is no page.
+    public static let noFolderWhyHere = "the search's answer named no folder to replace - is the server older than this app?"
     public static let otherSearchWhy = "the search on screen is for another folder than the one the question named"
 
     /// The row's question before Replace anyway, and its other answer.

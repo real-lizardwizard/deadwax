@@ -63775,5 +63775,4215 @@
     }
    ]
   }
+ ],
+ "anothers": {
+  "lists": [
+   {
+    "name": "third",
+    "answer": {
+     "id": "third",
+     "releases": [
+      {
+       "id": "064fa38d-810d-4a8a-a6a4-55d6fd1da34b",
+       "title": "Third",
+       "status": "Official",
+       "date": "2008",
+       "country": "XE",
+       "disambiguation": "Made in Germany by EDC",
+       "artist-credit": [
+        {
+         "name": "Portishead",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11",
+          "name": "Portishead"
+         }
+        }
+       ],
+       "label-info": [
+        {
+         "catalog-number": "1764013",
+         "label": {
+          "name": "Go! Discs"
+         }
+        },
+        {
+         "catalog-number": "1764013",
+         "label": {
+          "name": "Island"
+         }
+        },
+        {
+         "catalog-number": "1764013",
+         "label": {
+          "name": "Island Records Group"
+         }
+        }
+       ],
+       "release-events": [
+        {
+         "date": "2008",
+         "area": {
+          "iso-3166-1-codes": [
+           "XE"
+          ]
+         }
+        }
+       ],
+       "media": [
+        {
+         "position": 1,
+         "format": "CD",
+         "title": "",
+         "track-count": 11,
+         "tracks": [
+          {
+           "number": "1",
+           "position": 1,
+           "title": "Silence",
+           "length": 300773,
+           "recording": {
+            "title": "Silence",
+            "length": 300773
+           }
+          },
+          {
+           "number": "2",
+           "position": 2,
+           "title": "Hunter",
+           "length": 238733,
+           "recording": {
+            "title": "Hunter",
+            "length": 238733
+           }
+          },
+          {
+           "number": "3",
+           "position": 3,
+           "title": "Nylon Smile",
+           "length": 199600,
+           "recording": {
+            "title": "Nylon Smile",
+            "length": 199600
+           }
+          },
+          {
+           "number": "4",
+           "position": 4,
+           "title": "The Rip",
+           "length": 270960,
+           "recording": {
+            "title": "The Rip",
+            "length": 270960
+           }
+          },
+          {
+           "number": "5",
+           "position": 5,
+           "title": "Plastic",
+           "length": 210573,
+           "recording": {
+            "title": "Plastic",
+            "length": 210573
+           }
+          },
+          {
+           "number": "6",
+           "position": 6,
+           "title": "We Carry On",
+           "length": 387786,
+           "recording": {
+            "title": "We Carry On",
+            "length": 387786
+           }
+          },
+          {
+           "number": "7",
+           "position": 7,
+           "title": "Deep Water",
+           "length": 93226,
+           "recording": {
+            "title": "Deep Water",
+            "length": 93226
+           }
+          },
+          {
+           "number": "8",
+           "position": 8,
+           "title": "Machine Gun",
+           "length": 286440,
+           "recording": {
+            "title": "Machine Gun",
+            "length": 286440
+           }
+          },
+          {
+           "number": "9",
+           "position": 9,
+           "title": "Small",
+           "length": 407373,
+           "recording": {
+            "title": "Small",
+            "length": 407373
+           }
+          },
+          {
+           "number": "10",
+           "position": 10,
+           "title": "Magic Doors",
+           "length": 211933,
+           "recording": {
+            "title": "Magic Doors",
+            "length": 211933
+           }
+          },
+          {
+           "number": "11",
+           "position": 11,
+           "title": "Threads",
+           "length": 347786,
+           "recording": {
+            "title": "Threads",
+            "length": 347786
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "0c12545e-5040-3f2e-b4c9-80f982b14254",
+       "title": "Third",
+       "status": "Official",
+       "date": "2008-04-28",
+       "country": "NZ",
+       "disambiguation": "",
+       "artist-credit": [
+        {
+         "name": "Portishead",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11",
+          "name": "Portishead"
+         }
+        }
+       ],
+       "label-info": [
+        {
+         "catalog-number": "1766400",
+         "label": {
+          "name": "Universal Island Records"
+         }
+        }
+       ],
+       "release-events": [
+        {
+         "date": "2008-04-28",
+         "area": {
+          "iso-3166-1-codes": [
+           "NZ"
+          ]
+         }
+        }
+       ],
+       "media": [
+        {
+         "position": 1,
+         "format": "CD",
+         "title": "",
+         "track-count": 11,
+         "tracks": [
+          {
+           "number": "1",
+           "position": 1,
+           "title": "Silence",
+           "length": 300773,
+           "recording": {
+            "title": "Silence",
+            "length": 300773
+           }
+          },
+          {
+           "number": "2",
+           "position": 2,
+           "title": "Hunter",
+           "length": 238733,
+           "recording": {
+            "title": "Hunter",
+            "length": 238733
+           }
+          },
+          {
+           "number": "3",
+           "position": 3,
+           "title": "Nylon Smile",
+           "length": 199600,
+           "recording": {
+            "title": "Nylon Smile",
+            "length": 199600
+           }
+          },
+          {
+           "number": "4",
+           "position": 4,
+           "title": "The Rip",
+           "length": 270960,
+           "recording": {
+            "title": "The Rip",
+            "length": 270960
+           }
+          },
+          {
+           "number": "5",
+           "position": 5,
+           "title": "Plastic",
+           "length": 210573,
+           "recording": {
+            "title": "Plastic",
+            "length": 210573
+           }
+          },
+          {
+           "number": "6",
+           "position": 6,
+           "title": "We Carry On",
+           "length": 387786,
+           "recording": {
+            "title": "We Carry On",
+            "length": 387786
+           }
+          },
+          {
+           "number": "7",
+           "position": 7,
+           "title": "Deep Water",
+           "length": 93226,
+           "recording": {
+            "title": "Deep Water",
+            "length": 93226
+           }
+          },
+          {
+           "number": "8",
+           "position": 8,
+           "title": "Machine Gun",
+           "length": 286440,
+           "recording": {
+            "title": "Machine Gun",
+            "length": 286440
+           }
+          },
+          {
+           "number": "9",
+           "position": 9,
+           "title": "Small",
+           "length": 407373,
+           "recording": {
+            "title": "Small",
+            "length": 407373
+           }
+          },
+          {
+           "number": "10",
+           "position": 10,
+           "title": "Magic Doors",
+           "length": 211933,
+           "recording": {
+            "title": "Magic Doors",
+            "length": 211933
+           }
+          },
+          {
+           "number": "11",
+           "position": 11,
+           "title": "Threads",
+           "length": 347786,
+           "recording": {
+            "title": "Threads",
+            "length": 347786
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "18256dad-c3fe-4d39-beb7-ec33421c250b",
+       "title": "Third",
+       "status": "Official",
+       "date": "2008-04",
+       "country": "XE",
+       "disambiguation": "",
+       "artist-credit": [
+        {
+         "name": "Portishead",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11",
+          "name": "Portishead"
+         }
+        }
+       ],
+       "label-info": [
+        {
+         "catalog-number": "1766390",
+         "label": {
+          "name": "Universal Island Records"
+         }
+        }
+       ],
+       "release-events": [
+        {
+         "date": "2008-04",
+         "area": {
+          "iso-3166-1-codes": [
+           "XE"
+          ]
+         }
+        }
+       ],
+       "media": [
+        {
+         "position": 1,
+         "format": "USB Flash Drive",
+         "title": "",
+         "track-count": 11,
+         "tracks": [
+          {
+           "number": "1",
+           "position": 1,
+           "title": "Silence",
+           "length": 300773,
+           "recording": {
+            "title": "Silence",
+            "length": 300773
+           }
+          },
+          {
+           "number": "2",
+           "position": 2,
+           "title": "Hunter",
+           "length": 238733,
+           "recording": {
+            "title": "Hunter",
+            "length": 238733
+           }
+          },
+          {
+           "number": "3",
+           "position": 3,
+           "title": "Nylon Smile",
+           "length": 199600,
+           "recording": {
+            "title": "Nylon Smile",
+            "length": 199600
+           }
+          },
+          {
+           "number": "4",
+           "position": 4,
+           "title": "The Rip",
+           "length": 270960,
+           "recording": {
+            "title": "The Rip",
+            "length": 270960
+           }
+          },
+          {
+           "number": "5",
+           "position": 5,
+           "title": "Plastic",
+           "length": 210573,
+           "recording": {
+            "title": "Plastic",
+            "length": 210573
+           }
+          },
+          {
+           "number": "6",
+           "position": 6,
+           "title": "We Carry On",
+           "length": 387786,
+           "recording": {
+            "title": "We Carry On",
+            "length": 387786
+           }
+          },
+          {
+           "number": "7",
+           "position": 7,
+           "title": "Deep Water",
+           "length": 93226,
+           "recording": {
+            "title": "Deep Water",
+            "length": 93226
+           }
+          },
+          {
+           "number": "8",
+           "position": 8,
+           "title": "Machine Gun",
+           "length": 286440,
+           "recording": {
+            "title": "Machine Gun",
+            "length": 286440
+           }
+          },
+          {
+           "number": "9",
+           "position": 9,
+           "title": "Small",
+           "length": 407373,
+           "recording": {
+            "title": "Small",
+            "length": 407373
+           }
+          },
+          {
+           "number": "10",
+           "position": 10,
+           "title": "Magic Doors",
+           "length": 211933,
+           "recording": {
+            "title": "Magic Doors",
+            "length": 211933
+           }
+          },
+          {
+           "number": "11",
+           "position": 11,
+           "title": "Threads",
+           "length": 347786,
+           "recording": {
+            "title": "Threads",
+            "length": 347786
+           }
+          }
+         ]
+        },
+        {
+         "position": 2,
+         "format": "12\" Vinyl",
+         "title": "",
+         "track-count": 6,
+         "tracks": [
+          {
+           "number": "A1",
+           "position": 1,
+           "title": "Silence",
+           "length": 300000,
+           "recording": {
+            "title": "Silence",
+            "length": 300773
+           }
+          },
+          {
+           "number": "A2",
+           "position": 2,
+           "title": "Hunter",
+           "length": 238000,
+           "recording": {
+            "title": "Hunter",
+            "length": 238733
+           }
+          },
+          {
+           "number": "A3",
+           "position": 3,
+           "title": "Nylon Smile",
+           "length": 199000,
+           "recording": {
+            "title": "Nylon Smile",
+            "length": 199600
+           }
+          },
+          {
+           "number": "B1",
+           "position": 4,
+           "title": "The Rip",
+           "length": 270000,
+           "recording": {
+            "title": "The Rip",
+            "length": 270960
+           }
+          },
+          {
+           "number": "B2",
+           "position": 5,
+           "title": "Plastic",
+           "length": 210000,
+           "recording": {
+            "title": "Plastic",
+            "length": 210573
+           }
+          },
+          {
+           "number": "B3",
+           "position": 6,
+           "title": "We Carry On",
+           "length": 387000,
+           "recording": {
+            "title": "We Carry On",
+            "length": 387786
+           }
+          }
+         ]
+        },
+        {
+         "position": 3,
+         "format": "12\" Vinyl",
+         "title": "",
+         "track-count": 5,
+         "tracks": [
+          {
+           "number": "C1",
+           "position": 1,
+           "title": "Deep Water",
+           "length": 93000,
+           "recording": {
+            "title": "Deep Water",
+            "length": 93226
+           }
+          },
+          {
+           "number": "C2",
+           "position": 2,
+           "title": "Machine Gun",
+           "length": 286000,
+           "recording": {
+            "title": "Machine Gun",
+            "length": 286440
+           }
+          },
+          {
+           "number": "C3",
+           "position": 3,
+           "title": "Small",
+           "length": 407000,
+           "recording": {
+            "title": "Small",
+            "length": 407373
+           }
+          },
+          {
+           "number": "D1",
+           "position": 4,
+           "title": "Magic Doors",
+           "length": 211000,
+           "recording": {
+            "title": "Magic Doors",
+            "length": 211933
+           }
+          },
+          {
+           "number": "D2",
+           "position": 5,
+           "title": "Threads",
+           "length": 347000,
+           "recording": {
+            "title": "Threads",
+            "length": 347786
+           }
+          }
+         ]
+        },
+        {
+         "position": 4,
+         "format": "12\" Vinyl",
+         "title": "",
+         "track-count": 1,
+         "tracks": [
+          {
+           "number": "A1",
+           "position": 1,
+           "title": "Machine Gun",
+           "length": 286000,
+           "recording": {
+            "title": "Machine Gun",
+            "length": 286000
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "5a085d49-e955-3e7f-888a-955cce6b7890",
+       "title": "Third",
+       "status": "Official",
+       "date": "2008-04-25",
+       "country": "DE",
+       "disambiguation": "",
+       "artist-credit": [
+        {
+         "name": "Portishead",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11",
+          "name": "Portishead"
+         }
+        }
+       ],
+       "label-info": [
+        {
+         "catalog-number": "1766401",
+         "label": {
+          "name": "Island"
+         }
+        }
+       ],
+       "release-events": [
+        {
+         "date": "2008-04-25",
+         "area": {
+          "iso-3166-1-codes": [
+           "DE"
+          ]
+         }
+        }
+       ],
+       "media": [
+        {
+         "position": 1,
+         "format": "CD",
+         "title": "",
+         "track-count": 11,
+         "tracks": [
+          {
+           "number": "1",
+           "position": 1,
+           "title": "Silence",
+           "length": 300773,
+           "recording": {
+            "title": "Silence",
+            "length": 300773
+           }
+          },
+          {
+           "number": "2",
+           "position": 2,
+           "title": "Hunter",
+           "length": 238733,
+           "recording": {
+            "title": "Hunter",
+            "length": 238733
+           }
+          },
+          {
+           "number": "3",
+           "position": 3,
+           "title": "Nylon Smile",
+           "length": 199600,
+           "recording": {
+            "title": "Nylon Smile",
+            "length": 199600
+           }
+          },
+          {
+           "number": "4",
+           "position": 4,
+           "title": "The Rip",
+           "length": 270960,
+           "recording": {
+            "title": "The Rip",
+            "length": 270960
+           }
+          },
+          {
+           "number": "5",
+           "position": 5,
+           "title": "Plastic",
+           "length": 210573,
+           "recording": {
+            "title": "Plastic",
+            "length": 210573
+           }
+          },
+          {
+           "number": "6",
+           "position": 6,
+           "title": "We Carry On",
+           "length": 387786,
+           "recording": {
+            "title": "We Carry On",
+            "length": 387786
+           }
+          },
+          {
+           "number": "7",
+           "position": 7,
+           "title": "Deep Water",
+           "length": 93226,
+           "recording": {
+            "title": "Deep Water",
+            "length": 93226
+           }
+          },
+          {
+           "number": "8",
+           "position": 8,
+           "title": "Machine Gun",
+           "length": 286440,
+           "recording": {
+            "title": "Machine Gun",
+            "length": 286440
+           }
+          },
+          {
+           "number": "9",
+           "position": 9,
+           "title": "Small",
+           "length": 407373,
+           "recording": {
+            "title": "Small",
+            "length": 407373
+           }
+          },
+          {
+           "number": "10",
+           "position": 10,
+           "title": "Magic Doors",
+           "length": 211933,
+           "recording": {
+            "title": "Magic Doors",
+            "length": 211933
+           }
+          },
+          {
+           "number": "11",
+           "position": 11,
+           "title": "Threads",
+           "length": 347786,
+           "recording": {
+            "title": "Threads",
+            "length": 347786
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "5add188d-8cf4-4864-ae76-629f618eae16",
+       "title": "Third",
+       "status": "Official",
+       "date": "2008-04-28",
+       "country": "US",
+       "disambiguation": "",
+       "artist-credit": [
+        {
+         "name": "Portishead",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11",
+          "name": "Portishead"
+         }
+        }
+       ],
+       "label-info": [
+        {
+         "catalog-number": null,
+         "label": {
+          "name": "Island"
+         }
+        }
+       ],
+       "release-events": [
+        {
+         "date": "2008-04-28",
+         "area": {
+          "iso-3166-1-codes": [
+           "US"
+          ]
+         }
+        }
+       ],
+       "media": [
+        {
+         "position": 1,
+         "format": "Digital Media",
+         "title": "",
+         "track-count": 12,
+         "tracks": [
+          {
+           "number": "1",
+           "position": 1,
+           "title": "Silence",
+           "length": 299653,
+           "recording": {
+            "title": "Silence",
+            "length": 300773
+           }
+          },
+          {
+           "number": "2",
+           "position": 2,
+           "title": "Hunter",
+           "length": 237470,
+           "recording": {
+            "title": "Hunter",
+            "length": 238733
+           }
+          },
+          {
+           "number": "3",
+           "position": 3,
+           "title": "Nylon Smile",
+           "length": 196649,
+           "recording": {
+            "title": "Nylon Smile",
+            "length": 199600
+           }
+          },
+          {
+           "number": "4",
+           "position": 4,
+           "title": "The Rip",
+           "length": 271000,
+           "recording": {
+            "title": "The Rip",
+            "length": 270960
+           }
+          },
+          {
+           "number": "5",
+           "position": 5,
+           "title": "Plastic",
+           "length": 207632,
+           "recording": {
+            "title": "Plastic",
+            "length": 210573
+           }
+          },
+          {
+           "number": "6",
+           "position": 6,
+           "title": "We Carry On",
+           "length": 387842,
+           "recording": {
+            "title": "We Carry On",
+            "length": 387786
+           }
+          },
+          {
+           "number": "7",
+           "position": 7,
+           "title": "Deep Water",
+           "length": 90929,
+           "recording": {
+            "title": "Deep Water",
+            "length": 93226
+           }
+          },
+          {
+           "number": "8",
+           "position": 8,
+           "title": "Machine Gun",
+           "length": 283492,
+           "recording": {
+            "title": "Machine Gun",
+            "length": 286440
+           }
+          },
+          {
+           "number": "9",
+           "position": 9,
+           "title": "Small",
+           "length": 405791,
+           "recording": {
+            "title": "Small",
+            "length": 407373
+           }
+          },
+          {
+           "number": "10",
+           "position": 10,
+           "title": "Magic Doors",
+           "length": 211998,
+           "recording": {
+            "title": "Magic Doors",
+            "length": 211933
+           }
+          },
+          {
+           "number": "11",
+           "position": 11,
+           "title": "Threads",
+           "length": 347834,
+           "recording": {
+            "title": "Threads",
+            "length": 347786
+           }
+          },
+          {
+           "number": "12",
+           "position": 12,
+           "title": "Machine Gun",
+           "length": 274158,
+           "recording": {
+            "title": "Machine Gun",
+            "length": 274158
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "name": "third, its group on each",
+    "answer": {
+     "id": "third, its group on each",
+     "releases": [
+      {
+       "id": "064fa38d-810d-4a8a-a6a4-55d6fd1da34b",
+       "title": "Third",
+       "status": "Official",
+       "date": "2008",
+       "country": "XE",
+       "disambiguation": "Made in Germany by EDC",
+       "artist-credit": [
+        {
+         "name": "Portishead",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11",
+          "name": "Portishead"
+         }
+        }
+       ],
+       "label-info": [
+        {
+         "catalog-number": "1764013",
+         "label": {
+          "name": "Go! Discs"
+         }
+        },
+        {
+         "catalog-number": "1764013",
+         "label": {
+          "name": "Island"
+         }
+        },
+        {
+         "catalog-number": "1764013",
+         "label": {
+          "name": "Island Records Group"
+         }
+        }
+       ],
+       "release-events": [
+        {
+         "date": "2008",
+         "area": {
+          "iso-3166-1-codes": [
+           "XE"
+          ]
+         }
+        }
+       ],
+       "media": [
+        {
+         "position": 1,
+         "format": "CD",
+         "title": "",
+         "track-count": 11,
+         "tracks": [
+          {
+           "number": "1",
+           "position": 1,
+           "title": "Silence",
+           "length": 300773,
+           "recording": {
+            "title": "Silence",
+            "length": 300773
+           }
+          },
+          {
+           "number": "2",
+           "position": 2,
+           "title": "Hunter",
+           "length": 238733,
+           "recording": {
+            "title": "Hunter",
+            "length": 238733
+           }
+          },
+          {
+           "number": "3",
+           "position": 3,
+           "title": "Nylon Smile",
+           "length": 199600,
+           "recording": {
+            "title": "Nylon Smile",
+            "length": 199600
+           }
+          },
+          {
+           "number": "4",
+           "position": 4,
+           "title": "The Rip",
+           "length": 270960,
+           "recording": {
+            "title": "The Rip",
+            "length": 270960
+           }
+          },
+          {
+           "number": "5",
+           "position": 5,
+           "title": "Plastic",
+           "length": 210573,
+           "recording": {
+            "title": "Plastic",
+            "length": 210573
+           }
+          },
+          {
+           "number": "6",
+           "position": 6,
+           "title": "We Carry On",
+           "length": 387786,
+           "recording": {
+            "title": "We Carry On",
+            "length": 387786
+           }
+          },
+          {
+           "number": "7",
+           "position": 7,
+           "title": "Deep Water",
+           "length": 93226,
+           "recording": {
+            "title": "Deep Water",
+            "length": 93226
+           }
+          },
+          {
+           "number": "8",
+           "position": 8,
+           "title": "Machine Gun",
+           "length": 286440,
+           "recording": {
+            "title": "Machine Gun",
+            "length": 286440
+           }
+          },
+          {
+           "number": "9",
+           "position": 9,
+           "title": "Small",
+           "length": 407373,
+           "recording": {
+            "title": "Small",
+            "length": 407373
+           }
+          },
+          {
+           "number": "10",
+           "position": 10,
+           "title": "Magic Doors",
+           "length": 211933,
+           "recording": {
+            "title": "Magic Doors",
+            "length": 211933
+           }
+          },
+          {
+           "number": "11",
+           "position": 11,
+           "title": "Threads",
+           "length": 347786,
+           "recording": {
+            "title": "Threads",
+            "length": 347786
+           }
+          }
+         ]
+        }
+       ],
+       "release-group": {
+        "id": "163339ab-813b-3d29-bba8-e1d5acf63cab",
+        "title": "Third",
+        "first-release-date": "2008-04-08",
+        "artist-credit": [
+         {
+          "name": "Portishead",
+          "joinphrase": "",
+          "artist": {
+           "id": "8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11",
+           "name": "Portishead"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "id": "0c12545e-5040-3f2e-b4c9-80f982b14254",
+       "title": "Third",
+       "status": "Official",
+       "date": "2008-04-28",
+       "country": "NZ",
+       "disambiguation": "",
+       "artist-credit": [
+        {
+         "name": "Portishead",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11",
+          "name": "Portishead"
+         }
+        }
+       ],
+       "label-info": [
+        {
+         "catalog-number": "1766400",
+         "label": {
+          "name": "Universal Island Records"
+         }
+        }
+       ],
+       "release-events": [
+        {
+         "date": "2008-04-28",
+         "area": {
+          "iso-3166-1-codes": [
+           "NZ"
+          ]
+         }
+        }
+       ],
+       "media": [
+        {
+         "position": 1,
+         "format": "CD",
+         "title": "",
+         "track-count": 11,
+         "tracks": [
+          {
+           "number": "1",
+           "position": 1,
+           "title": "Silence",
+           "length": 300773,
+           "recording": {
+            "title": "Silence",
+            "length": 300773
+           }
+          },
+          {
+           "number": "2",
+           "position": 2,
+           "title": "Hunter",
+           "length": 238733,
+           "recording": {
+            "title": "Hunter",
+            "length": 238733
+           }
+          },
+          {
+           "number": "3",
+           "position": 3,
+           "title": "Nylon Smile",
+           "length": 199600,
+           "recording": {
+            "title": "Nylon Smile",
+            "length": 199600
+           }
+          },
+          {
+           "number": "4",
+           "position": 4,
+           "title": "The Rip",
+           "length": 270960,
+           "recording": {
+            "title": "The Rip",
+            "length": 270960
+           }
+          },
+          {
+           "number": "5",
+           "position": 5,
+           "title": "Plastic",
+           "length": 210573,
+           "recording": {
+            "title": "Plastic",
+            "length": 210573
+           }
+          },
+          {
+           "number": "6",
+           "position": 6,
+           "title": "We Carry On",
+           "length": 387786,
+           "recording": {
+            "title": "We Carry On",
+            "length": 387786
+           }
+          },
+          {
+           "number": "7",
+           "position": 7,
+           "title": "Deep Water",
+           "length": 93226,
+           "recording": {
+            "title": "Deep Water",
+            "length": 93226
+           }
+          },
+          {
+           "number": "8",
+           "position": 8,
+           "title": "Machine Gun",
+           "length": 286440,
+           "recording": {
+            "title": "Machine Gun",
+            "length": 286440
+           }
+          },
+          {
+           "number": "9",
+           "position": 9,
+           "title": "Small",
+           "length": 407373,
+           "recording": {
+            "title": "Small",
+            "length": 407373
+           }
+          },
+          {
+           "number": "10",
+           "position": 10,
+           "title": "Magic Doors",
+           "length": 211933,
+           "recording": {
+            "title": "Magic Doors",
+            "length": 211933
+           }
+          },
+          {
+           "number": "11",
+           "position": 11,
+           "title": "Threads",
+           "length": 347786,
+           "recording": {
+            "title": "Threads",
+            "length": 347786
+           }
+          }
+         ]
+        }
+       ],
+       "release-group": {
+        "id": "163339ab-813b-3d29-bba8-e1d5acf63cab",
+        "title": "Third",
+        "first-release-date": "2008-04-08",
+        "artist-credit": [
+         {
+          "name": "Portishead",
+          "joinphrase": "",
+          "artist": {
+           "id": "8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11",
+           "name": "Portishead"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "id": "18256dad-c3fe-4d39-beb7-ec33421c250b",
+       "title": "Third",
+       "status": "Official",
+       "date": "2008-04",
+       "country": "XE",
+       "disambiguation": "",
+       "artist-credit": [
+        {
+         "name": "Portishead",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11",
+          "name": "Portishead"
+         }
+        }
+       ],
+       "label-info": [
+        {
+         "catalog-number": "1766390",
+         "label": {
+          "name": "Universal Island Records"
+         }
+        }
+       ],
+       "release-events": [
+        {
+         "date": "2008-04",
+         "area": {
+          "iso-3166-1-codes": [
+           "XE"
+          ]
+         }
+        }
+       ],
+       "media": [
+        {
+         "position": 1,
+         "format": "USB Flash Drive",
+         "title": "",
+         "track-count": 11,
+         "tracks": [
+          {
+           "number": "1",
+           "position": 1,
+           "title": "Silence",
+           "length": 300773,
+           "recording": {
+            "title": "Silence",
+            "length": 300773
+           }
+          },
+          {
+           "number": "2",
+           "position": 2,
+           "title": "Hunter",
+           "length": 238733,
+           "recording": {
+            "title": "Hunter",
+            "length": 238733
+           }
+          },
+          {
+           "number": "3",
+           "position": 3,
+           "title": "Nylon Smile",
+           "length": 199600,
+           "recording": {
+            "title": "Nylon Smile",
+            "length": 199600
+           }
+          },
+          {
+           "number": "4",
+           "position": 4,
+           "title": "The Rip",
+           "length": 270960,
+           "recording": {
+            "title": "The Rip",
+            "length": 270960
+           }
+          },
+          {
+           "number": "5",
+           "position": 5,
+           "title": "Plastic",
+           "length": 210573,
+           "recording": {
+            "title": "Plastic",
+            "length": 210573
+           }
+          },
+          {
+           "number": "6",
+           "position": 6,
+           "title": "We Carry On",
+           "length": 387786,
+           "recording": {
+            "title": "We Carry On",
+            "length": 387786
+           }
+          },
+          {
+           "number": "7",
+           "position": 7,
+           "title": "Deep Water",
+           "length": 93226,
+           "recording": {
+            "title": "Deep Water",
+            "length": 93226
+           }
+          },
+          {
+           "number": "8",
+           "position": 8,
+           "title": "Machine Gun",
+           "length": 286440,
+           "recording": {
+            "title": "Machine Gun",
+            "length": 286440
+           }
+          },
+          {
+           "number": "9",
+           "position": 9,
+           "title": "Small",
+           "length": 407373,
+           "recording": {
+            "title": "Small",
+            "length": 407373
+           }
+          },
+          {
+           "number": "10",
+           "position": 10,
+           "title": "Magic Doors",
+           "length": 211933,
+           "recording": {
+            "title": "Magic Doors",
+            "length": 211933
+           }
+          },
+          {
+           "number": "11",
+           "position": 11,
+           "title": "Threads",
+           "length": 347786,
+           "recording": {
+            "title": "Threads",
+            "length": 347786
+           }
+          }
+         ]
+        },
+        {
+         "position": 2,
+         "format": "12\" Vinyl",
+         "title": "",
+         "track-count": 6,
+         "tracks": [
+          {
+           "number": "A1",
+           "position": 1,
+           "title": "Silence",
+           "length": 300000,
+           "recording": {
+            "title": "Silence",
+            "length": 300773
+           }
+          },
+          {
+           "number": "A2",
+           "position": 2,
+           "title": "Hunter",
+           "length": 238000,
+           "recording": {
+            "title": "Hunter",
+            "length": 238733
+           }
+          },
+          {
+           "number": "A3",
+           "position": 3,
+           "title": "Nylon Smile",
+           "length": 199000,
+           "recording": {
+            "title": "Nylon Smile",
+            "length": 199600
+           }
+          },
+          {
+           "number": "B1",
+           "position": 4,
+           "title": "The Rip",
+           "length": 270000,
+           "recording": {
+            "title": "The Rip",
+            "length": 270960
+           }
+          },
+          {
+           "number": "B2",
+           "position": 5,
+           "title": "Plastic",
+           "length": 210000,
+           "recording": {
+            "title": "Plastic",
+            "length": 210573
+           }
+          },
+          {
+           "number": "B3",
+           "position": 6,
+           "title": "We Carry On",
+           "length": 387000,
+           "recording": {
+            "title": "We Carry On",
+            "length": 387786
+           }
+          }
+         ]
+        },
+        {
+         "position": 3,
+         "format": "12\" Vinyl",
+         "title": "",
+         "track-count": 5,
+         "tracks": [
+          {
+           "number": "C1",
+           "position": 1,
+           "title": "Deep Water",
+           "length": 93000,
+           "recording": {
+            "title": "Deep Water",
+            "length": 93226
+           }
+          },
+          {
+           "number": "C2",
+           "position": 2,
+           "title": "Machine Gun",
+           "length": 286000,
+           "recording": {
+            "title": "Machine Gun",
+            "length": 286440
+           }
+          },
+          {
+           "number": "C3",
+           "position": 3,
+           "title": "Small",
+           "length": 407000,
+           "recording": {
+            "title": "Small",
+            "length": 407373
+           }
+          },
+          {
+           "number": "D1",
+           "position": 4,
+           "title": "Magic Doors",
+           "length": 211000,
+           "recording": {
+            "title": "Magic Doors",
+            "length": 211933
+           }
+          },
+          {
+           "number": "D2",
+           "position": 5,
+           "title": "Threads",
+           "length": 347000,
+           "recording": {
+            "title": "Threads",
+            "length": 347786
+           }
+          }
+         ]
+        },
+        {
+         "position": 4,
+         "format": "12\" Vinyl",
+         "title": "",
+         "track-count": 1,
+         "tracks": [
+          {
+           "number": "A1",
+           "position": 1,
+           "title": "Machine Gun",
+           "length": 286000,
+           "recording": {
+            "title": "Machine Gun",
+            "length": 286000
+           }
+          }
+         ]
+        }
+       ],
+       "release-group": {
+        "id": "163339ab-813b-3d29-bba8-e1d5acf63cab",
+        "title": "Third",
+        "first-release-date": "2008-04-08",
+        "artist-credit": [
+         {
+          "name": "Portishead",
+          "joinphrase": "",
+          "artist": {
+           "id": "8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11",
+           "name": "Portishead"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "id": "5a085d49-e955-3e7f-888a-955cce6b7890",
+       "title": "Third",
+       "status": "Official",
+       "date": "2008-04-25",
+       "country": "DE",
+       "disambiguation": "",
+       "artist-credit": [
+        {
+         "name": "Portishead",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11",
+          "name": "Portishead"
+         }
+        }
+       ],
+       "label-info": [
+        {
+         "catalog-number": "1766401",
+         "label": {
+          "name": "Island"
+         }
+        }
+       ],
+       "release-events": [
+        {
+         "date": "2008-04-25",
+         "area": {
+          "iso-3166-1-codes": [
+           "DE"
+          ]
+         }
+        }
+       ],
+       "media": [
+        {
+         "position": 1,
+         "format": "CD",
+         "title": "",
+         "track-count": 11,
+         "tracks": [
+          {
+           "number": "1",
+           "position": 1,
+           "title": "Silence",
+           "length": 300773,
+           "recording": {
+            "title": "Silence",
+            "length": 300773
+           }
+          },
+          {
+           "number": "2",
+           "position": 2,
+           "title": "Hunter",
+           "length": 238733,
+           "recording": {
+            "title": "Hunter",
+            "length": 238733
+           }
+          },
+          {
+           "number": "3",
+           "position": 3,
+           "title": "Nylon Smile",
+           "length": 199600,
+           "recording": {
+            "title": "Nylon Smile",
+            "length": 199600
+           }
+          },
+          {
+           "number": "4",
+           "position": 4,
+           "title": "The Rip",
+           "length": 270960,
+           "recording": {
+            "title": "The Rip",
+            "length": 270960
+           }
+          },
+          {
+           "number": "5",
+           "position": 5,
+           "title": "Plastic",
+           "length": 210573,
+           "recording": {
+            "title": "Plastic",
+            "length": 210573
+           }
+          },
+          {
+           "number": "6",
+           "position": 6,
+           "title": "We Carry On",
+           "length": 387786,
+           "recording": {
+            "title": "We Carry On",
+            "length": 387786
+           }
+          },
+          {
+           "number": "7",
+           "position": 7,
+           "title": "Deep Water",
+           "length": 93226,
+           "recording": {
+            "title": "Deep Water",
+            "length": 93226
+           }
+          },
+          {
+           "number": "8",
+           "position": 8,
+           "title": "Machine Gun",
+           "length": 286440,
+           "recording": {
+            "title": "Machine Gun",
+            "length": 286440
+           }
+          },
+          {
+           "number": "9",
+           "position": 9,
+           "title": "Small",
+           "length": 407373,
+           "recording": {
+            "title": "Small",
+            "length": 407373
+           }
+          },
+          {
+           "number": "10",
+           "position": 10,
+           "title": "Magic Doors",
+           "length": 211933,
+           "recording": {
+            "title": "Magic Doors",
+            "length": 211933
+           }
+          },
+          {
+           "number": "11",
+           "position": 11,
+           "title": "Threads",
+           "length": 347786,
+           "recording": {
+            "title": "Threads",
+            "length": 347786
+           }
+          }
+         ]
+        }
+       ],
+       "release-group": {
+        "id": "163339ab-813b-3d29-bba8-e1d5acf63cab",
+        "title": "Third",
+        "first-release-date": "2008-04-08",
+        "artist-credit": [
+         {
+          "name": "Portishead",
+          "joinphrase": "",
+          "artist": {
+           "id": "8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11",
+           "name": "Portishead"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "id": "5add188d-8cf4-4864-ae76-629f618eae16",
+       "title": "Third",
+       "status": "Official",
+       "date": "2008-04-28",
+       "country": "US",
+       "disambiguation": "",
+       "artist-credit": [
+        {
+         "name": "Portishead",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11",
+          "name": "Portishead"
+         }
+        }
+       ],
+       "label-info": [
+        {
+         "catalog-number": null,
+         "label": {
+          "name": "Island"
+         }
+        }
+       ],
+       "release-events": [
+        {
+         "date": "2008-04-28",
+         "area": {
+          "iso-3166-1-codes": [
+           "US"
+          ]
+         }
+        }
+       ],
+       "media": [
+        {
+         "position": 1,
+         "format": "Digital Media",
+         "title": "",
+         "track-count": 12,
+         "tracks": [
+          {
+           "number": "1",
+           "position": 1,
+           "title": "Silence",
+           "length": 299653,
+           "recording": {
+            "title": "Silence",
+            "length": 300773
+           }
+          },
+          {
+           "number": "2",
+           "position": 2,
+           "title": "Hunter",
+           "length": 237470,
+           "recording": {
+            "title": "Hunter",
+            "length": 238733
+           }
+          },
+          {
+           "number": "3",
+           "position": 3,
+           "title": "Nylon Smile",
+           "length": 196649,
+           "recording": {
+            "title": "Nylon Smile",
+            "length": 199600
+           }
+          },
+          {
+           "number": "4",
+           "position": 4,
+           "title": "The Rip",
+           "length": 271000,
+           "recording": {
+            "title": "The Rip",
+            "length": 270960
+           }
+          },
+          {
+           "number": "5",
+           "position": 5,
+           "title": "Plastic",
+           "length": 207632,
+           "recording": {
+            "title": "Plastic",
+            "length": 210573
+           }
+          },
+          {
+           "number": "6",
+           "position": 6,
+           "title": "We Carry On",
+           "length": 387842,
+           "recording": {
+            "title": "We Carry On",
+            "length": 387786
+           }
+          },
+          {
+           "number": "7",
+           "position": 7,
+           "title": "Deep Water",
+           "length": 90929,
+           "recording": {
+            "title": "Deep Water",
+            "length": 93226
+           }
+          },
+          {
+           "number": "8",
+           "position": 8,
+           "title": "Machine Gun",
+           "length": 283492,
+           "recording": {
+            "title": "Machine Gun",
+            "length": 286440
+           }
+          },
+          {
+           "number": "9",
+           "position": 9,
+           "title": "Small",
+           "length": 405791,
+           "recording": {
+            "title": "Small",
+            "length": 407373
+           }
+          },
+          {
+           "number": "10",
+           "position": 10,
+           "title": "Magic Doors",
+           "length": 211998,
+           "recording": {
+            "title": "Magic Doors",
+            "length": 211933
+           }
+          },
+          {
+           "number": "11",
+           "position": 11,
+           "title": "Threads",
+           "length": 347834,
+           "recording": {
+            "title": "Threads",
+            "length": 347786
+           }
+          },
+          {
+           "number": "12",
+           "position": 12,
+           "title": "Machine Gun",
+           "length": 274158,
+           "recording": {
+            "title": "Machine Gun",
+            "length": 274158
+           }
+          }
+         ]
+        }
+       ],
+       "release-group": {
+        "id": "163339ab-813b-3d29-bba8-e1d5acf63cab",
+        "title": "Third",
+        "first-release-date": "2008-04-08",
+        "artist-credit": [
+         {
+          "name": "Portishead",
+          "joinphrase": "",
+          "artist": {
+           "id": "8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11",
+           "name": "Portishead"
+          }
+         }
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "name": "third, broken off",
+    "answer": {
+     "id": "third, broken off",
+     "releases": [
+      {
+       "id": "064fa38d-810d-4a8a-a6a4-55d6fd1da34b",
+       "title": "Third",
+       "status": "Official",
+       "date": "2008",
+       "country": "XE",
+       "disambiguation": "Made in Germany by EDC",
+       "artist-credit": [
+        {
+         "name": "Portishead",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11",
+          "name": "Portishead"
+         }
+        }
+       ],
+       "label-info": [
+        {
+         "catalog-number": "1764013",
+         "label": {
+          "name": "Go! Discs"
+         }
+        },
+        {
+         "catalog-number": "1764013",
+         "label": {
+          "name": "Island"
+         }
+        },
+        {
+         "catalog-number": "1764013",
+         "label": {
+          "name": "Island Records Group"
+         }
+        }
+       ],
+       "release-events": [
+        {
+         "date": "2008",
+         "area": {
+          "iso-3166-1-codes": [
+           "XE"
+          ]
+         }
+        }
+       ],
+       "media": [
+        {
+         "position": 1,
+         "format": "CD",
+         "title": "",
+         "track-count": 11,
+         "tracks": [
+          {
+           "number": "1",
+           "position": 1,
+           "title": "Silence",
+           "length": 300773,
+           "recording": {
+            "title": "Silence",
+            "length": 300773
+           }
+          },
+          {
+           "number": "2",
+           "position": 2,
+           "title": "Hunter",
+           "length": 238733,
+           "recording": {
+            "title": "Hunter",
+            "length": 238733
+           }
+          },
+          {
+           "number": "3",
+           "position": 3,
+           "title": "Nylon Smile",
+           "length": 199600,
+           "recording": {
+            "title": "Nylon Smile",
+            "length": 199600
+           }
+          },
+          {
+           "number": "4",
+           "position": 4,
+           "title": "The Rip",
+           "length": 270960,
+           "recording": {
+            "title": "The Rip",
+            "length": 270960
+           }
+          },
+          {
+           "number": "5",
+           "position": 5,
+           "title": "Plastic",
+           "length": 210573,
+           "recording": {
+            "title": "Plastic",
+            "length": 210573
+           }
+          },
+          {
+           "number": "6",
+           "position": 6,
+           "title": "We Carry On",
+           "length": 387786,
+           "recording": {
+            "title": "We Carry On",
+            "length": 387786
+           }
+          },
+          {
+           "number": "7",
+           "position": 7,
+           "title": "Deep Water",
+           "length": 93226,
+           "recording": {
+            "title": "Deep Water",
+            "length": 93226
+           }
+          },
+          {
+           "number": "8",
+           "position": 8,
+           "title": "Machine Gun",
+           "length": 286440,
+           "recording": {
+            "title": "Machine Gun",
+            "length": 286440
+           }
+          },
+          {
+           "number": "9",
+           "position": 9,
+           "title": "Small",
+           "length": 407373,
+           "recording": {
+            "title": "Small",
+            "length": 407373
+           }
+          },
+          {
+           "number": "10",
+           "position": 10,
+           "title": "Magic Doors",
+           "length": 211933,
+           "recording": {
+            "title": "Magic Doors",
+            "length": 211933
+           }
+          },
+          {
+           "number": "11",
+           "position": 11,
+           "title": "Threads",
+           "length": 347786,
+           "recording": {
+            "title": "Threads",
+            "length": 347786
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "0c12545e-5040-3f2e-b4c9-80f982b14254",
+       "title": "Third",
+       "status": "Official",
+       "date": "2008-04-28",
+       "country": "NZ",
+       "disambiguation": "",
+       "artist-credit": [
+        {
+         "name": "Portishead",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11",
+          "name": "Portishead"
+         }
+        }
+       ],
+       "label-info": [
+        {
+         "catalog-number": "1766400",
+         "label": {
+          "name": "Universal Island Records"
+         }
+        }
+       ],
+       "release-events": [
+        {
+         "date": "2008-04-28",
+         "area": {
+          "iso-3166-1-codes": [
+           "NZ"
+          ]
+         }
+        }
+       ],
+       "media": [
+        {
+         "position": 1,
+         "format": "CD",
+         "title": "",
+         "track-count": 11,
+         "tracks": [
+          {
+           "number": "1",
+           "position": 1,
+           "title": "Silence",
+           "length": 300773,
+           "recording": {
+            "title": "Silence",
+            "length": 300773
+           }
+          },
+          {
+           "number": "2",
+           "position": 2,
+           "title": "Hunter",
+           "length": 238733,
+           "recording": {
+            "title": "Hunter",
+            "length": 238733
+           }
+          },
+          {
+           "number": "3",
+           "position": 3,
+           "title": "Nylon Smile",
+           "length": 199600,
+           "recording": {
+            "title": "Nylon Smile",
+            "length": 199600
+           }
+          },
+          {
+           "number": "4",
+           "position": 4,
+           "title": "The Rip",
+           "length": 270960,
+           "recording": {
+            "title": "The Rip",
+            "length": 270960
+           }
+          },
+          {
+           "number": "5",
+           "position": 5,
+           "title": "Plastic",
+           "length": 210573,
+           "recording": {
+            "title": "Plastic",
+            "length": 210573
+           }
+          },
+          {
+           "number": "6",
+           "position": 6,
+           "title": "We Carry On",
+           "length": 387786,
+           "recording": {
+            "title": "We Carry On",
+            "length": 387786
+           }
+          },
+          {
+           "number": "7",
+           "position": 7,
+           "title": "Deep Water",
+           "length": 93226,
+           "recording": {
+            "title": "Deep Water",
+            "length": 93226
+           }
+          },
+          {
+           "number": "8",
+           "position": 8,
+           "title": "Machine Gun",
+           "length": 286440,
+           "recording": {
+            "title": "Machine Gun",
+            "length": 286440
+           }
+          },
+          {
+           "number": "9",
+           "position": 9,
+           "title": "Small",
+           "length": 407373,
+           "recording": {
+            "title": "Small",
+            "length": 407373
+           }
+          },
+          {
+           "number": "10",
+           "position": 10,
+           "title": "Magic Doors",
+           "length": 211933,
+           "recording": {
+            "title": "Magic Doors",
+            "length": 211933
+           }
+          },
+          {
+           "number": "11",
+           "position": 11,
+           "title": "Threads",
+           "length": 347786,
+           "recording": {
+            "title": "Threads",
+            "length": 347786
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "problem": "MusicBrainz stopped part way."
+    }
+   },
+   {
+    "name": "wish",
+    "answer": {
+     "id": "wish",
+     "releases": [
+      {
+       "id": "588ca0a5-6662-40b2-b298-56bff5c7bd28",
+       "title": "Wish You Were Here",
+       "status": "Official",
+       "date": "2011-11-04",
+       "country": "XE",
+       "disambiguation": "Experience edition",
+       "artist-credit": [
+        {
+         "name": "Pink Floyd",
+         "joinphrase": "",
+         "artist": {
+          "id": "83d91898-7763-47d7-b03b-b92132375c47",
+          "name": "Pink Floyd"
+         }
+        }
+       ],
+       "label-info": [
+        {
+         "catalog-number": "50999 029450 2 6",
+         "label": {
+          "name": "EMI"
+         }
+        },
+        {
+         "catalog-number": "50999 029451 2 5",
+         "label": {
+          "name": "EMI"
+         }
+        },
+        {
+         "catalog-number": "50999 029452 2 4",
+         "label": {
+          "name": "EMI"
+         }
+        }
+       ],
+       "release-events": [
+        {
+         "date": "2011-11-04",
+         "area": {
+          "iso-3166-1-codes": [
+           "XE"
+          ]
+         }
+        }
+       ],
+       "media": [
+        {
+         "position": 1,
+         "format": "CD",
+         "title": "2011 Remaster",
+         "track-count": 5,
+         "tracks": [
+          {
+           "number": "1",
+           "position": 1,
+           "title": "Shine On You Crazy Diamond, Parts 1\u20135",
+           "length": 812786,
+           "recording": {
+            "title": "Shine On You Crazy Diamond, Parts I\u2013V",
+            "length": 811000
+           }
+          },
+          {
+           "number": "2",
+           "position": 2,
+           "title": "Welcome to the Machine",
+           "length": 451560,
+           "recording": {
+            "title": "Welcome to the Machine",
+            "length": 446693
+           }
+          },
+          {
+           "number": "3",
+           "position": 3,
+           "title": "Have a Cigar",
+           "length": 307853,
+           "recording": {
+            "title": "Have a Cigar",
+            "length": 308000
+           }
+          },
+          {
+           "number": "4",
+           "position": 4,
+           "title": "Wish You Were Here",
+           "length": 334746,
+           "recording": {
+            "title": "Wish You Were Here",
+            "length": 340000
+           }
+          },
+          {
+           "number": "5",
+           "position": 5,
+           "title": "Shine On You Crazy Diamond, Parts 6\u20139",
+           "length": 749853,
+           "recording": {
+            "title": "Shine On You Crazy Diamond, Parts VI\u2013IX",
+            "length": 743000
+           }
+          }
+         ]
+        },
+        {
+         "position": 2,
+         "format": "CD",
+         "title": "Unreleased Tracks",
+         "track-count": 6,
+         "tracks": [
+          {
+           "number": "1",
+           "position": 1,
+           "title": "Shine On You Crazy Diamond (live at Wembley 1974)",
+           "length": 1222680,
+           "recording": {
+            "title": "Shine On You Crazy Diamond (live at Wembley 1974)",
+            "length": 1221849
+           }
+          },
+          {
+           "number": "2",
+           "position": 2,
+           "title": "Raving and Drooling (live at Wembley 1974)",
+           "length": 755226,
+           "recording": {
+            "title": "Raving and Drooling",
+            "length": 755226
+           }
+          },
+          {
+           "number": "3",
+           "position": 3,
+           "title": "You\u2019ve Got to Be Crazy (live at Wembley 1974)",
+           "length": 1092560,
+           "recording": {
+            "title": "You\u2019ve Got to Be Crazy",
+            "length": 1092559
+           }
+          },
+          {
+           "number": "4",
+           "position": 4,
+           "title": "Wine Glasses (from \u2018Household Objects\u2019 project)",
+           "length": 136520,
+           "recording": {
+            "title": "Wine Glasses",
+            "length": 136000
+           }
+          },
+          {
+           "number": "5",
+           "position": 5,
+           "title": "Have a Cigar (alternative version)",
+           "length": 431680,
+           "recording": {
+            "title": "Have a Cigar (alternate version)",
+            "length": 431000
+           }
+          },
+          {
+           "number": "6",
+           "position": 6,
+           "title": "Wish You Were Here",
+           "length": 373573,
+           "recording": {
+            "title": "Wish You Were Here",
+            "length": 372000
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "name": "none",
+    "answer": {
+     "id": "none",
+     "releases": []
+    }
+   }
+  ],
+  "cases": [
+   {
+    "about": "its own pressing",
+    "list": "third",
+    "album": {
+     "path": "Portishead/Third (2008)",
+     "artist": "Portishead",
+     "album": "Third",
+     "release_mbid": "18256dad-c3fe-4d39-beb7-ec33421c250b",
+     "release_group_mbid": "163339ab-813b-3d29-bba8-e1d5acf63cab",
+     "track_count": 11,
+     "formats": [
+      "flac"
+     ],
+     "total_size": 312475648
+    },
+    "request": {
+     "release": {
+      "artist": "Portishead",
+      "album_artist": "Portishead",
+      "artist_mbids": [
+       "8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11"
+      ],
+      "album": "Third",
+      "year": "2008",
+      "original_year": "2008",
+      "release_mbid": "18256dad-c3fe-4d39-beb7-ec33421c250b",
+      "edition_tags": [],
+      "tracks": [
+       {
+        "position": 1,
+        "title": "Silence",
+        "length_ms": 300773,
+        "disc": 1,
+        "disc_position": 1,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 2,
+        "title": "Hunter",
+        "length_ms": 238733,
+        "disc": 1,
+        "disc_position": 2,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 3,
+        "title": "Nylon Smile",
+        "length_ms": 199600,
+        "disc": 1,
+        "disc_position": 3,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 4,
+        "title": "The Rip",
+        "length_ms": 270960,
+        "disc": 1,
+        "disc_position": 4,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 5,
+        "title": "Plastic",
+        "length_ms": 210573,
+        "disc": 1,
+        "disc_position": 5,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 6,
+        "title": "We Carry On",
+        "length_ms": 387786,
+        "disc": 1,
+        "disc_position": 6,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 7,
+        "title": "Deep Water",
+        "length_ms": 93226,
+        "disc": 1,
+        "disc_position": 7,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 8,
+        "title": "Machine Gun",
+        "length_ms": 286440,
+        "disc": 1,
+        "disc_position": 8,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 9,
+        "title": "Small",
+        "length_ms": 407373,
+        "disc": 1,
+        "disc_position": 9,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 10,
+        "title": "Magic Doors",
+        "length_ms": 211933,
+        "disc": 1,
+        "disc_position": 10,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 11,
+        "title": "Threads",
+        "length_ms": 347786,
+        "disc": 1,
+        "disc_position": 11,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 12,
+        "title": "Silence",
+        "length_ms": 300773,
+        "disc": 2,
+        "disc_position": 1,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 13,
+        "title": "Hunter",
+        "length_ms": 238733,
+        "disc": 2,
+        "disc_position": 2,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 14,
+        "title": "Nylon Smile",
+        "length_ms": 199600,
+        "disc": 2,
+        "disc_position": 3,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 15,
+        "title": "The Rip",
+        "length_ms": 270960,
+        "disc": 2,
+        "disc_position": 4,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 16,
+        "title": "Plastic",
+        "length_ms": 210573,
+        "disc": 2,
+        "disc_position": 5,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 17,
+        "title": "We Carry On",
+        "length_ms": 387786,
+        "disc": 2,
+        "disc_position": 6,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 18,
+        "title": "Deep Water",
+        "length_ms": 93226,
+        "disc": 3,
+        "disc_position": 1,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 19,
+        "title": "Machine Gun",
+        "length_ms": 286440,
+        "disc": 3,
+        "disc_position": 2,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 20,
+        "title": "Small",
+        "length_ms": 407373,
+        "disc": 3,
+        "disc_position": 3,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 21,
+        "title": "Magic Doors",
+        "length_ms": 211933,
+        "disc": 3,
+        "disc_position": 4,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 22,
+        "title": "Threads",
+        "length_ms": 347786,
+        "disc": 3,
+        "disc_position": 5,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 23,
+        "title": "Machine Gun",
+        "length_ms": 286000,
+        "disc": 4,
+        "disc_position": 1,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       }
+      ],
+      "release_group_mbid": "163339ab-813b-3d29-bba8-e1d5acf63cab",
+      "disambiguation": null,
+      "media_format": "USB Flash Drive + 12\" Vinyl + 12\" Vinyl + 12\" Vinyl",
+      "country": "XE",
+      "catalog_number": "1766390"
+     },
+     "subtitle": "Third \u00b7 USB Flash Drive + 3\u00d712\" Vinyl \u00b7 2008 \u00b7 Europe \u00b7 Universal Island Records",
+     "replaces": {
+      "path": "Portishead/Third (2008)",
+      "album": "Third",
+      "artist": "Portishead",
+      "songs": 11,
+      "formats": [
+       "flac"
+      ],
+      "total_size": 312475648
+     }
+    }
+   },
+   {
+    "about": "its own pressing, the group with it",
+    "list": "third, its group on each",
+    "album": {
+     "path": "Portishead/Third (2008)",
+     "artist": "Portishead",
+     "album": "Third",
+     "release_mbid": "18256dad-c3fe-4d39-beb7-ec33421c250b",
+     "release_group_mbid": "163339ab-813b-3d29-bba8-e1d5acf63cab",
+     "track_count": 11,
+     "formats": [
+      "flac"
+     ],
+     "total_size": 312475648
+    },
+    "request": {
+     "release": {
+      "artist": "Portishead",
+      "album_artist": "Portishead",
+      "artist_mbids": [
+       "8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11"
+      ],
+      "album": "Third",
+      "year": "2008",
+      "original_year": "2008",
+      "release_mbid": "18256dad-c3fe-4d39-beb7-ec33421c250b",
+      "edition_tags": [],
+      "tracks": [
+       {
+        "position": 1,
+        "title": "Silence",
+        "length_ms": 300773,
+        "disc": 1,
+        "disc_position": 1,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 2,
+        "title": "Hunter",
+        "length_ms": 238733,
+        "disc": 1,
+        "disc_position": 2,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 3,
+        "title": "Nylon Smile",
+        "length_ms": 199600,
+        "disc": 1,
+        "disc_position": 3,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 4,
+        "title": "The Rip",
+        "length_ms": 270960,
+        "disc": 1,
+        "disc_position": 4,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 5,
+        "title": "Plastic",
+        "length_ms": 210573,
+        "disc": 1,
+        "disc_position": 5,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 6,
+        "title": "We Carry On",
+        "length_ms": 387786,
+        "disc": 1,
+        "disc_position": 6,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 7,
+        "title": "Deep Water",
+        "length_ms": 93226,
+        "disc": 1,
+        "disc_position": 7,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 8,
+        "title": "Machine Gun",
+        "length_ms": 286440,
+        "disc": 1,
+        "disc_position": 8,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 9,
+        "title": "Small",
+        "length_ms": 407373,
+        "disc": 1,
+        "disc_position": 9,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 10,
+        "title": "Magic Doors",
+        "length_ms": 211933,
+        "disc": 1,
+        "disc_position": 10,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 11,
+        "title": "Threads",
+        "length_ms": 347786,
+        "disc": 1,
+        "disc_position": 11,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 12,
+        "title": "Silence",
+        "length_ms": 300773,
+        "disc": 2,
+        "disc_position": 1,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 13,
+        "title": "Hunter",
+        "length_ms": 238733,
+        "disc": 2,
+        "disc_position": 2,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 14,
+        "title": "Nylon Smile",
+        "length_ms": 199600,
+        "disc": 2,
+        "disc_position": 3,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 15,
+        "title": "The Rip",
+        "length_ms": 270960,
+        "disc": 2,
+        "disc_position": 4,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 16,
+        "title": "Plastic",
+        "length_ms": 210573,
+        "disc": 2,
+        "disc_position": 5,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 17,
+        "title": "We Carry On",
+        "length_ms": 387786,
+        "disc": 2,
+        "disc_position": 6,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 18,
+        "title": "Deep Water",
+        "length_ms": 93226,
+        "disc": 3,
+        "disc_position": 1,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 19,
+        "title": "Machine Gun",
+        "length_ms": 286440,
+        "disc": 3,
+        "disc_position": 2,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 20,
+        "title": "Small",
+        "length_ms": 407373,
+        "disc": 3,
+        "disc_position": 3,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 21,
+        "title": "Magic Doors",
+        "length_ms": 211933,
+        "disc": 3,
+        "disc_position": 4,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 22,
+        "title": "Threads",
+        "length_ms": 347786,
+        "disc": 3,
+        "disc_position": 5,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 23,
+        "title": "Machine Gun",
+        "length_ms": 286000,
+        "disc": 4,
+        "disc_position": 1,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       }
+      ],
+      "release_group_mbid": "163339ab-813b-3d29-bba8-e1d5acf63cab",
+      "disambiguation": null,
+      "media_format": "USB Flash Drive + 12\" Vinyl + 12\" Vinyl + 12\" Vinyl",
+      "country": "XE",
+      "catalog_number": "1766390"
+     },
+     "subtitle": "Third \u00b7 USB Flash Drive + 3\u00d712\" Vinyl \u00b7 2008 \u00b7 Europe \u00b7 Universal Island Records",
+     "replaces": {
+      "path": "Portishead/Third (2008)",
+      "album": "Third",
+      "artist": "Portishead",
+      "songs": 11,
+      "formats": [
+       "flac"
+      ],
+      "total_size": 312475648
+     }
+    }
+   },
+   {
+    "about": "another of them",
+    "list": "third, its group on each",
+    "album": {
+     "path": "Portishead/Third (2008)",
+     "artist": "Portishead",
+     "album": "Third",
+     "release_mbid": "5add188d-8cf4-4864-ae76-629f618eae16",
+     "release_group_mbid": "163339ab-813b-3d29-bba8-e1d5acf63cab",
+     "track_count": 11,
+     "formats": [
+      "flac"
+     ],
+     "total_size": 312475648
+    },
+    "request": {
+     "release": {
+      "artist": "Portishead",
+      "album_artist": "Portishead",
+      "artist_mbids": [
+       "8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11"
+      ],
+      "album": "Third",
+      "year": "2008",
+      "original_year": "2008",
+      "release_mbid": "5add188d-8cf4-4864-ae76-629f618eae16",
+      "edition_tags": [],
+      "tracks": [
+       {
+        "position": 1,
+        "title": "Silence",
+        "length_ms": 300773,
+        "disc": 1,
+        "disc_position": 1,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 2,
+        "title": "Hunter",
+        "length_ms": 238733,
+        "disc": 1,
+        "disc_position": 2,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 3,
+        "title": "Nylon Smile",
+        "length_ms": 199600,
+        "disc": 1,
+        "disc_position": 3,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 4,
+        "title": "The Rip",
+        "length_ms": 270960,
+        "disc": 1,
+        "disc_position": 4,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 5,
+        "title": "Plastic",
+        "length_ms": 210573,
+        "disc": 1,
+        "disc_position": 5,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 6,
+        "title": "We Carry On",
+        "length_ms": 387786,
+        "disc": 1,
+        "disc_position": 6,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 7,
+        "title": "Deep Water",
+        "length_ms": 93226,
+        "disc": 1,
+        "disc_position": 7,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 8,
+        "title": "Machine Gun",
+        "length_ms": 286440,
+        "disc": 1,
+        "disc_position": 8,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 9,
+        "title": "Small",
+        "length_ms": 407373,
+        "disc": 1,
+        "disc_position": 9,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 10,
+        "title": "Magic Doors",
+        "length_ms": 211933,
+        "disc": 1,
+        "disc_position": 10,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 11,
+        "title": "Threads",
+        "length_ms": 347786,
+        "disc": 1,
+        "disc_position": 11,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 12,
+        "title": "Machine Gun",
+        "length_ms": 274158,
+        "disc": 1,
+        "disc_position": 12,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       }
+      ],
+      "release_group_mbid": "163339ab-813b-3d29-bba8-e1d5acf63cab",
+      "disambiguation": null,
+      "media_format": "Digital Media",
+      "country": "US",
+      "catalog_number": null
+     },
+     "subtitle": "Third \u00b7 Digital \u00b7 2008 \u00b7 US \u00b7 Island",
+     "replaces": {
+      "path": "Portishead/Third (2008)",
+      "album": "Third",
+      "artist": "Portishead",
+      "songs": 11,
+      "formats": [
+       "flac"
+      ],
+      "total_size": 312475648
+     }
+    }
+   },
+   {
+    "about": "the scan has no name for the album",
+    "list": "third, its group on each",
+    "album": {
+     "path": "Portishead/Third (2008)",
+     "artist": "Portishead",
+     "album": "",
+     "release_mbid": "18256dad-c3fe-4d39-beb7-ec33421c250b",
+     "release_group_mbid": "163339ab-813b-3d29-bba8-e1d5acf63cab",
+     "track_count": 11,
+     "formats": [
+      "flac"
+     ],
+     "total_size": 312475648
+    },
+    "request": {
+     "release": {
+      "artist": "Portishead",
+      "album_artist": "Portishead",
+      "artist_mbids": [
+       "8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11"
+      ],
+      "album": "Third",
+      "year": "2008",
+      "original_year": "2008",
+      "release_mbid": "18256dad-c3fe-4d39-beb7-ec33421c250b",
+      "edition_tags": [],
+      "tracks": [
+       {
+        "position": 1,
+        "title": "Silence",
+        "length_ms": 300773,
+        "disc": 1,
+        "disc_position": 1,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 2,
+        "title": "Hunter",
+        "length_ms": 238733,
+        "disc": 1,
+        "disc_position": 2,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 3,
+        "title": "Nylon Smile",
+        "length_ms": 199600,
+        "disc": 1,
+        "disc_position": 3,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 4,
+        "title": "The Rip",
+        "length_ms": 270960,
+        "disc": 1,
+        "disc_position": 4,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 5,
+        "title": "Plastic",
+        "length_ms": 210573,
+        "disc": 1,
+        "disc_position": 5,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 6,
+        "title": "We Carry On",
+        "length_ms": 387786,
+        "disc": 1,
+        "disc_position": 6,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 7,
+        "title": "Deep Water",
+        "length_ms": 93226,
+        "disc": 1,
+        "disc_position": 7,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 8,
+        "title": "Machine Gun",
+        "length_ms": 286440,
+        "disc": 1,
+        "disc_position": 8,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 9,
+        "title": "Small",
+        "length_ms": 407373,
+        "disc": 1,
+        "disc_position": 9,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 10,
+        "title": "Magic Doors",
+        "length_ms": 211933,
+        "disc": 1,
+        "disc_position": 10,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 11,
+        "title": "Threads",
+        "length_ms": 347786,
+        "disc": 1,
+        "disc_position": 11,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 12,
+        "title": "Silence",
+        "length_ms": 300773,
+        "disc": 2,
+        "disc_position": 1,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 13,
+        "title": "Hunter",
+        "length_ms": 238733,
+        "disc": 2,
+        "disc_position": 2,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 14,
+        "title": "Nylon Smile",
+        "length_ms": 199600,
+        "disc": 2,
+        "disc_position": 3,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 15,
+        "title": "The Rip",
+        "length_ms": 270960,
+        "disc": 2,
+        "disc_position": 4,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 16,
+        "title": "Plastic",
+        "length_ms": 210573,
+        "disc": 2,
+        "disc_position": 5,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 17,
+        "title": "We Carry On",
+        "length_ms": 387786,
+        "disc": 2,
+        "disc_position": 6,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 18,
+        "title": "Deep Water",
+        "length_ms": 93226,
+        "disc": 3,
+        "disc_position": 1,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 19,
+        "title": "Machine Gun",
+        "length_ms": 286440,
+        "disc": 3,
+        "disc_position": 2,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 20,
+        "title": "Small",
+        "length_ms": 407373,
+        "disc": 3,
+        "disc_position": 3,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 21,
+        "title": "Magic Doors",
+        "length_ms": 211933,
+        "disc": 3,
+        "disc_position": 4,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 22,
+        "title": "Threads",
+        "length_ms": 347786,
+        "disc": 3,
+        "disc_position": 5,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 23,
+        "title": "Machine Gun",
+        "length_ms": 286000,
+        "disc": 4,
+        "disc_position": 1,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       }
+      ],
+      "release_group_mbid": "163339ab-813b-3d29-bba8-e1d5acf63cab",
+      "disambiguation": null,
+      "media_format": "USB Flash Drive + 12\" Vinyl + 12\" Vinyl + 12\" Vinyl",
+      "country": "XE",
+      "catalog_number": "1766390"
+     },
+     "subtitle": "Third \u00b7 USB Flash Drive + 3\u00d712\" Vinyl \u00b7 2008 \u00b7 Europe \u00b7 Universal Island Records",
+     "replaces": {
+      "path": "Portishead/Third (2008)",
+      "album": "Third",
+      "artist": "Portishead",
+      "songs": 11,
+      "formats": [
+       "flac"
+      ],
+      "total_size": 312475648
+     }
+    }
+   },
+   {
+    "about": "its ids in white space",
+    "list": "third",
+    "album": {
+     "path": "Portishead/Third (2008)",
+     "artist": "Portishead",
+     "album": "Third",
+     "release_mbid": "18256dad-c3fe-4d39-beb7-ec33421c250b",
+     "release_group_mbid": " 163339ab-813b-3d29-bba8-e1d5acf63cab ",
+     "track_count": 11,
+     "formats": [
+      "flac"
+     ],
+     "total_size": 312475648
+    },
+    "request": {
+     "release": {
+      "artist": "Portishead",
+      "album_artist": "Portishead",
+      "artist_mbids": [
+       "8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11"
+      ],
+      "album": "Third",
+      "year": "2008",
+      "original_year": "2008",
+      "release_mbid": "18256dad-c3fe-4d39-beb7-ec33421c250b",
+      "edition_tags": [],
+      "tracks": [
+       {
+        "position": 1,
+        "title": "Silence",
+        "length_ms": 300773,
+        "disc": 1,
+        "disc_position": 1,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 2,
+        "title": "Hunter",
+        "length_ms": 238733,
+        "disc": 1,
+        "disc_position": 2,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 3,
+        "title": "Nylon Smile",
+        "length_ms": 199600,
+        "disc": 1,
+        "disc_position": 3,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 4,
+        "title": "The Rip",
+        "length_ms": 270960,
+        "disc": 1,
+        "disc_position": 4,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 5,
+        "title": "Plastic",
+        "length_ms": 210573,
+        "disc": 1,
+        "disc_position": 5,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 6,
+        "title": "We Carry On",
+        "length_ms": 387786,
+        "disc": 1,
+        "disc_position": 6,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 7,
+        "title": "Deep Water",
+        "length_ms": 93226,
+        "disc": 1,
+        "disc_position": 7,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 8,
+        "title": "Machine Gun",
+        "length_ms": 286440,
+        "disc": 1,
+        "disc_position": 8,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 9,
+        "title": "Small",
+        "length_ms": 407373,
+        "disc": 1,
+        "disc_position": 9,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 10,
+        "title": "Magic Doors",
+        "length_ms": 211933,
+        "disc": 1,
+        "disc_position": 10,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 11,
+        "title": "Threads",
+        "length_ms": 347786,
+        "disc": 1,
+        "disc_position": 11,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 12,
+        "title": "Silence",
+        "length_ms": 300773,
+        "disc": 2,
+        "disc_position": 1,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 13,
+        "title": "Hunter",
+        "length_ms": 238733,
+        "disc": 2,
+        "disc_position": 2,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 14,
+        "title": "Nylon Smile",
+        "length_ms": 199600,
+        "disc": 2,
+        "disc_position": 3,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 15,
+        "title": "The Rip",
+        "length_ms": 270960,
+        "disc": 2,
+        "disc_position": 4,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 16,
+        "title": "Plastic",
+        "length_ms": 210573,
+        "disc": 2,
+        "disc_position": 5,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 17,
+        "title": "We Carry On",
+        "length_ms": 387786,
+        "disc": 2,
+        "disc_position": 6,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 18,
+        "title": "Deep Water",
+        "length_ms": 93226,
+        "disc": 3,
+        "disc_position": 1,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 19,
+        "title": "Machine Gun",
+        "length_ms": 286440,
+        "disc": 3,
+        "disc_position": 2,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 20,
+        "title": "Small",
+        "length_ms": 407373,
+        "disc": 3,
+        "disc_position": 3,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 21,
+        "title": "Magic Doors",
+        "length_ms": 211933,
+        "disc": 3,
+        "disc_position": 4,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 22,
+        "title": "Threads",
+        "length_ms": 347786,
+        "disc": 3,
+        "disc_position": 5,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       },
+       {
+        "position": 23,
+        "title": "Machine Gun",
+        "length_ms": 286000,
+        "disc": 4,
+        "disc_position": 1,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": null,
+        "video": false
+       }
+      ],
+      "release_group_mbid": "163339ab-813b-3d29-bba8-e1d5acf63cab",
+      "disambiguation": null,
+      "media_format": "USB Flash Drive + 12\" Vinyl + 12\" Vinyl + 12\" Vinyl",
+      "country": "XE",
+      "catalog_number": "1766390"
+     },
+     "subtitle": "Third \u00b7 USB Flash Drive + 3\u00d712\" Vinyl \u00b7 2008 \u00b7 Europe \u00b7 Universal Island Records",
+     "replaces": {
+      "path": "Portishead/Third (2008)",
+      "album": "Third",
+      "artist": "Portishead",
+      "songs": 11,
+      "formats": [
+       "flac"
+      ],
+      "total_size": 312475648
+     }
+    }
+   },
+   {
+    "about": "the release in white space is no release of the list",
+    "list": "third",
+    "album": {
+     "path": "Portishead/Third (2008)",
+     "artist": "Portishead",
+     "album": "Third",
+     "release_mbid": " 18256dad-c3fe-4d39-beb7-ec33421c250b ",
+     "release_group_mbid": "163339ab-813b-3d29-bba8-e1d5acf63cab",
+     "track_count": 11,
+     "formats": [
+      "flac"
+     ],
+     "total_size": 312475648
+    },
+    "request": null
+   },
+   {
+    "about": "not among them",
+    "list": "third",
+    "album": {
+     "path": "Portishead/Third (2008)",
+     "artist": "Portishead",
+     "album": "Third",
+     "release_mbid": "00000000-0000-4000-8000-000000000000",
+     "release_group_mbid": "163339ab-813b-3d29-bba8-e1d5acf63cab",
+     "track_count": 11,
+     "formats": [
+      "flac"
+     ],
+     "total_size": 312475648
+    },
+    "request": null
+   },
+   {
+    "about": "no release named",
+    "list": "third",
+    "album": {
+     "path": "Portishead/Third (2008)",
+     "artist": "Portishead",
+     "album": "Third",
+     "release_mbid": "",
+     "release_group_mbid": "163339ab-813b-3d29-bba8-e1d5acf63cab",
+     "track_count": 11,
+     "formats": [
+      "flac"
+     ],
+     "total_size": 312475648
+    },
+    "request": null
+   },
+   {
+    "about": "no release group",
+    "list": "third",
+    "album": {
+     "path": "Portishead/Third (2008)",
+     "artist": "Portishead",
+     "album": "Third",
+     "release_mbid": "18256dad-c3fe-4d39-beb7-ec33421c250b",
+     "release_group_mbid": "",
+     "track_count": 11,
+     "formats": [
+      "flac"
+     ],
+     "total_size": 312475648
+    },
+    "request": null
+   },
+   {
+    "about": "a list broken off, the pressing in it",
+    "list": "third, broken off",
+    "album": {
+     "path": "Portishead/Third (2008)",
+     "artist": "Portishead",
+     "album": "Third",
+     "release_mbid": "064fa38d-810d-4a8a-a6a4-55d6fd1da34b",
+     "release_group_mbid": "163339ab-813b-3d29-bba8-e1d5acf63cab",
+     "track_count": 11,
+     "formats": [
+      "flac"
+     ],
+     "total_size": 312475648
+    },
+    "request": null
+   },
+   {
+    "about": "no pressings at all",
+    "list": "none",
+    "album": {
+     "path": "Portishead/Third (2008)",
+     "artist": "Portishead",
+     "album": "Third",
+     "release_mbid": "18256dad-c3fe-4d39-beb7-ec33421c250b",
+     "release_group_mbid": "163339ab-813b-3d29-bba8-e1d5acf63cab",
+     "track_count": 11,
+     "formats": [
+      "flac"
+     ],
+     "total_size": 312475648
+    },
+    "request": null
+   },
+   {
+    "about": "another album",
+    "list": "wish",
+    "album": {
+     "path": "Pink Floyd/Wish You Were Here (1975)",
+     "artist": "Pink Floyd",
+     "album": "Wish You Were Here",
+     "release_mbid": "588ca0a5-6662-40b2-b298-56bff5c7bd28",
+     "release_group_mbid": "1a272023-10d3-38ee-bab3-317b55fcc21d",
+     "track_count": 11,
+     "formats": [
+      "flac"
+     ],
+     "total_size": 312475648
+    },
+    "request": {
+     "release": {
+      "artist": "Pink Floyd",
+      "album_artist": "Pink Floyd",
+      "artist_mbids": [
+       "83d91898-7763-47d7-b03b-b92132375c47"
+      ],
+      "album": "Wish You Were Here",
+      "year": "2011",
+      "original_year": "2011",
+      "release_mbid": "588ca0a5-6662-40b2-b298-56bff5c7bd28",
+      "edition_tags": [],
+      "tracks": [
+       {
+        "position": 1,
+        "title": "Shine On You Crazy Diamond, Parts I\u2013V",
+        "length_ms": 811000,
+        "disc": 1,
+        "disc_position": 1,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": "2011 Remaster",
+        "video": false
+       },
+       {
+        "position": 2,
+        "title": "Welcome to the Machine",
+        "length_ms": 446693,
+        "disc": 1,
+        "disc_position": 2,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": "2011 Remaster",
+        "video": false
+       },
+       {
+        "position": 3,
+        "title": "Have a Cigar",
+        "length_ms": 308000,
+        "disc": 1,
+        "disc_position": 3,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": "2011 Remaster",
+        "video": false
+       },
+       {
+        "position": 4,
+        "title": "Wish You Were Here",
+        "length_ms": 340000,
+        "disc": 1,
+        "disc_position": 4,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": "2011 Remaster",
+        "video": false
+       },
+       {
+        "position": 5,
+        "title": "Shine On You Crazy Diamond, Parts VI\u2013IX",
+        "length_ms": 743000,
+        "disc": 1,
+        "disc_position": 5,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": "2011 Remaster",
+        "video": false
+       },
+       {
+        "position": 6,
+        "title": "Shine On You Crazy Diamond (live at Wembley 1974)",
+        "length_ms": 1221849,
+        "disc": 2,
+        "disc_position": 1,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": "Unreleased Tracks",
+        "video": false
+       },
+       {
+        "position": 7,
+        "title": "Raving and Drooling",
+        "length_ms": 755226,
+        "disc": 2,
+        "disc_position": 2,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": "Unreleased Tracks",
+        "video": false
+       },
+       {
+        "position": 8,
+        "title": "You\u2019ve Got to Be Crazy",
+        "length_ms": 1092559,
+        "disc": 2,
+        "disc_position": 3,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": "Unreleased Tracks",
+        "video": false
+       },
+       {
+        "position": 9,
+        "title": "Wine Glasses",
+        "length_ms": 136000,
+        "disc": 2,
+        "disc_position": 4,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": "Unreleased Tracks",
+        "video": false
+       },
+       {
+        "position": 10,
+        "title": "Have a Cigar (alternate version)",
+        "length_ms": 431000,
+        "disc": 2,
+        "disc_position": 5,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": "Unreleased Tracks",
+        "video": false
+       },
+       {
+        "position": 11,
+        "title": "Wish You Were Here",
+        "length_ms": 372000,
+        "disc": 2,
+        "disc_position": 6,
+        "artist": null,
+        "artist_mbids": [],
+        "disc_title": "Unreleased Tracks",
+        "video": false
+       }
+      ],
+      "release_group_mbid": "1a272023-10d3-38ee-bab3-317b55fcc21d",
+      "disambiguation": "Experience edition",
+      "media_format": "CD + CD",
+      "country": "XE",
+      "catalog_number": "50999 029450 2 6, 50999 029451 2 5, 50999 029452 2 4"
+     },
+     "subtitle": "Wish You Were Here \u00b7 2\u00d7CD \u00b7 2011 \u00b7 Europe \u00b7 Experience edition",
+     "replaces": {
+      "path": "Pink Floyd/Wish You Were Here (1975)",
+      "album": "Wish You Were Here",
+      "artist": "Pink Floyd",
+      "songs": 11,
+      "formats": [
+       "flac"
+      ],
+      "total_size": 312475648
+     }
+    }
+   }
+  ]
+ },
+ "folders": [
+  {
+   "named": "Portishead/Dummy (1994)",
+   "searched": "Portishead/Dummy (1994)",
+   "same": true
+  },
+  {
+   "named": "Portishead/Dummy (1994)",
+   "searched": "Portishead/Third (2008)",
+   "same": false
+  },
+  {
+   "named": "Portishead/Dummy (1994)",
+   "searched": "portishead/dummy (1994)",
+   "same": false
+  },
+  {
+   "named": "Portishead/Dummy (1994)",
+   "searched": "Portishead/Dummy (1994) ",
+   "same": false
+  },
+  {
+   "named": "Bj\u00f6rk/Debut (1993)",
+   "searched": "Bj\u00f6rk/Debut (1993)",
+   "same": true
+  },
+  {
+   "named": "Bjo\u0308rk/Debut (1993)",
+   "searched": "Bjo\u0308rk/Debut (1993)",
+   "same": true
+  },
+  {
+   "named": "Bj\u00f6rk/Debut (1993)",
+   "searched": "Bjo\u0308rk/Debut (1993)",
+   "same": false
+  },
+  {
+   "named": "Bjo\u0308rk/Debut (1993)",
+   "searched": "Bj\u00f6rk/Debut (1993)",
+   "same": false
+  }
  ]
 }

@@ -100,8 +100,9 @@ extension Sources {
     /// steering by hand - with When I tap Get set to pick, both read as the answer lands; never for a pressing held or on
     /// its way, or with no tracklist or release id; the top of the list through `filters` by best match, at
     /// `autoGrabMinScore` or more - else why not. (Manual search, slice A1) Never for a manual search, and nothing said:
-    /// the folder is yours to choose, as James asked - not "no tracklist to check the sources against".
-    public static func autoPick(fresh: Bool, mode: GetMode, answer: FindCandidatesAnswer, release: GetRelease,
+    /// the folder is yours to choose, as James asked - not "no tracklist to check the sources against". (F4c) Asked
+    /// through the answer beside its search (`SourcesFound.autoPick`), which never picks another copy of an album.
+    static func autoPick(fresh: Bool, mode: GetMode, answer: FindCandidatesAnswer, release: GetRelease,
                                 filters: CandidateFilters) -> AutoPick {
         guard fresh, mode == .pick, !release.manual else { return .off }
         let blocked = autoPickBlocked(answer, release: release)

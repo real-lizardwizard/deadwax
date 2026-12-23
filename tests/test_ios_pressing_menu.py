@@ -457,9 +457,9 @@ def test_the_rerun_is_the_macs_and_never_a_get():
         "private func rerun(_ page: GroupPage) -> GetRequest? { if Platform.mac { "
         "guard let release = download(page), let pressing = chosen(page) else { return nil } "
         "let title = Pressings.header(model.answer?.releases ?? [], chosen: pressing, preview: route.preview).title "
-        "return GetRequest(id: GetRequest.numbered(), release: release, "
+        "return GetRequest(id: GetRequest.numbered(), "
         "subtitle: SourcesWords.subtitle(title: title, pressing: Pressings.label(pressing)), "
-        "search: SourcesSearch(), kind: .rerun) } return nil }")
+        "search: SourcesSearch(SourcesFind(release)), kind: .rerun) } return nil }")
     # a re-run is not a Get (U8a, U8e): no wish spent or set, nothing said, nothing asked of Requests, nothing shown
     for word in ("getStarted", "wantGet", "getWanted", "requests.", "say(", "getSources", "showPanel", "getting ="):
         assert word not in rerun, word
@@ -509,8 +509,9 @@ def test_get_is_as_it_was_so_the_phones_get_is_untouched():
     assert get == (
         "private func get(_ page: GroupPage) { guard let release = download(page), let pressing = chosen(page) else "
         "{ return } let title = Pressings.header(model.answer?.releases ?? [], chosen: pressing, "
-        "preview: route.preview).title let request = GetRequest(id: GetRequest.numbered(), release: release, "
-        "subtitle: SourcesWords.subtitle(title: title, pressing: Pressings.label(pressing)), search: SourcesSearch()) "
+        "preview: route.preview).title let request = GetRequest(id: GetRequest.numbered(), "
+        "subtitle: SourcesWords.subtitle(title: title, pressing: Pressings.label(pressing)), "
+        "search: SourcesSearch(SourcesFind(release))) "
         "navigation.getStarted(on: route) if Platform.mac { navigation.getSources(request, from: route) } "
         "else { getting = request } }")
 
@@ -528,15 +529,15 @@ def test_a_rerun_never_picks_and_never_resets_the_chips_and_a_get_is_as_it_was()
     appeared = sheet[sheet.index(".onAppear {"):]
     assert appeared.startswith(".onAppear { guard !docked || model.search == nil else { return } "
                                "if request.kind == .get { filters = GetSettings.floorFilters(floor) } "
-                               "begin(request.release) }")
+                               "begin() }")
     # a pick for a Get only - and so never for a re-run's Try again, nor its search run again as deadwax comes back
     # (SourcesSearch.rerunOnReturn starts with the picking it was given)
-    begin = body(sheet, "private func begin(_ release: GetRelease) {")
+    begin = body(sheet, "private func begin() {")
     # ((S1) Search again's words closed, the album page's tab row's too)
-    assert begin.startswith("private func begin(_ release: GetRelease) { again = nil choices.againOpen = false "
+    assert begin.startswith("private func begin() { again = nil choices.againOpen = false "
                             "let picking: SourcesSearch.Picking? = request.kind != .get ? nil : SourcesSearch.Picking(")
-    assert begin.endswith("model.start(release, client: server.client, settings: settings, picking: picking) }")
-    assert "case .fresh: start(search.release, client: client, settings: settings, picking: lastPicking)" in code(
+    assert begin.endswith("model.start(client: server.client, settings: settings, picking: picking) }")
+    assert "case .fresh: start(client: client, settings: settings, picking: lastPicking)" in code(
         "Models/SourcesSearch.swift")
     # the floor landing late re-makes the chips only while none was tapped - and `touched` is handed over with them
     assert (".onChange(of: settings.settings?.floor) { _, landed in guard let landed, !touched else { return } "

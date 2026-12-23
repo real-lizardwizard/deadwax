@@ -353,14 +353,19 @@ public struct FindCandidatesBody: Encodable, Sendable, Equatable {
     public let format: FormatPreference
     /// "" for the search as deadwax builds it; an edited query otherwise (`Sources.queryOverride`).
     public let queryOverride: String
+    /// (F4c, server 3.0.12) The album folder another copy is looked for of, as the scan spells it - not sent for a Get.
+    public let replaces: String?
 
-    public init(release: GetRelease, format: FormatPreference, queryOverride: String = "") {
+    /// Made by a search alone (`SourcesFind.body`), so every run of one asks for what it was made for.
+    init(release: GetRelease, format: FormatPreference, queryOverride: String = "", replaces: String? = nil) {
         self.release = release
         self.format = format
         self.queryOverride = queryOverride
+        self.replaces = replaces
     }
 
     enum CodingKeys: String, CodingKey {
+        case replaces
         case format = "format_preference"
         case queryOverride = "query_override"
     }
@@ -370,6 +375,7 @@ public struct FindCandidatesBody: Encodable, Sendable, Equatable {
         var fields = encoder.container(keyedBy: CodingKeys.self)
         try fields.encode(queryOverride, forKey: .queryOverride)
         try fields.encode(format.rawValue, forKey: .format)
+        try fields.encodeIfPresent(replaces, forKey: .replaces)
     }
 }
 
@@ -391,20 +397,30 @@ public struct EnqueueBody: Encodable, Sendable, Equatable {
     public let release: GetRelease
     public let alternatives: [Alternative]
     public let quality: JobQuality
+    /// (F4c, server 3.0.13) The album folder this copy is to REPLACE the songs of, as the server's Find spelled it. A Get
+    /// has none, and its body no such field.
+    public let replaces: String?
 
+    /// Made by a search's answer (`SourcesFound.get`) or by a question said yes to (`SourcesFind.replace`), and by nothing
+    /// else: the apps can't build one.
+    ///
     /// `candidate` from a search for `release`, with `shown` - the list as the chips and the sort show it - for its
-    /// runners-up: every other card, in order, the first ten.
-    public init(candidate: Candidate, release: GetRelease, shown: [Candidate]) {
+    /// runners-up: every other card, in order, the first ten - for a copy to replace one, nobody left out of its search.
+    init(candidate: Candidate, release: GetRelease, shown: [Candidate], replaces: String? = nil) {
         let key = Sources.key(candidate)
         username = candidate.username
         files = candidate.files
         directory = candidate.directory
         self.release = release
-        alternatives = shown.filter { !WebText.same(Sources.key($0), key) }.prefix(10).map {
-            Alternative(username: $0.username, directory: $0.directory, files: $0.files, score: $0.score,
-                        quality: Sources.quality($0))
+        let others = shown.filter { (each: Candidate) -> Bool in
+            !WebText.same(Sources.key(each), key) && (replaces == nil || each.leftOut == nil)
+        }
+        alternatives = others.prefix(10).map { (each: Candidate) -> Alternative in
+            Alternative(username: each.username, directory: each.directory, files: each.files, score: each.score,
+                        quality: Sources.quality(each))
         }
         quality = Sources.quality(candidate)
+        self.replaces = replaces
     }
 }
 
@@ -562,8 +578,15 @@ public enum Sources {
     }
 
     /// The list in the chosen order (`sortCandidates`): ties keep the server's order, the match score - JavaScript's sort
-    /// is stable, so this one is too.
+    /// is stable, so this one is too. (F4c) The people LEFT OUT of a search for another copy stay last whatever the order:
+    /// a card that can't be got is never above one that can.
     public static func sorted(_ candidates: [Candidate], _ sort: CandidateSort) -> [Candidate] {
+        let list = ordered(candidates, sort)
+        guard list.contains(where: { $0.leftOut != nil }) else { return list }
+        return list.filter { $0.leftOut == nil } + list.filter { $0.leftOut != nil }
+    }
+
+    private static func ordered(_ candidates: [Candidate], _ sort: CandidateSort) -> [Candidate] {
         func stable(_ before: (Candidate, Candidate) -> Bool) -> [Candidate] {
             candidates.enumerated().sorted { a, b in
                 if before(a.element, b.element) { return true }
@@ -584,8 +607,11 @@ public enum Sources {
         }
     }
 
-    /// The best match through the chips - the top of the list by score - wherever the sort puts it (Sources.tsx `best`).
-    public static func best(_ passing: [Candidate]) -> String? { passing.first.map(key) }
+    /// The best match through the chips - the top of the list by score - wherever the sort puts it (Sources.tsx `best`):
+    /// (F4c) never a person left out of a search for another copy.
+    public static func best(_ passing: [Candidate]) -> String? {
+        passing.first { (each: Candidate) -> Bool in each.leftOut == nil }.map(key)
+    }
 
     public enum Band: String, Sendable { case good, mid, bad }
 

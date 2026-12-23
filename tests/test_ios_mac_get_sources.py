@@ -85,7 +85,8 @@ def test_the_tab_row_is_the_gets_own_with_sources_number_and_search_again():
     number = flat(member(row, "private var number: Int? {"))
     assert ("return MacGet.found(pending: search.pending, failed: search.error != nil, "
             "folders: search.answer?.candidates.count, boxed: boxed)") in number
-    assert "StoreLine.drawn(answer.store, floor: settings.floorNow, joins: server.access.can(.request)) != nil" in number
+    #? (F4c) by the answer's own rule (SourcesFound.box), which SourcesPage draws by
+    assert "found.box(floor: settings.floorNow, joins: server.access.can(.request)) != nil" in number
     # one Search Again, the Get's own: it opens the words above the filters, lit while they are open
     again = flat(member(row, "private var searchAgain: some View {"))
     assert ("Button(SourcesWords.searchAgain.titled) { get.choices.againOpen.toggle() } "
@@ -192,17 +193,16 @@ def test_the_page_hands_its_parts_to_the_macs_drawing_and_draws_no_card():
     # with it, none of the list's own - the chips' strip, the sort line, the scroll, the foot
     assert "if let list { list(onPageParts) } else { chips sortLine ScrollView {" in page
     # and no card: the cards only where no table takes their place
-    found = flat(member(sheet, "@ViewBuilder private func found("))
+    found = flat(member(sheet, "@ViewBuilder private func answered("))
     assert found.count("SourceCardView(") == 1
     assert found.index("} else if list == nil {") < found.index("SourceCardView(")
     # the table's rows the cards': through the filters, in the sort's order, the best match, a Get as a card's
     table = flat(member(sheet, "private var pageTable: SourcesTable? {"))
-    for said in ("let through = passing(answer) guard !through.isEmpty else { return nil }",
+    for said in ("let through = passing(found) guard !through.isEmpty else { return nil }",
                  "let shown = Sources.sorted(through, sort)", "best: Sources.best(through)",
                  "gets: online && !ManualSearch.needsNewer(release, answer)",
                  "showAll: MacGet.showAll(found: answer.candidates.count, shown: through.count)",
-                 "clearFilters: clearFilters) { (candidate: Candidate) -> Void in get(candidate, release: release, "
-                 "shown: shown) }"):
+                 "clearFilters: clearFilters) { (candidate: Candidate) -> Void in get(candidate, shown: shown) }"):
         assert said in table, said
     # Show All N clears the filters as Clear Filters does
     assert "Button(SourcesWords.clearFilters.titled, action: clearFilters)" in page
@@ -377,7 +377,7 @@ def test_your_own_search_says_what_it_is_at_the_filters_right_and_its_speeds_und
     at nine columns and at five. The album page's as S2 drew it."""
     sources = flat(member(code(GET_SOURCES), "struct MacGetSources: View {"))
     assert "let aside = get.from == .requests ? get.request.subtitle : nil" in sources
-    assert "subtitle: ManualSearch.subtitle, search: SourcesSearch()" in flat(code(REQUESTS))
+    assert "subtitle: ManualSearch.subtitle, search: SourcesSearch(find)" in flat(code(REQUESTS))
     table = code(TABLE)
     filters = flat(member(table, "private func filters(_ wide: Bool) -> some View {"))
     assert ("if let aside { speedsLine(aside) } else if wide, let speeds = parts.speeds { speedsLine(speeds) }"

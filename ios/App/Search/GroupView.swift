@@ -287,9 +287,9 @@ struct GroupView<Desk: View>: View {
         let title = Pressings.header(model.answer?.releases ?? [], chosen: pressing, preview: route.preview).title
         // (R7's review) a number no Get has had in this run of the app: another album's page starts no count again, so
         // the dock's tab (keyed on it) is always a page afresh for a new Get
-        let request = GetRequest(id: GetRequest.numbered(), release: release,
+        let request = GetRequest(id: GetRequest.numbered(),
                                  subtitle: SourcesWords.subtitle(title: title, pressing: Pressings.label(pressing)),
-                                 search: SourcesSearch())
+                                 search: SourcesSearch(SourcesFind(release)))
         // (U8a) Sources starting - from a row's Get, or by hand: a row's Get wished for this page is spent
         navigation.getStarted(on: route)
         if Platform.mac {
@@ -308,9 +308,9 @@ struct GroupView<Desk: View>: View {
         if Platform.mac {
             guard let release = download(page), let pressing = chosen(page) else { return nil }
             let title = Pressings.header(model.answer?.releases ?? [], chosen: pressing, preview: route.preview).title
-            return GetRequest(id: GetRequest.numbered(), release: release,
+            return GetRequest(id: GetRequest.numbered(),
                               subtitle: SourcesWords.subtitle(title: title, pressing: Pressings.label(pressing)),
-                              search: SourcesSearch(), kind: .rerun)
+                              search: SourcesSearch(SourcesFind(release)), kind: .rerun)
         }
         return nil
     }

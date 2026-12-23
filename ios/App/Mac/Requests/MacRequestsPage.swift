@@ -242,9 +242,9 @@ struct MacRequestsPage: View {
     private func search() {
         guard boxes.searchable, reachability.online else { return }
         searchedWith = boxes
-        navigation.getManual(GetRequest(id: GetRequest.numbered(),
-                                        release: GetRelease.manual(artist: boxes.artist, album: boxes.album),
-                                        subtitle: ManualSearch.subtitle, search: SourcesSearch()))
+        let find = SourcesFind(GetRelease.manual(artist: boxes.artist, album: boxes.album))
+        navigation.getManual(GetRequest(id: GetRequest.numbered(), subtitle: ManualSearch.subtitle,
+                                        search: SourcesSearch(find)))
     }
 
     // MARK: the page

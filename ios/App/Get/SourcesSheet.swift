@@ -5,12 +5,11 @@ import SwiftUI
 /// every Get, so the same album got twice searches twice.
 struct GetRequest: Identifiable {
     let id: Int
-    /// The release a download files as (GetRelease.build - releasePayload.ts).
-    let release: GetRelease
     /// "Third · CD · 2008 · GB · Island".
     let subtitle: String
     /// (Slice 3's review, finding 4) This Get's search - held by the Get rather than the sheet, so the page that opened
-    /// it can let it go the moment the sheet is let go (GroupView's binding), not once the slide away has ended.
+    /// it can let it go the moment the sheet is let go (GroupView's binding), not once the slide away has ended. (F4c) What
+    /// it is for with it (SourcesFind): the release a download files as (GetRelease.build - releasePayload.ts).
     let search: SourcesSearch
     /// (U8b - notes/ios.md "The Mac's pressing pull-down, and Sources run again in place (U8b)") What asked for this
     /// search: a Get - a tap on Get, its chips the quality floor and a pick as it lands when When I tap Get says so -
@@ -20,6 +19,9 @@ struct GetRequest: Identifiable {
     var kind: Kind = .get
 
     enum Kind { case get, rerun }
+
+    /// The release searched for.
+    var release: GetRelease { search.find.release }
 
     /// (R7's review) A number no Get has had in this run of the app - the album page's Gets' `id`: a page's own count
     /// started again on every page, so a Get from another album's page could carry the number of the Get before it, and
@@ -261,7 +263,7 @@ struct SourcesPage: View {
             // a Get: its chips the quality floor, the sort Best match, searched afresh - (U8b) a re-run for another
             // pressing (the Mac's dock only) keeps the chips as they were
             if request.kind == .get { filters = GetSettings.floorFilters(floor) }
-            begin(request.release)
+            begin()
         }
         // the backstop: however the sheet went (swiped away, a Get handing over), the search goes with it - (R7) never
         // the dock's, whose tab switched away comes back to it: its Get's end lets it go (AppNavigation.endSources)
@@ -298,20 +300,20 @@ struct SourcesPage: View {
 
     // MARK: the search
 
-    /// A search for `release` - a Get, or Try again - Search again closed, and a pick made as it lands when When I tap
-    /// Get says so: the chips read then, the pick downloaded as a card's Get is. (U8b) Never for a re-run: choosing a
-    /// pressing isn't tapping Get.
-    private func begin(_ release: GetRelease) {
+    /// The search begun - a Get, or Try again - Search again closed, and a pick made as it lands when When I tap Get says
+    /// so: the chips read then, the pick downloaded as a card's Get is. (U8b) Never for a re-run: choosing a pressing
+    /// isn't tapping Get.
+    private func begin() {
         again = nil
         choices.againOpen = false
         let picking: SourcesSearch.Picking? = request.kind != .get ? nil : SourcesSearch.Picking(
             filters: { chosenFilters },
-            picked: { (candidate: Candidate, release: GetRelease, list: [Candidate]) -> SourcesSearch.Sent in
+            picked: { (candidate: Candidate, list: [Candidate]) -> SourcesSearch.Sent in
                 // out of reach as it landed: not asked - and not later either (the search says why)
                 guard online else { return .offline }
-                return get(candidate, release: release, shown: list) ? .asked : .notAsked
+                return get(candidate, shown: list) ? .asked : .notAsked
             })
-        model.start(release, client: server.client, settings: settings, picking: picking)
+        model.start(client: server.client, settings: settings, picking: picking)
     }
 
     /// The same pressing again, with the field's query where it was edited - Search again closed as it starts.
@@ -323,9 +325,9 @@ struct SourcesPage: View {
     }
 
     /// The folders through the chips and the sample-rate floor, in the server's order (best match first).
-    private func passing(_ answer: FindCandidatesAnswer?) -> [Candidate] {
+    private func passing(_ found: SourcesFound?) -> [Candidate] {
         let chosen = chosenFilters
-        return (answer?.candidates ?? []).filter { Sources.passes($0, chosen) }
+        return (found?.answer.candidates ?? []).filter { Sources.passes($0, chosen) }
     }
 
     /// What the sheet says to VoiceOver as each outcome lands.
@@ -335,10 +337,10 @@ struct SourcesPage: View {
             ErrorWords.of(error, admin: server.access.seesDetail, service: .downloads,
                           failed: ErrorWords.down[.downloads], retry: true).said
         }
-        let status = search.answer.flatMap { storeBox($0) }
+        let status = search.found.flatMap { storeBox($0) }
         return Sources.announcement(pending: search.pending, release: search.release, error: error, status: status,
-                                    answer: search.answer, shown: passing(search.answer).count,
-                                    notPicked: model.notPicked ?? tooOld(search), format: search.format)
+                                    answer: search.answer, shown: passing(search.found).count,
+                                    notPicked: model.notPicked ?? tooOld(search), format: search.found?.format)
     }
 
     /// (Manual search) A server that dropped the manual question's flag: why every Get is off, or nil.
@@ -348,10 +350,10 @@ struct SourcesPage: View {
 
     /// The store's box for an answer, as the web's sheet draws it: Join with Get albums, and once Add has added from
     /// this very answer, yours.
-    private func storeBox(_ answer: FindCandidatesAnswer) -> StoreStatus? {
-        let found = StoreLine.drawn(answer.store, floor: floor, joins: server.access.can(.request))
-        guard let found, addedFrom == model.landed else { return found }
-        return StoreLine.addedStatus(found)
+    private func storeBox(_ found: SourcesFound) -> StoreStatus? {
+        let box = found.box(floor: floor, joins: server.access.can(.request))
+        guard let box, addedFrom == model.landed else { return box }
+        return StoreLine.addedStatus(box)
     }
 
     // MARK: the chips
@@ -441,17 +443,17 @@ struct SourcesPage: View {
     /// How many folders Soulseek gave for the search shown, and how many of them pass the filters - nil while none has
     /// answered with any.
     private var foundCount: (all: Int, shown: Int)? {
-        guard let search = model.search, !search.pending, let answer = search.answer, !answer.candidates.isEmpty,
-              storeBox(answer) == nil else { return nil }
-        return (answer.candidates.count, passing(answer).count)
+        guard let search = model.search, !search.pending, let found = search.found, !found.answer.candidates.isEmpty,
+              storeBox(found) == nil else { return nil }
+        return (found.answer.candidates.count, passing(found).count)
     }
 
     /// The cards shown for the search shown - nil while there are none (searching, the store's box, none found or none
     /// through the filters).
     private var shownCards: [Candidate]? {
-        guard let search = model.search, !search.pending, search.error == nil, let answer = search.answer,
-              storeBox(answer) == nil else { return nil }
-        let shown = passing(answer)
+        guard let search = model.search, !search.pending, search.error == nil, let found = search.found,
+              storeBox(found) == nil else { return nil }
+        let shown = passing(found)
         return shown.isEmpty ? nil : shown
     }
 
@@ -478,9 +480,10 @@ struct SourcesPage: View {
     /// The table's rows - what the cards would be: the folders through the filters, in the sort's order - with the best
     /// match, whether they can be got, Show All N, and what was searched for. nil while there are none to show.
     private var pageTable: SourcesTable? {
-        guard let search = model.search, !search.pending, search.error == nil, let answer = search.answer,
-              storeBox(answer) == nil else { return nil }
-        let through = passing(answer)
+        guard let search = model.search, !search.pending, search.error == nil, let found = search.found,
+              storeBox(found) == nil else { return nil }
+        let answer = found.answer
+        let through = passing(found)
         guard !through.isEmpty else { return nil }
         let release = search.release
         let shown = Sources.sorted(through, sort)
@@ -490,7 +493,7 @@ struct SourcesPage: View {
                             searched: Sources.searchedLine(answer, shown: shown.count),
                             showAll: MacGet.showAll(found: answer.candidates.count, shown: through.count),
                             clearFilters: clearFilters) { (candidate: Candidate) -> Void in
-            get(candidate, release: release, shown: shown)
+            get(candidate, shown: shown)
         }
     }
 
@@ -498,7 +501,7 @@ struct SourcesPage: View {
     /// picked - all `content` draws beside it.
     private var notesOver: Bool {
         guard let search = model.search else { return false }
-        return !online || getFailure != nil || !StoreLine.notes(search.answer?.store).isEmpty
+        return !online || getFailure != nil || !StoreLine.notes(search.found?.store).isEmpty
             || (model.notPicked ?? tooOld(search)) != nil
     }
 
@@ -532,22 +535,23 @@ struct SourcesPage: View {
             } else if let error = search.error {
                 VStack(spacing: 12) {
                     ErrorNote(error, service: .downloads, failed: ErrorWords.down[.downloads], retry: true)
-                    Button(SourcesWords.tryAgain.titled) { begin(search.release) }
+                    Button(SourcesWords.tryAgain.titled) { begin() }
                         .buttonStyle(DWButtonStyle())
                         .disabled(!online)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 40)
-            } else if let answer = search.answer {
-                found(answer, release: search.release, format: search.format)
+            } else if let found = search.found {
+                answered(found)
             }
         }
     }
 
-    @ViewBuilder private func found(_ answer: FindCandidatesAnswer, release: GetRelease,
-                                    format: FormatPreference?) -> some View {
-        let notes = StoreLine.notes(answer.store)
-        if let status = storeBox(answer) {
+    @ViewBuilder private func answered(_ found: SourcesFound) -> some View {
+        let answer = found.answer
+        let release = found.release
+        let notes = StoreLine.notes(found.store)
+        if let status = storeBox(found) {
             // held whole, or downloading whole: where the sources would be - the server searched nothing
             // out of reach, Join and Add are off as every Get is
             StoreLineView(status: status, notes: notes,
@@ -565,11 +569,11 @@ struct SourcesPage: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            let through = self.passing(answer)
+            let through = self.passing(found)
             let shown = Sources.sorted(through, sort)
             let best = Sources.best(through)
             if answer.candidates.isEmpty {
-                if Sources.nothingLossless(answer, format) {
+                if Sources.nothingLossless(answer, found.format) {
                     // Lossless only, and Soulseek answered: nothing lossless, and the setting that left the rest out
                     // named - the query still there to edit, a lossless copy may be filed under other words
                     queryForm {
@@ -604,7 +608,7 @@ struct SourcesPage: View {
                 ForEach(shown) { (candidate: Candidate) in
                     SourceCardView(candidate: candidate, numbers: numbers, best: Sources.key(candidate) == best,
                                    gets: gets) {
-                        get(candidate, release: release, shown: shown)
+                        get(candidate, shown: shown)
                     }
                 }
                 Text(Sources.searchedLine(answer, shown: shown.count))
@@ -625,9 +629,10 @@ struct SourcesPage: View {
     /// be asked keeps the sheet, saying why. True once it is asked for.
     /// (Manual search) Never one a server too old to file it by its own tags would file by the typed words.
     @discardableResult
-    private func get(_ candidate: Candidate, release: GetRelease, shown: [Candidate]) -> Bool {
-        guard online, !ManualSearch.needsNewer(release, model.search?.answer), model.download() else { return false }
-        guard requests.enqueue(EnqueueBody(candidate: candidate, release: release, shown: shown)) else {
+    private func get(_ candidate: Candidate, shown: [Candidate]) -> Bool {
+        guard online, let found = model.search?.found, !ManualSearch.needsNewer(found.release, found.answer),
+              let body = found.get(candidate, shown: shown), model.download() else { return false }
+        guard requests.enqueue(body) else {
             model.downloadAgain()
             getFailure = URLError(.notConnectedToInternet)
             return false
@@ -695,10 +700,10 @@ struct SourcesPage: View {
     /// and under them. Not while searching, for an error, for the store's box, or when nothing was found (whose words to
     /// change are already shown).
     private var foundFolders: Bool {
-        guard let search = model.search, !search.pending, search.error == nil, let answer = search.answer else {
+        guard let search = model.search, !search.pending, search.error == nil, let found = search.found else {
             return false
         }
-        return storeBox(answer) == nil && !answer.candidates.isEmpty
+        return storeBox(found) == nil && !found.answer.candidates.isEmpty
     }
 
     /// Search again opened at `place`, or closed if it was open there already.

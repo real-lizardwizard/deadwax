@@ -1776,11 +1776,14 @@ def test_a_get_sends_only_what_the_routes_declare():
     assert {"artist", "album"} <= release
     assert sent_fields("GetTrack") <= set(download_route.Track.model_fields)
     body = sent_fields("FindCandidatesBody")
-    assert body == {"format_preference", "query_override"} and body <= set(FindCandidatesRequest.model_fields)
+    #? (F4c) and the album folder another copy is looked for of, where it is one - never in a Get's
+    assert body == {"format_preference", "query_override", "replaces"} and body <= set(FindCandidatesRequest.model_fields)
     assert "try release.encode(to: encoder)" in swift_struct("FindCandidatesBody")
-    # a card's Get: the folder, the release, the runners-up as shown and what the copy is (synthesized: every let)
+    # a card's Get: the folder, the release, the runners-up as shown and what the copy is (synthesized: every let) - (F4c)
+    # and the folder a copy is to replace the songs of, a Get's body without it
     enqueue = set(fields("EnqueueBody"))
-    assert enqueue == {"username", "files", "directory", "release", "alternatives", "quality"}
+    assert enqueue == {"username", "files", "directory", "release", "alternatives", "quality", "replaces"}
+    assert optional_fields("EnqueueBody") == {"replaces"}
     assert enqueue <= set(download_route.EnqueueRequest.model_fields)
     alternative = set(fields("Alternative"))
     assert alternative <= set(download_route.Alternative.model_fields) and {"username", "files"} <= alternative
@@ -2062,7 +2065,8 @@ def test_the_sources_sheet_runs_the_very_search_again_offline_and_lets_it_go_as_
     assert "model.rerunOnReturn(client: server.client, settings: settings)" in back and "begin(" not in back
     rerun = _block(search, search.index("{", search.index("func rerunOnReturn(")))
     assert "SourcesRun.onReturn(lastRun, error: search.error)" in rerun
-    assert "case .requery: run(search.release, kind: kind," in rerun and rerun.count("start(") == 1
+    #? (F4c) of the search it is, which nothing hands it anew: its release and what it is for are fixed as it is made
+    assert "case .requery: run(kind, client:" in rerun and rerun.count("start(") == 1
     run = _block(search, search.index("{", search.index("private func run(")))
     assert "let picking = kind.picks ? lastPicking : nil" in run and "lastRun = kind" in run
     assert "queryOverride: kind.override" in run
@@ -2098,7 +2102,7 @@ def test_search_again_sits_in_the_bar_as_well_as_under_the_cards():
     assert toolbar.index("placement: .cancellationAction") < toolbar.index("againInBar")
     # offered only while folders found are shown: not searching, no error, no store box, something found
     found_folders = _block(sheet, sheet.index("{", sheet.index("private var foundFolders: Bool")))
-    for part in ("!search.pending", "search.error == nil", "storeBox(answer) == nil", "!answer.candidates.isEmpty"):
+    for part in ("!search.pending", "search.error == nil", "storeBox(found) == nil", "!found.answer.candidates.isEmpty"):
         assert part in found_folders, part
     # the bar's opens the words to change above the chips, outside the list, so no scroll takes them away
     body = _block(sheet, sheet.index("{", sheet.index("var body: some View {")))
@@ -2106,7 +2110,7 @@ def test_search_again_sits_in_the_bar_as_well_as_under_the_cards():
     top = body.index("if (onPage ? choices.againOpen : again == .top) && foundFolders {")
     assert top < body.index("queryForm(focus: true)") < body.index("chips") < body.index("ScrollView {")
     # the list's under the cards and under "none match", as before
-    found = _block(sheet, sheet.index("{", sheet.index("private func found(")))
+    found = _block(sheet, sheet.index("{", sheet.index("private func answered(")))
     assert found.count("if !onPage { searchAgain }") == 2
     assert found.index("Sources.noneMatchLine(") < found.index("searchAgain") < found.index("ForEach(shown)")
     assert found.index("Sources.searchedLine(answer") < found.rindex("searchAgain")

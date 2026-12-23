@@ -26,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from src import replace_copy  # noqa: E402
 from src.routes import download as download_route  # noqa: E402
 from tests import test_replace_download as served  # noqa: E402
-from tests.test_ios_contract import (CORE, app_routes, assert_decodes, fields, literal_keys, returned_literals,  # noqa: E402
+from tests.test_ios_contract import (app_routes, assert_decodes, fields, literal_keys, returned_literals,  # noqa: E402
                                      struct_in, swift_function, swift_raw_values)
 from tests.test_ios_requests_look import APP, REPO, bare, body, core, flat, kept, source  # noqa: E402
 from tests.test_logins import ROUTES  # noqa: E402
@@ -310,13 +310,11 @@ def test_the_model_sends_an_answer_and_leaves_every_rule_of_it_to_core():
 
 def test_the_words_this_slice_leaves_undrawn_are_the_next_ones():
     # who is offered another copy, Sources' lines and the question before a Get are Core's already (the vectors hold
-    # them); no page draws one yet, and no Find or Get sends `replaces` - slice 3's
+    # them); no page draws one yet, and every search the app makes is an ordinary Get's - slice 3's
     drawn = "\n".join(bare(file.read_text(encoding="utf-8")) for file in sorted(APP.rglob("*.swift")))
     for name in ("findAnother", "confirmWords", "sourcesHead", "leftOutWords"):
         assert f"ReplaceCopy.{name}" not in drawn, name
-    for struct in ("FindCandidatesBody", "EnqueueBody", "GetRelease"):
-        assert "replaces" not in fields(struct), struct
-    assert (CORE / COPY).exists()
+    assert "SourcesFind(" in drawn and "ReplaceTarget(" not in drawn
 
 
 # ---------------------------------------------------------------------------- the guide

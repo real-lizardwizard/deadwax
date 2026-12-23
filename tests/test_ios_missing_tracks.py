@@ -172,7 +172,7 @@ def test_each_row_is_numbered_on_its_disc_from_the_release_searched_for():
     # (after review) the sheet builds the numbers once per answer, from the release the answer was searched for, and
     # hands them to every card; the card opens its list by them - Core's DiscNumbers, a second disc's from 1
     sheet = flat(kept((APP / "Get" / "SourcesSheet.swift").read_text(encoding="utf-8")))
-    found = body(sheet, "@ViewBuilder private func found(")
+    found = body(sheet, "@ViewBuilder private func answered(")
     assert ("let numbers = Sources.DiscNumbers(release.tracks) ForEach(shown) { (candidate: Candidate) in "
             "SourceCardView(candidate: candidate, numbers: numbers, ") in found
     # ((Mac Sources on the page, S2) and the Mac's album page's table, built where its rows are - from the same search's
@@ -184,7 +184,8 @@ def test_each_row_is_numbered_on_its_disc_from_the_release_searched_for():
     assert "let numbers: Sources.DiscNumbers" in code
     assert code.count("numbers: numbers") == 1 and "Sources.missingList(candidate, numbers: numbers)" in code
     # the release is the answer's own: one search holds both
-    assert "found(answer, release: search.release, format: search.format)" in sheet
+    #? (F4c) in one value, the answer beside what was searched for (Core's SourcesFound)
+    assert "answered(found)" in sheet and "let release = found.release" in found
 
 
 def test_the_card_grows_with_no_scroll_sheet_or_popover_of_its_own():
@@ -199,9 +200,9 @@ def test_a_new_search_starts_every_card_closed():
     # answer's cards are new, their open states (the why's and the list's) closed
     sheet = flat(kept((APP / "Get" / "SourcesSheet.swift").read_text(encoding="utf-8")))
     content = body(sheet, "@ViewBuilder private var content: some View {")
-    assert content.index("if search.pending {") < content.index("} else if let answer = search.answer { found(answer,")
+    assert content.index("if search.pending {") < content.index("} else if let found = search.found { answered(found)")
     assert sheet.count("SourceCardView(") == 1
-    found = body(sheet, "@ViewBuilder private func found(")
+    found = body(sheet, "@ViewBuilder private func answered(")
     assert "ForEach(shown) { (candidate: Candidate) in SourceCardView(" in found
     # and nothing of a card's open states is kept outside it
     code = card()

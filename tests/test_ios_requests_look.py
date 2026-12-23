@@ -529,7 +529,7 @@ def test_the_macs_toolbar_and_status_bar():
     # the search is the words as typed, a new one each time; the Get is a card's, never the bar's
     search = body(page, "private func search() {")
     assert "guard boxes.searchable, reachability.online else { return }" in search
-    assert "GetRelease.manual(artist: boxes.artist, album: boxes.album)" in search and "search: SourcesSearch()" in search
+    assert "GetRelease.manual(artist: boxes.artist, album: boxes.album)" in search and "search: SourcesSearch(find)" in search
     assert "download" not in search and "enqueue" not in search
     # (U8d) Choose a source in the side panel's Sources, as every other Get on the Mac - no sheet over the page
     # (tests/test_ios_manual_search.py holds the dock's half)

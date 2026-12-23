@@ -27,17 +27,23 @@ import Observation
 ///   itself: why is said (`Sources.notPickedOffline`), the choice yours once it's back.
 /// - (Slice 3's review) CLOSED as the sheet starts going (`close` - Cancel, a swipe let go, a hand-over): the search let
 ///   go, and nothing more from it - no answer lands, no pick is made, no download asked.
+/// - (F4c) WHAT IT IS FOR is fixed as it is made (Core's SourcesFind: a Get, or another copy of one album folder), and no
+///   run of it takes anything else: a Get, Try again, Search again and deadwax coming back all ask through it, and each
+///   answer is kept beside it (SourcesFound), which alone says what may be asked for from it.
 @MainActor
 @Observable
 final class SourcesSearch {
-    /// What a search is for - and what a download from it files as - and how it stands.
+    /// How the search stands: asking, answered or failed.
     struct Search {
-        let release: GetRelease
+        /// What it is for - and what a download from it files as.
+        let find: SourcesFind
         var pending = true
-        var answer: FindCandidatesAnswer?
+        /// Its answer, with the Format it was scored by - nil until deadwax's word is in.
+        var found: SourcesFound?
         var error: (any Error)?
-        /// The Format it was scored by - nil until deadwax's word on it is in.
-        var format: FormatPreference?
+
+        var release: GetRelease { find.release }
+        var answer: FindCandidatesAnswer? { found?.answer }
     }
 
     /// (Slice 3) What a fresh Get's pick reads as its answer lands, and how it downloads.
@@ -45,7 +51,7 @@ final class SourcesSearch {
         /// The chips as they are now, as filters.
         let filters: @MainActor () -> CandidateFilters
         /// The pick downloaded, with the list it tops: what became of it.
-        let picked: @MainActor (Candidate, GetRelease, [Candidate]) -> Sent
+        let picked: @MainActor (Candidate, [Candidate]) -> Sent
     }
 
     /// What became of a pick (slice 3's review, finding 2).
@@ -58,6 +64,8 @@ final class SourcesSearch {
         case notAsked
     }
 
+    /// (F4c) What this search is for, whatever it goes on to do.
+    nonisolated let find: SourcesFind
     private(set) var search: Search?
     /// (Slice 3) Why a fresh Get set to pick didn't ("… - choose a source yourself.") - nil otherwise, and at every search.
     private(set) var notPicked: String?
@@ -83,21 +91,24 @@ final class SourcesSearch {
     /// This search has asked for a download.
     @ObservationIgnored private var asked = false
 
+    init(_ find: SourcesFind) {
+        self.find = find
+    }
+
     /// A Get, or Try again: the pressing searched for afresh, the last album's query let go (a search again would take
     /// it for an edit) - and a pick made as it lands, when When I tap Get says so (`picking`).
-    func start(_ release: GetRelease, client: DeadwaxClient?, settings: GetSettingsModel, picking: Picking? = nil) {
+    func start(client: DeadwaxClient?, settings: GetSettingsModel, picking: Picking? = nil) {
         guard !closed else { return }
         query = ""
         shownQuery = ""
         lastPicking = picking
-        run(release, kind: .fresh, client: client, settings: settings)
+        run(.fresh, client: client, settings: settings)
     }
 
     /// The same pressing searched again - with the field's query only when it was edited. Never picks.
     func requery(client: DeadwaxClient?, settings: GetSettingsModel) {
-        guard let search else { return }
-        run(search.release, kind: .requery(override: Sources.queryOverride(query, shownQuery)), client: client,
-            settings: settings)
+        guard search != nil else { return }
+        run(.requery(override: Sources.queryOverride(query, shownQuery)), client: client, settings: settings)
     }
 
     /// (Slice 3's review, finding 1) deadwax is back: a search that failed for want of it runs again as the very run it
@@ -106,8 +117,8 @@ final class SourcesSearch {
     func rerunOnReturn(client: DeadwaxClient?, settings: GetSettingsModel) {
         guard let search, let kind = SourcesRun.onReturn(lastRun, error: search.error) else { return }
         switch kind {
-        case .fresh: start(search.release, client: client, settings: settings, picking: lastPicking)
-        case .requery: run(search.release, kind: kind, client: client, settings: settings)
+        case .fresh: start(client: client, settings: settings, picking: lastPicking)
+        case .requery: run(kind, client: client, settings: settings)
         }
     }
 
@@ -128,7 +139,7 @@ final class SourcesSearch {
     /// A card's Get: true the first time for this search's answer, false for a second tap before the sheet closed - and
     /// for any tap once it is going.
     func download() -> Bool {
-        guard !closed, search?.answer != nil, !asked else { return false }
+        guard !closed, search?.found != nil, !asked else { return false }
         asked = true
         return true
     }
@@ -138,7 +149,7 @@ final class SourcesSearch {
         asked = false
     }
 
-    private func run(_ release: GetRelease, kind: SourcesRun, client: DeadwaxClient?, settings: GetSettingsModel) {
+    private func run(_ kind: SourcesRun, client: DeadwaxClient?, settings: GetSettingsModel) {
         guard !closed else { return }
         stop()
         let number = runs
@@ -146,7 +157,8 @@ final class SourcesSearch {
         // only a fresh Get picks (SourcesRun.picks)
         let picking = kind.picks ? lastPicking : nil
         asked = false
-        search = Search(release: release)
+        let find = self.find
+        search = Search(find: find)
         notPicked = nil
         // asked before every search, so a Format changed elsewhere is the one searched by
         settings.ask()
@@ -154,21 +166,21 @@ final class SourcesSearch {
             let format = await settings.format()
             guard let self, number == self.runs, !Task.isCancelled else { return }
             guard let client else {
-                self.search = Search(release: release, pending: false, error: URLError(.notConnectedToInternet))
+                self.search = Search(find: find, pending: false, error: URLError(.notConnectedToInternet))
                 return
             }
             do {
-                let answer = try await client.findCandidates(
-                    FindCandidatesBody(release: release, format: format, queryOverride: kind.override))
+                let answer = try await client.findCandidates(find.body(format: format, queryOverride: kind.override))
                 guard number == self.runs, !Task.isCancelled, !self.closed else { return }
                 self.landed += 1
-                self.search = Search(release: release, pending: false, answer: answer, format: format)
+                let found = SourcesFound(find, answer: answer, format: format)
+                self.search = Search(find: find, pending: false, found: found)
                 self.query = answer.query
                 self.shownQuery = answer.query
-                if let picking { self.pick(answer, release: release, settings: settings, picking: picking) }
+                if let picking { self.pick(found, settings: settings, picking: picking) }
             } catch {
                 guard number == self.runs, !Task.isCancelled, !APIFailure.isCancellation(error) else { return }
-                self.search = Search(release: release, pending: false, error: error)
+                self.search = Search(find: find, pending: false, error: error)
             }
         }
     }
@@ -177,14 +189,14 @@ final class SourcesSearch {
     /// lands), and the pick downloaded - or why not said. A pick deadwax went out of reach for says why here, and isn't
     /// made later; one that couldn't be asked otherwise (no deadwax to ask) says nothing here: the sheet says why, over
     /// the sources.
-    private func pick(_ answer: FindCandidatesAnswer, release: GetRelease, settings: GetSettingsModel, picking: Picking) {
+    private func pick(_ found: SourcesFound, settings: GetSettingsModel, picking: Picking) {
         guard !closed else { return }
         let mode = (settings.settings ?? .defaults).mode
-        switch Sources.autoPick(fresh: true, mode: mode, answer: answer, release: release, filters: picking.filters()) {
+        switch found.autoPick(fresh: true, mode: mode, filters: picking.filters()) {
         case .off:
             return
         case .picked(let candidate, let list):
-            if picking.picked(candidate, release, list) == .offline { notPicked = Sources.notPickedOffline }
+            if picking.picked(candidate, list) == .offline { notPicked = Sources.notPickedOffline }
         case .notPicked(let line):
             notPicked = line
         }

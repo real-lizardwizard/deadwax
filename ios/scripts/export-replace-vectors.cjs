@@ -6,13 +6,18 @@
  * of a download that replaces a copy (Requests.swift, RequestOverlays.swift, RequestsWatch.swift) - to replay
  * (Tests/DeadwaxCoreTests/ReplaceVectorTests.swift).
  *
- * Compiles lib/replaceCopy.ts, lib/requestsView.ts and lib/downloadOverlay.ts with what they import, and runs them as
- * they are. Writes ios/DeadwaxKit/Tests/DeadwaxCoreTests/Fixtures/requests/replace-vectors.json:
+ * Compiles lib/replaceCopy.ts, lib/requestsView.ts, lib/downloadOverlay.ts and lib/songs.ts with what they import, and
+ * app/pressingLists.ts alone (its one import of a component is a type), and runs them as they are. Writes ios/DeadwaxKit/Tests/DeadwaxCoreTests/Fixtures/requests/replace-vectors.json:
  *
  *   words       every sentence and label of replaceCopy.ts
  *   labels, heads, leftOut, offers, qualities, confirms
  *               the ask's rules over their inputs: who is offered it, Sources' lines, the question before a Get (drawn by
  *               the apps' next slice)
+ *   anothers    app/pressingLists.ts anotherGet over real pressings (tests/fixtures/pressings/): the album's own pressing
+ *               and the body a search for another copy of it sends - and none for a list broken off, a pressing not in it
+ *               and an album with no release group
+ *   folders     whether the folder a question named is the one its search was for (useCandidateSearch.ts `download`'s own
+ *               comparison): the same accent spelled two ways is two folders
  *   states      each state deadwax sends, and one it doesn't: its heading, its tone, whether Clear done leaves it, what a
  *               settled row says with no sentence
  *   buttons     the answers' buttons, each state over lists of answers
@@ -48,6 +53,8 @@ const OUT = fs.mkdtempSync(path.join(os.tmpdir(), 'deadwax-replace-vectors-'))
 
 execFileSync(path.join(UI, 'node_modules/.bin/tsc'), [
   'src/lib/replaceCopy.ts', 'src/lib/requestsView.ts', 'src/lib/downloadOverlay.ts',
+  //? what app/pressingLists.ts imports
+  'src/lib/pressings.ts', 'src/lib/releasePayload.ts', 'src/lib/songs.ts',
   '--rootDir', 'src', '--outDir', OUT, '--module', 'commonjs', '--target', 'es2022',
   '--skipLibCheck', '--moduleResolution', 'node', '--lib', 'es2022,dom',
 ], { cwd: UI, stdio: 'inherit' })
@@ -56,6 +63,18 @@ const R = require(path.join(OUT, 'lib/replaceCopy.js'))
 const V = require(path.join(OUT, 'lib/requestsView.js'))
 const O = require(path.join(OUT, 'lib/downloadOverlay.js'))
 const A = require(path.join(OUT, 'lib/audioCheck.js'))
+
+/** app/pressingLists.ts, compiled by itself: no component comes with it. */
+function pressingLists() {
+  const ts = require(path.join(UI, 'node_modules/typescript'))
+  const js = ts.transpileModule(fs.readFileSync(path.join(UI, 'src/app/pressingLists.ts'), 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText
+  fs.mkdirSync(path.join(OUT, 'app'), { recursive: true })
+  fs.writeFileSync(path.join(OUT, 'app/pressingLists.js'), js)
+  return require(path.join(OUT, 'app/pressingLists.js'))
+}
+const L = pressingLists()
 
 /** Whether a component's source still says `words` - for the words it builds inline. */
 function sourceHas(file, words) {
@@ -153,6 +172,58 @@ const confirms = () => [
   { album: ' ', artist: 'Air', songs: 0, path: 'Air', has: 'FLAC', gets: 'FLAC 16/44.1', from: 'vinyl head' },
   { album: ' Björk ', artist: ' Björk ', songs: 12, path: 'Björk/Björk', has: 'FLAC 16-24/44.1-96', gets: 'FLAC 16/44.1', from: 'b' },
 ].map((input) => ({ input, said: R.confirmWords(input) }))
+
+/* ===== the album's own pressing, and which folder a search was for ===== */
+
+function anothers() {
+  const read = (name) => JSON.parse(fs.readFileSync(path.join(REPO, 'tests/fixtures/pressings', `${name}.json`), 'utf8'))
+  const third = read('third'), wish = read('wish-you-were-here-experience')
+  //? MusicBrainz's own answer names the group on each release; the fixtures keep it once, at the top
+  const group = (from, credit) => ({ id: from.group.id, title: from.group.title, 'first-release-date': '2008-04-08', 'artist-credit': credit })
+  const PORTISHEAD = [{ name: 'Portishead', joinphrase: '', artist: { id: '8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11', name: 'Portishead' } }]
+  const lists = {
+    third: { releases: third.releases.slice(0, 5) },
+    'third, its group on each': { releases: third.releases.slice(0, 5).map((release) => ({ ...release, 'release-group': group(third, PORTISHEAD) })) },
+    'third, broken off': { releases: third.releases.slice(0, 2), problem: 'MusicBrainz stopped part way.' },
+    wish: { releases: wish.releases },
+    none: { releases: [] },
+  }
+  const album = (more) => ({
+    path: 'Portishead/Third (2008)', artist: 'Portishead', album: 'Third', release_mbid: third.releases[2].id, release_group_mbid: third.group.id,
+    track_count: 11, formats: ['flac'], total_size: 312475648, ...more,
+  })
+  const cases = [
+    //? the third of the list, never its first nor the usual one
+    ['its own pressing', 'third', album()],
+    ['its own pressing, the group with it', 'third, its group on each', album()],
+    ['another of them', 'third, its group on each', album({ release_mbid: third.releases[4].id })],
+    ['the scan has no name for the album', 'third, its group on each', album({ album: '' })],
+    ['its ids in white space', 'third', album({ release_group_mbid: ` ${third.group.id} ` })],
+    ['the release in white space is no release of the list', 'third', album({ release_mbid: ` ${third.releases[2].id} ` })],
+    ['not among them', 'third', album({ release_mbid: '00000000-0000-4000-8000-000000000000' })],
+    ['no release named', 'third', album({ release_mbid: '' })],
+    ['no release group', 'third', album({ release_group_mbid: '' })],
+    ['a list broken off, the pressing in it', 'third, broken off', album({ release_mbid: third.releases[0].id })],
+    ['no pressings at all', 'none', album()],
+    ['another album', 'wish', album({ path: 'Pink Floyd/Wish You Were Here (1975)', artist: 'Pink Floyd', album: 'Wish You Were Here', release_mbid: wish.releases[0].id, release_group_mbid: wish.group.id })],
+  ]
+  return {
+    lists: Object.entries(lists).map(([name, list]) => ({ name, answer: { id: name, ...list } })),
+    cases: cases.map(([about, list, from]) => ({ about, list, album: from, request: L.anotherGet(from, lists[list]) })),
+  }
+}
+
+/** The comparison is the hook's own line (`named !== search.replaces`), which no script can compile. */
+function folders() {
+  sourceHas('src/hooks/useCandidateSearch.ts', 'if (named === undefined || named !== search.replaces) return false')
+  const composed = 'Bj\u00f6rk/Debut (1993)', decomposed = 'Bjo\u0308rk/Debut (1993)'
+  const same = (named, searched) => named === searched
+  return [
+    ['Portishead/Dummy (1994)', 'Portishead/Dummy (1994)'], ['Portishead/Dummy (1994)', 'Portishead/Third (2008)'],
+    ['Portishead/Dummy (1994)', 'portishead/dummy (1994)'], ['Portishead/Dummy (1994)', 'Portishead/Dummy (1994) '],
+    [composed, composed], [decomposed, decomposed], [composed, decomposed], [decomposed, composed],
+  ].map(([named, searched]) => ({ named, searched, same: same(named, searched) }))
+}
 
 /* ===== the replace's own rules ===== */
 
@@ -460,6 +531,8 @@ function vectors() {
     words: words(), labels: labels(), heads: heads(), leftOut: leftOut(), offers: offers(), qualities: qualities(), confirms: confirms(),
     states: states(), buttons: buttons(), counts: counts(), refusals: refusals(), answered: answered(), questions: questions(), notices: notices(),
     rows: rows(), boards: boards(), changes: changes(),
+    //? last, so no seeded board above changed
+    anothers: anothers(), folders: folders(),
   }
 }
 

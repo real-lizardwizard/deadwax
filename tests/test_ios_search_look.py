@@ -168,7 +168,8 @@ def test_get_opens_the_side_panels_sources_on_the_mac_and_the_sheet_on_the_phone
     assert ".id(get.request.id)" in tab
     assert "MacSourcesTab" not in flat(bare(source("Player/MacPanels.swift")))
     # (R7's review) a number no Get has had in this run: never a page's own count, which starts again on every page
-    assert "let request = GetRequest(id: GetRequest.numbered(), release: release," in get
+    #? (F4c) what it is for with its search (Core's SourcesFind)
+    assert "let request = GetRequest(id: GetRequest.numbered()," in get and "SourcesSearch(SourcesFind(release))" in get
     assert "gets" not in view
     numbered = body(sheet_code(), "@MainActor static func numbered() -> Int {")
     assert numbered == "@MainActor static func numbered() -> Int { issued += 1 return issued }"
@@ -253,7 +254,7 @@ def test_the_tab_goes_when_its_get_page_is_left():
     # (U8b) the chips made the floor for a Get only: a re-run for another pressing keeps them
     assert appeared.startswith(".onAppear { guard !docked || model.search == nil else { return } "
                                "if request.kind == .get { filters = GetSettings.floorFilters(floor) } "
-                               "begin(request.release) }")
+                               "begin() }")
     # (R7's review) a person changing ends the dock's Get before the panel is put away: nothing picked for the next
     reset = body(routes, "func reset() {")
     assert "manualSearchWanted = false macLibraryPage = nil endSources() macPanel = nil" in reset
@@ -277,8 +278,10 @@ def test_each_sources_chip_reaches_its_filter_and_the_cards():
     assert "Button { toggle(chip.key) } label: {" in strip
     assert strip.count(".accessibilityAddTraits(chip.on ? .isSelected : [])") == 2
     # and the cards drawn are the ones through the chips as they are now
-    passing = body(sheet, "private func passing(_ answer: FindCandidatesAnswer?) -> [Candidate] {")
-    assert "let chosen = chosenFilters return (answer?.candidates ?? []).filter { Sources.passes($0, chosen) }" in passing
+    #? (F4c) of the answer beside its search (SourcesFound)
+    passing = body(sheet, "private func passing(_ found: SourcesFound?) -> [Candidate] {")
+    assert ("let chosen = chosenFilters return (found?.answer.candidates ?? []).filter { Sources.passes($0, chosen) }"
+            in passing)
     # (R7's review) the chips and the sample-rate floor, one set of filters for the cards, the best match and a pick
     assert ("private var chosenFilters: CandidateFilters { SourcesLook.filters(filters, minSampleRate: minSampleRate) }"
             in sheet)
@@ -316,7 +319,7 @@ def test_the_sort_and_the_sample_rate_set_what_they_say():
     assert "private func clearFilters() { touched = true filters = .none minSampleRate = 0 }" in sheet
     # the count: every folder found, and those through the filters - the foot's two numbers
     found = body(sheet, "private var foundCount: (all: Int, shown: Int)? {")
-    assert found.endswith("return (answer.candidates.count, passing(answer).count) }")
+    assert found.endswith("return (found.answer.candidates.count, passing(found).count) }")
     line = body(sheet, "private var sortLine: some View {")
     assert line.count("Text(SourcesLook.found(found.all, shown: found.shown))") == 2
     assert "Text(Sources.searchedLine(answer, shown: shown.count))" in sheet
@@ -334,7 +337,7 @@ def test_the_macs_foot_says_what_the_speeds_are():
     assert "speeds: shownCards.map(SourcesLook.speeds)," in sheet
     # only while cards are shown: the cards through the filters, never the store's box or none passing
     cards = body(sheet, "private var shownCards: [Candidate]? {")
-    assert "storeBox(answer) == nil" in cards and "return shown.isEmpty ? nil : shown" in cards
+    assert "storeBox(found) == nil" in cards and "return shown.isEmpty ? nil : shown" in cards
 
 
 # ----------------------------------------------------------------------------- by hand

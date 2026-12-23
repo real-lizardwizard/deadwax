@@ -25,6 +25,8 @@ enum ReplaceVectors {
         let rows: [Board]
         let boards: [Board]
         let changes: [RequestsVectors.ChangesRun]
+        let anothers: Anothers
+        let folders: [Folder]
     }
 
     struct Words: Decodable {
@@ -35,6 +37,31 @@ enum ReplaceVectors {
         let issues: [String]
     }
 
+    /// anotherGet over real pressings: the search for another copy of the album, or none.
+    struct Anothers: Decodable {
+        struct List: Decodable { let name: String; let answer: ReleaseGroupAnswer }
+        struct Case: Decodable {
+            let about, list: String
+            let album: ScanAlbum
+            let request: Request?
+        }
+        struct Request: Decodable {
+            struct Replaces: Decodable {
+                let path, album, artist: String
+                let songs: Int
+                let formats: [String]
+                let totalSize: Double
+                enum CodingKeys: String, CodingKey { case path, album, artist, songs, formats; case totalSize = "total_size" }
+            }
+            let release: JSONValue
+            let subtitle: String
+            let replaces: Replaces
+        }
+        let lists: [List]
+        let cases: [Case]
+    }
+    /// The folder a question named, and the one its search was for.
+    struct Folder: Decodable { let named, searched: String; let same: Bool }
     struct Label: Decodable { let name, said: String }
     struct Head: Decodable { let replaces: FindReplaces?; let lines: [String] }
     struct Left: Decodable { let leftOut: LeftOutPerson?; let said: String? }
@@ -264,6 +291,46 @@ enum ReplaceVectors {
             #expect(said.title == each.said.title)
             #expect(said.lines == each.said.lines)
             #expect(said.action == each.said.action && said.cancel == each.said.cancel)
+        }
+    }
+
+    /// `anotherGet`: the album's OWN pressing, wherever it is in the list, built as a Get's is - and nothing for a list
+    /// MusicBrainz broke off, an album not among its pressings, or one with no release group.
+    @Test func theAlbumsOwnPressingIsTheWebs() throws {
+        let vectors = try ReplaceVectors.load().anothers
+        var opened = 0
+        for each in vectors.cases {
+            let list = try #require(vectors.lists.first { (one: ReplaceVectors.Anothers.List) -> Bool in one.name == each.list })
+            let found: AnotherCopy.Found = AnotherCopy.found(each.album, list.answer)
+            guard let request = each.request else {
+                let broken: Bool = !(list.answer.problem ?? "").isEmpty
+                #expect(found == (broken ? AnotherCopy.Found.broken : AnotherCopy.Found.missing), "\(each.about)")
+                #expect(found.problem == (broken ? ReplaceCopy.listBroken : ReplaceCopy.notFound), "\(each.about)")
+                continue
+            }
+            guard case .search(let find, let subtitle) = found else {
+                Issue.record("\(each.about): nothing opened")
+                continue
+            }
+            opened += 1
+            #expect(found.problem == nil)
+            #expect(try GetVectors.json(find.release) == request.release, "\(each.about)")
+            #expect(find.release.releaseMbid == each.album.releaseMbid, "\(each.about): its own, never the first")
+            #expect(subtitle == request.subtitle, "\(each.about)")
+            let target = try #require(find.target)
+            #expect(WebText.same(target.path, request.replaces.path) && target.album == request.replaces.album, "\(each.about)")
+            #expect(target.artist == request.replaces.artist && target.songs == request.replaces.songs, "\(each.about)")
+            #expect(target.formats == request.replaces.formats && target.totalSize == request.replaces.totalSize)
+        }
+        #expect(opened == 6 && vectors.cases.count == 12)
+        // never the first of the list by luck: the album's pressing is the third there
+        let third = try #require(vectors.lists.first).answer.releases
+        #expect(vectors.cases[0].album.releaseMbid == third[2].id && third.count == 5)
+    }
+
+    @Test func theFoldersComparedAreTheWebs() throws {
+        for each in try ReplaceVectors.load().folders {
+            #expect(WebText.same(each.named, each.searched) == each.same, "\(each.named) / \(each.searched)")
         }
     }
 

@@ -27,6 +27,7 @@ enum GetVectors {
         let overrides: [Override]
         let picks: [PickCase]
         let added: [AddedCase]
+        let lefts: [LeftCase]
     }
 
     struct Numbers: Decodable {
@@ -277,6 +278,13 @@ enum GetVectors {
         struct ForFloor: Decodable { let floor: String?; let status: Status?; let added: Status? }
         let answer: StoreStateAnswer
         let `for`: [ForFloor]
+    }
+
+    /// (F4c) The sources of a search for another copy, some of their people left out.
+    struct LeftCase: Decodable {
+        let candidates: [Candidate]
+        let sorted: [ListCase.Sorted]
+        let best: String?
     }
 
     struct Searching: Decodable {
@@ -600,6 +608,21 @@ enum GetVectors {
             #expect(grab.map { $0.list.map(Sources.key) } == each.grab?.list, "pick \(at)")
             #expect(Sources.notPickedLine(blocked, found: each.answer?.candidates.count ?? 0) == each.notPicked, "pick \(at)")
         }
+    }
+
+    /// (F4c) Whoever is left out is last under every order, and never the best match - the web's sortCandidates over them.
+    @Test func thePeopleLeftOutAreLastAndNeverTheBest() {
+        #expect(v.lefts.count == 40)
+        var none = 0
+        for (at, each) in v.lefts.enumerated() {
+            for sorted in each.sorted {
+                let sort = CandidateSort(rawValue: sorted.sort)!
+                #expect(Sources.sorted(each.candidates, sort).map(Sources.key) == sorted.keys, "left \(at), \(sorted.sort)")
+            }
+            #expect(Sources.best(each.candidates) == each.best, "left \(at)")
+            if each.best == nil { none += 1 }
+        }
+        #expect(none >= 4, "everybody left out is among them")
     }
 
     @Test func theBoxOnceAddedIsTheWebs() {
