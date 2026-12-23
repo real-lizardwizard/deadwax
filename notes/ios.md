@@ -45916,8 +45916,11 @@ DeadwaxAudio; the app stays 0.13 (13).
 - **An answer, from its press to its end, is RequestOverlays' alone** (FindAnotherRequestsTests):
   - `press` says what a press comes to. **Sent**, laid over its row with a number of its own (`Answering.press`).
     **Stale**, when the row pressed isn't how the download stands now: an open menu holds an older row, and `replace` is
-    Try Again on one that couldn't be placed but Replace Anyway on one the check wasn't sure of, so nothing is sent and a
-    look is asked for. **Ignored**, for a row already busy. `question` is the same for Replace Anyway's question.
+    Try Again on one that couldn't be placed but Replace Anyway on one the check wasn't sure of, so nothing is sent, a
+    look is asked for, and the row says its download has changed (below) - an open ••• or right-click menu's Keep What I
+    Have could seem to have worked. **Ignored**, for a row already busy: nothing said. `question` is the same for Replace
+    Anyway's question, and its yes is pressed on the row as it is by then (`RequestsView.pressed`), so one that lands just
+    as the question stopped standing is stale too.
   - A look takes the answer down once the row has moved, no longer takes it (`Answering.taken(by:)`, the web's
     `answered`) or is another peer's copy.
   - `answerFailed`: a refusal gives the buttons back and is said only where the row still shows what it showed as it was
@@ -45927,20 +45930,31 @@ DeadwaxAudio; the app stays 0.13 (13).
     Source keep `RequestOverlays.unanswered`, which a dropped connection isn't.
   - **"This download has changed since you looked. Look again, then answer."** is the one refusal said on a row that HAS
     moved, that being what it is about: also when a look came first and took the press down, never over an answer pressed
-    since. It is told from the other 409s by its words (`ReplaceCopy.changedSince`, held to deadwax's CHANGED_SINCE), and
+    since. A stale press says it in the same words, by the same rule, though nothing was sent - but not of a download that
+    is gone or replaces nothing any more. deadwax's is told from the other 409s by its words (`ReplaceCopy.changedSince`, held to deadwax's CHANGED_SINCE), and
     a look is asked for at once, as after every failure. That look shows how the download stands, and the line is tied to
     THAT (`changed`, then `refusedIn`): it stays while the row does, and goes at the next press, once the row moves on
     again, or as Requests is left after that look (`left`, from RequestsModel.watch) - the person has then had the row as
     it is in front of them, and come back later the line wouldn't be true. Left before the look, it waits for it.
-    **The web keeps it until the next answer or retry on that row**, whatever the row comes to meanwhile, so it can stand
-    over a third copy nobody has looked at yet; the apps differ there on purpose. Drawn under Needs Attention alone, as on
-    the web: a row that has gone on to Downloading or Done says how it stands and not this.
+    Drawn under Needs Attention alone, as on the web: a row that has gone on to Downloading or Done says how it stands and
+    not this.
   - `letGo` drops the one press whose 15 seconds are up, never a later one of the same answer in the same state.
 - **`questioned`** is the row Replace Anyway's question may still stand on: the page keeps a `ReplaceQuestion` (the web's
   `AskedOver` and the row's key) - never the cancel question's - and each new board is asked again. Another peer's copy on
   the same row, another state, or the answer no longer offered lets the question go (`stands`, the web's `questionStands`,
   held to it by replace-vectors.json's `questions`), and its yes sends the copy it was OPENED over. An answer on its way
-  on the row lets it go too, where the web hides it meanwhile and may show it again.
+  on the row lets it go too.
+
+**Four differences from the web, on purpose** (ruled by App Design, 23 Dec - not to be "fixed" back):
+
+1. **When the changed line goes.** The web keeps it until the next answer or retry on that row, whatever the row comes to
+   meanwhile, so it can stand over a third copy nobody has looked at yet. The apps' goes as above. The web is to follow
+   the apps here later.
+2. **A question on a row with an answer on its way** is let go, where the web hides it and may show it again.
+3. **A press the app itself knows is out of date** sends nothing, and says the download has changed. The web sends it, and
+   has deadwax's 409 to say the same.
+4. **Any other refusal** is said only while the row stands where it was pressed. The web says it whatever the row is by
+   then, and keeps it.
 
 ### App
 
@@ -46037,7 +46051,7 @@ the download has left behind, in the words above. replace-vectors.json has the w
 - Whether Catalyst says it came to the front as the Mac app is switched back to, so whether that alone asks for the
   permissions again there: check 1353 quits and opens it instead.
 - "This download has changed since you looked." has only been made to come by the tests: at home it takes an answer given
-  elsewhere in the moment between a look and the press, so no check asks for it.
+  elsewhere in the moment between a look and the press, or while a menu is open here, so no check asks for it.
 - An answer still waiting on the release's lock when the app gives up after 60 s brings the buttons back with the timeout
   sentence, though deadwax may still take it later; a second press then gets the 409's own sentence (App Design: left as
   it is).

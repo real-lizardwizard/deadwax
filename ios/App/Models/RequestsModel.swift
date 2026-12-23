@@ -458,15 +458,15 @@ final class RequestsModel {
     /// goes out, every button of it waiting until a look shows the answer taken (dropped after 15 s if none does). Every
     /// rule of it is Core's (RequestOverlays.press, answerFailed, reconcile, letGo): what may be sent, what a failure does,
     /// what the row then says. `row` is the row as it was pressed, which a menu left open may have drawn a while ago: one
-    /// that isn't how the download stands now sends nothing, and a look is asked for. `question`: the one it is the yes to.
+    /// that isn't how the download stands now sends nothing, says so, and a look is asked for. `question`: the one it is the yes to.
     func answer(_ row: RequestRow, _ answer: ReplaceAnswer, over question: ReplaceQuestion? = nil) {
         guard let id = row.jobId, reachability.online, let client = server.client else { return }
         let pressed: Answering
         switch overlays.press(answer, on: row, over: question, jobs: polled) {
         case .ignored:
             return
-        case .stale:
-            lookAgain()
+        case .stale(let said):
+            lookAgain(said)
             return
         case .send(let laid, let press):
             overlays = laid
@@ -491,18 +491,24 @@ final class RequestsModel {
         }
     }
 
-    /// (F4c) The question before Replace Anyway, for `row` as it was pressed; nil - and a look asked for - when the download
-    /// stands elsewhere by now.
+    /// (F4c) The question before Replace Anyway, for `row` as it was pressed; nil when there is none to ask - the row busy,
+    /// or its download standing elsewhere by now, which the row then says and a look is asked for.
     func asking(over row: RequestRow) -> ReplaceQuestion? {
-        guard let question = overlays.question(row, jobs: polled) else {
-            lookAgain()
+        switch overlays.question(row, jobs: polled) {
+        case .ask(let question):
+            return question
+        case .stale(let said):
+            lookAgain(said)
+            return nil
+        case .ignored:
             return nil
         }
-        return question
     }
 
-    /// (F4c) A row pressed that isn't how its download stands: the board drawn as it is, and deadwax asked now.
-    private func lookAgain() {
+    /// (F4c) A row pressed that isn't how its download stands: the board drawn as it is, with what Core says of it, and
+    /// deadwax asked now.
+    private func lookAgain(_ said: RequestOverlays) {
+        overlays = said
         redraw()
         kick()
     }

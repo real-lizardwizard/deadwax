@@ -159,6 +159,16 @@ import Testing
     }
     struct NotSent: Error {}
 
+    /// What a stale press, or a stale ask, leaves over the rows; nil for one that wasn't stale.
+    static func stale(_ pressed: RequestOverlays.Pressed) -> RequestOverlays? {
+        guard case .stale(let said) = pressed else { return nil }
+        return said
+    }
+    static func stale(_ asked: RequestOverlays.Asked) -> RequestOverlays? {
+        guard case .stale(let said) = asked else { return nil }
+        return said
+    }
+
     @Test func anAnswerIsSentForTheRowAsItWasPressed() throws {
         let held = Self.job(1, Self.held)
         let row = try Self.row(held)
@@ -184,20 +194,59 @@ import Testing
         // Try again of a copy that couldn't be placed is the very answer that replaces one the check wasn't sure of
         let paused = try Self.row(Self.job(1, Self.paused))
         #expect(paused.replace?.buttons.first?.answer == .replace && paused.replace?.buttons.first?.asks == false)
-        #expect(RequestOverlays.none.press(.replace, on: paused, jobs: [Self.job(1, Self.held)]) == .stale)
+        #expect(RequestOverlays.none.press(.replace, on: paused, jobs: [Self.job(1, Self.held)]).isStale)
         // the same state, and another peer's copy
         let held = try Self.row(Self.job(1, Self.held))
-        #expect(RequestOverlays.none.press(.keep, on: held, jobs: [Self.job(1, Self.held, peer: "ann")]) == .stale)
+        #expect(RequestOverlays.none.press(.keep, on: held, jobs: [Self.job(1, Self.held, peer: "ann")]).isStale)
         // no longer taking that answer; gone
         let narrower = JobReplaces(state: .held, answers: [.keep])
-        #expect(RequestOverlays.none.press(.replace, on: held, jobs: [Self.job(1, narrower)]) == .stale)
-        #expect(RequestOverlays.none.press(.replace, on: held, jobs: []) == .stale)
+        #expect(RequestOverlays.none.press(.replace, on: held, jobs: [Self.job(1, narrower)]).isStale)
+        #expect(RequestOverlays.none.press(.replace, on: held, jobs: []).isStale)
         // and no question is opened over it, nor over one already answered
-        #expect(RequestOverlays.none.question(held, jobs: [Self.job(1, Self.held)])?.seen == ReplaceSeen(state: .held, peer: "bob"))
-        #expect(RequestOverlays.none.question(held, jobs: [Self.job(1, Self.held, peer: "ann")]) == nil)
-        #expect(RequestOverlays.none.question(held, jobs: [Self.job(1, Self.paused)]) == nil)
+        let question = try #require(ReplaceQuestion(held))
+        #expect(question.seen == ReplaceSeen(state: .held, peer: "bob"))
+        #expect(RequestOverlays.none.question(held, jobs: [Self.job(1, Self.held)]) == .ask(question))
+        #expect(RequestOverlays.none.question(held, jobs: [Self.job(1, Self.held, peer: "ann")]).isStale)
+        #expect(RequestOverlays.none.question(held, jobs: [Self.job(1, Self.paused)]).isStale)
+        #expect(RequestOverlays.none.question(held, jobs: [Self.job(1, narrower)]).isStale)
         let going = try Self.pressing(.keep, on: Self.job(1, Self.held)).overlays
-        #expect(going.question(held, jobs: [Self.job(1, Self.held)]) == nil)
+        #expect(going.question(held, jobs: [Self.job(1, Self.held)]) == .ignored)
+    }
+
+    @Test func aStalePressSaysTheDownloadHasChanged() throws {
+        // a menu left open over bob's copy, and the download at ann's by now: Keep what I have sends nothing, and says so
+        let bobs = try Self.row(Self.job(1, Self.held)), anns = Self.job(1, Self.held, peer: "ann")
+        let before = RequestOverlays(problems: [1: Self.problem, 2: Self.problem], refusedIn: [1: ReplaceSeen(state: .held, peer: "bob")])
+        let asked = try #require(ReplaceQuestion(bobs))
+        // a press, a question that can't be opened, and the yes of one that has just stopped standing
+        let said: [RequestOverlays?] = [Self.stale(before.press(.keep, on: bobs, jobs: [anns])),
+                                        Self.stale(before.question(bobs, jobs: [anns])),
+                                        Self.stale(before.press(asked.answer, on: try Self.row(anns), over: asked, jobs: [anns]))]
+        for each in said {
+            let line = try #require(each)
+            #expect(line.problems == [1: Self.changedLine, 2: Self.problem] && line.answering.isEmpty)
+            // it goes by the same rule as deadwax's own: not at the next look, nor before it, but as Requests is left
+            // after it, once the row moves on again, and at the next press
+            let looked = line.reconcile([anns, Self.job(2, nil)])
+            #expect(line.left() == line && looked.problems[1] == Self.changedLine)
+            #expect(looked.left().problems == [2: Self.problem])
+            #expect(looked.reconcile([Self.job(1, Self.paused, peer: "ann"), Self.job(2, nil)]).problems == [2: Self.problem])
+            #expect(try Self.pressing(.keep, on: anns, over: looked).overlays.problems == [2: Self.problem])
+        }
+        // gone, or replacing nothing any more: nobody to tell, and nothing laid down
+        let nobody: [[DownloadJob]] = [[], [Self.job(1, nil)]]
+        for jobs in nobody {
+            #expect(before.press(.keep, on: bobs, jobs: jobs) == .stale(before))
+            #expect(before.question(bobs, jobs: jobs) == .stale(before))
+        }
+        // over an answer already on its way, or a row starting again: nothing, whatever the older row showed
+        let going = try Self.pressing(.keep, on: anns).overlays
+        #expect(going.press(.replace, on: bobs, jobs: [anns]) == .ignored && going.question(bobs, jobs: [anns]) == .ignored)
+        let again = RequestOverlays(retrying: [1])
+        #expect(again.press(.keep, on: bobs, jobs: [anns]) == .ignored && again.question(bobs, jobs: [anns]) == .ignored)
+        // and a busy row
+        let busy = try Self.row(Self.job(1, Self.held), answering: .keep)
+        #expect(before.press(.replace, on: busy, jobs: [anns]) == .ignored && before.question(busy, jobs: [anns]) == .ignored)
     }
 
     @Test func anAnswerWaitsUntilTheRowShowsItWasTaken() throws {
@@ -315,8 +364,11 @@ import Testing
             return
         }
         #expect(pressed.answer == .replace && pressed.seen == asked.seen)
+        // the yes finds its row by its key, whatever it shows by now, and none that has left Needs attention
+        #expect(Self.board([anns]).pressed(asked)?.replace?.peer == "ann")
+        #expect(Self.board([Self.job(1, JobReplaces(state: .replacing))]).pressed(asked) == nil)
         // the row and the download both at ann's by now, agreeing with each other and not with the question
-        #expect(RequestOverlays.none.press(.replace, on: try Self.row(anns), over: asked, jobs: [anns]) == .stale)
+        #expect(RequestOverlays.none.press(.replace, on: try Self.row(anns), over: asked, jobs: [anns]).isStale)
     }
 
     @Test func theTimerLetsGoOfItsOwnPressAlone() throws {
@@ -545,4 +597,12 @@ import Testing
         let row = RequestSpoken.row(failed, runs: false, gets: true, looksAfter: true)
         #expect(row.components(separatedBy: ReplaceCopy.toReplace).count == 2, "\(row)")
     }
+}
+
+private extension RequestOverlays.Pressed {
+    var isStale: Bool { FindAnotherRequestsTests.stale(self) != nil }
+}
+
+private extension RequestOverlays.Asked {
+    var isStale: Bool { FindAnotherRequestsTests.stale(self) != nil }
 }

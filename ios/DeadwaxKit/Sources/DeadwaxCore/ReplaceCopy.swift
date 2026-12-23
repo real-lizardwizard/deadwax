@@ -424,6 +424,12 @@ extension RequestRow {
 }
 
 extension RequestsView {
+    /// The row the question was opened over, by its key, whatever it shows now: what a yes is pressed on, so one pressed
+    /// just as the question stopped standing is stale, and says so (`RequestOverlays.press`).
+    public func pressed(_ asked: ReplaceQuestion) -> RequestRow? {
+        rows(.attention).first { (row: RequestRow) -> Bool in row.key == asked.key }
+    }
+
     /// The row the question was opened over, as the board has it now, while the question may still stand on it
     /// (`RequestRow.question`); nil lets the question go - another peer's copy on the same row is another question.
     public func questioned(_ asked: ReplaceQuestion?, gets: Bool, looksAfter: Bool) -> RequestRow? {

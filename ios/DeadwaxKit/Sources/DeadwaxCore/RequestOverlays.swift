@@ -302,8 +302,9 @@ extension RequestOverlays {
         case send(RequestOverlays, Answering)
         /// The row pressed isn't how the download stands now - a menu left open held an older one: nothing is sent, since
         /// the same answer may mean another thing by now (`replace` is Try again of a copy that couldn't be placed, and
-        /// Replace anyway of one the check wasn't sure of). A look is asked for instead.
-        case stale
+        /// Replace anyway of one the check wasn't sure of). A look is asked for instead, and these overlays laid down: the
+        /// row says the download has changed (`saysChanged`), or a menu's Keep what I have could seem to have worked.
+        case stale(RequestOverlays)
         /// Nothing to send: not a row to answer, or one already busy.
         case ignored
     }
@@ -316,9 +317,7 @@ extension RequestOverlays {
             return .ignored
         }
         let seen: ReplaceSeen = question?.seen ?? shown
-        guard let job = Self.job(id, in: jobs), job.replaceSeen == seen, job.replaces?.answers.contains(answer) == true else {
-            return .stale
-        }
+        guard Self.takes(answer, id, seen, jobs) else { return .stale(foundChanged(id, jobs)) }
         var next = asked(id)
         next.presses += 1
         let pressed = Answering(answer: answer, seen: seen, press: next.presses)
@@ -326,12 +325,41 @@ extension RequestOverlays {
         return .send(next, pressed)
     }
 
-    /// The question before Replace anyway, opened over `row` as it was drawn; nil when that isn't how the download stands
-    /// now (`Pressed.stale`), so none is asked about a copy that has gone.
-    public func question(_ row: RequestRow, jobs: [DownloadJob]) -> ReplaceQuestion? {
-        guard let id = row.jobId, let question = ReplaceQuestion(row), answering[id] == nil, !retrying.contains(id),
-              Self.job(id, in: jobs)?.replaceSeen == question.seen else { return nil }
-        return question
+    /// What asking before an answer comes to: `Pressed`'s three, its question in place of a press.
+    public enum Asked: Sendable, Equatable {
+        case ask(ReplaceQuestion)
+        case stale(RequestOverlays)
+        case ignored
+    }
+
+    /// The question before Replace anyway, opened over `row` as it was drawn - none about a copy that has gone.
+    public func question(_ row: RequestRow, jobs: [DownloadJob]) -> Asked {
+        guard let id = row.jobId, let question = ReplaceQuestion(row), !row.busy, answering[id] == nil,
+              !retrying.contains(id) else { return .ignored }
+        return Self.takes(question.answer, id, question.seen, jobs) ? .ask(question) : .stale(foundChanged(id, jobs))
+    }
+
+    /// Whether the download stands where `seen` was shown, and takes `answer`.
+    private static func takes(_ answer: ReplaceAnswer, _ id: Int, _ seen: ReplaceSeen, _ jobs: [DownloadJob]) -> Bool {
+        guard let job = job(id, in: jobs), job.replaceSeen == seen else { return false }
+        return job.replaces?.answers.contains(answer) == true
+    }
+
+    /// A press on a row the app itself knows is out of date: said in deadwax's own words for it, though nothing was sent -
+    /// but not of a download that is gone or replaces nothing any more, which has no row to say it on.
+    private func foundChanged(_ id: Int, _ jobs: [DownloadJob]) -> RequestOverlays {
+        guard Self.job(id, in: jobs)?.replaceSeen != nil else { return self }
+        return saysChanged(id, .said(text: ReplaceCopy.changedSince, detail: nil))
+    }
+
+    /// The row's buttons back, and a line saying its download has changed since it was looked at: tied to what the NEXT
+    /// look shows (`reconcile`), and gone as the other rules say (`asked`, `left`).
+    private func saysChanged(_ id: Int, _ problem: RetryProblem) -> RequestOverlays {
+        var next = unsaid(id)
+        next.answering[id] = nil
+        next.problems[id] = problem
+        next.changed.insert(id)
+        return next
     }
 
     /// Asked again - an answer, Another source or Same source again: what the last try said is no longer the row's.
@@ -365,11 +393,7 @@ extension RequestOverlays {
                              jobs: [DownloadJob]) -> RequestOverlays {
         let pressedNow: Int? = answering[id]?.press
         if Answering.changedSince(error), pressedNow == nil || pressedNow == pressed.press {
-            var next = unsaid(id)
-            next.answering[id] = nil
-            next.problems[id] = problem
-            next.changed.insert(id)
-            return next
+            return saysChanged(id, problem)
         }
         guard pressedNow == pressed.press else { return self }
         var next = self

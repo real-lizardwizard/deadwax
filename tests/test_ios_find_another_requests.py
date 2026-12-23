@@ -207,8 +207,9 @@ def test_replace_anyway_asks_in_the_row_first(name, asks, sends):
     assert "!row.busy" in answered
     now = body(code, "private func replaceNow() {")
     # ...and sent as an answer to the copy the question was OPENED over, not to the row as it stands at the yes
-    assert ("let live = questioned(requests.board), asked = replacing replacing = nil guard let live, let asked else { return } "
-            "requests.answer(live, asked.answer, over: asked)") in now
+    # (its row by its key alone: Core sends nothing where that row has moved, and says so)
+    assert ("let asked = replacing replacing = nil guard let asked, server.access.can(.library), "
+            "let row = requests.board.pressed(asked) else { return } requests.answer(row, asked.answer, over: asked)") in now
     assert len(calls(code, "requests.answer")) == 2
     # its own state, never the cancel question's: the row AND the copy it was opened over (ReplaceQuestion - the key alone
     # outlives a move to another source), let go as either moves on, whatever the board says next
@@ -269,7 +270,7 @@ def test_the_model_sends_an_answer_and_leaves_every_rule_of_it_to_core():
     model = flat(bare(source(MODEL)))
     answer = body(model, "func answer(_ row: RequestRow, _ answer: ReplaceAnswer, over question: ReplaceQuestion? = nil) {")
     assert "reachability.online" in answer[:answer.index("else { return }")]
-    assert ("switch overlays.press(answer, on: row, over: question, jobs: polled) { case .ignored: return case .stale: lookAgain() return "
+    assert ("switch overlays.press(answer, on: row, over: question, jobs: polled) { case .ignored: return case .stale(let said): lookAgain(said) return "
             "case .send(let laid, let press): overlays = laid pressed = press } redraw() write {") in answer
     # sent with what the press was about, never what the newest look shows
     assert "try await client.answerReplacement(id, pressed.answer, seen: pressed.seen)" in answer
@@ -281,10 +282,14 @@ def test_the_model_sends_an_answer_and_leaves_every_rule_of_it_to_core():
     assert "unanswered" not in answer and "row.busy" not in answer
     assert model.count("overlays.answering") == 2 and "overlays.answering[id] =" not in model.replace("answering[id] == ", "")
     assert "if let answering { self.overlays = self.overlays.letGo(answering) }" in model
-    # a row that isn't how its download stands: no question over it either, the board drawn and a look asked
-    assert ("guard let question = overlays.question(row, jobs: polled) else { lookAgain() return nil } return question"
+    # a row that isn't how its download stands: no question over it either, the board drawn with what Core says of it, and
+    # a look asked - and nothing at all for a row already busy
+    assert ("switch overlays.question(row, jobs: polled) { case .ask(let question): return question "
+            "case .stale(let said): lookAgain(said) return nil case .ignored: return nil }"
             in body(model, "func asking(over row: RequestRow) -> ReplaceQuestion? {"))
-    assert body(model, "private func lookAgain() {") == "private func lookAgain() { redraw() kick() }"
+    assert body(model, "private func lookAgain(_ said: RequestOverlays) {") == \
+        "private func lookAgain(_ said: RequestOverlays) { overlays = said redraw() kick() }"
+    assert "changedSince" not in model
     # Requests left: a line about a change the person has now seen goes
     assert ("else if before == .requests { period += 1 letLooksGo() let left = overlays.left() "
             "if left != overlays { overlays = left redraw() } }") in body(model, "func watch(_ now: Watching) {")

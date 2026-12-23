@@ -300,13 +300,14 @@ struct RequestsScreen: View {
         }
     }
 
-    /// (F4c) The question's Replace Anyway: of the row as the board has it now, and only while it still shows the copy that
-    /// was asked about and still offers it - sent as an answer to the copy the question was opened over.
+    /// (F4c) The question's Replace Anyway: an answer to the copy the question was opened over, on its row as the board has
+    /// it now - sent only while that row still shows that copy, and said to have changed where it doesn't (Core's
+    /// RequestOverlays.press).
     private func replaceNow() {
-        let live = questioned(requests.board), asked = replacing
+        let asked = replacing
         replacing = nil
-        guard let live, let asked else { return }
-        requests.answer(live, asked.answer, over: asked)
+        guard let asked, server.access.can(.library), let row = requests.board.pressed(asked) else { return }
+        requests.answer(row, asked.answer, over: asked)
     }
 
     /// A Done row's ▶: its album from the first song, in the tap with nothing awaited, when its songs are in hand -
