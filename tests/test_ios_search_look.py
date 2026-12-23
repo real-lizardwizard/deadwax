@@ -164,7 +164,7 @@ def test_get_opens_the_side_panels_sources_on_the_mac_and_the_sheet_on_the_phone
     tab = flat(bare(source(MAC_TAB)))
     assert ("SourcesPage(request: get.request, kept: get.choices, onPage: true, onJoined: { "
             "navigation.sourcesQueued(get.request.id) }, list:") in tab
-    assert "{ guard navigation.sourcesQueued(get.request.id)" in tab
+    assert "return } guard navigation.sourcesQueued(get.request.id)" in tab, "(F4c) after a copy to replace one"
     assert ".id(get.request.id)" in tab
     assert "MacSourcesTab" not in flat(bare(source("Player/MacPanels.swift")))
     # (R7's review) a number no Get has had in this run: never a page's own count, which starts again on every page

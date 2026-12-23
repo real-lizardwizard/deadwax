@@ -76,7 +76,7 @@ struct EditAlbumSheet: View {
                     let queue = request.queue?.nav.map { (nav: NeedsLook.Nav) -> EditQueueBar in
                         EditQueueBar(nav: nav, model: model) { (delta: Int) -> Void in take(delta, model: model) }
                     }
-                    EditAlbumRoot(model: model, path: $path, queue: queue)
+                    EditAlbumRoot(model: model, path: $path, queue: queue, asking: askingDiscard)
                 } else {
                     Color.clear
                 }
@@ -233,6 +233,8 @@ struct EditAlbumRoot: View {
     @Binding var path: [EditPage]
     /// (R12) Queue mode's bar, the sheet's - nil from anywhere but Needs a look.
     var queue: EditQueueBar? = nil
+    /// (F4c) "Discard changes?" is up, the sheet's.
+    var asking = false
 
     @Environment(ServerModel.self) private var server
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -270,7 +272,7 @@ struct EditAlbumRoot: View {
         }
         .editOutOfReach(!model.online && model.scan.loaded)
         // (F4c) Find Another Copy opens Sources over the editor, which stays open under it with what is typed
-        .modifier(FindAnotherHost(about: model.album?.path))
+        .modifier(FindAnotherHost(about: model.album?.path, asking: asking))
     }
 
     /// (R12) A page with no foot of its own: queue mode's bar its foot, alone.

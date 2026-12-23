@@ -29,8 +29,8 @@ import Observation
 ///   you don't have, which stays in front after one now, asks the store again (the web's onDownloadAsked, 2.1.75); and
 ///   (U8e's fix round) once a look finds the job of a Get whose answer never came. A Get deadwax refused, or that
 ///   failed, is said by the app's notice (`notice`) wherever the person is, but Requests' root (RequestWords.refusalSaid)
-///   - and (U8e's second fix round) but a Get the phone's Sources sheet still holds (`held`), said once it has gone
-///   (`sheetGone`).
+///   - and (U8e's second fix round) but a Get the phone's Sources sheet still holds (`held`), or (F4c) a copy to replace
+///   one, held on either device from its question's red button, said once the sheet has gone (`sheetGone`).
 /// - The Done rows' albums are looked for only while Requests' root shows; leaving it, or deadwax going out of reach,
 ///   lets every look go - each out of flight at once, so the next look asks again (DoneLooks.InFlight). A tapped row's
 ///   album opens only while the root is still what shows when the answer comes; its songs are asked on their own, and
@@ -73,13 +73,13 @@ final class RequestsModel {
     /// (U8e's fix round) The app's notice - PlayerModel.say, the capsule and its one announcement, set by DeadwaxApp: a
     /// Get deadwax refused, or that failed, said where its row isn't in view (RequestWords.refusalSaid).
     @ObservationIgnored var notice: ((String) -> Void)?
-    /// (U8e's fix round) The last Get's row (`enqueue`'s key), held by the phone's Sources sheet in the same tap
-    /// (`holdGet`).
+    /// (U8e's fix round) The last Get's row (`enqueue`'s key), held in the tap that asked for it (`holdGet`).
     @ObservationIgnored private(set) var lastAsked: String?
     /// (U8e's second fix round) What the phone's Sources sheet handed over - a card's Get or a pick, or a Join - held until
     /// it has gone (`sheetGone`), its one line said then: a Get's refusal landing during the sheet's slide waits for it
-    /// rather than being said by the notice (and likely cut off as VoiceOver's focus moves). Cleared by `reset()`, so a
-    /// held Get's row can't match a new row's key once pendingKeys restarts.
+    /// rather than being said by the notice (and likely cut off as VoiceOver's focus moves). (F4c) And a copy to replace
+    /// one, on either device, from the press on its question's red button until that sheet - the phone's Sources after it -
+    /// has gone. Cleared by `reset()`, so a held Get's row can't match a new row's key once pendingKeys restarts.
     @ObservationIgnored private(set) var held = SheetHold()
 
     private let server: ServerModel
@@ -147,8 +147,10 @@ final class RequestsModel {
     /// The badge's count: none while deadwax can't be reached (3.1).
     var badgeCount: Int { reachability.online ? board.arriving.count : 0 }
 
-    /// (U8e's second fix round) The phone's Sources sheet handed over a card's Get or a pick - the row `enqueue` laid
-    /// down in this same tap - and is going: held until it has gone.
+    /// (U8e's second fix round) A sheet asked for a download and is going: held until it has gone. Called in the very tap
+    /// `enqueue` laid the row down in, nothing awaited between, so `lastAsked` is that row and no refusal has landed: a
+    /// card's Get or a pick as the phone's Sources sheet hands it over, and (F4c) a copy to replace one as its question's
+    /// red button is pressed, on either device - not once that sheet has gone, by when it may have been refused.
     func holdGet(_ album: String) {
         guard let lastAsked else { return }
         held.hold(.get(row: lastAsked, album: album))
@@ -157,7 +159,7 @@ final class RequestsModel {
     /// (U8e's second fix round) The phone's Sources sheet handed over a Join and is going: held until it has gone.
     func holdJoin() { held.hold(.joined) }
 
-    /// (U8e's second fix round) The phone's Sources sheet has gone: the one line of what it handed over - a Get's "didn't
+    /// (U8e's second fix round) The phone's Sources sheet has gone - (F4c) or, on the Mac, a replace's question: the one line of what it handed over - a Get's "didn't
     /// start" if deadwax has refused it by now, else "on its way"; a Join's box's words - and the hold let go. nil:
     /// nothing held (nothing handed over, or a reset since).
     func sheetGone() -> String? {

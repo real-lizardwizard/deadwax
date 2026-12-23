@@ -544,23 +544,40 @@ import Testing
             #expect(offer(version, both, checks: false) == nil)
             #expect(offer(version, both, release: "") == .apply, "a release first, whatever the server")
         }
-        // the sentence for anyone, its detail for whoever runs deadwax
-        #expect(ReplaceCopy.offWhy(.tooOld, seesDetail: false) == [ReplaceCopy.notAsked])
-        #expect(ReplaceCopy.offWhy(.tooOld, seesDetail: true) == [ReplaceCopy.notAsked, ReplaceCopy.noFolderWhyHere])
-        for other in [ReplaceCopy.Offer.button, .apply] { #expect(ReplaceCopy.offWhy(other, seesDetail: true).isEmpty) }
+        // the sentence for anyone; under it, for whoever runs deadwax, what it needs and what this one is
+        #expect(ReplaceCopy.offWhy(.tooOld, version: "3.0.13", seesDetail: false) == [ReplaceCopy.notAsked])
+        #expect(ReplaceCopy.offWhy(.tooOld, version: "3.0.13", seesDetail: true)
+                == [ReplaceCopy.notAsked, "Replacing a copy needs deadwax 3.0.14 or later. This server is 3.0.13."])
+        for other in [ReplaceCopy.Offer.button, .apply] {
+            #expect(ReplaceCopy.offWhy(other, version: "3.0.13", seesDetail: true).isEmpty)
+        }
+    }
+
+    /// The version the detail names is the one the button is held to, never one typed beside it; the server's is said as it
+    /// says it, and not at all where it can't be read.
+    @Test func theDetailNamesTheVersionTheButtonIsHeldTo() throws {
+        #expect(AnotherWords.needs("3.0.13") == "Replacing a copy needs deadwax 3.0.14 or later. This server is 3.0.13.")
+        #expect(AnotherWords.needs("3.0.13-player.9")
+                == "Replacing a copy needs deadwax 3.0.14 or later. This server is 3.0.13-player.9.")
+        for unread in [nil, "", "x", "3.0", "3.0.13.1"] as [String?] {
+            #expect(AnotherWords.needs(unread) == "Replacing a copy needs deadwax 3.0.14 or later.", "\(unread ?? "nil")")
+        }
+        let named = ReplaceCopy.since.map { (number: Int) -> String in String(number) }.joined(separator: ".")
+        #expect(AnotherWords.needs(nil).contains(" \(named) or later."))
+        #expect(ReplaceCopy.offered(version: named), "and that one is enough")
     }
 
     /// In a row VoiceOver reads as one element, all that stands under it is in what is read: a release to apply first, why
     /// the button is off, why its last press opened nothing.
     @Test func aRowReadAsOneSaysWhatStandsUnderIt() {
         func said(_ offer: ReplaceCopy.Offer?, _ problem: String? = nil, detail: Bool = false) -> [String] {
-            ReplaceCopy.offerSpoken(offer, problem: problem, seesDetail: detail)
+            ReplaceCopy.offerSpoken(offer, problem: problem, version: "3.0.12", seesDetail: detail)
         }
         #expect(said(.button).isEmpty && said(nil, ReplaceCopy.notFound).isEmpty)
         #expect(said(.button, ReplaceCopy.notFound) == [ReplaceCopy.notFound])
         #expect(said(.apply) == ["Apply a release first."])
         #expect(said(.tooOld) == [ReplaceCopy.notAsked])
-        #expect(said(.tooOld, detail: true) == [ReplaceCopy.notAsked, ReplaceCopy.noFolderWhyHere])
+        #expect(said(.tooOld, detail: true) == [ReplaceCopy.notAsked, AnotherWords.needs("3.0.12")])
     }
 
     // MARK: the look-up

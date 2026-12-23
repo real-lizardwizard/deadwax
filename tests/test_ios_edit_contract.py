@@ -165,7 +165,10 @@ def test_the_scan_is_asked_without_its_tracks_and_holds_what_the_phone_reads(cli
 
 
 def test_the_scans_fixture_is_what_the_route_answers_now():
-    # (F4c) the real answer ScanAlbumTests decodes - written again by `.venv/bin/python ios/scripts/scan_answers.py`
+    # (F4c) the real answer ScanAlbumTests decodes - written again by `.venv/bin/python ios/scripts/scan_answers.py`.
+    # The scan says whether this server can check FLACs (`audio_check`), and the file is from one that can
+    for needed in ("numpy", "soxr", "soundfile"):
+        pytest.importorskip(needed)
     spec = importlib.util.spec_from_file_location("_scan_answers", REPO / "ios" / "scripts" / "scan_answers.py")
     helper = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(helper)

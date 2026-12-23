@@ -76,12 +76,15 @@ struct MacSearchAgain: View {
 /// The page's Get's sources: SourcesPage on the page path (`onPage`), the Get's own chips and sort (`kept`), its search
 /// begun once and let go only as the Get ends (AppNavigation.endSources). A new Get - another pressing's - is a page
 /// afresh (`.id`). A download asked for ends the Get (AppNavigation.sourcesQueued) and - a Get or a pick, not a Join -
-/// has the app's notice say it is on its way, as the dock's did (U8e's fix round).
+/// has the app's notice say it is on its way, as the dock's did (U8e's fix round). (F4c) A copy to replace one is asked for
+/// by its question's sheet, whose slide deadwax's refusal can land in: its line is the one held since the press, as the
+/// phone's is (RequestsModel.sheetGone) - "on its way", or that it didn't start, and never both.
 struct MacGetSources: View {
     let get: MacSourcesGet
 
     @Environment(AppNavigation.self) private var navigation
     @Environment(PlayerModel.self) private var player
+    @Environment(RequestsModel.self) private var requests
 
     var body: some View {
         let aside = get.from == .requests ? get.request.subtitle : nil
@@ -90,6 +93,12 @@ struct MacGetSources: View {
                     list: { (parts: SourcesOnPage) -> AnyView in
                         AnyView(MacSourcesOnPage(parts: parts, aside: aside))
                     }) {
+            if get.request.search.find.replaces {
+                // said whatever became of its page meanwhile: the question's sheet has gone, and nothing else would say it
+                navigation.sourcesQueued(get.request.id)
+                if let line = requests.sheetGone() { player.say(line) }
+                return
+            }
             guard navigation.sourcesQueued(get.request.id) else { return }
             player.say(RequestWords.gotten(get.request.release.album))
         }

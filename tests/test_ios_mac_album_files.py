@@ -58,11 +58,14 @@ def test_offered_from_deadwax_3_0_7_by_mes_version():
     assert "static let since = [3, 0, 7]" in words
     assert "public static func offered(version: String?) -> Bool { ServerVersion.reaches(version, since) }" in words
     #? (F4c) the parse, shared with Find Another Copy's own first version
-    offered = body(code(CORE / "ServerVersion.swift"), "public static func reaches(_ version: String?, _ since: [Int]) -> Bool {")
+    version = code(CORE / "ServerVersion.swift")
+    assert body(version, "public static func reaches(_ version: String?, _ since: [Int]) -> Bool {") == (
+        "guard let read = numbers(version) else { return false } return !read.lexicographicallyPrecedes(since)")
+    offered = body(version, "public static func numbers(_ version: String?) -> [Int]? {")
     assert offered == ('let parts = (version ?? "").prefix { $0 != "-" }.split(separator: ".", '
                        'omittingEmptySubsequences: false) let numbers = parts.compactMap { $0.allSatisfy { $0.isASCII '
-                       '&& $0.isNumber } ? Int($0) : nil } return parts.count == 3 && numbers.count == 3 && '
-                       '!numbers.lexicographicallyPrecedes(since)')
+                       '&& $0.isNumber } ? Int($0) : nil } return parts.count == 3 && numbers.count == 3 ? '
+                       'numbers : nil')
     # the gate is the server's: the version whose kinds all carry a bit rate - this repo's own is past it
     assert "bit rate whatever its depth since 3.0.7" in album_files.__doc__
     assert tuple(int(part) for part in src.__version__.split("-")[0].split(".")) >= (3, 0, 7)

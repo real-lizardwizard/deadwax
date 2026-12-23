@@ -50,15 +50,24 @@ final class FindAnotherModel {
             } catch {
                 guard let self, !APIFailure.isCancellation(error) else { return }
                 let line = ErrorWords.of(error, admin: self.server.access.seesDetail, failed: ReplaceCopy.askFailed)
-                _ = self.lookup.ended(number, problem: line.said)
+                _ = self.ended(number, problem: line.said)
             }
         }
+    }
+
+    /// The look-up over - false for one let go meanwhile. Why it opened nothing is kept for its album's buttons to draw, and
+    /// said to VoiceOver from here, once: the same album can have two of them on one page (the Mac's Needs a look, its row
+    /// and the editor beside it), and nothing else moves for it.
+    private func ended(_ number: Int, problem: String?) -> Bool {
+        guard lookup.ended(number, problem: problem) else { return false }
+        if let problem { Notice.announce(problem) }
+        return true
     }
 
     private func found(_ album: ScanAlbum, _ pressings: ReleaseGroupAnswer, number: Int,
                        opens: @MainActor (GetRequest) -> Void) {
         let found = AnotherCopy.found(album, pressings)
-        guard lookup.ended(number, problem: found.problem), case .search(let find, let subtitle) = found else { return }
+        guard ended(number, problem: found.problem), case .search(let find, let subtitle) = found else { return }
         opens(GetRequest(id: GetRequest.numbered(), subtitle: subtitle, search: SourcesSearch(find)))
     }
 
@@ -131,7 +140,8 @@ struct FindAnotherButton: View {
                         .foregroundStyle(DWPalette.t2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                ForEach(ReplaceCopy.offWhy(offer, seesDetail: server.access.seesDetail), id: \.self) { (line: String) in
+                ForEach(ReplaceCopy.offWhy(offer, version: server.me?.version, seesDetail: server.access.seesDetail),
+                        id: \.self) { (line: String) in
                     Text(line)
                         .font(FindAnotherLook.face)
                         .foregroundStyle(DWPalette.t2)
@@ -143,10 +153,6 @@ struct FindAnotherButton: View {
                         .foregroundStyle(DWPalette.amberText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-            }
-            // said as it lands: nothing else on the page moves for it
-            .onChange(of: another.problem(at: album.path)) { (_: String?, said: String?) -> Void in
-                if let said { Notice.announce(said) }
             }
         }
     }
@@ -171,6 +177,9 @@ enum FindAnotherLook {
 struct FindAnotherHost: ViewModifier {
     /// The album the page is about, where it is about one at a time (the editors): another in its place lets the look-up go.
     var about: String? = nil
+    /// The page asks "Discard changes?" (the editors): a look-up out is let go as it goes up, or its answer would open
+    /// Sources over the question, or under it.
+    var asking = false
 
     @Environment(FindAnotherModel.self) private var another
     @Environment(AppNavigation.self) private var navigation
@@ -178,20 +187,23 @@ struct FindAnotherHost: ViewModifier {
     @Environment(PlayerModel.self) private var player
     @State private var opener = AnotherOpener()
 
-    /// What is in front, as far as a look-up minds: the tab, its pages, Now Playing, the editor over them and its album.
+    /// What is in front, as far as a look-up minds: the tab, its pages, Now Playing, the editor over them, its album, and
+    /// its question about what is typed.
     private struct Front: Equatable {
         let tab: AppTab
         let pages: [AppRoute]
         let covered: Bool
         let editing: UUID?
         let about: String?
+        let asking: Bool
     }
 
     func body(content: Content) -> some View {
         content
             .environment(\.anotherOpener, opener)
             .onChange(of: Front(tab: navigation.tab, pages: navigation.shownStack, covered: navigation.nowPlayingShown,
-                                editing: navigation.albumEdit?.id, about: about)) { (_: Front, _: Front) -> Void in
+                                editing: navigation.albumEdit?.id, about: about,
+                                asking: asking)) { (_: Front, _: Front) -> Void in
                 another.stop()
             }
             .onDisappear { another.stop() }
@@ -203,9 +215,9 @@ struct FindAnotherHost: ViewModifier {
                 // the one line of what the sheet handed over: "on its way", or that it didn't start
                 if let line = requests.sheetGone() { player.say(line) }
             }) { (request: GetRequest) in
+                // its one line held since the press that asked for the copy (SourcesPage.replaceCopy)
                 SourcesSheet(request: request) {
                     guard opener.getting?.id == request.id else { return }
-                    requests.holdGet(request.release.album)
                     opener.getting = nil
                 }
                 .macSheet()

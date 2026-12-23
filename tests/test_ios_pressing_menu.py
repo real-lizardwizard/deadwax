@@ -575,7 +575,10 @@ def test_a_cards_get_after_a_pressing_change_is_the_docks_as_u8e_built_it():
     # handed in as `list`, the download the same)
     assert ("SourcesPage(request: get.request, kept: get.choices, onPage: true, onJoined: { "
             "navigation.sourcesQueued(get.request.id) }, list: { (parts: SourcesOnPage) -> AnyView in "
-            "AnyView(MacSourcesOnPage(parts: parts, aside: aside)) }) { guard navigation.sourcesQueued(get.request.id) "
+            #? (F4c) a copy to replace one says the line held since its press (tests/test_ios_find_another_ask.py)
+            "AnyView(MacSourcesOnPage(parts: parts, aside: aside)) }) { if get.request.search.find.replaces { "
+            "navigation.sourcesQueued(get.request.id) if let line = requests.sheetGone() { player.say(line) } return } "
+            "guard navigation.sourcesQueued(get.request.id) "
             "else { return } player.say(RequestWords.gotten(get.request.release.album)) }"
             ) in code("Mac/Search/MacGetSources.swift")
     # (S3) the dock's tab, which did the same for a manual search, gone: MacGetSources draws that one too, and its

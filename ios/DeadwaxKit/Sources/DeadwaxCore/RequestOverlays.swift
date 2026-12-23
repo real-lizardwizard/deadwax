@@ -445,7 +445,8 @@ extension RequestOverlays {
 
 /// (U8e's second fix round - notes/ios.md "Stay on the page after a Get (U8e) (5 Dec)") What the phone's Sources sheet
 /// handed over, held (RequestsModel.held) until the sheet has gone, so its one line is said then: a line said during the
-/// sheet's slide is likely cut off as VoiceOver's focus moves with it. The Mac's dock has no slide, and holds nothing.
+/// sheet's slide is likely cut off as VoiceOver's focus moves with it. The Mac's Sources have no slide, and hold nothing -
+/// but (F4c) a copy to replace one is asked for from a question's sheet on either device: held from its red button's press.
 public struct SheetHold: Sendable, Equatable {
     public enum Handed: Sendable, Equatable {
         /// A card's Get or a pick: the row it laid down in Requests (PendingDownload.key) and its album.

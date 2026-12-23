@@ -276,7 +276,7 @@ def test_the_phones_sheet_keeps_its_rules():
     assert ".interactiveDismissDisabled(model?.holdsWork == true)" in sheet
     assert ".keepsWindowOpen(model?.holdsWork == true)" in sheet
     # (R12) queue mode's bar handed to the root, drawn above its foot
-    assert "EditAlbumRoot(model: model, path: $path, queue: queue)" in sheet
+    assert "EditAlbumRoot(model: model, path: $path, queue: queue, asking: askingDiscard)" in sheet
     # the Matched chip in the top, its glass off on iOS 26
     assert ".matchedChip(model?.album)" in sheet
     assert "toolbar { MatchedChip(album: album).sharedBackgroundVisibility(.hidden) }" in flat(bare(source(SHEET)))

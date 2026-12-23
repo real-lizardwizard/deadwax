@@ -482,19 +482,19 @@ public enum ReplaceCopy {
         return offered(version: version) ? .button : .tooOld
     }
 
-    /// Why the button is off on a deadwax too old for it, under it: the sentence, and its detail for whoever runs deadwax
-    /// (`seesDetail`). Nothing for the other offers.
-    public static func offWhy(_ offer: Offer, seesDetail: Bool) -> [String] {
+    /// Why the button is off on a deadwax too old for it (`version`, /me's), under it: the sentence, and for whoever runs
+    /// deadwax (`seesDetail`) what it needs and what this one is. Nothing for the other offers.
+    public static func offWhy(_ offer: Offer, version: String?, seesDetail: Bool) -> [String] {
         guard offer == .tooOld else { return [] }
-        return seesDetail ? [notAsked, noFolderWhyHere] : [notAsked]
+        return seesDetail ? [notAsked, AnotherWords.needs(version)] : [notAsked]
     }
 
     /// What VoiceOver hears of an offer in a row it reads as one element (the Mac's Needs a look), where the words under
     /// the button are no element of their own: a release to apply first, why the button is off, and why the last press
     /// opened nothing (`problem`). The button's own press is among the row's actions.
-    public static func offerSpoken(_ offer: Offer?, problem: String?, seesDetail: Bool) -> [String] {
+    public static func offerSpoken(_ offer: Offer?, problem: String?, version: String?, seesDetail: Bool) -> [String] {
         guard let offer else { return [] }
-        var said = offer == .apply ? [applyFirst] : offWhy(offer, seesDetail: seesDetail)
+        var said = offer == .apply ? [applyFirst] : offWhy(offer, version: version, seesDetail: seesDetail)
         if let problem { said.append(problem) }
         return said
     }

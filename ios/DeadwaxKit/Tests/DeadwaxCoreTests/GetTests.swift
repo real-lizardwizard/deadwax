@@ -339,6 +339,51 @@ import Testing
         #expect(none.gone(refused: { (_: String) -> Bool in true }) == nil)
     }
 
+    /// (F4c) Where deadwax's refusal of a copy to replace one can land: with its question still sliding away after the
+    /// press, with Sources going after it on the phone, or once all of it has gone. Never: no refusal.
+    enum Refused: CaseIterable { case questionGoing, sourcesGoing, gone, never }
+
+    /// One "Get and Replace" as both devices run it: its row laid down and held in the press, the question's sheet gone,
+    /// then on the phone Sources' - and the line said there (`last`), which on the Mac is as the question goes. `held`: at
+    /// the press, or - as it was - only once the question had gone.
+    private static func linesOfOneReplace(_ refused: Refused, phone: Bool, heldAtThePress: Bool = true) -> [String] {
+        let asking = RequestOverlays.none.withPending(Self.asked)
+        var overlays = asking
+        var hold = SheetHold()
+        var said: [String] = []
+        func refusal() {
+            overlays = asking.settlePending("pending-1", .refused(error: "It's already downloading.", detail: nil))
+            if hold.saysRefusalNow("pending-1") { said.append(RequestWords.didntStart("Third")) }
+        }
+        func gone() {
+            if let line = hold.gone(refused: { (key: String) -> Bool in overlays.refused(key) }) { said.append(line) }
+        }
+        if heldAtThePress { hold.hold(.get(row: "pending-1", album: "Third")) }
+        if refused == .questionGoing { refusal() }
+        if !heldAtThePress { hold.hold(.get(row: "pending-1", album: "Third")) }
+        if phone, refused == .sourcesGoing { refusal() }
+        gone()
+        // the page gone too: nothing is left to say
+        gone()
+        if refused == .gone { refusal() }
+        return said
+    }
+
+    /// (F4c's review) A refusal landing between the press and the question's going is "didn't start", said once, with no
+    /// "on its way" over it - on either device. After it has all gone, it is the notice's, as an ordinary Get's is.
+    @Test func aReplaceRefusedUnderItsQuestionIsSaidOnceAndNeverOnItsWay() {
+        let didnt = "Third didn't start - see Requests"
+        let coming = "Third is on its way - it's in Requests"
+        for phone in [true, false] {
+            #expect(Self.linesOfOneReplace(.questionGoing, phone: phone) == [didnt])
+            #expect(Self.linesOfOneReplace(.never, phone: phone) == [coming])
+            #expect(Self.linesOfOneReplace(.gone, phone: phone) == [coming, didnt])
+        }
+        #expect(Self.linesOfOneReplace(.sourcesGoing, phone: true) == [didnt])
+        // held only once the question had gone, it was said twice
+        #expect(Self.linesOfOneReplace(.questionGoing, phone: true, heldAtThePress: false) == [didnt, didnt])
+    }
+
     /// (U8e's second fix round) A Join from Choose a Source on the phone: its box's own words once the sheet has gone -
     /// never "on its way" - and it holds back no refusal.
     @Test func aJoinFromTheSheetIsSaidInItsBoxsWordsOnceItHasGone() {

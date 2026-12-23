@@ -62,7 +62,7 @@ def test_every_download_the_apps_ask_for_leaves_from_one_place():
     assert len(re.findall(r"(?<![\w.])send\(", app[SHEET])) == 3, "its own declaration, a Get's, a replace's"
     assert "let body = found.get(candidate, shown: shown), send(body) else { return false }" in flat(app[SHEET])
     assert "guard online, let said = model.replace() else { return } switch said { " \
-           "case .success(let body): replaced = send(body)" in flat(app[SHEET])
+           "case .success(let body): guard send(body) else { return }" in flat(app[SHEET])
 
 
 def test_no_body_and_no_consent_is_made_anywhere_but_core():
@@ -159,6 +159,10 @@ def test_no_answer_is_read_without_the_servers_version():
     assert "ServerVersion.reaches(version, since)" in bare(core("ReplaceCopy.swift"))
     assert "ServerVersion.reaches(version, since)" in bare(core("AlbumFilesColumns.swift"))
     assert who_calls(core_code(), r"omittingEmptySubsequences: false\)\s+let numbers") == ["ServerVersion.swift"]
+    # and the version said under the button is made from the one the gate is held to: written once
+    written = [file.name for folder in (CORE, APP) for file in sorted(folder.rglob("*.swift"))
+               for _ in re.finditer(r"3\.0\.14|3, 0, 14", kept(file.read_text(encoding="utf-8")))]
+    assert written == ["ReplaceCopy.swift"]
 
 
 def test_every_press_on_a_source_asks_the_question():
@@ -238,6 +242,29 @@ def test_a_double_taps_second_tap_is_no_yes():
     assert asked.count(".disabled(") == 1, "out of reach, and nothing else"
 
 
+def test_a_replaces_one_line_is_held_from_the_press_on_either_device():
+    # a refusal can land with the question still sliding away: the row is held in the press that asked, before anything is
+    # awaited, and one line said once what covers the page has gone - "didn't start" by then, or "on its way" (GetTests)
+    sheet = bare(source(SHEET))
+    press = flat(body(sheet, "private func replaceCopy() {"))
+    assert ("case .success(let body): guard send(body) else { return } requests.holdGet(body.release.album) "
+            "replaced = true") in press
+    assert "await" not in press and "Task" not in press and flat(sheet).count("requests.holdGet(") == 1
+    # handed over once, as the question's sheet has gone - or this page before it
+    assert flat(body(sheet, "private func questionGone() {")) == (
+        "private func questionGone() { guard replaced else { return } replaced = false onQueued() }")
+    assert flat(sheet).count("onDismiss: { questionGone() }") == flat(sheet).count(".onDisappear { questionGone() }") == 1
+    # the phone's sheet holds nothing itself, and says that line as it has gone; the Mac says the same line
+    host = flat(bare(source(BUTTON)))
+    assert "holdGet" not in host and "if let line = requests.sheetGone() { player.say(line) }" in host
+    mac = flat(bare(source("Mac/Search/MacGetSources.swift")))
+    assert ("if get.request.search.find.replaces { navigation.sourcesQueued(get.request.id) "
+            "if let line = requests.sheetGone() { player.say(line) } return } "
+            # an ordinary Get's as it was
+            "guard navigation.sourcesQueued(get.request.id) else { return } "
+            "player.say(RequestWords.gotten(get.request.release.album)) }") in mac
+
+
 # ---------------------------------------------------------------------------- the question
 
 def test_cancel_is_what_the_keys_press():
@@ -292,16 +319,30 @@ def test_the_button_is_in_all_six_places_and_each_page_can_open_it():
 def test_the_button_downloads_nothing_and_opens_only_the_newest():
     text = flat(bare(source(BUTTON)))
     assert "enqueue(" not in text and "client.releaseGroup(mbid: group)" in text and text.count("try await") == 1
-    assert "guard lookup.ended(number, problem: found.problem), case .search(let find, let subtitle) = found else { return }" \
+    assert "guard ended(number, problem: found.problem), case .search(let find, let subtitle) = found else { return }" \
         in text
+    # why one opened nothing is said once, from the look-up, however many buttons for that album are drawn
+    model = text[:text.index("final class AnotherOpener")]
+    assert text.count("lookup.ended(") == 1 and "Notice.announce" not in text[len(model):]
+    assert ("guard lookup.ended(number, problem: problem) else { return false } "
+            "if let problem { Notice.announce(problem) } return true") in model
     # a page that stops showing lets it go, so Sources never opens over another
     host = text[text.index("struct FindAnotherHost: ViewModifier"):]
     assert ".onDisappear { another.stop() }" in host and host.count("another.stop()") == 2
     assert "if next == nil { opener.getting?.search.close() }" in host
+    # nor over an editor's "Discard changes?": let go as that goes up, in each of the three
+    assert ("editing: navigation.albumEdit?.id, about: about, asking: asking)) { (_: Front, _: Front) -> Void in "
+            "another.stop() }") in host
+    for name in ("Mac/Edit/MacEditWindow.swift", "Mac/Manage/MacNeedsALook.swift"):
+        editor = flat(bare(source(name)))
+        assert "album?.path, asking: askingDiscard))" in editor and "isPresented: $askingDiscard" in editor, name
+    phone = flat(bare(source("Edit/EditAlbumSheet.swift")))
+    assert "isPresented: $askingDiscard" in phone
+    assert "EditAlbumRoot(model: model, path: $path, queue: queue, asking: askingDiscard)" in phone
     # out of reach it is off with the rest - and on a deadwax too old to replace a copy, with why under it
     assert ".disabled(finding || offer == .tooOld || !reachability.online)" in text
-    assert "ForEach(ReplaceCopy.offWhy(offer, seesDetail: server.access.seesDetail), id: \\.self) { (line: String) in " \
-           "Text(line)" in text
+    assert "ForEach(ReplaceCopy.offWhy(offer, version: server.me?.version, seesDetail: server.access.seesDetail), " \
+           "id: \\.self) { (line: String) in Text(line)" in text
     assert "access: server.access, checks: checks, version: server.me?.version)" in text
 
 
@@ -309,7 +350,7 @@ def test_both_editors_stay_as_they_were_under_the_sources():
     # the phone's a sheet over the editor, the Mac's a page over it: neither closes it, and the phone's editor draws the
     # app's notice, which is under its sheet
     phone = flat(bare(source("Edit/EditAlbumSheet.swift")))
-    assert ".modifier(FindAnotherHost(about: model.album?.path))" in phone
+    assert ".modifier(FindAnotherHost(about: model.album?.path, asking: asking))" in phone
     assert ".overlay(alignment: .bottom) { EditNotice() }" in phone
     assert "if let notice = player.notice { Notice(text: notice)" in phone
     opens = flat(body(bare(source(BUTTON)), "func open(_ request: GetRequest, on navigation: AppNavigation) {"))

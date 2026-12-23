@@ -113,7 +113,7 @@ struct MacNeedsALook: View {
         }
         .modifier(NeedsLookLife(model: model))
         // (F4c) Find Another Copy - a row's, or the editor's beside it - opens its sources on a page over this one
-        .modifier(FindAnotherHost(about: editor?.album?.path))
+        .modifier(FindAnotherHost(about: editor?.album?.path, asking: askingDiscard))
         // typed work isn't lost by closing the window, nor by Back: Discard is asked for every other way it could go
         .modifier(MacEditHolding(model: editor))
         .task(id: Opening(id: navigation.macEdit(on: .needsALook)?.id, step: model.steps,
@@ -644,7 +644,7 @@ private struct MacNeedsLookList: View {
     /// (F4c) ...and what stands under it: a release to apply first, why the button is off, why its last press opened
     /// nothing - seen in the row, and said nowhere else in it.
     private func anotherSpoken(_ row: NeedsLook.DrawnRow) -> [String] {
-        ReplaceCopy.offerSpoken(offer(row), problem: another.problem(at: row.album.path),
+        ReplaceCopy.offerSpoken(offer(row), problem: another.problem(at: row.album.path), version: server.me?.version,
                                 seesDetail: server.access.seesDetail)
     }
 

@@ -4,6 +4,18 @@ import Foundation
 // `anotherGet`): the album's OWN pressing - the release its files are tagged with, found among its release group's - and
 // the search for another copy of it. Held to the web by Fixtures/requests/replace-vectors.json's `anothers`.
 
+/// The apps' own words here, with no twin on the web: its page is never newer than its server. (The web's are ReplaceCopy.)
+public enum AnotherWords {
+    /// Under the button that is off, for whoever runs deadwax: the version a replace needs - the one the button and every
+    /// answer are held to (ReplaceCopy.since) - and this server's own, as /me says it, where it can be read (App Design).
+    public static func needs(_ version: String?) -> String {
+        let since = ReplaceCopy.since.map { (number: Int) -> String in String(number) }.joined(separator: ".")
+        let needs = "Replacing a copy needs deadwax \(since) or later."
+        guard let version, ServerVersion.numbers(version) != nil else { return needs }
+        return "\(needs) This server is \(version)."
+    }
+}
+
 public enum AnotherCopy {
     /// What a press comes to once the album's pressings are in hand.
     public enum Found: Sendable, Equatable {

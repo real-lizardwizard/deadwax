@@ -201,7 +201,7 @@ def test_the_sheets_queue_bar_is_above_the_foot():
     assert "bottomBar" not in sheet and "queueBar(" not in sheet
     assert ("let queue = request.queue?.nav.map { (nav: NeedsLook.Nav) -> EditQueueBar in EditQueueBar(nav: nav, "
             "model: model) { (delta: Int) -> Void in take(delta, model: model) } } "
-            "EditAlbumRoot(model: model, path: $path, queue: queue)") in whole
+            "EditAlbumRoot(model: model, path: $path, queue: queue, asking: askingDiscard)") in whole
     bar = flat(body(sheet, "struct EditQueueBar: View {"))
     # ‹, "2 of 9" in the readout face, Skip › - flat accent words, each step's gate read here
     assert bar.count(".buttonStyle(DWButtonStyle())") == 2 and "kind:" not in bar
@@ -287,7 +287,8 @@ def test_the_macs_list_is_drawn_as_NeedsALook():
             "evidence: NeedsLookPage.evidence(row), another: anotherSpoken(row)), actions: anotherActions(row))") in listing
     #? ...and what stands under it said with the row: a release to apply first, why it is off, why its press opened nothing
     assert ("private func anotherSpoken(_ row: NeedsLook.DrawnRow) -> [String] { ReplaceCopy.offerSpoken(offer(row), "
-            "problem: another.problem(at: row.album.path), seesDetail: server.access.seesDetail) }") in listing
+            "problem: another.problem(at: row.album.path), version: server.me?.version, "
+            "seesDetail: server.access.seesDetail) }") in listing
     assert ".help(NeedsLookPage.help(row, chips: chips.map(\\.words)))" in listing
     # the title and every chip; else the first and how many more; else the title alone
     assert ("ViewThatFits(in: .horizontal) { titled(title, chips, shown: chips.count) titled(title, chips, shown: 1) "

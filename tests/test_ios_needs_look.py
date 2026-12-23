@@ -319,7 +319,7 @@ def test_the_editor_steps_through_the_queue_as_the_web_does():
     assert "scan: request.queue?.scan" in sheet
     # ‹, where it is, Skip or Next album - each through the editor's gate, typed work asked about first
     # (R12) the bar above the root's foot (EditQueueBar), the system's bottom toolbar gone with the grey
-    assert "bottomBar" not in sheet and "EditAlbumRoot(model: model, path: $path, queue: queue)" in sheet
+    assert "bottomBar" not in sheet and "EditAlbumRoot(model: model, path: $path, queue: queue, asking: askingDiscard)" in sheet
     assert ".disabled(!nav.back || !model.canStep)" in sheet and ".disabled(!nav.on || !model.canStep)" in sheet
     assert "pendingStep = delta" in sheet and "askingDiscard = true" in sheet
     assert "queue.go(by: delta, gate: model.stepGate)" in swift_like(sheet, "take")

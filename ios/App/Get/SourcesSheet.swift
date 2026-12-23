@@ -293,6 +293,8 @@ struct SourcesPage: View {
         // the backstop: however the sheet went (swiped away, a Get handing over), the search goes with it - (R7) never
         // the dock's, whose tab switched away comes back to it: its Get's end lets it go (AppNavigation.endSources)
         .onDisappear { if !docked { model.close() } }
+        // (F4c) ...and this page gone before its question had: what was asked for is still handed over, and said
+        .onDisappear { questionGone() }
         // the floor's word landing after the sheet opened: the chips become it, unless already tapped
         .onChange(of: settings.settings?.floor) { _, landed in
             guard let landed, !touched else { return }
@@ -328,11 +330,7 @@ struct SourcesPage: View {
         // answer landing under it (SourcesSearch)
         .appSheet(item: Binding(get: { model.question }, set: { (next: CopyQuestion?) -> Void in
             if next == nil { model.away() }
-        }), onDismiss: {
-            guard replaced else { return }
-            replaced = false
-            onQueued()
-        }) { (question: CopyQuestion) in
+        }), onDismiss: { questionGone() }) { (question: CopyQuestion) in
             ReplaceCopySheet(question: question, isUp: { model.isUp(question) }, cancel: { model.away() },
                              replace: { replaceCopy() })
                 .macSheet()
@@ -696,15 +694,27 @@ struct SourcesPage: View {
     }
 
     /// (F4c) "Get and Replace": the one download the question named, asked for in the press - its sheet going, then this
-    /// page - or why nothing was.
+    /// page - or why nothing was. Its line is held from this very press, on either device (RequestsModel.holdGet), and said
+    /// once what covers the page has gone: deadwax's refusal can land while the question is still sliding away, and "on its
+    /// way" would not be true by then.
     private func replaceCopy() {
         guard online, let said = model.replace() else { return }
         switch said {
-        case .success(let body): replaced = send(body)
+        case .success(let body):
+            guard send(body) else { return }
+            requests.holdGet(body.release.album)
+            replaced = true
         case .failure(let why):
             notAsked = why
             Notice.announce(why.said)
         }
+    }
+
+    /// The question's sheet has gone: a copy asked for by it is handed over, once, and this page goes as after any Get.
+    private func questionGone() {
+        guard replaced else { return }
+        replaced = false
+        onQueued()
     }
 
     /// The download asked for, once per search: its row up in Requests from here on. One that couldn't be asked at all

@@ -116,8 +116,11 @@ def test_the_page_draws_sources_with_no_stack_title_bar_or_second_search_again()
     # ((S2) and the Mac's table handed in as its `list` - test_the_page_hands_its_parts_to_the_macs_drawing_...)
     assert ("SourcesPage(request: get.request, kept: get.choices, onPage: true, onJoined: { "
             "navigation.sourcesQueued(get.request.id) }, list: { (parts: SourcesOnPage) -> AnyView in "
-            "AnyView(MacSourcesOnPage(parts: parts, aside: aside)) }) { guard navigation.sourcesQueued(get.request.id) "
-            "else { return } player.say(RequestWords.gotten(get.request.release.album)) } "
+            #? (F4c) a copy to replace one says the line held since its press (tests/test_ios_find_another_ask.py)
+            "AnyView(MacSourcesOnPage(parts: parts, aside: aside)) }) { if get.request.search.find.replaces { "
+            "navigation.sourcesQueued(get.request.id) if let line = requests.sheetGone() { player.say(line) } return } "
+            "guard navigation.sourcesQueued(get.request.id) else { return } "
+            "player.say(RequestWords.gotten(get.request.release.album)) } "
             ".id(get.request.id)") in sources
     # no stack of its own nested in the page (the album's stack is the page's), and no hold on Escape: the panel's, then
     # the page's

@@ -176,7 +176,9 @@ def test_the_notice_is_the_players_own_say_and_the_player_is_as_it_was():
         "func say(_ words: String) { noticeShown += 1 let shown = noticeShown notice = words Notice.announce(words) "
         "Task { try? await Task.sleep(for: .seconds(Notice.seconds)) if shown == noticeShown { notice = nil } } }")
     # the phone's once the sheet has gone, the Mac's as the dock's Get ends, a refusal's through RequestsModel's hook
-    assert code(GROUP).count("player.say(") == 1 and code(MAC_TAB).count("player.say(") == 1
+    # - and (F4c) the Mac's other one, of a copy asked for to replace yours: what RequestsModel says of it
+    assert code(GROUP).count("player.say(") == 1 and code(MAC_TAB).count("player.say(") == 2
+    assert "if let line = requests.sheetGone() { player.say(line) }" in code(MAC_TAB)
     assert "requests.notice = { [weak player] (words: String) -> Void in player?.say(words) }" in code(APP_ROOT)
     model = code(MODEL)
     assert "@ObservationIgnored var notice: ((String) -> Void)?" in model
@@ -218,7 +220,8 @@ def test_the_macs_dock_get_ends_and_the_page_stays_in_front():
     # only when it ended the dock's Get - ((S3) the page's Sources, the album's and Requests', since)
     assert ("SourcesPage(request: get.request, kept: get.choices, onPage: true, onJoined: { "
             "navigation.sourcesQueued(get.request.id) }, list:") in code(MAC_TAB)
-    assert ("{ guard navigation.sourcesQueued(get.request.id) else { return } "
+    #? (F4c) after a copy to replace one, whose line is the one held since its press (test_ios_find_another_ask.py)
+    assert ("return } guard navigation.sourcesQueued(get.request.id) else { return } "
             "player.say(RequestWords.gotten(get.request.release.album)) }") in code(MAC_TAB)
     # the Get's end is the dock's own as before: its search let go - ((S3) its tabs with it) - no tab jumped to
     #? (U8d) and a manual search's end said to Requests' toolbar (`manualOver`) - a page's says nothing
@@ -243,7 +246,7 @@ def test_a_join_from_choose_a_source_says_no_on_its_way():
     # a Get or a pick hands over through onQueued, a Join through onJoined where the opener gives one - nothing else
     #? (F4c) and once more, a copy to replace one asked for: its question's sheet gone first
     assert page.count("onQueued()") == 2 and page.count("(onJoined ?? onQueued)()") == 1
-    assert "onDismiss: { guard replaced else { return } replaced = false onQueued() })" in page
+    assert "private func questionGone() { guard replaced else { return } replaced = false onQueued() }" in page
     get = body(page, "private func get(_ candidate: Candidate, shown: [Candidate]) -> Bool {")
     assert "onQueued()" in get and "onJoined" not in get
     assert "var onJoined: (() -> Void)? = nil" in page and page.count("var onJoined: (() -> Void)? = nil") == 2
@@ -354,9 +357,10 @@ def test_the_phones_sheet_holds_its_get_until_it_has_gone():
     assert model.count("held.hold(") == 2 and model.count("held.gone(") == 1 and model.count("held = SheetHold()") == 2
     assert model.count("held.saysRefusalNow(") == 1
     assert "func refused(" not in model
-    #? (F4c) and Find Another Copy's sheet, over any page, held the same way - never a Join, which it hasn't
+    #? (F4c) and a copy to replace one, held from its question's red button in Sources itself, its line said as the phone's
+    #? sheet over any page has gone, and on the Mac as the question has - never a Join, which it hasn't
     another = "Get/FindAnother.swift"
-    for name, more in (("holdGet(", [another]), ("holdJoin()", []), ("sheetGone()", [another])):
+    for name, more in (("holdGet(", [SHEET]), ("holdJoin()", []), ("sheetGone()", [another, MAC_TAB])):
         assert using(name) == sorted([GROUP, MODEL] + more), name
     core = code("RequestOverlays.swift", CORE)
     assert body(core, "public func refused(_ key: String) -> Bool {") == (
