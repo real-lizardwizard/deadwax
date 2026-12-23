@@ -13052,12 +13052,15 @@ The rest can be brought about from the web app and this one.
   and something under Done. Clear Done takes the Done rows and leaves that one - here and on the web.
 - **1353 Without the permissions.** (Both.) **Not done yet - nobody has seen this.** Only with logins on, and a person
   who isn't an admin to sign in as here; the ticks are People's, on the web. As that person, with **Get albums** and
-  **Look after the library** both on, start one on the web and cancel it. Then take **Look after the library** off:
-  neither button, and "Answering this needs Look after the library - ask an admin." With that one back on and **Get
-  albums** off: neither again, and "Getting albums is off for you - ask an admin."
-- **1354 The purple button.** (Both.) **Not done yet - nobody has seen this.** With two rows under Needs Attention that
-  have **Try Another Source** - one that replaces a copy and an ordinary download, both cancelled by you - one of those
-  buttons is purple, the first row's.
+  **Look after the library** both on, start one on the web and cancel it. Then take **Look after the library** off.
+  Requests doesn't ask what you may do again, so the buttons stay until the app does: on the iPhone, put it away and
+  open it again; on the Mac, quit deadwax and open it again. Then neither button, and "Answering this needs Look after
+  the library - ask an admin." With that one back on and **Get albums** off, the same again: neither, and "Getting
+  albums is off for you - ask an admin."
+- **1354 The purple button.** (Both.) **Not done yet - nobody has seen this.** With two rows under Needs Attention, both
+  cancelled by you with a source left - one that replaces a copy, whose button is **Try Another Source**, and an
+  ordinary download, whose button is **Another Source · 3 Left** or however many are left - one of those two buttons is
+  purple, the first row's.
 - **1355 VoiceOver.** (Both.) **Not done yet - nobody has seen this.** On the one you cancelled in 1342: the row is read
   once with what it was for and why it stopped, its buttons among its actions. If a copy ever waits (**may never come
   up**): its sentence and counts are read with it, and as Replace Anyway asks, the question is spoken and the actions

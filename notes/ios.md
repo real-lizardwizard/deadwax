@@ -45909,17 +45909,29 @@ DeadwaxAudio; the app stays 0.13 (13).
   lines that stand where a button would. `looksAfter` is false unless a page says otherwise, so a page that forgot it
   would hide the answers, never show them to somebody who can't use them;
   tests/test_ios_find_another_requests.py holds every call to it.
-- **An answer on its way** is `RequestOverlays.answering`: the answer pressed and the state it was pressed in. A look takes
-  it down once the row has moved or no longer takes it (`replaceAnswered`). `unanswered` marks one whose reply never came;
-  the next look that shows it untaken puts it in `answersLost`, and only then does the row say anything. `refusedIn`
-  remembers the state a refusal was said in, so its line goes when the row moves on.
-- **`questioned`** is the row Replace Anyway's question may still stand on: the key is the page's own state, never the
-  cancel question's, and each new board is asked again.
+- **What a row showed as it was pressed** is `ReplaceSeen`: the state, and the peer whose copy it was. A row's key
+  outlives both (the next source's copy is the same download's), so an answer and a question hold on to this.
+- **An answer, from its press to its end, is RequestOverlays' alone** (FindAnotherRequestsTests):
+  - `press` says what a press comes to. **Sent**, laid over its row with a number of its own (`Answering.press`).
+    **Stale**, when the row pressed isn't how the download stands now: an open menu holds an older row, and `replace` is
+    Try Again on one that couldn't be placed but Replace Anyway on one the check wasn't sure of, so nothing is sent and a
+    look is asked for. **Ignored**, for a row already busy. `question` is the same for Replace Anyway's question.
+  - A look takes the answer down once the row has moved, no longer takes it (`Answering.taken(by:)`, the web's
+    `answered`) or is another peer's copy.
+  - `answerFailed`: a refusal gives the buttons back and is said only where the row still shows what it showed as it was
+    pressed (`refusedIn`), and goes once it moves on. **No reply** (`Answering.unheard`: the phone stopped waiting, or the
+    connection dropped, `NoAnswer.lost`) isn't a refusal: the row goes on waiting, and `reconcile` says so only if the
+    next look shows the answer untaken. A connection never made is a refusal. A Get and an ordinary download's Another
+    Source keep `RequestOverlays.unanswered`, which a dropped connection isn't.
+  - `letGo` drops the one press whose 15 seconds are up, never a later one of the same answer in the same state.
+- **`questioned`** is the row Replace Anyway's question may still stand on: the page keeps a `ReplaceQuestion` - the key
+  and what the row showed as it was opened - never the cancel question's, and each new board is asked again. Another
+  peer's copy on the same row lets the question go.
 
 ### App
 
-- **RequestsModel.answer** draws the wait in the tap and sends once. A refusal puts the buttons back with its words; no
-  reply keeps the wait and looks (`kick`); 15 seconds with neither lets go, as every overlay does.
+- **RequestsModel.answer** draws the wait in the tap, sends once, and keeps the clock and the looks (`kick` after every
+  end, and for a stale press). It decides nothing: every rule is Core's, above, and the row's line is `overlays.problems`.
 - **The phone's card**: the sentence in the warning amber, its counts, whoever-runs' detail folded under it; the answers
   stacked or side by side (ButtonPair); the question in the buttons' place, its two answers outside the card's one
   VoiceOver element (CardQuestion, now both questions').
@@ -45962,7 +45974,14 @@ it from a constant - it happened to Sources' title in the last merge, whose fixt
 ios/scripts/caught-words.cjs now stands behind the readers of 23 scripts: 490 patterns, 90 of them of a shape an
 expression could satisfy. A group that caught a whole `{...}` stops the script, naming the file, the pattern and what it
 caught. A group whose own source begins with a brace asked for one and is left alone: care's block of a row's chips, read
-as code, says so now. ui/test/ioscaught.sim.cjs holds the rule and that every reader goes through it.
+as code, says so now. ui/test/ioscaught.sim.cjs holds the rule and that every reader goes through it. **Its list is
+closed**: every ios/scripts/export-* either requires caught-words.cjs or is named there with why it needn't, so a new script,
+whatever its reader is called, is red until it is one or the other - and one named as reading nothing by pattern is red once
+it does.
+
+**Its limit**: only a group that is an expression WHOLE is refused. A constant with words around it (`{LABEL} now`) is let
+through, since a label with a name or a count in it (`Get {name}`) is caught the same way and some patterns are written over
+one; the fixture then holds the braces, and only its own suite, or a look at its diff, would say.
 
 **The deck's four are apart from the 490**: export-deck-vectors.cjs reads four labels an expression could satisfy
 (`looks.title`, `windDown`, `notes.look` and `notes.windDown` of deck/words.json) and is not guarded, since made.json holds
@@ -45974,9 +45993,34 @@ Not covered: export-artist-vectors.cjs' and export-error-words.cjs' readers, who
 expression can; export-visualizer-vectors.cjs, which takes code whole and no words; and every `sourceHas`/`says`, which
 look for the words themselves. Every fixture came out as it was.
 
+### After review (23 Dec)
+
+Nine findings, three of them medium (1-3). The four in the code (1-4) are rules of Core's, each with a test seen red once:
+
+1. Replace Anyway's question was tied to the row's key alone, so it could stand over the next source's copy, never asked
+   about: it is tied to the state and the peer too.
+2. An answer was read against the board's newest state and not the row pressed: a stale Try Again could have replaced a
+   held copy unasked. A row that isn't how the download stands sends nothing.
+3. A dropped connection was said as a refusal, though deadwax may have the answer; and a refusal could be said on a row
+   that had already moved on. Both as above.
+4. The 15 seconds of one press could drop a later one like it: presses are numbered.
+5. and 6. Checks 1353 and 1354 asked for what couldn't come about: an ordinary row's button is Another Source · N Left, and
+   Requests never asks for the permissions again (`refreshMe` runs as the app comes to the front, as Settings first shows
+   on the Mac, after a song fails and after a managing page's 403, among others). That is as it was, and unchanged.
+7. and 8. These notes named a rule that doesn't exist; the exporters' guard had no word of its limit and an open list.
+9. The model held the decisions of 2, 3 and 4, with only source pins on them: they are Core's now.
+
+**Waits for main's 3.0.18**: a board drawn before the first look after coming back. The app put away for an hour comes back
+with its last board, and until deadwax answers the first look the row, the question and the jobs in hand all agree with each
+other and may all be old: rules 1 and 2 compare the row with what the app last heard, and can't tell. Only deadwax can.
+3.0.18 has an answer say the state and the peer of the row it was pressed on, and refuses one the download has left behind;
+until it is here, an answer pressed in that moment is taken for whatever the download stands at now.
+
 ### Not verified
 
 - Nothing here has been drawn on a screen, or run against a real deadwax or slskd (docs/ios.md, checks 1342-1357).
+- Whether Catalyst says it came to the front as the Mac app is switched back to, so whether that alone asks for the
+  permissions again there: check 1353 quits and opens it instead.
 - An answer still waiting on the release's lock when the app gives up after 60 s brings the buttons back with the timeout
   sentence, though deadwax may still take it later; a second press then gets the 409's own sentence (App Design: left as
   it is).
