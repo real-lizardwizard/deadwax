@@ -1,5 +1,6 @@
 import type { DownloadJob } from '../api/types'
 import { isActive } from './jobs'
+import { staysListed } from './replaceCopy'
 
 /**
  * Optimistic overlays for the downloads panel.
@@ -173,7 +174,9 @@ export function reconcile(jobs: readonly DownloadJob[], overlays: Overlays): Ove
 
 /** The finished jobs "clear finished" would remove. */
 export function finishedIds(jobs: readonly DownloadJob[]): number[] {
-  return jobs.filter((job) => !isActive(job)).map((job) => job.id)
+  //? (F4b) never a replace that waits for an answer: the server keeps its row (lib/replaceCopy.ts staysListed), and
+  //? hiding it here would take away the only way to answer it until the overlay ran out
+  return jobs.filter((job) => !isActive(job) && !staysListed(job)).map((job) => job.id)
 }
 
 export function withAdded(set: ReadonlySet<number>, ids: readonly number[]): Set<number> {

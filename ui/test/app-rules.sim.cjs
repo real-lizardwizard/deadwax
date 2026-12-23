@@ -539,7 +539,7 @@ console.log('\nan album page is memoised on what it reads of the player')
     //? 2.0.0-player.47: and Now Playing, which a phone's Managing pages' `live` reads as the visualizer)
     //? 2.0.0-player.59: and whether Navidrome lists songs, which a section page's shownPick reads)
     //? 2.0.0-player.61: the permissions in admin's place - an album page's Edit, the Managing pages read them)
-    [/const playingId = player\.track\?\.id \?\? null/.test(app), /\[nav, status, playingId, player\.playing, sourcesOpen, pageShown, desktop, sourcesGroup, sourcesPressing, perms, editOpen, edit, refreshes, visualizerShown, sheetOpen, artistOpen, artistManage, artistRefreshes, hasSongs\],\s*\)/.test(app), /\[nav, player, status\]/.test(app)], [true, true, false])
+    [/const playingId = player\.track\?\.id \?\? null/.test(app), /\[nav, status, playingId, player\.playing, sourcesOpen, pageShown, desktop, sourcesGroup, sourcesPressing, perms, editOpen, edit, refreshes, visualizerShown, sheetOpen, artistOpen, artistManage, artistRefreshes, hasSongs, another\],\s*\)/.test(app), /\[nav, player, status\]/.test(app)], [true, true, false])
   const page = code(read('player/AlbumPage.tsx'))
   check('...which is all an album page reads of it (read more there, and key the memo on it too)',
     [...new Set([...page.matchAll(/\bplayer\.(\w+)/g)].map((match) => match[1]))].sort(), ['playTracks', 'playing', 'track'])
@@ -1331,7 +1331,7 @@ console.log('\nGet: the Sources sheet, a download from the tap, and Requests')
   check('...the Sources element handed that, its opener, its own open and how it is drawn (2.0.0-player.19), and the visualizer over it (.20)',
     /<Sources open=\{sourcesOpen\} request=\{getting\} opener=\{sourcesOpener\} onClose=\{closeSources\} onQueued=\{gotten\} panel=\{panel\} covered=\{panelsCovered\} \/>/.test(app), true)
   check('a card\'s Get asks for the download, then hands over - in the tap, nothing awaited',
-    [/onClick=\{\(\) => onGet\(candidate\)\}/.test(card), /const get = \(candidate: Candidate\) => \{\s*if \(state\.download\(candidate, shown\)\) onQueued\(\)\s*\}/.test(sheet)], [true, true])
+    [/onClick=\{\(event\) => onGet\(candidate, event\)\}/.test(card), /const get = \(candidate: Candidate\) => \{\s*if \(state\.download\(candidate, shown\)\) onQueued\(\)\s*\}/.test(sheet)], [true, true])
   const ask = /function ask\([^)]*\): boolean \{([\s\S]*?)\n  \}/.exec(hook)?.[1] ?? ''
   check('...and the hook asks requestDownload straight away (the pending row is up from the tap), with up to ten runners-up as shown',
     [/requestDownload\(\{/.test(ask), /\bawait\b/.test(ask.slice(0, ask.indexOf('requestDownload('))), /release: \{ \.\.\.release \}/.test(ask), /\.slice\(0, 10\)/.test(ask)],
@@ -1881,7 +1881,7 @@ console.log('\nediting an album on a desktop: the Edit panel, a side panel by th
   const page = code(read('player/AlbumPage.tsx'))
   //? (2.0.0-player.47: drawn on both frames - a phone's sheet, as the artist page's panel is)
   check('drawn after Info, on both frames - a side panel on a desktop, a sheet over the whole screen on a phone',
-    [/\n\s*<EditPanel open=\{editOpen\} request=\{edit\} opener=\{editOpener\} onClose=\{closeEdit\} onChanged=\{albumChanged\} panel=\{panel\} covered=\{panelsCovered\} \/>\n/.test(app),
+    [/\n\s*<EditPanel open=\{editOpen\} request=\{edit\} opener=\{editOpener\} onClose=\{closeEdit\} onChanged=\{albumChanged\} panel=\{panel\} covered=\{panelsCovered\} another=\{another\} \/>\n/.test(app),
       /desktop && <EditPanel\b/.test(app), app.indexOf('<EditPanel') > app.indexOf('<InfoSheet'), files.filter((file) => file !== 'app/App.tsx' && /<EditPanel\b/.test(code(read(file))))],
     [true, false, true, []])
   //? (2.0.0-player.47: an admin's on both frames - after Play and Shuffle on a desktop, in the bar beside the pin on a phone;
@@ -2147,7 +2147,7 @@ console.log('\nNeeds a look: the review queue in the app, on a desktop (2.0.0-pl
     [2, true, true, true, true, 3])
   check('the pages memo is keyed on what the queue page reads (admin, the page shown, the panel and its request)',
     //? (2.0.0-player.61: the permissions in admin's place)
-    [/\[nav, status, playingId, player\.playing, sourcesOpen, pageShown, desktop, sourcesGroup, sourcesPressing, perms, editOpen, edit, refreshes, visualizerShown, sheetOpen, artistOpen, artistManage, artistRefreshes, hasSongs\]/.test(app),
+    [/\[nav, status, playingId, player\.playing, sourcesOpen, pageShown, desktop, sourcesGroup, sourcesPressing, perms, editOpen, edit, refreshes, visualizerShown, sheetOpen, artistOpen, artistManage, artistRefreshes, hasSongs, another\]/.test(app),
       /page\.kind === 'queue' \? queueView\(tab, page\)/.test(app)],
     [true, true])
 }
@@ -2232,7 +2232,7 @@ console.log('\nServer settings and the log in the app, on a desktop (2.0.0-playe
       /const MANAGING_KINDS: readonly PageKind\[\] = \['queue', 'care', 'people', 'settings', 'log'\]/.test(app)],
     [true, true, true, true])
   check('the pages memo is keyed on what they read - the visualizer, and Now Playing, too',
-    [/page\.kind === 'settings' \? settingsView\(tab\) : page\.kind === 'log' \? logView\(tab\)/.test(app), /refreshes, visualizerShown, sheetOpen, artistOpen, artistManage, artistRefreshes, hasSongs\]/.test(app)], [true, true])
+    [/page\.kind === 'settings' \? settingsView\(tab\) : page\.kind === 'log' \? logView\(tab\)/.test(app), /refreshes, visualizerShown, sheetOpen, artistOpen, artistManage, artistRefreshes, hasSongs, another\]/.test(app)], [true, true])
 }
 
 console.log('\nthe artist page, as the main page had it (2.0.0-player.45)')
@@ -2736,7 +2736,7 @@ console.log('\nGet, as the main page had it (2.0.0-player.41)')
   //? Format: You's, kept on deadwax, sent with every search - the main page's storage never read for it
   const run = /async function run\([^)]*\) \{([\s\S]*?)\n  \}/.exec(hook)?.[1] ?? ''
   check('Format: the search sends You\'s, read as it begins - waited for only while deadwax is being asked - and nothing after a superseded wait',
-    [/formatPreference: formatPreferenceNow/.test(sheet), /const asked = formatNow\.current\(\)\s*const format = typeof asked === 'string' \? asked : await asked\s*if \(!request\.current\(\)\) return\s*const result = await api\.findCandidates\(\s*\{ \.\.\.release, query_override: override, format_preference: format \}/.test(run),
+    [/formatPreference: formatPreferenceNow/.test(sheet), /const asked = formatNow\.current\(\)\s*const format = typeof asked === 'string' \? asked : await asked\s*if \(!request\.current\(\)\) return\s*const result = await api\.findCandidates\(\s*\{ \.\.\.release, query_override: override, format_preference: format, \.\.\.\(replaces \? \{ replaces \} : \{\}\) \}/.test(run),
       /readDownloadDefaults/.test(hook)],
     [true, true, false])
   //? (review) a desktop panel stays open across Gets and pressings: only its opening asked, so a Format

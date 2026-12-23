@@ -8,6 +8,9 @@ import { DeleteAlbumDialog } from '../components/DeleteAlbumDialog'
 import type { ViewerImage } from '../components/ArtViewer'
 import { GetArtButton, GetDiscArtButton, GetLyricsButton, coverSources } from '../components/LibraryParts'
 import { MetadataEditor, type QueueContext } from '../components/MetadataEditor'
+import { isAudioIssue } from '../lib/audioCheck'
+import { FindAnotherButton } from './FindAnother'
+import type { FindAnother } from './useFindAnother'
 import { TrackTagEditor } from '../components/TrackTagEditor'
 import { useLibrary } from '../hooks/useLibrary'
 import { useTrackDetails } from '../hooks/useTrackDetails'
@@ -214,9 +217,12 @@ export function EditPanel({
   onChanged,
   panel = 'column',
   covered = false,
+  another,
 }: {
   open: boolean
   request: EditRequest | FolderRequest | null
+  /** (F4b) Find another copy, App's one lookup: the Release tab's line for one of the audio check's issues offers it */
+  another?: FindAnother | undefined
   opener?: { current: HTMLElement | null } | undefined
   onClose: () => void
   onChanged: (change: AlbumChange) => void
@@ -910,6 +916,20 @@ export function EditPanel({
                   onApplied={releaseApplied(request, subject)}
                   onIgnore={fine ? ignoreAlbum : undefined}
                   onUnignore={fine ? unignoreAlbum : undefined}
+                  //? (F4b) Sources puts this panel away, and the button with it: focus goes back to what opened the
+                  //? panel (a Needs a look row, the album page's Edit), which is still there when Sources closes
+                  findAnother={another ? (code, outstanding) => code === outstanding.find(isAudioIssue) && (
+                    <FindAnotherButton
+                      album={subject}
+                      outstanding={outstanding}
+                      permissions={permissions}
+                      checks={library.audioCheck?.available !== false}
+                      another={another}
+                      name={[subject.artist, subject.album].filter(Boolean).join(' - ') || subject.path}
+                      opener={() => opener?.current ?? null}
+                      wrap="app-find-another metadata-issue-another"
+                    />
+                  ) : undefined}
                 />
               </div>
 

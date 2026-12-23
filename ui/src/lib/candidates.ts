@@ -192,8 +192,19 @@ export function qualityRank(candidate: Candidate): number[] {
 /**
  * The list in the chosen order. Always a copy; ties keep the server's order, which is the match
  * score - so "Highest quality" among equals still puts the better match first.
+ *
+ * (F4b) The peers LEFT OUT of a search for another copy (`left_out` - the copy you have came from them, or
+ * theirs was refused before) stay last whatever the order, as the server sent them: a card that can't be
+ * got is never above one that can, and never the top of the list a best match or a pick is read from.
  */
 export function sortCandidates(candidates: readonly Candidate[], sort: CandidateSort): Candidate[] {
+  const list = ordered(candidates, sort)
+  return list.some((candidate) => candidate.left_out)
+    ? [...list.filter((candidate) => !candidate.left_out), ...list.filter((candidate) => candidate.left_out)]
+    : list
+}
+
+function ordered(candidates: readonly Candidate[], sort: CandidateSort): Candidate[] {
   const list = [...candidates]
   if (sort === 'score') return list
   if (sort === 'size_desc') return list.sort((a, b) => b.total_size - a.total_size)

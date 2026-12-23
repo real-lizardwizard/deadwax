@@ -1,6 +1,8 @@
-import { useState } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 
-import { GET_OFF, gets } from '../lib/permissions'
+import type { ReplaceAnswer } from '../api/types'
+import { GET_OFF, can, gets } from '../lib/permissions'
+import { NOT_NOW, REPLACE_ANYWAY_QUESTION, REPLACE_OFF, TO_REPLACE, type ReplaceButton } from '../lib/replaceCopy'
 import type { RequestRow } from '../lib/requestsView'
 import { CloseIcon, PlayIcon } from '../player/icons'
 import { TELL } from '../lib/errorWords'
@@ -131,6 +133,7 @@ export function DownloadingCard({ row, onCancel, asking = false, onKeep, onConfi
         <span class="app-job-title" dir="auto">{row.title}</span>
         <span class="app-job-line" dir="auto">{row.line}</span>
         {row.askedBy && <span class="app-job-line" dir="auto">{row.askedBy}</span>}
+        {row.replace?.note && <span class="app-job-line" dir="auto">{row.replace.note}</span>}
         {row.notice && <span class="app-job-line is-warning" dir="auto">{row.notice}</span>}
         <JobBar progress={row.progress} />
         <span class="app-job-data">{row.data}</span>
@@ -154,6 +157,7 @@ export function WaitingCard({ row, onCancel, asking = false, onKeep, onConfirm }
         <span class="app-job-title" dir="auto">{row.title}</span>
         <span class={`app-job-line${toneClass(row)}`} dir="auto">{row.line}</span>
         {row.askedBy && <span class="app-job-line" dir="auto">{row.askedBy}</span>}
+        {row.replace?.note && <span class="app-job-line" dir="auto">{row.replace.note}</span>}
         {row.notice && <span class="app-job-line is-warning" dir="auto">{row.notice}</span>}
       </div>
       <CancelButton row={row} onCancel={onCancel} asking={question} />
@@ -172,9 +176,12 @@ export function WaitingCard({ row, onCancel, asking = false, onKeep, onConfirm }
 export function AttentionCard({
   row,
   onRetry,
+  onAnswer,
 }: {
   row: RequestRow
   onRetry: (row: RequestRow, samePeer: boolean) => void
+  /** (F4b) an answer to a download that replaces a copy (lib/replaceCopy.ts) */
+  onAnswer?: (row: RequestRow, answer: ReplaceAnswer) => void
 }) {
   //? (2.0.0-player.61) Another source and Same source again start a download: Get albums' - without it, its words in their place
   const access = useAccess()
@@ -182,7 +189,42 @@ export function AttentionCard({
   //? (2.0.4) the job's own words under its reason for whoever runs deadwax; "Tell whoever runs deadwax." for anyone else
   const runs = seesDetail(access)
   const nextPeer = getsAlbums ? row.nextPeer : null
-  const askAgain = getsAlbums ? row.askAgain : null
+  /*
+   * (F4b) A download that replaces a copy: its own sentence and counts, and the answers the server lists as
+   * buttons. Every answer is Look after the library's (it ends in songs being deleted, or settles one that
+   * would), and "Try another source" starts a download too, so it needs Get albums as well - the server asks
+   * the same. "Replace anyway" asks once more, IN the card, as a cancel does: never window.confirm().
+   */
+  const replace = row.replace
+  const looksAfter = can(access.permissions, 'library')
+  const answers: ReplaceButton[] = replace && looksAfter ? replace.buttons.filter((button) => button.answer !== 'another' || getsAlbums) : []
+  //? (review, L3) "Same source again" on such a row starts the replace again, which is Look after the library's too
+  //? (the server refuses it otherwise): without it, no button - and why, as for the answers
+  const askAgain = getsAlbums && (!replace || looksAfter) ? row.askAgain : null
+  //? (review, L4) "Try another source" withheld for want of Get albums says so, as the usual next source does - a
+  //? refused copy's row has no other way on, and drew neither a button nor a word
+  const anotherOff = replace !== null && looksAfter && !getsAlbums && replace.buttons.some((button) => button.answer === 'another')
+  const replaceOff = replace !== null && !looksAfter && (replace.buttons.length > 0 || row.askAgain !== null)
+  //? what the download is for comes before what became of it; that the next source is being asked, after
+  const purpose = replace?.note === TO_REPLACE ? replace.note : null
+  const waits = replace !== null && (replace.state === 'held' || replace.state === 'paused' || replace.state === 'stopped')
+  const [asking, setAsking] = useState<ReplaceAnswer | null>(null)
+  const question = asking !== null && answers.some((button) => button.answer === asking && button.asks) && !row.busy
+  const press = (button: ReplaceButton) => {
+    if (row.busy) return
+    if (button.asks) setAsking(button.answer)
+    else onAnswer?.(row, button.answer)
+  }
+  const drawn = answers.length + (askAgain ? 1 : 0) + (nextPeer ? 1 : 0)
+  //? the question takes the buttons' place, and focus with it: to "Not now" as it opens, back to the button as it shuts
+  const notNow = useRef<HTMLButtonElement>(null)
+  const asker = useRef<HTMLButtonElement>(null)
+  const wasAsking = useRef(false)
+  useEffect(() => {
+    if (question) notNow.current?.focus()
+    else if (wasAsking.current) asker.current?.focus()
+    wasAsking.current = question
+  }, [question])
   return (
     <div class="app-card app-job is-attention">
       <div class="app-job-top">
@@ -193,14 +235,58 @@ export function AttentionCard({
           {row.askedBy && <span class="app-job-line" dir="auto">{row.askedBy}</span>}
           {/* (damaged downloads) what deadwax did of itself before it stopped - a damaged copy refused - in amber */}
           {row.notice && <span class="app-job-line is-warning" dir="auto">{row.notice}</span>}
+          {/* (F4b) a copy that waits for an answer: the server's sentence, its counts, and for whoever runs deadwax the plan's own words */}
+          {waits && replace?.words && <span class="app-job-line is-warning" dir="auto">{replace.words}</span>}
+          {replace?.counts && <span class="app-job-line" dir="auto">{replace.counts}</span>}
+          {waits && runs && replace?.detail && <span class="app-error-detail">{replace.detail}</span>}
+          {purpose && <span class="app-job-line" dir="auto">{purpose}</span>}
           {row.reason &&
             errorLine(row.reasonTell && !runs ? `${row.reason} ${TELL}` : row.reason, runs ? row.reasonDetail : null, { as: 'span', class: 'app-job-reason' })}
           {row.problem && errorLine(row.problem, runs ? row.problemDetail : null, { as: 'span', class: 'app-job-reason' })}
-          {!getsAlbums && (row.nextPeer || row.askAgain) && <span class="app-job-line app-get-off" dir="auto">{GET_OFF}</span>}
+          {replace?.note && !purpose && <span class="app-job-line" dir="auto">{replace.note}</span>}
+          {!getsAlbums && (row.nextPeer || row.askAgain || anotherOff) && <span class="app-job-line app-get-off" dir="auto">{GET_OFF}</span>}
+          {replaceOff && <span class="app-job-line app-get-off" dir="auto">{REPLACE_OFF}</span>}
         </div>
       </div>
-      {(nextPeer || askAgain) && (
-        <div class={`app-job-actions${nextPeer && askAgain ? '' : ' is-single'}`}>
+      {question && (
+        <div class="app-job-confirm" id={confirmId(row)} role="group" aria-label={`Replace ${row.title}?`}>
+          <span class="app-job-confirm-text">{REPLACE_ANYWAY_QUESTION}</span>
+          <div class="app-job-actions">
+            <button type="button" ref={notNow} class="app-job-action is-secondary" onClick={() => setAsking(null)}>
+              <span class="app-job-action-label">{NOT_NOW}</span>
+            </button>
+            <button
+              type="button"
+              class="app-job-action is-secondary is-danger"
+              onClick={() => {
+                const answer = asking
+                setAsking(null)
+                if (answer) onAnswer?.(row, answer)
+              }}
+            >
+              <span class="app-job-action-label">{answers.find((button) => button.answer === asking)?.label}</span>
+            </button>
+          </div>
+        </div>
+      )}
+      {!question && drawn > 0 && (
+        <div class={`app-job-actions${drawn === 1 ? ' is-single' : ''}`}>
+          {answers.map((button) => {
+            const going = replace?.answering === button.answer
+            const look = button.kind === 'main' ? (row.replacePrimary ? 'is-primary' : 'is-tinted') : 'is-secondary'
+            return (
+              <button
+                key={button.answer}
+                type="button"
+                class={`app-job-action ${look}${row.busy ? ' is-busy' : ''}`}
+                aria-disabled={row.busy}
+                {...(button.asks ? { ref: asker, 'aria-expanded': false } : {})}
+                onClick={() => press(button)}
+              >
+                <span class="app-job-action-label">{going ? button.busy : button.label}</span>
+              </button>
+            )
+          })}
           {nextPeer && (
             <button
               type="button"

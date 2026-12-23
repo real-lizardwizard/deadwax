@@ -10,6 +10,7 @@ import {
   BULK_LABELS, BULK_TITLES, READ_FAILED, REREAD_FAILED, RESCAN_WORDS, careLine, narrowAlbums, planWords, runsTitle, scanAge, scanTotals, scopeLine,
 } from '../lib/libraryCare'
 import { MANAGING_ADMINS_ONLY } from '../lib/appRoutes'
+import { outstandingIssues } from '../lib/metadataQueue'
 import { MARK_WORDS, type FolderChange } from '../lib/needsLook'
 import type { CareParts } from '../lib/permissions'
 import { announceAlbumsFiled } from '../lib/libraryEvents'
@@ -19,6 +20,8 @@ import {
 } from './useLibraryCare'
 import { accessNow, seesDetail } from './access'
 import type { FolderRequest } from './EditPanel'
+import { FindAnotherButton } from './FindAnother'
+import type { FindAnother } from './useFindAnother'
 import { HeldByNobody } from './HeldByNobody'
 import { sessionMe } from './session'
 import { errorNote } from './ErrorNote'
@@ -89,6 +92,7 @@ export function LibraryCare({
   editing = null,
   onEdit,
   onCloseEdit,
+  another,
 }: {
   /** which parts this person's permissions open - everyone's all of them, with logins off */
   parts: CareParts
@@ -101,6 +105,8 @@ export function LibraryCare({
   /** open the Edit panel on a folder; `opener` the row it gives focus back to */
   onEdit?: ((request: Omit<FolderRequest, 'key'>, opener: HTMLElement | null) => void) | undefined
   onCloseEdit?: (() => void) | undefined
+  /** (F4b) Find another copy, App's one lookup - a found album with one of the check's issues outstanding is offered it */
+  another?: FindAnother | undefined
 }) {
   const admin = parts.shown
   //? read only once it shows - for anyone without either permission, nothing is asked at all
@@ -244,6 +250,8 @@ export function LibraryCare({
     if (to !== null && opened.current?.now === change.from) opened.current = { ...opened.current, now: to }
     checkedAlbumMoved(change.from, to)
   }
+  /** (F4b) A found album as the scan in hand has it - null for one gone since, or not read yet. */
+  const scanned = (path: string) => library.albums.find((album) => album.path === path) ?? null
   /** The row of the album the Edit panel has open for this page. */
   const isOpen = (row: FoundRow) =>
     editing !== null && (row.path === editing || (opened.current?.asked === editing && opened.current.now === row.path))
@@ -380,6 +388,20 @@ export function LibraryCare({
                               {row.deleted && <span class="app-care-found-mark">{MARK_WORDS.deleted}</span>}
                               {row.line && <span class="app-care-held-path">{row.line}</span>}
                             </button>
+                            {/* (F4b) Find another copy, beside the row (never inside its button): by the album as the
+                                scan in hand has it - its issues outstanding, its release - so a row whose album is
+                                gone, or not flagged, offers nothing */}
+                            {!row.deleted && scanned(row.path) && (
+                              <FindAnotherButton
+                                album={scanned(row.path)!}
+                                outstanding={outstandingIssues(scanned(row.path)!)}
+                                permissions={accessNow().permissions}
+                                checks={library.audioCheck?.available !== false}
+                                another={another}
+                                name={row.name}
+                                wrap="app-find-another app-care-another"
+                              />
+                            )}
                           </li>
                         )
                       })}

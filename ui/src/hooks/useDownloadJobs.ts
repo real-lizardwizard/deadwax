@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks'
 
 import * as api from '../api/download'
-import type { DownloadJob, EnqueueRequest, EnqueueResponse } from '../api/types'
+import type { DownloadJob, EnqueueRequest, EnqueueResponse, ReplaceAnswer } from '../api/types'
 import { isActive } from '../lib/jobs'
 import {
   NO_OVERLAYS, activeCount as countActive, finishedIds, reconcile, settlePending,
@@ -12,7 +12,8 @@ import { onDownloadsChanged } from '../lib/downloadRequests'
 import { announceAlbumsFiled, newlyOrganized, statusesOf } from '../lib/libraryEvents'
 import { sampleSpeeds, type SpeedSamples } from '../lib/speed'
 import { errorWords, rawWords } from '../lib/errorWords'
-import type { RetryProblem } from '../lib/requestsView'
+import { answered } from '../lib/replaceCopy'
+import type { Answering, RetryProblem } from '../lib/requestsView'
 
 /*
  * Fast while you're watching, slow in the background just to keep the badge honest.
@@ -75,6 +76,17 @@ export interface DownloadJobsState {
    * picked from, or with `samePeer` from the same peer, for the files that didn't arrive (v1.0.7).
    */
   retry: (jobId: number, samePeer?: boolean) => Promise<void>
+  /**
+   * (F4b) Answers to a download that replaces a copy on their way, by job id, until a poll shows the row has
+   * taken them (lib/replaceCopy.ts answered).
+   */
+  answering: ReadonlyMap<number, Answering>
+  /**
+   * (F4b) Answer a download that replaces a copy: replace it anyway (or try the replace again), try another
+   * source, keep what you have, or finish a replace cut short. Never rejects: a refusal is the row's problem
+   * line (`retryProblems`), in a listener's words.
+   */
+  answer: (jobId: number, answer: ReplaceAnswer) => Promise<void>
   refresh: () => void
   /**
    * Queue a download, with a row in the panel from the click rather than from slskd's answer.
@@ -170,6 +182,16 @@ export function useDownloadJobs(open: boolean): DownloadJobsState {
         //? Drop any overlay the freshly polled data now agrees with. Returns the same
         //? object when nothing changed, so this cannot cause a pointless re-render.
         setOverlays((current) => reconcile(response.jobs, current))
+        //? (F4b) ...and an answer to a replace, once its row shows it was taken (or the row is gone)
+        setAnswering((current) => {
+          if (!current.size) return current
+          const next = new Map(current)
+          for (const [id, pressed] of current) {
+            const job = response.jobs.find((each) => each.id === id)
+            if (!job || answered(pressed, job.replaces)) next.delete(id)
+          }
+          return next.size === current.size ? current : next
+        })
 
         setTrackingEnabled(response.tracking_enabled)
         setError(null)
@@ -267,6 +289,43 @@ export function useDownloadJobs(open: boolean): DownloadJobsState {
     }
   }, [refresh])
 
+  const [answering, setAnswering] = useState<ReadonlyMap<number, Answering>>(() => new Map())
+  //? the jobs as last polled, for the state an answer is pressed in - read in the tap, never a render behind
+  const jobsRef = useRef<DownloadJob[]>([])
+  jobsRef.current = jobs
+
+  const answer = useCallback(async (jobId: number, said: ReplaceAnswer) => {
+    const state = jobsRef.current.find((job) => job.id === jobId)?.replaces?.state
+    if (!state) return
+    const forget = () => setAnswering((current) => {
+      if (!current.has(jobId)) return current
+      const next = new Map(current)
+      next.delete(jobId)
+      return next
+    })
+    //? set BEFORE the request goes out, as a cancel's and a retry's are: the button says what it is doing at once
+    setAnswering((current) => new Map(current).set(jobId, { answer: said, state }))
+    setRetryProblems((current) => {
+      if (!current.has(jobId)) return current
+      const next = new Map(current)
+      next.delete(jobId)
+      return next
+    })
+    try {
+      await api.answerReplacement(jobId, said)
+      refresh()
+      //? the server records the answer at once, so the next poll shows it; this is for a row that never does
+      setTimeout(forget, OPTIMISTIC_TTL_MS)
+    } catch (caught) {
+      forget()
+      //? in a listener's words - the server's own where it refused in words ("That answer isn't open for this
+      //? download as it stands now. Look at it again.") - with the error's own for whoever runs deadwax
+      const words = errorWords(caught, { service: 'downloads', failed: "That didn't work.", admin: true })
+      setRetryProblems((current) => new Map(current).set(jobId, { text: words.text, detail: words.detail }))
+      refresh()
+    }
+  }, [refresh])
+
   const enqueue = useCallback(async (body: EnqueueRequest): Promise<EnqueueResponse> => {
     const key = `pending-${++pendingKey.current}`
     //? Set BEFORE the request goes out, as with cancel - the row is the click's answer
@@ -340,6 +399,8 @@ export function useDownloadJobs(open: boolean): DownloadJobsState {
     retryingSame,
     retryProblems,
     retry,
+    answering,
+    answer,
     refresh,
     enqueue,
     cancel,

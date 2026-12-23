@@ -37,7 +37,7 @@ export const LABELS: Readonly<Record<Permission, string>> = {
 export const LINES: Readonly<Record<Category, string>> = {
   request: 'Search Soulseek and download - Get, Sources, Another source, Same source again.',
   edit: 'Tags, covers, CD art, lyrics, artist pictures, applying a release - one album or Library care\'s runs.',
-  library: 'Delete albums, move an artist\'s albums, Needs a look, Rescan, Check for fake FLACs, In nobody\'s library.',
+  library: 'Delete albums, move an artist\'s albums, Needs a look, Rescan, Check for fake FLACs, Find another copy (with Get albums), In nobody\'s library.',
   downloads: 'See who asked for what, cancel or retry anyone\'s, clear everyone\'s finished.',
   server: 'The server settings and the event log.',
 }

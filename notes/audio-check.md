@@ -545,8 +545,9 @@ permission, logins on). Each rule was broken once and seen to fail.
 
 - **Nothing ran against a real slskd or a real library**; the peers and their folders are fixtures.
 - **Nothing reads the new fields yet**: no page sends `replaces` or draws `left_out` (F4b, F4c).
-- **Whether marking by peer is too wide**: someone with a good second rip is sorted last with the reason shown. They
-  can still be picked.
+- **Whether marking by peer is too wide**: someone with a good second rip is sorted last with the reason shown. The
+  server would take a left-out person's copy if one were sent it, and the check would refuse it if it were the same
+  or as bad; the web doesn't offer it (F4b: such a card's Get is off).
 - **The day's zone**: the server's, which in a container without `TZ` is UTC - a refusal late in the evening can
   read as the next day's.
 
@@ -1113,3 +1114,167 @@ when none was given (1). The test that held the old refusal
 one folder (the pairing is `find_duplicate`'s as before, and no test here has two discs in a folder of another
 name); a case-insensitive disk where the folder's name differs from the template's only by case (the guard
 compares resolved paths, which there are the same folder).
+
+## F4b - the web's Find another copy
+
+The web's half of F4: the button, Sources in this mode, the one question before a Get, and Requests' rows and
+answers. No server change but the one above ("F4a, after commit C"); no engine file has a diff. The pure rules are
+`ui/src/lib/replaceCopy.ts`, pinned by `ui/test/replace.sim.cjs` (159 checks since the review below, each rule broken
+once and seen red).
+
+### Who is offered it, and where (`offerFor`, `app/FindAnother.tsx`)
+
+`FindAnotherButton` is one hook-free component in three places, so the sims that expand a page's components as
+plain functions can draw it:
+
+- **Needs a look**: under the row's own button, inside its `<li>` - a real `<button>` of its own, a sibling of the
+  row's, so it is in the tab order and a press never opens the editor. Not on a row marked or ending.
+- **The Edit panel**: at the end of the issue line - `MetadataEditor` takes a `findAnother(code, outstanding)` render
+  prop (the one change in `components/`), and `EditPanel` gives the button to the FIRST audio issue outstanding, so
+  an album flagged two ways has one button.
+- **Library care**: under each row of the run's **Flagged** list, for an album the scan still has.
+
+Offered only with BOTH `request` and `library` (`mayReplace`), an audio issue outstanding (not marked fine), and a
+server that checks FLACs (`audio_check.available !== false`). With no release id or no release-group id:
+`APPLY_FIRST` in the button's place (ruling 2: the same words for either). The permissions are a prop: Needs a look
+and Library care read them with `accessNow()` at draw, the Edit panel from its own `useAccess()`.
+
+### The lookup (`app/useFindAnother.ts`, one per app, in App)
+
+A press reads the album's pressings (`getReleaseGroup`, through `latestOnly`, kept as pressing lists are -
+`pressingLists.ts` `anotherGet`) and opens Sources on the album's OWN pressing with `replaces` set. Never the first
+pressing of the list: a broken list (`problem`) says `LIST_BROKEN` and isn't kept; a list without the pressing says
+`NOT_FOUND`; a failure says `ASK_FAILED` through `sayError`. The words are drawn after the button
+(`role="status"`). A second press while one is under way does nothing (`aria-disabled`, "Finding…"). The lookup is
+called off as what is in front changes (the tab, a page pushed or popped, Now Playing) so an answer never opens
+Sources over another page. `another` is in the `pages` memo's deps - without it the button never said "Finding…"
+(seen in the browser, not by a sim).
+
+### Sources in this mode (`app/Sources.tsx`, `hooks/useCandidateSearch.ts`, `app/SourceCard.tsx`)
+
+`GetRequest.replaces` (the album: path, names, songs, formats, size) puts the sheet in this mode:
+
+- the search hook takes a `replaces` getter (read at the top of each `run`), so `start`, `run` and `requery` keep
+  their signatures and `app-rules.sim.cjs`'s pins hold; the Find carries `replaces`, nothing is ever picked
+  ("Pick the best source for me" is skipped), and the held box is never drawn in the cards' place (the album IS held).
+- the title is "Find another copy"; under the pressing, `FLAC_ONLY` and the server's sentence when it doesn't know
+  the source (`sourcesHead`).
+- **left-out people** (`left_out` on a candidate): `sortCandidates` keeps them last under EVERY sort (pure, in
+  `lib/candidates.ts`), they are never the best match nor among the runners-up sent to `/enqueue`, their card says
+  why in the server's words (`app-source-left-out`, under the facts) and their Get is `aria-disabled` with
+  `aria-describedby` on that line (ruling 7).
+- `download()` in this mode sends `replaces` as the SERVER's `replaces.path` from the Find's answer, never the
+  page's own, and refuses to send without one - and (review, L1) without `named`, the folder the question named,
+  which only the question's "Get and replace" passes.
+
+### The question (`app/ReplaceConfirm.tsx`, `confirmWords`)
+
+One dialog before any Get in this mode, People's own (`app-people-dialog`), a sibling of the sheet (which is
+`inert` under it): the album and what it is now, what would take its place and from whom, the condition, what is
+kept, what happens when a copy fails, "There is no undo." Focus starts on Cancel; Escape cancels in the capture
+phase and never reaches the sheet; Tab is kept inside; Cancel gives focus back to the Get pressed (taken from
+the tap's event with `takeOpener`, review L6). It reads the
+album's tracks as it opens (`trackDetails`, `latestOnly`) and never waits on them: until they answer - or if they
+don't - the quality is the scan's ("FLAC · 412 MB"), then `oldQuality` as a source card writes one ("FLAC 16/44.1")
+(ruling 6).
+
+### Requests (`lib/requestsView.ts`, `app/JobCard.tsx`, `replaceRow`, `replaceButtons`)
+
+A job with `replaces` goes where its replace's state puts it (`replaceSection`), in the server's words
+(`replaces.words`, as sent):
+
+| state | where | what it draws |
+| --- | --- | --- |
+| `coming` | by its status (Downloading, Waiting) | the usual row, "To replace the copy in your library" under it |
+| `checking`, `replacing` | Downloading | "checking this copy…" / "replacing your songs…", no ✕; counted as arriving only while the status is `organizing` |
+| `held` | Needs attention, amber | the words, `countsLine` (ruling 3), the answers |
+| `paused` | Needs attention, amber | the words; `replace` reads "Try again" and asks nothing (ruling 4) |
+| `stopped` | Needs attention, amber | "Finish replacing" |
+| `moving` | Needs attention, red | the refusal, "Asking the next source…", no button |
+| `failed`, `cancelled` | Needs attention, red | "To replace the copy in your library" over the reason (review, M1); "Try another source" while the server lists `another`; "Same source again" only where the check didn't refuse the copy (`checkRefused`, ruling 5) |
+| `replaced`, `kept`, `ended` | Done | the server's sentence (its last full stop dropped before the age); `ended` amber (ruling 9); only `replaced` opens and plays the album |
+
+Only an answer the server lists is a button, in its order; "Replace anyway" (`held:replace`) asks in the card
+first, as a cancel does. An answer is `POST …/jobs/{id}/replacement` (`answerReplacement`); it is "on its way"
+(`answering`) until the row's state or answers change, every button waiting meanwhile, and a refusal is said on the
+row's problem line. An ordinary "Another source" (`/retry`) is never offered on a replace row: `another` is the
+answer. Without `library` the answers - and "Same source again", which the server refuses then too - are replaced
+by `REPLACE_OFF`; `another` also needs `request`, and says `GET_OFF` when withheld for want of it. "Clear done"
+(`clearable`, `downloadOverlay.finishedIds`) leaves `held`, `paused`, `stopped`, `checking` and `replacing` rows,
+as the server does.
+
+People's line for Look after the library (`lib/permissions.ts LINES.library`) names it, with Get albums.
+
+### After review (one Medium, seven Low - all taken)
+
+- **M1. A replace that failed or was cancelled didn't say it was one**, and either of its buttons starts a
+  download that deletes the songs by itself if its copy passes. `replaceRow` gives `failed` and `cancelled` the
+  `TO_REPLACE` note as `coming` has, and the attention card draws it OVER the reason (what it is for, then what
+  became of it; "Asking the next source…" stays under). The other states that aren't over say it in their own
+  words (a copy checked, waiting, refused and moving on), and get no second line.
+- **L1. The question was enforced by which handler a card was handed.** Closed at both ends: the cards' Get,
+  their left-out words and the held box follow the SEARCH's mode (`search.replaces`), not the request's - for one
+  render a new request is over the last search's cards; and `download(candidate, shown, named)` in a replace
+  search asks for nothing unless `named` - the folder the question named, passed by `confirmed()` alone - is the
+  folder the search was for. The two are compared as strings, exactly: both are the scan's spelling (the search's
+  `replaces` IS the request's `replaces.path`, the string the Find sent). The server's own spelling
+  (`result.replaces.path`, `library_relative()` of that string, which can differ) is never compared with the
+  scan's; it is what goes to `/enqueue`, which takes no other.
+- **L2. "Finding…" stuck**: a lookup superseded by another album's press returns without a word, so `find` clears
+  `finding` right after `lookups.begin()`.
+- **L3. "Same source again" on a replace's row needs Look after the library** (the server's `/retry_same` answers
+  403 without it): no button, and `REPLACE_OFF`.
+- **L4. Look after the library without Get albums**: "Try another source" withheld says `GET_OFF`, as the usual
+  next source does - whenever it is withheld, not only when it was the row's one way on (decided here: a held
+  row shows its two other answers and the line).
+- **L5.** `LeftOut.at` is the store's ISO time, not seconds.
+- **L6. Focus after Cancel** came from `document.activeElement`, which in WebKit is never a tapped button. The
+  card hands its tap's event on (`onGet(candidate, event)`) and the Get is taken with `takeOpener`, as every
+  sheet's opener is.
+- **L7. "Get and replace" that asked for nothing said nothing.** Sources draws a line under its head -
+  `NOT_ASKED`, through `errorNote` (a listener's sentence and "If it keeps happening, tell whoever runs deadwax.";
+  the why for whoever runs deadwax) - and says it in its status line; focus goes back to the Get. Two ways there:
+  the answer named no folder, or the search isn't the one the question named. Gone with the next question or the
+  next answer.
+- **The sim's fixtures were invented** (`why: 'busy'`, a left-out `why: 'looks_lossy'`, sentences no server
+  sends). They are the server's now - `src/replace_copy.py`'s codes and sentences, `src/poller.py`'s notices, the
+  album verdict's whole summary as a held copy's `evidence` - and M1 and L1-L4, L6, L7 are checked by drawing or
+  calling, not by reading the source (L5, a type, has nothing to draw: its one line is read).
+
+### Seeing it without slskd
+
+No fixture reaches these states (they need a poller, slskd and FLACs), so they were looked at with the real page
+over a faked `fetch`: the worktree's own server with an empty library, logins off, and a script run in the page
+that answers `/library/albums`, `/library/queue/summary`, `/library/tracks`, `/library/audio_check`,
+`/search_musicbrainz/release_group`, `/download/find_candidates`, `/download/enqueue`, `/download/jobs` and
+`/download/jobs/<id>/replacement` (one job per state; its sentences copied from `src/replace_copy.py`). Hash
+routes change the page without a reload, so the fake stays; a reload needs it run again. Seen on a 375 px frame
+and a 1440 px one: the button in the three places (and "Apply a release first."), "Finding…", Sources with two
+left-out cards, the question, every Requests state, "Replace anyway"'s question in the card, and an answer on
+its way. What that looking changed: the `pages` memo's missing dep (above), the phone's
+spacing under a row, and the Done line's doubled full stop.
+
+### NOT verified (F4b)
+
+- **Nothing here met a real server's replace, slskd or Soulseek.** Every state was drawn from a faked `/jobs`; the
+  sentences were copied from the server's constants, not produced by it.
+- **The `REPLACE_OFF` line, the lookup's three problem lines, the unknown-source line in Sources' head, the dialog's
+  fallback quality and Home's brief words ("checking…", "replacing…") were not seen drawn** - pinned by the sim only.
+- **Nothing the review changed was seen in a browser**: the line on a failed or cancelled row, `GET_OFF` on a
+  replace's row, Sources' "Nothing was asked for…" line, and focus after Cancel in Safari (the fix is the app's
+  usual `takeOpener`; the sim sees the Get focused, not a WebKit tap).
+- **The dialog's focus, Escape and Tab** were tried by script in Chromium (focus on Cancel, Escape closing only the
+  dialog, focus back on the Get), not with a keyboard by a person, not in Safari, and not with VoiceOver.
+- **A real phone.** The phone frame was a 375 px viewport in a desktop browser.
+- **Polling while Requests is closed**: a `complete` job being checked and a `failed` one moving to its next source
+  are not "on their way" to the background poll (as for a damaged download), so Home can be a poll behind.
+- **The row just after "Get and replace"**: until `/jobs` lists the new job, the page's own "starting…" row stands
+  for it without "To replace the copy in your library".
+- **A permission taken away while a page is open** redraws Needs a look's and Library care's buttons only at their
+  next draw (`accessNow()`); the server refuses the Find either way.
+- **The ios branch**: its exporters read `ui/src/lib` and `components/` by pattern; `lib/replaceCopy.ts` is new and
+  `requestsView.ts`, `downloadOverlay.ts`, `candidates.ts`, `permissions.ts` and `components/MetadataEditor.tsx`
+  changed. Not checked against ios.
+- **The docs' sentences were read from the code**, not from a run: `docs/library.md` "Find another copy",
+  `docs/downloading.md` "A download that replaces a copy", `docs/troubleshooting.md` "Find another copy stopped, or
+  won't start".

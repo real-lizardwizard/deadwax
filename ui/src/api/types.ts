@@ -146,13 +146,66 @@ export interface DownloadJob {
    * (then it is the error too). Any move by hand clears it; null or absent for none.
    */
   notice?: JobNotice | null
+
+  /**
+   * (damaged downloads; F4) Who it came from before the source it is on, oldest first (src/routes/download.py
+   * earlier_sources) - `damaged` on a copy refused as damaged (why, in words), `refused` on one refused as a
+   * replacement (copy_refused's code: same, lossy, padded, upsampled, incomplete, not_flac, damaged, kept).
+   */
+  earlier_sources?: EarlierSource[]
+
+  /**
+   * (F4, read by the app since F4b) On a download fetched to REPLACE a copy already in the library, and on no
+   * other: where it stands, in what words, and which answers it takes now (src/replace_copy.py row).
+   */
+  replaces?: JobReplaces
+}
+
+export interface EarlierSource {
+  username: string | null
+  directory: string
+  damaged?: string
+  refused?: string
+}
+
+/** Where a download that replaces a copy stands (src/replace_copy.py row_state). */
+export type ReplaceState =
+  | 'coming' | 'checking' | 'replacing' | 'replaced' | 'held' | 'paused' | 'stopped' | 'kept' | 'ended'
+  | 'moving' | 'failed' | 'cancelled'
+
+/** What POST /download/jobs/{id}/replacement takes (src/replace_copy.py answers). */
+export type ReplaceAnswer = 'replace' | 'another' | 'keep' | 'finish'
+
+/**
+ * `replaces` on a /download/jobs row (src/replace_copy.py row). `words` is the replace's own sentence for the
+ * state it is in, a listener's, drawn as sent - null where the row's `error` and `notice` speak, as on any
+ * download. `detail` is the plan's or an exception's own words: the key is there in an admin's answer only.
+ * `evidence` is the held copy's AlbumVerdict.summary() - its own `evidence` sentences are always empty (a copy
+ * that raises an issue is refused, never held), so a held copy is said by its counts.
+ */
+export interface JobReplaces {
+  /** the album, relative to the library, as it is listed */
+  path: string | null
+  state: ReplaceState
+  /** `held` only: why it waits */
+  why: 'findings' | 'borderline' | 'unjudged' | null
+  evidence: AudioCheckAlbum | null
+  words: string | null
+  detail?: string | null
+  answers: ReplaceAnswer[]
+  /** runners-up never tried and not left out */
+  sources_left: number
 }
 
 /** A download's notice (src/poller.py _move_on): the sentence, and the move it tells of. */
 export interface JobNotice {
-  /** what it tells of: 'damaged' is the only kind today */
+  /** what it tells of: 'damaged', or (F4) 'refused' - a copy refused as a replacement, `said` its first sentence */
   kind?: string
   text: string
+  /** (F4) the refused copy's own first sentence, without what happened next */
+  said?: string
+  /** (F4) the next source is being asked */
+  moving?: boolean
   /** the source refused, and the one asked in its place - null when there was none to ask */
   from: string
   to: string | null
@@ -263,12 +316,29 @@ export interface Candidate {
   missing_tracks?: MissingTrack[]
   missing_count?: number
   /**
+   * (F4) Only on a Find for ANOTHER copy (`replaces`): this peer is left out of the choice - the copy you have
+   * came from them, or their copy was refused before - and the server has sorted them last. `words` is why, a
+   * listener's sentence ("The copy you have came from here", "Their copy looked lossy, 20 Dec"). The server
+   * would still take a Get from them (and its check would refuse the copy); the web doesn't offer one.
+   */
+  left_out?: LeftOut
+  /**
    * How many of the release's tracks are AUDIO (src/matching.py audio_tracks) - what a source
    * card's Tracks counts against, so a CD+DVD shared whole is "14 of 14", not "14 of 34" with
    * nothing missing. Absent from an older server.
    */
   audio_expected?: number
   files: CandidateFile[]
+}
+
+/** Why a peer is left out of a Find for another copy (src/replace_copy.py left_out). */
+export interface LeftOut {
+  reason: 'source' | 'refused'
+  /** copy_refused's code for `refused`; null for `source` */
+  why: string | null
+  words: string
+  /** when it was remembered, as the store keeps it (an ISO time, "2026-12-20T10:00:00+00:00") - or null */
+  at: string | null
 }
 
 export interface MissingTrack {
@@ -311,6 +381,23 @@ export interface FindCandidatesRequest extends DownloadRelease {
   format_preference?: FormatPreference
   /** Lets the UI re-run a tweaked query when the generated one finds nothing. */
   query_override?: string | null
+  /**
+   * (F4) Find ANOTHER copy of an album already held: its folder, relative to the library, as the library
+   * lists it. FLAC only then (the server's rule), the held copy no bar, and the answer says who is left out.
+   * Needs Look after the library as well as Get albums.
+   */
+  replaces?: string | null
+}
+
+/** Find's `replaces` (src/routes/download.py): the album as the server spells it, and who is left out. */
+export interface FindReplaces {
+  /** what an /enqueue for this copy must send back as its `replaces`, exactly */
+  path: string
+  /** whether deadwax knows who the copy you have came from */
+  known: boolean
+  /** null when known, else the server's sentence saying nobody (or only the refused) is left out */
+  words: string | null
+  people: (LeftOut & { username: string })[]
 }
 
 /**
@@ -346,6 +433,8 @@ export interface FindCandidatesResponse {
   downloading_part?: DownloadInFlight | null
   /** The album's OTHER pressings the library holds, one per folder. */
   other_pressings?: OtherPressing[]
+  /** (F4) only on a Find sent with `replaces`: see FindReplaces */
+  replaces?: FindReplaces
 }
 
 export interface HeldPressing {
@@ -444,6 +533,17 @@ export interface EnqueueRequest {
   signals?: CandidateSignals
   has_free_slot?: boolean
   queue_length?: number
+  /**
+   * (F4) This copy is fetched to REPLACE the album in this folder: Find's own `replaces.path`, exactly as it
+   * answered it (spelled any other way the server refuses, 400). Needs Look after the library too.
+   */
+  replaces?: string | null
+}
+
+/** POST /download/jobs/{id}/replacement: the answer is recorded, and the poller acts on it at its next pass. */
+export interface ReplacementResponse {
+  status: 'ok'
+  answer: ReplaceAnswer
 }
 
 /** A runner-up from the candidates list, kept with the job for "try next peer" (v0.9.12). */
@@ -761,6 +861,12 @@ export interface LibraryAlbum {
   /** Human label ("Deluxe edition"). '' for a single-edition album, 'Standard' when it has siblings. */
   edition: string
   release_mbid: string
+  /**
+   * The album's release GROUP, from its files' tags ('' for none) - sent by every scan, read by the app since
+   * F4b: Find another copy asks MusicBrainz for the group to build the release a search is for, so an album
+   * with a release id and no group id is asked to have a release applied first (applying one writes both).
+   */
+  release_group_mbid?: string
   /**
    * Where cover art lives on disk, if anywhere: 'file' (an image beside the tracks),
    * 'embedded' (inside the audio), or '' (neither — fall back to the Cover Art Archive when

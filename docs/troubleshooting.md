@@ -110,6 +110,84 @@ finish. The rest of the message says how the new source differs from the damaged
 
 There is no setting to file a damaged copy anyway, and deadwax never trims or repairs one.
 
+## Find another copy stopped, or won't start
+
+**Find another copy** ([the library guide](library.md#find-another-copy)) looks for another copy of an
+album the check for fake FLACs raised, and replaces yours only with one that passes. Where it can stop,
+and what to do:
+
+- **No button on a flagged album.** It needs both **Get albums** and **Look after the library** (logins
+  on), an issue you haven't marked **It's fine as it is**, and a server that can check FLACs (the image
+  can).
+- **"Apply a release first."** in the button's place: the album isn't matched to a release, so there is
+  no pressing to look for. Match it in **Edit → Release**; the button is there at the next read.
+- **"deadwax couldn't find this pressing on MusicBrainz. Apply a release again, then try."** The
+  release the album is tagged with is no longer among its album's pressings there (merged or removed
+  since). Apply a release again in **Edit → Release**.
+- **"MusicBrainz didn't give all of this album's pressings. Try again in a minute."** / **"MusicBrainz
+  couldn't be asked about this album."** MusicBrainz goes away for minutes at a time: press it again
+  later.
+- **"This server can't check FLAC files, so it can't look for another copy."** deadwax is running
+  without numpy or soundfile, which the check needs - the image has both. Without the check nothing
+  could ever pass, so nothing is looked for.
+- **"This album's songs are being replaced just now. Try again in a minute."** You saved tags by hand,
+  deleted the album or moved its artist's albums at the moment another copy's songs were taking its
+  songs' places. Nothing was changed by what you asked. Wait for the replace's row in **Requests** to
+  finish, then do it again.
+- **A source's Get is greyed.** It is the person your copy came from, or one whose copy of this
+  pressing was refused before - the card says which. They aren't asked again; pick another card.
+- **Nobody but them has it.** Then there is no other copy to be had just now. **Search again** another
+  day, or keep what you have (**It's fine as it is** takes it off the list).
+- **The row says "This copy is waiting for you: …"** The check found something, but too little to
+  refuse the copy: an odd suspect song, songs that cut off where the best lossy files do, or a song it
+  couldn't check. Nothing happens until you answer: **Replace anyway**, **Try another source** or
+  **Keep what I have** ([downloading](downloading.md#a-download-that-replaces-a-copy)). It waits for as
+  long as you leave it, out of **Clear done**'s reach.
+- **"This copy is downloaded, but it couldn't be put in place yet."** The copy is fine; the server
+  couldn't place it, and the sentence after says why:
+  - *There isn't enough room beside the album for the new songs.* Each new song sits beside its old
+    one until the swap, so the library's disk needs about the album's size free. Make room, then **Try
+    again**.
+  - *The download folder and the library overlap.* / *deadwax can't move files out of the download
+    folder.* The same faults that stop any filing: see
+    [Downloads finish, but nothing appears in my library](#downloads-finish-but-nothing-appears-in-my-library).
+  - *This server isn't adding downloads to the library just now.* `SLSKD_DOWNLOAD_PATH` or
+    `LIBRARY_PATH` was unset while the copy came. Set it again in **Server settings**, then **Try
+    again**.
+  - *The copy's files aren't where they were when it was checked.* Something moved or deleted them in
+    slskd's download folder. **Try another source**.
+- **"The replace didn't finish. 4 of this album's 10 songs are the new copy's and the rest are as they
+  were."** / **"deadwax stopped while it was replacing this album's songs."** A replace was cut short -
+  deadwax restarted, or a file couldn't be written. Each song is there once, old or new, and the album
+  plays. deadwax never carries on by itself after a stop: press **Finish replacing**, its only answer,
+  once whatever stopped it is put right.
+- **"Nothing was replaced. This album isn't as it was when you asked."** Between the ask and the
+  copy's arrival a song of the album was edited, replaced, added or removed, or the album was re-filed
+  or deleted - so deadwax left it alone rather than replace something it hadn't looked at. If it still
+  needs another copy, press **Find another copy** again.
+- **"Three copies were tried and none could replace yours. Your album is unchanged."** Three copies in
+  a row were refused - by the check, or as damaged. **Try another source** (offered while a source
+  nobody has tried is left) starts a new three; otherwise **Find another copy** again another day.
+- **No "Same source again".** Not for a copy the check refused - it would be refused again. It is there
+  for a damaged copy, a transfer that failed and a download you cancelled.
+- **"Answering this needs Look after the library - ask an admin."** The download is yours, but the
+  answers that change an album need that permission - and so does **Same source again** on a download
+  that replaces a copy, which starts the replace again.
+- **"Getting albums is off for you - ask an admin."** on such a row: **Try another source** or **Same
+  source again** would be here, and each starts a download.
+- **"Nothing was asked for: deadwax couldn't tell which album this copy would replace."** under the
+  sources' name, after **Get and replace**: the search on screen wasn't (or was no longer) one for the
+  album the question named, so nothing was downloaded and nothing changed. Close the sources and press
+  **Find another copy** again. If it keeps happening, tell whoever runs deadwax.
+- **"That answer isn't open for this download as it stands now. Look at it again."** The download
+  moved on between your seeing it and your press - answered from another device, say. The row shows
+  where it stands now.
+- **Refused copies fill slskd's download folder.** They are left where slskd put them, as a damaged
+  download's are; deadwax remembers each file and never files it later, so they are safe to delete
+  from there.
+- **The replaced album still shows as flagged.** The new songs are checked where they now are, just
+  after the replace; the chip goes at the next read of **Needs a look** (**Refresh**).
+
 ## Requests says why a download stopped, or wasn't added
 
 Under **Needs attention** (and on a **Done** row that wasn't added) Requests says why in a listener's

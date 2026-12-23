@@ -72,3 +72,45 @@ export function songGet(album: { id: string; title: string }, recordings: readon
   const built = buildDownloadRelease(group, pressing)
   return { release: built.release, subtitle: [group.title || album.title, pressingLabel(chosen)].filter(Boolean).join(' · ') }
 }
+
+/** What Find another copy reads of an album in the scan. */
+export interface AnotherAlbum {
+  path: string
+  artist: string
+  album: string
+  release_mbid: string
+  release_group_mbid?: string | undefined
+  track_count: number
+  formats: readonly string[]
+  total_size: number
+}
+
+/**
+ * What Find another copy gets (F4b; lib/replaceCopy.ts): the album's OWN pressing - the release its files are
+ * tagged with, found among its group's pressings - built by the one payload builder, so the search is for the
+ * very release the folder holds (the server refuses any other for it), with the folder it would replace. Null
+ * when the pressing isn't among them - MusicBrainz failed or broke the list off, or the release was merged or
+ * removed there since the album was tagged: nothing is searched for on a guess.
+ */
+export function anotherGet(album: AnotherAlbum, pressings: ReleaseGroupResponse | null): Omit<GetRequest, 'key'> | null {
+  const releases = (pressings?.releases ?? []) as PageRelease[]
+  const groupId = (album.release_group_mbid ?? '').trim()
+  if (!pressings || pressings.problem || !groupId) return null
+  const chosen = releases.find((release) => release.id === album.release_mbid) ?? null
+  const pressing = pressings.releases.find((release) => release.id === album.release_mbid) ?? null
+  if (!chosen || !pressing) return null
+  const group = getGroup(groupId, null, releases, chosen)
+  const built = buildDownloadRelease(group, pressing)
+  return {
+    release: built.release,
+    subtitle: [group.title || album.album, pressingLabel(chosen)].filter(Boolean).join(' · '),
+    replaces: {
+      path: album.path,
+      album: album.album || group.title || '',
+      artist: album.artist,
+      songs: album.track_count,
+      formats: album.formats,
+      total_size: album.total_size,
+    },
+  }
+}

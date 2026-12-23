@@ -40,6 +40,13 @@ import { accessNow, seesDetail } from '../app/access'
  *    it is, the search - already showing as asking - waits for its word (useGetSettings.ts
  *    formatPreferenceNow). The search keeps the Format it was sent with (`format`).
  *
+ * FIND ANOTHER COPY (F4b, lib/replaceCopy.ts): while `replaces` names an album folder already in the library
+ * (read as each search begins, like the Format), the search sends it with the Find, so the server searches
+ * although the pressing is held, answers FLAC folders only and says who is left out. Such a search NEVER picks for you, whatever the settings say: its Get deletes
+ * songs in the end, and is confirmed by hand (app/ReplaceConfirm.tsx). Its download carries the folder as the
+ * server's own answer spelled it (`result.replaces.path`) - and with no such answer (a server from before F4a)
+ * it asks for nothing: sent without it, the same Get would be an ordinary download of an album you have.
+ *
  * `picking` is read when an answer lands, not when the search began: the settings and the chips as
  * they are THEN, as the main panel reads its filters. `onPicked` is told when a pick has been asked
  * for, so the sheet can hand over to Requests as a tapped Get does.
@@ -62,6 +69,8 @@ export interface CandidateSearch {
    * nothingLossless) rather than that nothing was found.
    */
   format: FormatPreference | null
+  /** (F4b) the album folder this search looks for ANOTHER copy of, relative to the library - null for an ordinary Get */
+  replaces: string | null
 }
 
 export interface PickRule {
@@ -92,15 +101,21 @@ export interface CandidateSearchState {
    * Download `candidate` as the search's release, with the list as SHOWN for runners-up. Called
    * in the tap; the pending row in Requests is up from this call. False when this search has
    * already asked for one (a second tap before the sheet closed).
+   *
+   * `named` (F4b; review, L1): in a search for another copy, the folder the confirmation named - passed by its
+   * "Get and replace" alone. Without it, or for any folder but the one the search was for, nothing is asked:
+   * the question can't be skipped by handing a card the wrong handler. An ordinary search never reads it.
    */
-  download: (candidate: Candidate, shown: readonly Candidate[]) => boolean
+  download: (candidate: Candidate, shown: readonly Candidate[], named?: string) => boolean
 }
 
-export function useCandidateSearch({ picking, onPicked, formatPreference }: {
+export function useCandidateSearch({ picking, onPicked, formatPreference, replaces: replacesOf }: {
   picking: () => PickRule
   onPicked: () => void
   /** the Format to score by, read as each search begins: a value, or a promise of one (never rejected) */
   formatPreference: () => FormatPreference | Promise<FormatPreference>
+  /** (F4b) the album folder the search looks for ANOTHER copy of, read as each search begins - null, or absent, for an ordinary Get */
+  replaces?: (() => string | null) | undefined
 }): CandidateSearchState {
   const [search, setSearch] = useState<CandidateSearch | null>(null)
   const [query, setQuery] = useState('')
@@ -116,8 +131,10 @@ export function useCandidateSearch({ picking, onPicked, formatPreference }: {
   pickedNow.current = onPicked
   const formatNow = useRef(formatPreference)
   formatNow.current = formatPreference
+  const replacesNow = useRef(replacesOf)
+  replacesNow.current = replacesOf
 
-  function ask(release: DownloadRelease, candidate: Candidate, shown: readonly Candidate[]): boolean {
+  function ask(release: DownloadRelease, candidate: Candidate, shown: readonly Candidate[], replaces: string | null = null): boolean {
     if (askedFor.current === release) return false
     askedFor.current = release
     const key = candidateKey(candidate)
@@ -130,7 +147,8 @@ export function useCandidateSearch({ picking, onPicked, formatPreference }: {
       release: { ...release },
       //? the rest of the list as you saw it, in order, for "next peer" (v0.9.12)
       alternatives: shown
-        .filter((each) => candidateKey(each) !== key)
+        //? (F4b) never a peer left out of a search for another copy (the server leaves them out of the next source too)
+        .filter((each) => candidateKey(each) !== key && !(replaces && each.left_out))
         .slice(0, 10)
         .map((each) => ({ username: each.username, directory: each.directory, files: each.files, score: each.score, quality: candidateQuality(each), ...cardFacts(each) })),
       //? what the copy is, for someone offered to join it (2.0.0-player.49)
@@ -138,6 +156,8 @@ export function useCandidateSearch({ picking, onPicked, formatPreference }: {
       //? and the rest of its card, so the next source can be told apart from it (damaged downloads, 27 Nov)
       score: candidate.score,
       ...cardFacts(candidate),
+      //? (F4b) this copy is to REPLACE the album in this folder - the server's own spelling of it
+      ...(replaces ? { replaces } : {}),
     }).catch((caught: unknown) => {
       //? slskd's refusal, or deadwax's 409, is on the pending row in Requests ("refused: ...")
       console.error(`Enqueue error: ${caught instanceof Error ? caught.message : caught}`)
@@ -148,7 +168,9 @@ export function useCandidateSearch({ picking, onPicked, formatPreference }: {
   async function run(release: DownloadRelease, override: string, fresh: boolean) {
     const request = requests.begin()
     askedFor.current = null
-    setSearch({ release, pending: true, result: null, error: null, format: null })
+    //? (F4b) a search for another copy of an album held - which folder, as this search begins
+    const replaces = replacesNow.current?.() ?? null
+    setSearch({ release, pending: true, result: null, error: null, format: null, replaces })
     setNotPicked(null)
     try {
       //? read per search, so a Format changed in You applies to the next one - and waited for only
@@ -157,15 +179,17 @@ export function useCandidateSearch({ picking, onPicked, formatPreference }: {
       const format = typeof asked === 'string' ? asked : await asked
       if (!request.current()) return
       const result = await api.findCandidates(
-        { ...release, query_override: override, format_preference: format },
+        { ...release, query_override: override, format_preference: format, ...(replaces ? { replaces } : {}) },
         request.signal,
       )
       if (!request.current()) return
-      setSearch({ release, pending: false, result, error: null, format })
+      setSearch({ release, pending: false, result, error: null, format, replaces })
       setQuery(result.query)
       setShownQuery(result.query)
 
       const rule = pickingNow.current()
+      //? (F4b) a search for another copy is never picked for you
+      if (replaces) return
       if (!fresh || !rule.pick) return
       const blocked = autoPickBlocked(result, release)
       const grab = blocked ? null : autoGrabPick(result.candidates, rule.filters, rule.sort)
@@ -178,7 +202,7 @@ export function useCandidateSearch({ picking, onPicked, formatPreference }: {
       if (!request.current() || isAbort(caught)) return
       //? (2.0.4) in a listener's words, slskd's own for whoever runs deadwax (app/access.ts seesDetail)
       const words = errorWords(caught, { service: 'downloads', failed: DOWN.downloads, admin: seesDetail(accessNow()), retry: true })
-      setSearch({ release, pending: false, result: null, error: said(words), detail: words.detail, format: null })
+      setSearch({ release, pending: false, result: null, error: said(words), detail: words.detail, format: null, replaces })
     }
   }
 
@@ -199,8 +223,18 @@ export function useCandidateSearch({ picking, onPicked, formatPreference }: {
     stop() {
       requests.supersede()
     },
-    download(candidate, shown) {
-      return search?.result ? ask(search.release, candidate, shown) : false
+    download(candidate, shown, named) {
+      if (!search?.result) return false
+      if (!search.replaces) return ask(search.release, candidate, shown)
+      //? (F4b; review, L1) a search for another copy asks for nothing unless the question was answered: `named` is
+      //? the folder the confirmation named, which only its "Get and replace" passes - and it must be the folder
+      //? THIS search was for (both are the scan's spelling of it: the very string the Find sent)
+      if (named === undefined || named !== search.replaces) return false
+      //? ...then the folder as the server's answer spelled it (it is the server's own reading of the string just
+      //? compared, and the only spelling /enqueue takes) - nothing asked for without one, nor of a peer left out
+      const path = search.result.replaces?.path
+      if (!path || candidate.left_out) return false
+      return ask(search.release, candidate, shown, path)
     },
   }
 }
