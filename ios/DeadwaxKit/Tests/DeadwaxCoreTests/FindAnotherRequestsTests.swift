@@ -292,8 +292,8 @@ import Testing
         let cases: [(JobReplaces, String, RequestTone, String)] = [
             (JobReplaces(state: .replaced, words: "Replaced 10 songs with the copy from bob."), "Replaced", .plain,
              "Replaced 10 songs with the copy from bob"),
-            (JobReplaces(state: .kept, words: "You kept the copy you have."), "Kept Yours", .plain, "You kept the copy you have"),
-            (JobReplaces(state: .ended, words: ended), "Nothing Replaced", .warning, String(ended.dropLast())),
+            (JobReplaces(state: .kept, words: "You kept the copy you have."), "Kept yours", .plain, "You kept the copy you have"),
+            (JobReplaces(state: .ended, words: ended), "Nothing replaced", .warning, String(ended.dropLast())),
         ]
         for (replaces, chip, tone, line) in cases {
             // whatever its status and outcome would have said of an ordinary download

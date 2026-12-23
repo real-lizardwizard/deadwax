@@ -618,12 +618,13 @@ public enum ReplaceCopy {
     }
 
     /// (The apps' own) A settled row in a chip's few words, drawn as they are - the Mac's Progress column
-    /// (RequestWords.chipWords), the server's whole sentence its help.
+    /// (RequestWords.chipWords), the server's whole sentence its help. In the case of the chips beside them ("In your
+    /// library"): Title Case is for buttons, menus and titles (App Design, 23 Dec).
     public static func chip(_ state: ReplaceState) -> String? {
         switch state {
         case .replaced: return "Replaced"
-        case .kept: return "Kept Yours"
-        case .ended: return "Nothing Replaced"
+        case .kept: return "Kept yours"
+        case .ended: return "Nothing replaced"
         default: return nil
         }
     }

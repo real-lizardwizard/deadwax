@@ -50,7 +50,7 @@ import SwiftUI
 ///   sentence of a copy that waits for an answer, its counts and what the download is for in the row's note, its Progress
 ///   cell empty; the row's button its main answer, the rest its •••, for someone with Look After the Library. Replace
 ///   Anyway asks first, in the note, Not Now and Replace Anyway in the buttons' place, until the row stops offering it.
-///   Done, its chip says Replaced, Kept Yours or Nothing Replaced, deadwax's own sentence its help.
+///   Done, its chip says Replaced, Kept yours or Nothing replaced, deadwax's own sentence its help.
 /// - **The status bar**: "1 downloading", "2 waiting", "1 needs attention", "3 done", and the speed summed.
 /// - The edges as the phone has them: deadwax out of reach, a look that failed (the rows below as last answered),
 ///   downloads not kept track of, nothing yet.

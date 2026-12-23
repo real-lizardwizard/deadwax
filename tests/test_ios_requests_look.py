@@ -389,7 +389,7 @@ def test_nothing_in_the_macs_progress_column_draws_past_it():
     #? (F4c) and a settled replace's
     settled = set(re.findall(r'case \.\w+: return "([^"]+)"',
                              body(core("ReplaceCopy.swift"), "public static func chip(_ state: ReplaceState) -> String? {")))
-    assert settled == {"Replaced", "Kept Yours", "Nothing Replaced"}, settled
+    assert settled == {"Replaced", "Kept yours", "Nothing replaced"}, settled
     words |= settled
     # (the app's fonts, 25 Nov) the Progress column's width read from Core's table (RequestColumns.widths: Artist,
     # From, Progress, Speed, the buttons), its 10 either side - a narrower column is measured, not assumed
