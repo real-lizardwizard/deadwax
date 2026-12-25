@@ -84,14 +84,16 @@ and never running out. It has run on a Mac since 17 Nov; what is still to check 
 app](#the-mac-app).
 
 **An Apple TV, begun (24 Dec).** An app of its own for the Apple TV, for listening alone: tvOS 17 or later, the same
-engine, the same account, in deadwax's own look at the size of a room. A bar across the top has **Albums**, **Settings** and
-the song playing; Albums is your albums as covers, six across, in the order you choose; an album's page has its cover, its
-facts, **Play**, **Shuffle** and its songs, with no gap between them. The remote's Play/Pause works on every page, and its
-Back goes to the bar, and from the bar out of the app. Artists, a Home page, Now Playing, lyrics, playlists and search are
-still to come. It doesn't pick up or change what your phone was playing, and opening an album on it leaves the album's New
-mark as it was. It comes by TestFlight: its first build, on 25 Dec, was one plain screen that signs in and plays. **Nobody has
-said it runs yet**: the checks of [that build](#the-apple-tvs-first-build-1384-1400) and of [its own
-screens](#the-apple-tvs-own-screens-1401-1418) say what to look for.
+engine, the same account, in deadwax's own look at the size of a room. A bar across the top has **Albums**, **Artists**,
+**Settings** and the song playing; Albums is your albums as covers, six across, in the order you choose; an album's page has
+its cover, its facts, **Play**, **Shuffle** and its songs, with no gap between them. Artists is your artists the same way,
+and an artist's page has their albums, **Play** and **Shuffle** of all of them and, where Last.fm is set up, the **Top Songs**
+of theirs you have. The remote's Play/Pause works on every page, and its Back goes to the bar, and from the bar out of the
+app. A Home page, Now Playing, lyrics, playlists and search are still to come. It doesn't pick up or change what your phone
+was playing, and opening an album on it leaves the album's New mark as it was. It comes by TestFlight: its first build, on
+25 Dec, was one plain screen that signs in and plays. **Nobody has
+said it runs yet**: the checks of [that build](#the-apple-tvs-first-build-1384-1400), of [its own
+screens](#the-apple-tvs-own-screens-1401-1418) and of [its artists](#the-apple-tvs-artists-1419-1427) say what to look for.
 
 The app talks only to deadwax, never to Navidrome, through deadwax's own routes, so the phone never
 needs the Navidrome account deadwax itself uses. With logins on, you sign in with your own Navidrome
@@ -13449,6 +13451,46 @@ Nothing but an Apple TV can say, and the pages after these are built on them.
   album's page is shared with the Apple TV and was changed for it. After their next build: an album's page opens as it
   did, with its songs, its facts and its downloads; and on a phone in airplane mode, an album you've downloaded still
   opens with its songs. On Green Anole, then on Ethan's phone (or "not done yet"), then the Mac.
+
+#### The Apple TV's artists (1419-1427)
+
+deadwax for Apple TV from the build whose bar has **Artists**, with any deadwax 3.0 or later. **Not verified anywhere yet, and
+nobody has seen any of it.** All on the Apple TV unless they say otherwise.
+
+- **1419 Artists.** **Not done yet - nobody has seen this.** Press **Artists** in the bar: how many there are, and under it
+  their pictures, round, six across, by name, each with how many albums of theirs. Press down from the bar: the remote is on
+  a picture under it, not at the far right. The outline round a picture is a circle. An artist with no picture has a
+  person's outline.
+- **1420 Yours and All here.** (Only with logins on, and a library of your own.) **Not done yet - nobody has seen this.** At
+  the right end over the pictures, **Yours** and **All**. Go up to them from the last column and press All: everyone in the
+  collection. Albums is on All too, then. If your own library has fewer than six artists, go up from any of them: Yours and
+  All can still be reached.
+- **1421 An artist's page.** **Not done yet - nobody has seen this.** Press an artist: their picture, round, their name, a
+  line like "4 albums in your library" (or "in the collection"), **Play** and **Shuffle**, and their albums, newest first,
+  each with its year. The remote is on **Play**. It may be dimmed for a moment, until their songs are in. Press it: their
+  newest album from its first song, then the next. Press Shuffle: any of their songs.
+- **1422 Many albums.** **Not done yet - nobody has seen this.** On an artist with more than six albums, go right along them to
+  the last and back: they move along, and the outline is never cut off. Press one: its page. Back: the artist, on that album.
+- **1423 Top Songs.** (With a Last.fm key set on your deadwax.) **Not done yet - nobody has seen this.** Under the albums, the
+  songs of theirs Last.fm says are played most, only those you have - each with its cover, its album and its length - and
+  "From Last.fm" under them. Press the third: it plays, then the ones after it. Move off it: the one playing is purple. The
+  same songs, in the same order, as Top Songs on your phone without the ones you don't have. An artist Last.fm doesn't know
+  has no Top Songs.
+- **1424 From an album to its artist.** **Not done yet - nobody has seen this.** Open an album: the remote is on **Play**,
+  not on the artist's name over it, which is purple. Go up to the name and press it: the artist's page. Press Back: the
+  album, with the remote on the name.
+- **1425 Artists out of reach.** **Not done yet - nobody has seen this.** Open an artist, then go back to Artists. Take the
+  Apple TV off its network and wait a minute. Open that artist again: their albums, Play dimmed, and beside it "This Apple TV
+  is offline" or "Can't reach deadwax" with **Try Again**. Open one you haven't opened today: the same words, what to check,
+  and Try Again. Back still works. Now close deadwax (the TV button twice, swipe it away), open it and press Artists: why
+  there are none, **Try Again** and **Change Address**. Press Try Again twice: the words stay, and the remote stays on it.
+  Put the network back and press it again: they come.
+- **1426 VoiceOver on artists.** **Not done yet - nobody has seen this.** With VoiceOver on, an artist says their name and how
+  many albums, and a top song its title, album and length.
+- **1427 The phones and the Mac are as they were.** (All three.) **Not done yet - nobody has seen this.** What reads an
+  artist's page is shared with the Apple TV and was changed for it. After their next build: an artist's page opens as it did,
+  with its albums and Top Songs; and on a phone in airplane mode, an artist you have downloads of still lists them. On Green
+  Anole, then on Ethan's phone (or "not done yet"), then the Mac.
 
 ## What it can't do yet
 

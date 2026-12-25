@@ -46703,3 +46703,45 @@ which the app then opens on. The sign-in and the can't-reach screen stay T0's un
 - How a grid of hundreds of covers scrolls on an Apple TV HD, and what it holds in memory.
 - That a press of Play/Pause reaches a pushed page's own view, and once (check 1410).
 - Whether the title comes back into sight as the remote goes up to Play on a long album.
+
+## The Apple TV, T1: its own screens, slice B (25 Dec)
+
+**Artists** joins the bar between Albums and Settings; an artist has a page, with **Top Songs**; and the artist's name on an
+album's page is the way there. From the same drawings (tvArtists, tvArtist, and tvAlbum's `.t-by`).
+
+- **Artists (TVArtists)** is ArtistsModel's list, unchanged: your artists (made of your albums) or, with All, everyone in the
+  collection, by the choice Albums has too (`TVShown`, the phone's rule in one place for both). Each line is the count alone, as
+  drawn: the lit word over the grid says whose. By name: none of the drawings has the phone's order menu.
+- **Yours | All there has a focus section of its own size.** Nothing is at the line's left end, as Albums' order is, so a
+  section as wide as the screen would send every press down from the bar to the far right. It is as wide as the two words,
+  which the sixth column is under - and the whole line while there are fewer than six artists, when no tile may be.
+- **An artist's page (TVArtistPage)** is the phone's ArtistPageModel, asked for less: their answer, their albums' songs, Last.fm.
+  Nothing of MusicBrainz's albums, About or Similar Artists. Albums are newest first, the phone's own first order, on one
+  row that goes off the screen's sides. Play and Shuffle are the phone's (`ArtistPlay`), ready once every album's songs have
+  come or failed; where some failed, beside them, what plays and Try Again, which stays while it asks. So too for an artist
+  kept from earlier and opened out of reach: nothing is asked then, so Play is dimmed with why beside it (the review).
+- **Its line of facts** says whose the albums are (`TVWords.artistFacts`): "in your library", or with a library of your own "in
+  the collection" unless all of them are yours - the page shows the collection's, as the phone's does.
+- **Top Songs is the page's last part, so nothing waits for Last.fm.** The phone draws it over the albums and holds them back
+  for it; here a late answer comes in under everything. Only songs you have, in Last.fm's order, every one of them (App
+  Design's ruling, 25 Dec), "From Last.fm" as plain words since a TV has no page to open. "Have" is the phone's: in an album on
+  the page. A press plays from there on through the rest.
+- **Last.fm is asked by Navidrome's MusicBrainz id for them, else by name.** The phone also reads the id off the library's
+  folders, through Search's model, which the TV hasn't: for an artist Navidrome has no id for, the two may ask differently.
+- **An album's page opens on Play** (`defaultFocus`), as the artist's name over it is a stop now.
+- **Shared with the phone and the Mac:** ArtistPageModel's `albums` and `topRows` take no downloads, for a device that keeps no
+  songs. With downloads both do what they did.
+- **Why a list couldn't be had stays drawn through every ask of it** (`TVHeld`), whoever makes it and however many at once. Slice
+  A kept it for Try Again's own ask alone: a second press while the first was asking, or deadwax found out of reach a moment
+  later, took the words away with the button the remote was on (the review; Albums had it as well).
+- **No focus section round a whole tab now.** Slice A had one in the frame; each part of a tab has its own, and Settings one its
+  size. Inside a wider one, the narrow section over the artists might not have been gone past (the review).
+- **Top Songs keeps the rows it drew** while albums of theirs are asked for again: until all are in, none has its song.
+- TVGrid, TVTile, TVSongFace and TVSides are the pieces Albums and an album's page had to themselves.
+
+### Not verified
+
+- **None of it has run on an Apple TV** (docs/ios.md, checks 1419-1427). Least sure: that a press down from the bar goes past
+  Yours | All to the grid (1419); that `defaultFocus` holds as an album's page comes in, and doesn't take the remote off the
+  artist's name when Back returns there (1424); that a row wider than the screen brings its next tiles in as the remote gets
+  to them (1422).
