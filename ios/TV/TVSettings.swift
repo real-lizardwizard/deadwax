@@ -34,6 +34,9 @@ struct TVSettings: View {
         .padding(.horizontal, TVLook.side)
         .padding(.top, TVLook.gridRow)
         .padding(.bottom, TVLook.foot)
+        // the screen's width of it: a press down from the bar's far end finds what is at the left
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .focusSection()
         .onChange(of: row.problem) { _, problem in
             if let problem { Notice.announce(problem) }
         }

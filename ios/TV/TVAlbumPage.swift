@@ -16,6 +16,8 @@ struct TVAlbumPage: View {
     @Environment(AppNavigation.self) private var navigation
     @Environment(Reachability.self) private var reachability
     @State private var model: AlbumModel
+    /// The page opens on Play, though the artist's name over it is a stop too.
+    @FocusState private var onPlay: Bool
 
     init(route: AlbumRoute) {
         self.route = route
@@ -51,6 +53,7 @@ struct TVAlbumPage: View {
             .padding(.leading, TVLook.column - TVLook.side - TVLook.hero - Self.room)
             .focusSection()
         }
+        .defaultFocus($onPlay, true)
         .task(id: key) { await load() }
         .onChange(of: reachability.online) { _, online in
             model.online = online
@@ -94,12 +97,7 @@ struct TVAlbumPage: View {
                 .foregroundStyle(DWPalette.text)
                 .lineLimit(2)
                 .accessibilityAddTraits(.isHeader)
-            if !model.artist.isEmpty {
-                Text(model.artist)
-                    .font(TVType.text(.brand))
-                    .foregroundStyle(DWPalette.t2)
-                    .lineLimit(1)
-            }
+            if !model.artist.isEmpty { artist }
             // its line held while it is empty, so nothing below moves as it fills
             let facts = TVWords.albumFacts(year: model.album?.year ?? route.year, songs: songs)
             Text(facts.isEmpty ? " " : facts)
@@ -110,11 +108,25 @@ struct TVAlbumPage: View {
         }
     }
 
+    /// The way to the artist's page, as the phone's page has it (Core's ArtistLink).
+    @ViewBuilder private var artist: some View {
+        switch model.artistLink {
+        case .link(let id):
+            Button {
+                navigation.open(.artist(ArtistRoute(id: id, preview: Artist(id: id, name: model.artist))))
+            } label: { TVArtistFace(name: model.artist, opens: true) }
+                .buttonStyle(TVPlainStyle())
+        case .pending: TVArtistFace(name: model.artist, opens: true)
+        case .plain: TVArtistFace(name: model.artist, opens: false)
+        }
+    }
+
     private var buttons: some View {
         HStack(spacing: TVLook.rowGap) {
             TVButton(words: PlayerWords.playPause(playing: false), symbol: "play.fill", filled: true, ready: !songs.isEmpty) {
                 play(at: 0)
             }
+            .focused($onPlay)
             TVButton(words: ShuffleWords.shuffle.titled, ready: !songs.isEmpty) { play(at: nil) }
         }
     }
@@ -199,9 +211,10 @@ private struct TVAlbumSongs: View {
                         .accessibilityAddTraits(.isHeader)
                 }
                 Button { play(index) } label: {
-                    TVSongFace(number: AlbumPageLines.number(song), title: song.title ?? "",
-                               line: AlbumPageLines.artistShown(song, albumArtist: artist),
-                               length: Format.trackTime(song.duration), playing: PlayingBars.marks(song, heard: heard))
+                    TVSongFace(title: song.title ?? "", line: AlbumPageLines.artistShown(song, albumArtist: artist),
+                               length: Format.trackTime(song.duration), playing: PlayingBars.marks(song, heard: heard)) {
+                        TVSongNumber(number: AlbumPageLines.number(song))
+                    }
                 }
                 .buttonStyle(TVPlainStyle())
             }
@@ -209,36 +222,29 @@ private struct TVAlbumSongs: View {
     }
 }
 
-private struct TVSongFace: View {
+private struct TVSongNumber: View {
     let number: String
-    let title: String
-    let line: String?
-    let length: String
-    let playing: Bool
     @Environment(\.isFocused) private var focused
 
     var body: some View {
-        TVRow(tall: line != nil) {
-            Text(number)
-                .font(TVType.mono(.line))
-                .foregroundStyle(focused ? DWPalette.selt : DWPalette.t3)
-                .frame(width: TVLook.number, alignment: .leading)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(title)
-                    .foregroundStyle(focused ? DWPalette.text : playing ? DWPalette.acct : DWPalette.head)
-                if let line {
-                    Text(line)
-                        .font(TVType.text(.small))
-                        .foregroundStyle(focused ? DWPalette.selt : DWPalette.t2)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Text(length)
-                .font(TVType.mono(.line))
-                .foregroundStyle(focused ? DWPalette.selt : DWPalette.t2)
-        }
-        .lineLimit(1)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(playing ? .isSelected : [])
+        Text(number)
+            .font(TVType.mono(.line))
+            .foregroundStyle(focused ? DWPalette.selt : DWPalette.t3)
+            .frame(width: TVLook.number, alignment: .leading)
+    }
+}
+
+/// The album's artist (`.t-by`): in the accent as the way to their page - and while it may yet be one - else quiet.
+private struct TVArtistFace: View {
+    let name: String
+    let opens: Bool
+    @Environment(\.isFocused) private var focused
+
+    var body: some View {
+        Text(name)
+            .font(TVType.text(.brand))
+            .foregroundStyle(focused ? DWPalette.text : opens ? DWPalette.acc : DWPalette.t2)
+            .lineLimit(1)
+            .tvFocus(.box)
     }
 }

@@ -1,4 +1,5 @@
 import DeadwaxCore
+import Observation
 import SwiftUI
 
 /// The Apple TV's root: the launch's gates in the phone's order (RootView) - the sign-in, can't-reach, then the app
@@ -167,6 +168,23 @@ struct TVProblem: View {
         }
         .onAppear { Notice.announce(line.said) }
         .onChange(of: line) { _, new in Notice.announce(new.said) }
+    }
+}
+
+/// Why a list couldn't be had, kept while it is asked for again: the models forget it as an ask begins, whoever begins it,
+/// and with the words would go Try Again, from under the remote. Let go as the last of the asks on their way ends.
+@MainActor
+@Observable
+final class TVHeld<List: Hashable> {
+    private(set) var why: [List: any Error] = [:]
+    @ObservationIgnored private var asks: [List: Int] = [:]
+
+    func through(_ list: List, why now: (any Error)?, ask: @MainActor () async -> Void) async {
+        if let now { why[list] = now }
+        asks[list, default: 0] += 1
+        await ask()
+        asks[list, default: 1] -= 1
+        if asks[list] == 0 { why[list] = nil }
     }
 }
 

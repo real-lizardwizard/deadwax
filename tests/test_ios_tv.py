@@ -434,8 +434,9 @@ def tv_code() -> dict[str, str]:
 
 def test_the_tvs_own_code_is_the_tvs_alone():
     tv = tv_code()
-    assert sorted(tv) == ["TVAlbumPage.swift", "TVAlbums.swift", "TVApp.swift", "TVFrame.swift", "TVLook.swift", "TVNavigation.swift",
-                          "TVPlatform.swift", "TVPlaying.swift", "TVScreen.swift", "TVSettings.swift", "TVSignIn.swift"]
+    assert sorted(tv) == ["TVAlbumPage.swift", "TVAlbums.swift", "TVApp.swift", "TVArtistPage.swift", "TVArtists.swift",
+                          "TVFrame.swift", "TVLook.swift", "TVNavigation.swift", "TVPlatform.swift", "TVPlaying.swift",
+                          "TVScreen.swift", "TVSettings.swift", "TVSignIn.swift"]
     everything = "".join(tv.values())
     #? no switch by platform: the target is the switch
     assert not re.search(r"^\s*#(?:if|elseif)\b", everything, re.M)
@@ -449,7 +450,7 @@ def test_the_tvs_own_code_is_the_tvs_alone():
     #? the port of DeadwaxApp's start: each of these once
     start = body(tv["TVApp.swift"], "init()")
     for line in ("FLACCut.sweep()", "transport.listen {", "CoverCache.shared.reach(online:", "reachability.start()",
-                 "server.whenPersonChanges {", "player.reset()", "navigation.reset()", "library.reset()"):
+                 "server.whenPersonChanges {", "player.reset()", "navigation.reset()", "library.reset()", "artists.reset()"):
         assert start.count(line) == 1, line
 
 
@@ -516,7 +517,7 @@ def test_back_goes_to_the_bar_and_from_the_bar_leaves_the_app():
     everything = "".join(tv_code().values())
     assert everything.count("onExitCommand") == 2
     frame = struct("TVFrame")
-    assert ("TVBar(stop: $bar) tab .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading) .focusSection() "
+    assert ("TVBar(stop: $bar) tab .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading) "
             ".onExitCommand { if navigation.ordering { navigation.ordering = false } else { bar = .tab(navigation.tab) } } } "
             ".onChange(of: bar) { _, now in if now != nil { navigation.ordering = false } } .tvPage()") in frame, \
         "on the tab's content, never round the bar"
@@ -533,6 +534,14 @@ def test_back_goes_to_the_bar_and_from_the_bar_leaves_the_app():
     assert "library.sort = sort backToWord()" in albums
 
 
+def test_each_part_of_a_tab_leads_the_remote_by_itself():
+    """No section round a whole tab: what tvOS makes of one inside another isn't said, and Artists' line has a narrow one so
+    that a press down from the bar goes past it."""
+    assert "focusSection" not in struct("TVFrame")
+    for name in ("TVGrid", "TVSaid", "TVSettings", "TVArtists", "TVAlbums"):
+        assert ".focusSection()" in struct(name), name
+
+
 def test_a_tab_is_chosen_by_select():
     """Not by the remote passing over it: a press up from a grid lands on whichever is nearest."""
     bar = struct("TVBar")
@@ -541,8 +550,8 @@ def test_a_tab_is_chosen_by_select():
     #? the bar has the tabs there are, and the frame a page for each
     navigation = tv_code()["TVNavigation.swift"]
     tabs = re.findall(r"^    case (\w+)$", body(navigation, "enum AppTab: Hashable, CaseIterable"), re.M)
-    assert tabs == ["albums", "settings"] and "ForEach(AppTab.allCases" in bar
-    assert "case .albums: TVAlbums() case .settings: TVSettings()" in struct("TVFrame")
+    assert tabs == ["albums", "artists", "settings"] and "ForEach(AppTab.allCases" in bar
+    assert "case .albums: TVAlbums() case .artists: TVArtists() case .settings: TVSettings()" in struct("TVFrame")
     assert "var tab: AppTab = .albums" in navigation
 
 
@@ -551,14 +560,18 @@ def test_every_page_has_something_for_the_remote_to_be_on():
     isn't ready is dimmed and does nothing, and is never disabled."""
     button = struct("TVButton")
     assert "Button { if ready { press() } } label:" in button and ".disabled(" not in button
-    page = struct("TVAlbumPage")
+    page, artist = struct("TVAlbumPage"), struct("TVArtistPage")
     assert page.count("ready: !songs.isEmpty") == 2 and ".disabled(" not in page
+    assert artist.count("ready: model.asks.playable") == 2 and ".disabled(" not in artist
     playing = struct("TVPlayingPage")
     assert "ready: player.hasQueue) { player.toggle() }" in playing and ".disabled(" not in playing
     #? the one place anything is: the grid and Yours | All behind the order's choices, whose own word stays
     albums = struct("TVAlbums")
     assert "".join(tv_code().values()).count(".disabled(") - "".join(tv_code()["TVSignIn.swift"]).count(".disabled(") == 2
     assert albums.count(".disabled(navigation.ordering)") == 2
+    #? a route the TV has no page for is one of the shared models' own, and nothing here opens one
+    assert "case .mbArtist, .group: EmptyView()" in struct("TVFrame")
+    assert set(re.findall(r"navigation\.open\(\.(\w+)", "".join(tv_code().values()))) == {"album", "artist", "playing"}
 
 
 def test_the_song_playing_is_at_the_bars_end_and_opens_its_page():
@@ -573,18 +586,18 @@ def test_the_song_playing_is_at_the_bars_end_and_opens_its_page():
 
 
 def test_a_play_that_failed_says_so_and_why():
-    #? on the bar, on its page and on an album's, which has no bar; with no song - an engine that can't be made keeps no
+    #? on the bar, on its page and on an album's and an artist's, which have no bar; with no song - an engine that can't be made keeps no
     #? queue - it is still said
     said = "player.errorLine ?? player.notice"
     everything = "".join(_flat(code) for code in tv_code().values())
-    assert everything.count(said) == 4
+    assert everything.count(said) == 5
     for name in ("TVBar", "TVPlaying"):
         view = struct(name)
         assert said in view and "if track != nil || said != nil {" in view, name
         assert "PlayerWords.secondLine(error: said, artist:" in view, name
     assert 'title: track?.title ?? said ?? ""' in struct("TVBar")
-    for name in ("TVPlayingPage", "TVAlbumPage"):
-        assert said in struct(name) and "Text(said)" in struct(name), name
+    for name, drawn in (("TVPlayingPage", "Text(said)"), ("TVAlbumPage", "Text(said)"), ("TVArtistPage", "Text(said ?? ")):
+        assert said in struct(name) and drawn in struct(name), name
     #? and the engine's own words are on the Debug line, where the phone's are on Debug
     assert "Text([line, player.lastFailure].compactMap { $0 }.joined(" in struct("TVDebugLine")
 
@@ -600,13 +613,21 @@ def test_every_list_that_isnt_there_can_be_asked_for_again():
         assert "again(failure, scope: scope)" in drawn[shown], shown
     for shown in (".emptyLibrary", ".noAlbums, .noMatch"):
         assert drawn[shown].count("tryAgain(scope)") == 1, shown
-    again = _flat(body(tv, "private func again(_ failure: APIFailure, scope: AlbumScope) -> some View"))
+    again = _flat(body(tv, "private func again(_ failure: any Error, scope: AlbumScope) -> some View"))
     assert "tryAgain(scope) TVWord(words: UnreachedLines.changeAddress.titled) { server.changeAddress() }" in again
-    #? and stays while it asks, the words over it too: gone at the press, the remote would be on nothing
-    assert ("TVWord(words: LibraryWords.tryAgain.titled) { retried[scope] = library.failures[scope] "
-            "Task { await library.refresh(scope) retried[scope] = nil } }"
-            in _flat(body(tv, "private func tryAgain(_ scope: AlbumScope) -> some View")))
-    assert "let failure = library.failures[scope] ?? retried[scope]" in _flat(tv)
+    #? and stays while it asks, the words over it too: gone at the press, the remote would be on nothing. Whoever asks, and
+    #? however many at once: every ask of either list goes through what keeps them, let go as the last one ends
+    through = "func through(_ list: List, why now: (any Error)?, ask: @MainActor () async -> Void) async"
+    assert _flat(body(tv_code()["TVScreen.swift"], through)) == (
+        through + " { if let now { why[list] = now } asks[list, default: 0] += 1 await ask() asks[list, default: 1] -= 1 "
+        "if asks[list] == 0 { why[list] = nil } }")
+    assert ("TVWord(words: LibraryWords.tryAgain.titled) { Task { await held.through(scope, why: library.failures[scope]) "
+            "{ await library.refresh(scope) } } }" in _flat(body(tv, "private func tryAgain(_ scope: AlbumScope) -> some View")))
+    assert "await held.through(scope, why: library.failures[scope]) { await library.load(scope) }" in _flat(tv)
+    assert "library.failures[scope] ?? held.why[scope]" in _flat(tv)
+    for asks in ("library.load(", "library.refresh(", "artists.ask(", "artists.askIfOld("):
+        everywhere = _flat(tv + tv_code()["TVArtists.swift"])
+        assert everywhere.count(asks) == {"library.load(": 2, "library.refresh(": 2}.get(asks, 1), asks
     #? an album's page too: gone, not to be had just now, deadwax out of reach - where nothing is asked, so nothing fails -
     #? or on its way
     missing = _flat(body(tv_code()["TVAlbumPage.swift"], "private var missing: some View"))
@@ -620,14 +641,18 @@ def test_every_list_that_isnt_there_can_be_asked_for_again():
 def test_whose_albums_and_their_order_are_the_phones():
     """Yours | All by the phone's one rule, and its five orders in its words; the grid is every group's albums, no headers."""
     albums, phone = struct("TVAlbums"), "".join(_flat(code) for code in app_code().values())
+    shown = struct("TVShown")
     assert ("LibraryPages.sides(personal: server.access.hasLibrary, scope: library.scope, online: reachability.online, "
-            "chosen: navigation.side)") in albums
-    assert "let scope = side == .all ? side.scope : library.scope" in albums
+            "chosen: navigation.side)") in shown
+    assert "self.side = sides ? side : nil scope = side == .all ? side.scope : library.scope" in shown
+    for name in ("TVAlbums", "TVArtists"):
+        assert "TVShown(server: server, library: library, navigation: navigation, reachability: reachability)" in struct(name)
+        assert "if let side { TVSides(side: side)" in struct(name) and "TVGrid { ForEach(" in struct(name), name
     assert "LibraryPages.sides(personal:" in phone and "LibraryPages.side(" in phone
     assert "ForEach(AlbumSort.allCases" in struct("TVOrder") and "words: sort.label.titled" in struct("TVOrder")
     #? by each album's own id: a group's is its place in the list, and one more ahead of it would make every tile after anew
     assert "grid(drawn?.groups.flatMap(\\.albums) ?? [])" in albums and "ForEach(albums) { (album: IndexAlbum) in" in albums
-    assert "LazyVGrid(" in albums and "DrawnGroup" not in albums
+    assert "LazyVGrid(" in struct("TVGrid") and "DrawnGroup" not in albums
     assert "navigation.open(.album(AlbumRoute(album)))" in albums
 
 
@@ -645,6 +670,97 @@ def test_an_albums_page_plays_in_the_press():
     model = _flat(app_code()["Models/AlbumModel.swift"])
     assert "private func keepsKept(_ downloads: DownloadModel?) -> Bool { guard let downloads, let album," in model
     assert model.count("downloads: DownloadModel?") == 4 and "downloads: DownloadModel," not in model and model.count("downloads?.") == 2
+
+
+def test_an_albums_page_opens_on_play_and_its_artist_is_a_way_to_theirs():
+    """The artist's name is over Play and a stop of its own, so the page says which it opens on."""
+    page = struct("TVAlbumPage")
+    assert "@FocusState private var onPlay: Bool" in page and page.count("onPlay") == 3
+    assert "ready: !songs.isEmpty) { play(at: 0) } .focused($onPlay)" in page and ".defaultFocus($onPlay, true)" in page
+    #? the phone's rule: a link, words while it may yet be one, plain once it won't
+    link = page.split("switch model.artistLink {", 1)[1]
+    assert ("case .link(let id): Button { navigation.open(.artist(ArtistRoute(id: id, preview: Artist(id: id, name: model.artist)))) } "
+            "label: { TVArtistFace(name: model.artist, opens: true) } .buttonStyle(TVPlainStyle()) "
+            "case .pending: TVArtistFace(name: model.artist, opens: true) "
+            "case .plain: TVArtistFace(name: model.artist, opens: false) }") in link
+
+
+def test_the_artists_are_the_phones_list_and_can_be_asked_for_again():
+    """ArtistsModel's, unchanged: yours made of your albums, or everyone; asked for as it shows and as the app comes back to
+    the front, where it is old; and with why, and Try Again beside Change Address, where there is none."""
+    artists = struct("TVArtists")
+    assert "let yours = server.access.hasLibrary && shown.scope == .yours" in artists
+    assert ('yours ? artists.drawnYours(library.shelves[.yours], typed: "") : artists.drawnAll(typed: "")') in _flat(
+        (IOS / "TV" / "TVArtists.swift").read_text(encoding="utf-8"))
+    asks = _flat(body(tv_code()["TVArtists.swift"], "private func ask(yours: Bool, now: Bool = false) async"))
+    assert asks.split(" async { ", 1)[1].startswith("await held.through(yours, why: failure(yours: yours)) { async let albums: Void = "
+                           "!yours ? () : now ? library.refresh(.yours) : library.load(.yours) if now { await artists.ask() } "
+                           "else { await artists.askIfOld(writes: KeptAlbumAnswers.stamp(")
+    assert asks.endswith("await albums } }")
+    assert ".onChange(of: scenePhase) { _, phase in if phase == .active { Task { await ask(yours: yours) } } }" in artists
+    assert "ForEach(artists) { (artist: Artist) in Button { navigation.open(.artist(ArtistRoute(artist))) }" in artists
+    #? why, kept while it asks, for the side it was of; and one block of one Try Again, whatever the reason
+    assert "let failure = self.failure(yours: yours) ?? held.why[yours]" in artists
+    assert "if failure != nil || none { TVSaid {" in artists and artists.count("TVSaid {") == artists.count(".tryAgain") == 1
+    assert ("TVWord(words: LibraryWords.tryAgain.titled) { Task { await ask(yours: yours, now: true) } } if failure != nil { "
+            "TVWord(words: UnreachedLines.changeAddress.titled) { server.changeAddress() } }") in artists
+    assert "} else if drawn == nil, failure == nil { TVWaiting()" in artists
+    #? Yours and All can be gone up to from a row too short to be under them
+    assert "let short = (drawn?.artists.count ?? 0) < TVLook.across" in artists
+    assert ".frame(maxWidth: short ? .infinity : nil, maxHeight: .infinity, alignment: .trailing) .focusSection()" in artists
+
+
+def test_an_artists_page_plays_in_the_press_and_lists_only_songs_you_have():
+    page = struct("TVArtistPage")
+    assert "ArtistPageModel(route: route)" in page and page.count("downloads: nil") == 2
+    for shuffle in ("false", "true"):
+        assert f"ready: model.asks.playable) {{ player.play(artist: model.asks.answers, shuffle: {shuffle}) }}" in page
+    #? Last.fm's order, each song here (App Design, 25 Dec); whether there is a part at all is Core's
+    assert "LastfmPage.shown(state: state, online: reachability.online, answer: model.lastfm, seesDetail: false).topSongs" in page
+    assert "return model.topRows(rows, online: reachability.online, downloads: nil).filter { $0.song != nil }" in page
+    assert "guard let plan = TopSongs.play(top, from: rank, playable: { _ in true }) else { return } " \
+           "player.play(playlist: plan.songs, at: plan.at)" in page
+    assert "Text(LastfmWords.credit)" in page and "openURL" not in page and "Link(" not in page
+    #? while albums of theirs are asked for again none has its song: the rows last drawn stay, the remote on one of them
+    assert "let top = found.isEmpty && !model.asks.settled ? topKept : found" in page
+    assert ".onChange(of: found, initial: true) { _, found in if !found.isEmpty { topKept = found } }" in page
+    #? it comes in under everything that was there, which waits for none of it
+    assert not re.search(r"\barrival\b|\bholding\b|\btopIn\b", page)
+    assert page.index("shelf(rows, albums: albums) }") < page.index("if !top.isEmpty { songs(top) }") < page.index("missing(rows) }")
+    #? asked of MusicBrainz, Wikipedia or for similar artists: nothing
+    assert not re.search(r"theirAlbums|theirFacts|\.about\b|theirSingles|opener", page)
+    #? why there is nothing, each with a way on: gone, a failure, out of reach (where nothing is asked), on its way, none
+    missing = _flat(body(tv_code()["TVArtistPage.swift"], "private func missing(_ rows: [ArtistPage.Row]) -> some View"))
+    assert "if model.gone { Text(ErrorWords.artistGone) } else if let failure = model.failure {" in missing
+    assert "} else if model.answer == nil, let away = DownloadWords.banner(reachability.reach, device: Platform.device) {" in missing
+    assert missing.count(" tryAgain }") == 2 and "} else if model.answer == nil { ProgressView()" in missing
+    #? the albums that didn't come, or a kept answer out of reach, whose songs nobody asked for: Try Again is there whatever
+    #? the words say - a play that failed among them - and stays while they are asked for
+    buttons = _flat(body(tv_code()["TVArtistPage.swift"], "private func buttons(_ rows: [ArtistPage.Row]) -> some View"))
+    assert ("let away = model.answer == nil || model.asks.playable ? nil : DownloadWords.banner(reachability.reach, device: "
+            "Platform.device) let short = !rows.isEmpty && (away != nil || model.asks.someMissing || asking)") in buttons
+    assert "if short || said != nil { Text(said ?? away?.line ?? model.asks.line(" in buttons
+    assert ("if short { TVWord(words: LibraryWords.tryAgain.titled) { asking = true if reachability.online { "
+            "model.again(client: server.client, kept: kept) } else { reachability.tryNow() } } }") in buttons
+    #? the row of albums keeps the page's margins out of itself
+    assert ".contentMargins(.vertical, 0, for: .scrollContent)" in page
+    assert ".onChange(of: model.asks.settled) { _, settled in if settled { asking = false } }" in page
+    model = _flat(app_code()["Models/ArtistPageModel.swift"])
+    assert "guard !online, answer == nil, let downloads else { return answer?.album ?? [] }" in model
+    assert model.count("downloads: DownloadModel?") == 2 and "downloads: DownloadModel," not in model
+    assert "downloads: DownloadModel)" not in model and model.count("downloads?.") == 1
+
+
+def test_an_artists_picture_is_round_and_so_is_its_outline():
+    look = _flat(tv_code()["TVLook.swift"])
+    assert "return round ? Path(ellipseIn: held) : Path(held)" in look
+    cover = struct("TVCover")
+    assert ".tvFocus(round ? .round : .cover)" in struct("TVTile") and ".clipShape(TVShape(round: round))" in cover
+    assert "TVShape(round: round).strokeBorder(TVLook.coverEdge, lineWidth: 1)" in cover and "Rectangle()" not in cover
+    assert ".foregroundStyle(DWPalette.t3) .accessibilityHidden(true)" in cover, "the person mark, which VoiceOver would read"
+    focus = struct("TVFocus")
+    assert focus.count("TVShape(round: kind == .round)") == 3
+    assert "round: true)" in struct("TVArtists") and "round: true)" in struct("TVArtistPage")
 
 
 def test_settings_loses_nothing_t0_had():
@@ -677,7 +793,8 @@ def _points(value: str) -> list[float]:
 
 
 #? sizes no rule of the drawings has, each said where it is written
-UNDRAWN = {"across", "choices", "pageTop", "foot", "hero", "heroWords", "column", "columnWidth", "playAbove", "playBelow"}
+UNDRAWN = {"across", "choices", "pageTop", "foot", "hero", "heroWords", "column", "columnWidth", "playAbove", "playBelow",
+           "face", "faceGap", "nameAbove", "playUnder"}
 
 
 def test_every_size_is_the_drawings():
@@ -696,7 +813,7 @@ def test_every_size_is_the_drawings():
         assert which or len(lengths) == 1, f"{line.strip()}: which of {lengths}?"
         assert lengths[int(which or 1) - 1] == float(size[3]), f"{line.strip()}: {drawn[selector][name]}"
         held += 1
-    assert bare_sizes == UNDRAWN and held >= 45, (bare_sizes ^ UNDRAWN, held)
+    assert bare_sizes == UNDRAWN and held >= 53, (bare_sizes ^ UNDRAWN, held)
     #? the one colour of its own
     edge = re.search(r"coverEdge = Color\(\.sRGB, red: (\d+) / 255, green: (\d+) / 255, blue: (\d+) / 255\)", look)
     assert "#%02x%02x%02x" % tuple(map(int, edge.groups())) == drawn[".cover"]["border-color"]
@@ -705,7 +822,7 @@ def test_every_size_is_the_drawings():
 def test_no_words_are_under_23_points():
     """Read from a sofa (the drawings' own floor). tvOS's caption is 25 and its caption2, 23, the smallest it has."""
     sizes = re.findall(r"^\s+case \w+ = (\d+)", body(tv_code()["TVLook.swift"], "enum TVType"), re.M)
-    assert len(sizes) == 6 and min(map(int, sizes)) == 23
+    assert len(sizes) == 7 and min(map(int, sizes)) == 23
     fonts = re.findall(r"\.font\(([^\n]*)\)", "".join(tv_code().values()))
     assert fonts and all(font.startswith(("TVType.", "Typeface.symbol(")) for font in fonts), fonts
 
@@ -731,8 +848,9 @@ def test_the_tv_says_its_words_from_core():
                                                                    path.read_text(encoding="utf-8").splitlines())):
             if re.search(r"[A-Za-z]{2}", re.sub(r"\\\([^)]*\)|\\u\{[0-9A-Fa-f]+\}", "", literal)):
                 said.append((path.name, literal))
-    assert said == [("TVAlbumPage.swift", "play.fill"), ("TVPlaying.swift", "pause.fill"), ("TVPlaying.swift", "play.fill"), ("TVSettings.swift", "CFBundleShortVersionString"),
-                    ("TVSettings.swift", "CFBundleVersion")]
+    assert said == [("TVAlbumPage.swift", "play.fill"), ("TVArtistPage.swift", "play.fill"), ("TVLook.swift", "person.fill"),
+                    ("TVPlaying.swift", "pause.fill"), ("TVPlaying.swift", "play.fill"),
+                    ("TVSettings.swift", "CFBundleShortVersionString"), ("TVSettings.swift", "CFBundleVersion")]
     #? a button's words in Title Case, as the phone's are
     for name, code in tv_code().items():
         for words in re.findall(r"Button\(((?:[^(){}]|\([^()]*\))*)\) \{", code):

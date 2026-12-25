@@ -11,9 +11,7 @@ struct TVAlbums: View {
     @Environment(Reachability.self) private var reachability
     /// The remote is on the order's word: put back there as its choices close, and they close as it comes back by itself.
     @FocusState private var onOrder: Bool
-    /// Why a list couldn't be had, still drawn while Try Again asks: gone at the press, its button would go from under the
-    /// remote.
-    @State private var retried: [AlbumScope: APIFailure] = [:]
+    @State private var held = TVHeld<AlbumScope>()
 
     /// Which list is wanted, and which ask of it.
     private struct Look: Hashable {
@@ -28,13 +26,11 @@ struct TVAlbums: View {
     }
 
     var body: some View {
-        let sides = LibraryPages.sides(personal: server.access.hasLibrary, scope: library.scope, online: reachability.online,
-                                       chosen: navigation.side)
-        let side = LibraryPages.side(navigation.side, sides: sides)
-        let scope = side == .all ? side.scope : library.scope
+        let shown = TVShown(server: server, library: library, navigation: navigation, reachability: reachability)
+        let scope = shown.scope
         let drawn = library.drawn(scope, typed: "")
         VStack(alignment: .leading, spacing: 0) {
-            line(drawn, side: sides ? side : nil)
+            line(drawn, side: shown.side)
                 .zIndex(1)
             list(drawn, scope: scope)
                 .disabled(navigation.ordering)
@@ -47,7 +43,9 @@ struct TVAlbums: View {
                 }
             }
         }
-        .task(id: Look(scope: scope, generation: library.generations[scope] ?? 0)) { await library.load(scope) }
+        .task(id: Look(scope: scope, generation: library.generations[scope] ?? 0)) {
+            await held.through(scope, why: library.failures[scope]) { await library.load(scope) }
+        }
         // as the phone's does as it comes into view: a list over a minute old is asked for again
         .onAppear { library.refreshIfOld(scope) }
         .onChange(of: scope) { _, now in library.refreshIfOld(now) }
@@ -69,12 +67,7 @@ struct TVAlbums: View {
                     .anchorPreference(key: TVOrderPlace.self, value: .bounds) { $0 }
             }
             Spacer(minLength: TVLook.lineGap)
-            if let side {
-                ForEach(LibrarySide.allCases, id: \.self) { (one: LibrarySide) in
-                    TVWord(words: one.title, kind: one == side ? .on : .off) { navigation.side = one }
-                }
-                .disabled(navigation.ordering)
-            }
+            if let side { TVSides(side: side).disabled(navigation.ordering) }
         }
         .font(TVType.text(.line))
         .foregroundStyle(DWPalette.t2)
@@ -96,7 +89,7 @@ struct TVAlbums: View {
     // MARK: the grid, or why there is none
 
     @ViewBuilder private func list(_ drawn: DrawnShelf?, scope: AlbumScope) -> some View {
-        let failure = library.failures[scope] ?? retried[scope]
+        let failure: (any Error)? = library.failures[scope] ?? held.why[scope]
         switch AlbumListBody.of(scope, list: drawn?.albums, failed: failure != nil, found: drawn?.albums.count ?? 0, typed: "") {
         case .loading:
             TVWaiting()
@@ -129,30 +122,19 @@ struct TVAlbums: View {
     /// By each album's own id, its groups left out: a group is known by its place, so a new one ahead of the rest would make
     /// every tile after it anew - the one under the remote too.
     private func grid(_ albums: [IndexAlbum]) -> some View {
-        ScrollView {
-            LazyVGrid(columns: Array(repeating: GridItem(.fixed(TVLook.tile), spacing: TVLook.gridGap, alignment: .top),
-                                     count: TVLook.across),
-                      alignment: .leading, spacing: TVLook.gridRow) {
-                ForEach(albums) { (album: IndexAlbum) in
-                    Button { navigation.open(.album(AlbumRoute(album))) } label: {
-                        TVAlbumTile(title: album.name ?? "", line: album.artist ?? "", cover: album.coverArt, side: TVLook.tile)
-                    }
-                    .buttonStyle(TVPlainStyle())
+        TVGrid {
+            ForEach(albums) { (album: IndexAlbum) in
+                Button { navigation.open(.album(AlbumRoute(album))) } label: {
+                    TVTile(title: album.name ?? "", line: album.artist ?? "", cover: album.coverArt, side: TVLook.tile)
                 }
+                .buttonStyle(TVPlainStyle())
             }
-            .padding(.horizontal, TVLook.side)
         }
-        // room for the first row's outline and ring, which the scroll view would cut off: most of it taken from what the line
-        // has spare under its words, so the grid is 4 points lower than drawn
-        .contentMargins(.top, TVLook.tileRing, for: .scrollContent)
-        .padding(.top, -(TVLook.line - TVLook.word) / 2)
-        .contentMargins(.bottom, TVLook.foot, for: .scrollContent)
-        .focusSection()
     }
 
     /// A list that couldn't be asked for: why, Try Again, and Change Address beside it - after the first sign-in the app
     /// opens from the /me it kept, so an address that moved shows here and never on the can't-reach screen.
-    @ViewBuilder private func again(_ failure: APIFailure, scope: AlbumScope) -> some View {
+    @ViewBuilder private func again(_ failure: any Error, scope: AlbumScope) -> some View {
         TVProblem(line: ErrorWords.of(failure, admin: server.access.seesDetail, service: .music, retry: true))
         HStack(spacing: TVLook.lineGap) {
             tryAgain(scope)
@@ -163,11 +145,35 @@ struct TVAlbums: View {
 
     private func tryAgain(_ scope: AlbumScope) -> some View {
         TVWord(words: LibraryWords.tryAgain.titled) {
-            retried[scope] = library.failures[scope]
-            Task {
-                await library.refresh(scope)
-                retried[scope] = nil
-            }
+            Task { await held.through(scope, why: library.failures[scope]) { await library.refresh(scope) } }
+        }
+    }
+}
+
+/// Which list Albums and Artists show, by the phone's one rule (LibraryPages.sides): the side Yours | All is on - nil while
+/// it isn't offered - and the scope that is.
+@MainActor
+struct TVShown {
+    let side: LibrarySide?
+    let scope: AlbumScope
+
+    init(server: ServerModel, library: LibraryModel, navigation: AppNavigation, reachability: Reachability) {
+        let sides = LibraryPages.sides(personal: server.access.hasLibrary, scope: library.scope, online: reachability.online,
+                                       chosen: navigation.side)
+        let side = LibraryPages.side(navigation.side, sides: sides)
+        self.side = sides ? side : nil
+        scope = side == .all ? side.scope : library.scope
+    }
+}
+
+/// Yours | All, at the right end of the line over a grid.
+struct TVSides: View {
+    let side: LibrarySide
+    @Environment(AppNavigation.self) private var navigation
+
+    var body: some View {
+        ForEach(LibrarySide.allCases, id: \.self) { (one: LibrarySide) in
+            TVWord(words: one.title, kind: one == side ? .on : .off) { navigation.side = one }
         }
     }
 }

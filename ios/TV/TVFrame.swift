@@ -17,7 +17,6 @@ struct TVFrame: View {
                 TVBar(stop: $bar)
                 tab
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                    .focusSection()
                     .onExitCommand {
                         // on the order's own word with its choices open, Back closes them, as it does on one of them
                         if navigation.ordering { navigation.ordering = false } else { bar = .tab(navigation.tab) }
@@ -34,6 +33,7 @@ struct TVFrame: View {
     @ViewBuilder private var tab: some View {
         switch navigation.tab {
         case .albums: TVAlbums()
+        case .artists: TVArtists()
         case .settings: TVSettings()
         }
     }
@@ -41,8 +41,9 @@ struct TVFrame: View {
     @ViewBuilder private func page(_ route: AppRoute) -> some View {
         switch route {
         case .album(let album): TVAlbumPage(route: album)
+        case .artist(let artist): TVArtistPage(route: artist)
         case .playing: TVPlayingPage()
-        case .artist, .mbArtist, .group: EmptyView()
+        case .mbArtist, .group: EmptyView()
         }
     }
 }

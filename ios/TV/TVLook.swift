@@ -41,6 +41,14 @@ enum TVLook {
     /// The order's five choices: not drawn, so a width of ours - the longest of them is about 300.
     static let choices: CGFloat = 420
 
+    // MARK: a heading over a part of a page, and a shelf of tiles under one
+
+    static let headAbove: CGFloat = 30          // tv: .t-h margin 1
+    static let head: CGFloat = 40               // tv: .t-h line-height
+    static let headBelow: CGFloat = 16          // tv: .t-h margin 3
+    static let shelfTile: CGFloat = 240         // tv: .t-shelf > .t-tile width
+    static let shelfGap: CGFloat = 40           // tv: .t-shelf gap
+
     // MARK: a button, a row
 
     static let button: CGFloat = 76             // tv: .t-btn height
@@ -53,6 +61,7 @@ enum TVLook {
     static let rowSide: CGFloat = 20            // tv: .t-row padding 2
     static let rowGap: CGFloat = 20             // tv: .t-row gap
     static let number: CGFloat = 44             // tv: .t-row .n width
+    static let rowCover: CGFloat = 56           // tv: .t-row .cover width
     static let group: CGFloat = 56              // tv: .t-grp height
     static let groupFoot: CGFloat = 8           // tv: .t-grp padding 3
     static let dot: CGFloat = 10                // tv: .t-dot::before width
@@ -83,6 +92,13 @@ enum TVLook {
     static let columnWidth: CGFloat = 1120
     static let playAbove: CGFloat = 26
     static let playBelow: CGFloat = 30
+
+    // MARK: an artist's page (tvArtist.dc.html's own places)
+
+    static let face: CGFloat = 260
+    static let faceGap: CGFloat = 48
+    static let nameAbove: CGFloat = 14
+    static let playUnder: CGFloat = 28
 }
 
 /// The Apple TV's type, M PLUS 1 and its fixed-width face at tv.css's sizes: whole points, as tvOS gives an app no text
@@ -91,6 +107,7 @@ enum TVType {
     enum Size: CGFloat {
         case title = 57                         // tv: .t-big font-size
         case brand = 36                         // tv: .t-brand font-size
+        case head = 31                          // tv: .t-h font-size
         case body = 29                          // tv: .t-row font-size
         case tile = 27                          // tv: .t-tile .t font-size
         case line = 25                          // tv: .t-line font-size
@@ -126,6 +143,8 @@ struct TVFocus: ViewModifier {
         case filled
         /// A tile's cover: 6 off, over a ring.
         case cover
+        /// An artist's: the same, round.
+        case round
     }
 
     let kind: Kind
@@ -142,12 +161,12 @@ struct TVFocus: ViewModifier {
         case .box: return TVLook.outline
         case .row: return 0
         case .filled: return TVLook.outline + TVLook.buttonOff
-        case .cover: return TVLook.outline + TVLook.tileOff
+        case .cover, .round: return TVLook.outline + TVLook.tileOff
         }
     }
 
     private var outline: some View {
-        Rectangle().strokeBorder(DWPalette.selt, lineWidth: TVLook.outline)
+        TVShape(round: kind == .round).strokeBorder(DWPalette.selt, lineWidth: TVLook.outline)
             .padding(-off)
     }
 
@@ -163,13 +182,26 @@ struct TVFocus: ViewModifier {
                 .shadow(color: DWPalette.page.opacity(0.65), radius: 20, y: 18)
                 .overlay { Rectangle().fill(TVLook.wash(0.2)) }
                 .padding(-TVLook.buttonRing)
-        case .cover:
-            Rectangle().fill(DWPalette.bg)
+        case .cover, .round:
+            TVShape(round: kind == .round).fill(DWPalette.bg)
                 .shadow(color: DWPalette.page.opacity(0.75), radius: 26, y: 26)
-                .overlay { Rectangle().fill(TVLook.wash(0.22)) }
+                .overlay { TVShape(round: kind == .round).fill(TVLook.wash(0.22)) }
                 .padding(-TVLook.tileRing)
         }
     }
+}
+
+/// Square, as everything here is, or the circle an artist's picture is in.
+struct TVShape: InsettableShape {
+    let round: Bool
+    var inset: CGFloat = 0
+
+    func path(in rect: CGRect) -> Path {
+        let held = rect.insetBy(dx: inset, dy: inset)
+        return round ? Path(ellipseIn: held) : Path(held)
+    }
+
+    func inset(by amount: CGFloat) -> TVShape { TVShape(round: round, inset: inset + amount) }
 }
 
 extension View {
@@ -199,11 +231,13 @@ struct TVPlainStyle: ButtonStyle {
 // MARK: the pieces
 
 /// A cover at the size it is drawn, asked for at one of deadwax's own three: a tile's never over 400, so a 4K box asks for
-/// no more than the Apple TV HD does, and CoverCache's 96 MB hold about 150 of them - four screens' worth.
+/// no more than the Apple TV HD does, and CoverCache's 96 MB hold about 150 of them - four screens' worth. An artist's
+/// picture is one in a circle, and an artist with none is the person mark, as the phone has them (ArtistPicture).
 struct TVCover: View {
     let id: String?
     let side: CGFloat
     let pixels: Int
+    var round = false
 
     @Environment(\.displayScale) private var scale
 
@@ -211,23 +245,34 @@ struct TVCover: View {
         // CoverImage asks the step at or over its size in pixels: just under, so it is this one
         CoverImage(id: id, size: (CGFloat(pixels) - 0.5) / max(scale, 1))
             .frame(width: side, height: side)
-            .overlay { Rectangle().strokeBorder(TVLook.coverEdge, lineWidth: 1) }
+            .overlay {
+                if round, id == nil {
+                    Image(systemName: "person.fill")
+                        .font(Typeface.symbol(size: side * 0.42, weight: .regular))
+                        .foregroundStyle(DWPalette.t3)
+                        .accessibilityHidden(true)
+                }
+            }
+            .clipShape(TVShape(round: round))
+            .overlay { TVShape(round: round).strokeBorder(TVLook.coverEdge, lineWidth: 1) }
     }
 }
 
-/// An album's tile: its cover, its name and its artist (`.t-tile`). The outline is round the cover alone.
-struct TVAlbumTile: View {
+/// A tile (`.t-tile`): an album's cover with its name and a line under it, or an artist's picture, round, with theirs in the
+/// middle. The outline is round the picture alone.
+struct TVTile: View {
     let title: String
     let line: String
     let cover: String?
     let side: CGFloat
+    var round = false
 
     @Environment(\.isFocused) private var focused
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            TVCover(id: cover, side: side, pixels: CoverSize.tile)
-                .tvFocus(.cover)
+        VStack(alignment: round ? .center : .leading, spacing: 0) {
+            TVCover(id: cover, side: side, pixels: CoverSize.tile, round: round)
+                .tvFocus(round ? .round : .cover)
             Text(title)
                 .font(TVType.text(.tile, focused ? .semibold : .medium))
                 .foregroundStyle(DWPalette.text)
@@ -239,7 +284,43 @@ struct TVAlbumTile: View {
                 .frame(height: TVLook.tileLine)
         }
         .lineLimit(1)
-        .frame(width: side, alignment: .leading)
+        .frame(width: side, alignment: round ? .center : .leading)
+    }
+}
+
+/// A tab's tiles, six across, and what scrolls them.
+struct TVGrid<Tiles: View>: View {
+    @ViewBuilder let tiles: Tiles
+
+    var body: some View {
+        ScrollView {
+            LazyVGrid(columns: Array(repeating: GridItem(.fixed(TVLook.tile), spacing: TVLook.gridGap, alignment: .top),
+                                     count: TVLook.across),
+                      alignment: .leading, spacing: TVLook.gridRow) { tiles }
+                .padding(.horizontal, TVLook.side)
+        }
+        // room for the first row's outline and ring, which the scroll view would cut off: most of it taken from what the line
+        // has spare under its words, so the grid is 4 points lower than drawn
+        .contentMargins(.top, TVLook.tileRing, for: .scrollContent)
+        .padding(.top, -(TVLook.line - TVLook.word) / 2)
+        .contentMargins(.bottom, TVLook.foot, for: .scrollContent)
+        .focusSection()
+    }
+}
+
+/// The heading over a part of a page (`.t-h`).
+struct TVHeading: View {
+    let words: String
+
+    var body: some View {
+        Text(words)
+            .font(TVType.text(.head, .semibold))
+            .foregroundStyle(DWPalette.head)
+            .lineLimit(1)
+            .frame(height: TVLook.head)
+            .padding(.top, TVLook.headAbove)
+            .padding(.bottom, TVLook.headBelow)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -344,5 +425,38 @@ struct TVRow<Content: View>: View {
                 if !focused { Rectangle().fill(DWPalette.rowRule).frame(height: 1) }
             }
             .tvFocus(.row)
+    }
+}
+
+/// A song's row: what leads it - its number on an album's page, its cover anywhere else - its title with a line under it
+/// where there is one, and its length. The song playing is in the accent.
+struct TVSongFace<Lead: View>: View {
+    let title: String
+    let line: String?
+    let length: String
+    let playing: Bool
+    @ViewBuilder let lead: Lead
+    @Environment(\.isFocused) private var focused
+
+    var body: some View {
+        TVRow(tall: line != nil) {
+            lead
+            VStack(alignment: .leading, spacing: 0) {
+                Text(title)
+                    .foregroundStyle(focused ? DWPalette.text : playing ? DWPalette.acct : DWPalette.head)
+                if let line {
+                    Text(line)
+                        .font(TVType.text(.small))
+                        .foregroundStyle(focused ? DWPalette.selt : DWPalette.t2)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(length)
+                .font(TVType.mono(.line))
+                .foregroundStyle(focused ? DWPalette.selt : DWPalette.t2)
+        }
+        .lineLimit(1)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(playing ? .isSelected : [])
     }
 }

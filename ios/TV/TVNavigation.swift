@@ -7,11 +7,13 @@ import SwiftUI
 /// four stacks; these are the TV's own (T1): a tab for each word on its bar, and one stack of pages over whichever is on.
 enum AppTab: Hashable, CaseIterable {
     case albums
+    case artists
     case settings
 
     var title: String {
         switch self {
         case .albums: return LibraryPage.albums.title
+        case .artists: return LibraryPage.artists.title
         case .settings: return YouWords.title
         }
     }
@@ -19,10 +21,10 @@ enum AppTab: Hashable, CaseIterable {
 
 enum AppRoute: Hashable {
     case album(AlbumRoute)
+    case artist(ArtistRoute)
     /// The song playing, from the bar's right end - the TV's own.
     case playing
     // the shared models' own ways to a page the TV hasn't: nothing here opens one
-    case artist(ArtistRoute)
     case mbArtist(MBArtistRoute)
     case group(GroupRoute)
 }
@@ -34,7 +36,7 @@ final class AppNavigation {
     var tab: AppTab = .albums
     /// The pages over it. A page has no bar; the remote's Back takes one off.
     var pages: [AppRoute] = []
-    /// Yours | All, with a library of your own (Core's LibrarySide).
+    /// Yours | All, with a library of your own (Core's LibrarySide): one choice for Albums and Artists, as the phone has it.
     var side: LibrarySide = .yours
     /// The order's choices are open, under their word on Albums. Here for the bar to close them (TVFrame).
     var ordering = false

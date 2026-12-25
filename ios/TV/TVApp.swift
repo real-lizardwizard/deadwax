@@ -16,6 +16,7 @@ struct DeadwaxTVApp: App {
     @State private var server: ServerModel
     @State private var player: PlayerModel
     @State private var library: LibraryModel
+    @State private var artists: ArtistsModel
     @State private var navigation: AppNavigation
     @State private var reachability: Reachability
 
@@ -28,16 +29,19 @@ struct DeadwaxTVApp: App {
         reachability.whenChanged { [weak reachability] in CoverCache.shared.reach(online: reachability?.online ?? true) }
         let player = PlayerModel(server: server, files: SongFiles())
         let library = LibraryModel(server: server)
+        let artists = ArtistsModel(server: server)
         let navigation = AppNavigation()
         reachability.start()
         server.whenPersonChanges {
             player.reset()
             navigation.reset()
             library.reset()
+            artists.reset()
         }
         _server = State(initialValue: server)
         _player = State(initialValue: player)
         _library = State(initialValue: library)
+        _artists = State(initialValue: artists)
         _navigation = State(initialValue: navigation)
         _reachability = State(initialValue: reachability)
     }
@@ -48,6 +52,7 @@ struct DeadwaxTVApp: App {
                 .environment(server)
                 .environment(player)
                 .environment(library)
+                .environment(artists)
                 .environment(navigation)
                 .environment(reachability)
                 .preferredColorScheme(.dark)
