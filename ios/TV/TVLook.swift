@@ -1,0 +1,348 @@
+import DeadwaxCore
+import SwiftUI
+
+/// The Apple TV's look (T1 - notes/ios.md "The Apple TV, T1"): the phone's flat one at the size of a room, as James
+/// approved it on the canvas (25 Dec, "Build from these"). ios/design/tv.css is the canvas's own stylesheet, a board
+/// 1920 by 1080 points, the Apple TV's own; every number here names the rule and the property it comes from
+/// (`tv: .t-tab height`, and which of the property's numbers when it holds more than one), and tests/test_ios_tv.py
+/// holds it to that. The colours are DWPalette's, dw.css's own names for them, but the one it hasn't.
+enum TVLook {
+    // MARK: the bar across the top
+
+    static let bar: CGFloat = 132               // tv: .t-top height
+    static let side: CGFloat = 80               // tv: .t-top padding 2
+    static let barFoot: CGFloat = 16            // tv: .t-top padding 3
+    static let brandGap: CGFloat = 48           // tv: .t-brand margin-right
+    static let tab: CGFloat = 64                // tv: .t-tab height
+    static let tabSide: CGFloat = 26            // tv: .t-tab padding 2
+    static let lit: CGFloat = 3                 // tv: .t-tab.on::after height
+    static let nowWidth: CGFloat = 470          // tv: .t-now max-width
+    static let nowGap: CGFloat = 16             // tv: .t-now gap
+    static let nowEnd: CGFloat = 18             // tv: .t-now padding-right
+    static let nowCover: CGFloat = 64           // tv: .t-now .cover width
+
+    // MARK: the line over a grid, and its words
+
+    static let line: CGFloat = 76               // tv: .t-line height
+    static let lineGap: CGFloat = 12            // tv: .t-line gap
+    static let word: CGFloat = 52               // tv: .t-word height
+    static let wordSide: CGFloat = 16           // tv: .t-word padding 2
+
+    // MARK: a grid and its tiles
+
+    static let tile: CGFloat = 260              // tv: .t-grid grid-template-columns
+    static let gridRow: CGFloat = 36            // tv: .t-grid gap 1
+    static let gridGap: CGFloat = 40            // tv: .t-grid gap 2
+    static let tileWords: CGFloat = 16          // tv: .t-tile .t margin-top
+    static let tileTitle: CGFloat = 35          // tv: .t-tile .t line-height
+    static let tileLine: CGFloat = 30           // tv: .t-tile .a line-height
+    /// Six across: 6 of 260 and 5 gaps of 40 are the 1760 between the sides.
+    static let across = 6
+    /// The order's five choices: not drawn, so a width of ours - the longest of them is about 300.
+    static let choices: CGFloat = 420
+
+    // MARK: a button, a row
+
+    static let button: CGFloat = 76             // tv: .t-btn height
+    static let buttonSide: CGFloat = 30         // tv: .t-btn padding 2
+    static let buttonGap: CGFloat = 16          // tv: .t-btn gap
+    static let glyph: CGFloat = 26              // tv: .t-btn svg width
+    static let primary: CGFloat = 250           // tv: .t-btn.pri min-width
+    static let row: CGFloat = 68                // tv: .t-row height
+    static let rowTall: CGFloat = 76            // tv: .t-row.tall height
+    static let rowSide: CGFloat = 20            // tv: .t-row padding 2
+    static let rowGap: CGFloat = 20             // tv: .t-row gap
+    static let number: CGFloat = 44             // tv: .t-row .n width
+    static let group: CGFloat = 56              // tv: .t-grp height
+    static let groupFoot: CGFloat = 8           // tv: .t-grp padding 3
+    static let dot: CGFloat = 10                // tv: .t-dot::before width
+    static let dotGap: CGFloat = 10             // tv: .t-dot gap
+
+    // MARK: what the remote is on
+
+    static let outline: CGFloat = 4             // tv: .t-tab.fx outline
+    static let tileOff: CGFloat = 6             // tv: .t-tile.fx .cover outline-offset
+    static let tileRing: CGFloat = 16           // tv: .t-tile.fx .cover box-shadow 4
+    static let buttonOff: CGFloat = 5           // tv: .t-btn.pri.fx outline-offset
+    static let buttonRing: CGFloat = 14         // tv: .t-btn.pri.fx box-shadow 4
+
+    /// --acc's deeper purple, 168, 85, 247, at `opacity`: the wash and the rings.
+    static func wash(_ opacity: Double) -> Color { DWPalette.checkFill.opacity(opacity) }
+
+    /// A cover's edge, the one colour of the drawings DWPalette has no name for (#34323c - tv: .cover border-color).
+    static let coverEdge = Color(.sRGB, red: 52 / 255, green: 50 / 255, blue: 60 / 255)
+
+    // MARK: an album's page (tvAlbum.dc.html's own places)
+
+    static let pageTop: CGFloat = 80
+    /// Clear of the screen's foot, on every page (tv.css's opening words).
+    static let foot: CGFloat = 60
+    static let hero: CGFloat = 560
+    static let heroWords: CGFloat = 24
+    static let column: CGFloat = 720
+    static let columnWidth: CGFloat = 1120
+    static let playAbove: CGFloat = 26
+    static let playBelow: CGFloat = 30
+}
+
+/// The Apple TV's type, M PLUS 1 and its fixed-width face at tv.css's sizes: whole points, as tvOS gives an app no text
+/// size of the person's to follow at these.
+enum TVType {
+    enum Size: CGFloat {
+        case title = 57                         // tv: .t-big font-size
+        case brand = 36                         // tv: .t-brand font-size
+        case body = 29                          // tv: .t-row font-size
+        case tile = 27                          // tv: .t-tile .t font-size
+        case line = 25                          // tv: .t-line font-size
+        case small = 23                         // tv: .t-tile .a font-size
+    }
+
+    static func text(_ size: Size, _ weight: Font.Weight = .regular) -> Font {
+        .custom(Typeface.family, fixedSize: size.rawValue).weight(weight)
+    }
+
+    static func mono(_ size: Size) -> Font {
+        .custom(Typeface.Mac.monoFamily, fixedSize: size.rawValue)
+    }
+
+    /// (T0) A text style at tvOS's own size - body 29, where Typeface's are the phone's points - for the sign-in and the
+    /// can't-reach screen, which are T0's until T5.
+    static func words(_ style: UIFont.TextStyle) -> Font {
+        .custom(Typeface.family, fixedSize: UIFont.preferredFont(forTextStyle: style).pointSize)
+    }
+}
+
+// MARK: what the remote is on
+
+/// What the remote is on takes a pale outline, a purple wash and a shadow (`.fx`) - no tilt, no lift, no card of the
+/// system's (TVPlainStyle). Drawn inside a button's own label, where `isFocused` is that button's.
+struct TVFocus: ViewModifier {
+    enum Kind {
+        /// A tab, a word, a plain button, the song playing: the outline just outside.
+        case box
+        /// A row: just inside, so its neighbours keep their places.
+        case row
+        /// The filled button: 5 off, over a ring.
+        case filled
+        /// A tile's cover: 6 off, over a ring.
+        case cover
+    }
+
+    let kind: Kind
+    @Environment(\.isFocused) private var focused
+
+    func body(content: Content) -> some View {
+        content
+            .background { if focused { under } }
+            .overlay { if focused { outline } }
+    }
+
+    private var off: CGFloat {
+        switch kind {
+        case .box: return TVLook.outline
+        case .row: return 0
+        case .filled: return TVLook.outline + TVLook.buttonOff
+        case .cover: return TVLook.outline + TVLook.tileOff
+        }
+    }
+
+    private var outline: some View {
+        Rectangle().strokeBorder(DWPalette.selt, lineWidth: TVLook.outline)
+            .padding(-off)
+    }
+
+    /// The wash or the ring, on the page's own ground so the shadow falls round it and never shows through.
+    @ViewBuilder private var under: some View {
+        switch kind {
+        case .box, .row:
+            Rectangle().fill(DWPalette.bg)
+                .shadow(color: DWPalette.page.opacity(0.6), radius: 18, y: 16)
+                .overlay { Rectangle().fill(TVLook.wash(0.26)) }
+        case .filled:
+            Rectangle().fill(DWPalette.bg)
+                .shadow(color: DWPalette.page.opacity(0.65), radius: 20, y: 18)
+                .overlay { Rectangle().fill(TVLook.wash(0.2)) }
+                .padding(-TVLook.buttonRing)
+        case .cover:
+            Rectangle().fill(DWPalette.bg)
+                .shadow(color: DWPalette.page.opacity(0.75), radius: 26, y: 26)
+                .overlay { Rectangle().fill(TVLook.wash(0.22)) }
+                .padding(-TVLook.tileRing)
+        }
+    }
+}
+
+extension View {
+    func tvFocus(_ kind: TVFocus.Kind) -> some View { modifier(TVFocus(kind: kind)) }
+
+    /// A page of the TV's: the whole screen, its own ground, no bar of the system's nor its mark of focus - and the remote's Play/Pause, whose
+    /// press comes to the page in front.
+    func tvPage() -> some View {
+        frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(DWPalette.bg)
+            .ignoresSafeArea()
+            .toolbar(.hidden, for: .navigationBar)
+            .focusEffectDisabled()
+            .modifier(TVPlayPause())
+    }
+}
+
+/// The label as it is, and a dip while it is pressed: a style of our own has none of the system's lift, tilt or card.
+struct TVPlainStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(configuration.isPressed ? 0.7 : 1)
+            .contentShape(Rectangle())
+    }
+}
+
+// MARK: the pieces
+
+/// A cover at the size it is drawn, asked for at one of deadwax's own three: a tile's never over 400, so a 4K box asks for
+/// no more than the Apple TV HD does, and CoverCache's 96 MB hold about 150 of them - four screens' worth.
+struct TVCover: View {
+    let id: String?
+    let side: CGFloat
+    let pixels: Int
+
+    @Environment(\.displayScale) private var scale
+
+    var body: some View {
+        // CoverImage asks the step at or over its size in pixels: just under, so it is this one
+        CoverImage(id: id, size: (CGFloat(pixels) - 0.5) / max(scale, 1))
+            .frame(width: side, height: side)
+            .overlay { Rectangle().strokeBorder(TVLook.coverEdge, lineWidth: 1) }
+    }
+}
+
+/// An album's tile: its cover, its name and its artist (`.t-tile`). The outline is round the cover alone.
+struct TVAlbumTile: View {
+    let title: String
+    let line: String
+    let cover: String?
+    let side: CGFloat
+
+    @Environment(\.isFocused) private var focused
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            TVCover(id: cover, side: side, pixels: CoverSize.tile)
+                .tvFocus(.cover)
+            Text(title)
+                .font(TVType.text(.tile, focused ? .semibold : .medium))
+                .foregroundStyle(DWPalette.text)
+                .frame(height: TVLook.tileTitle)
+                .padding(.top, TVLook.tileWords)
+            Text(line)
+                .font(TVType.text(.small))
+                .foregroundStyle(DWPalette.t2)
+                .frame(height: TVLook.tileLine)
+        }
+        .lineLimit(1)
+        .frame(width: side, alignment: .leading)
+    }
+}
+
+/// A word that is a button (`.t-word`): purple for one that opens something, white over the lit line for a choice that is
+/// on, quiet for one that isn't.
+struct TVWord: View {
+    enum Kind { case opens, on, off }
+
+    let words: String
+    var kind = Kind.opens
+    let press: () -> Void
+
+    var body: some View {
+        Button(action: press) {
+            TVWordFace(words: words, kind: kind)
+        }
+        .buttonStyle(TVPlainStyle())
+        .accessibilityAddTraits(kind == .on ? .isSelected : [])
+    }
+}
+
+private struct TVWordFace: View {
+    let words: String
+    let kind: TVWord.Kind
+    @Environment(\.isFocused) private var focused
+
+    var body: some View {
+        Text(words)
+            .font(TVType.text(.line, kind == .on ? .semibold : .medium))
+            .foregroundStyle(focused || kind == .on ? DWPalette.text : kind == .opens ? DWPalette.acc : DWPalette.t2)
+            .lineLimit(1)
+            .fixedSize()
+            .padding(.horizontal, TVLook.wordSide)
+            .frame(height: TVLook.word)
+            .overlay(alignment: .bottom) {
+                if kind == .on { Rectangle().fill(DWPalette.acc).frame(height: TVLook.lit) }
+            }
+            .tvFocus(.box)
+    }
+}
+
+/// Play, filled, and the plain button beside it (`.t-btn`). `ready` false dims it and leaves it under the remote: a page
+/// with nothing to be on is one the remote's Back can't be counted on to leave.
+struct TVButton: View {
+    let words: String
+    var symbol: String?
+    var filled = false
+    var ready = true
+    let press: () -> Void
+
+    var body: some View {
+        Button { if ready { press() } } label: {
+            TVButtonFace(words: words, symbol: symbol, filled: filled)
+                .opacity(ready ? 1 : DWPalette.off)
+        }
+        .buttonStyle(TVPlainStyle())
+    }
+}
+
+private struct TVButtonFace: View {
+    let words: String
+    let symbol: String?
+    let filled: Bool
+    @Environment(\.isFocused) private var focused
+
+    var body: some View {
+        HStack(spacing: TVLook.buttonGap) {
+            if let symbol { Image(systemName: symbol).font(Typeface.symbol(size: TVLook.glyph)) }
+            Text(words)
+                .font(TVType.text(.body, .semibold))
+                .lineLimit(1)
+                .fixedSize()
+        }
+        .foregroundStyle(filled || focused ? DWPalette.text : DWPalette.acc)
+        .padding(.horizontal, TVLook.buttonSide)
+        .frame(minWidth: filled ? TVLook.primary : nil)
+        .frame(height: TVLook.button)
+        .background {
+            if filled {
+                Rectangle().fill(focused ? DWPalette.primaryFace : DWPalette.phonePrimaryFace)
+                    .overlay { Rectangle().strokeBorder(DWPalette.phonePrimaryEdge, lineWidth: 1) }
+            }
+        }
+        .tvFocus(filled ? .filled : .box)
+    }
+}
+
+/// A row's face (`.t-row`): what is in it, on its hairline - the outline inside it when the remote is on it.
+struct TVRow<Content: View>: View {
+    var tall = false
+    @ViewBuilder let content: Content
+    @Environment(\.isFocused) private var focused
+
+    var body: some View {
+        HStack(spacing: TVLook.rowGap) { content }
+            .font(TVType.text(.body))
+            .foregroundStyle(DWPalette.head)
+            .padding(.horizontal, TVLook.rowSide)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(minHeight: tall ? TVLook.rowTall : TVLook.row)
+            .overlay(alignment: .bottom) {
+                if !focused { Rectangle().fill(DWPalette.rowRule).frame(height: 1) }
+            }
+            .tvFocus(.row)
+    }
+}

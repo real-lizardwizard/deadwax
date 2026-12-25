@@ -1,16 +1,9 @@
-import AVFAudio
 import DeadwaxCore
 import SwiftUI
 
-/// The Apple TV's one screen (T0): the launch's gates in the phone's order (RootView) - the sign-in, can't-reach, then
-/// your albums - with the song playing in a column beside them and the Debug line under both. A session ended mid-use brings
-/// the sign-in in place of the albums, and the music plays on. Plain: the system's own controls and focus, no look of its
-/// own yet.
-///
-/// The remote's play/pause, two ways to the one toggle: with this app in front the press comes to its views
-/// (`onPlayPauseCommand`); from the Home Screen, Control Center, Siri or an iPhone's Remote it comes through the phone's
-/// Now Playing controls (NowPlayingController's MPRemoteCommandCenter). Apple's own tvOS sample takes both, and its pages
-/// don't say whether one press can reach an app twice - which would pause and play at once, as if nothing had happened.
+/// The Apple TV's root: the launch's gates in the phone's order (RootView) - the sign-in, can't-reach, then the app
+/// (TVFrame). The gates are T0's plain screens until T5, with the Debug line under them; in the app it is Settings'. A
+/// session ended mid-use brings the sign-in in place of the app, the song playing beside it, and the music plays on.
 struct TVScreen: View {
     @Environment(ServerModel.self) private var server
     @Environment(PlayerModel.self) private var player
@@ -23,17 +16,25 @@ struct TVScreen: View {
     @State private var keptWhy: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 30) {
-            // two columns, each a focus section the height of the screen: one move right from any album is Play or Pause
-            HStack(alignment: .top, spacing: 60) {
-                gate
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .focusSection()
-                if server.launch == .ready { TVPlaying() }
+        // a stack, not a Group: a Group hands its modifiers to whichever branch is in it, and each change of branch would
+        // start the launch again
+        ZStack {
+            if server.launch == .ready, server.signInOver == nil {
+                TVFrame()
+            } else {
+                VStack(alignment: .leading, spacing: 30) {
+                    // two columns, each a focus section the height of the screen: one move right is Play or Pause
+                    HStack(alignment: .top, spacing: 60) {
+                        gate
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .focusSection()
+                        if server.launch == .ready { TVPlaying() }
+                    }
+                    TVDebugLine()
+                }
+                .modifier(TVPlayPause())
             }
-            TVDebugLine()
         }
-        .onPlayPauseCommand { if player.hasQueue { player.toggle() } }
         .task { await server.start() }
         .onChange(of: server.launch, initial: true) { (_: ServerModel.Launch, launch: ServerModel.Launch) -> Void in
             switch launch {
@@ -58,9 +59,10 @@ struct TVScreen: View {
                 CoverCache.shared.forgetFailures()
                 server.becameActive()
                 player.becameActive()
-                // left open for days: the list drawn here asked again if it is over a minute old, as the phone's Library
-                // does as it comes into view - its other asks (Navidrome's status, New marks) are of things not shown here
-                library.refreshIfOld(library.scope)
+                // left open for days: a list over a minute old asked for again, the one drawn now and the other as it is
+                // next shown - as the phone's Library does as it comes into view, whose other asks (Navidrome's status,
+                // New marks) are of things not shown here
+                AlbumScope.allCases.forEach(library.refreshIfOld)
             case .background:
                 player.movedToBackground()
             default:
@@ -92,12 +94,8 @@ struct TVScreen: View {
             TVSignIn(reason: signInReason.reason, reasonWhy: signInReason.why)
         } else if case .unreachable(let failure) = server.launch {
             TVUnreachable(failure: failure)
-        } else if server.launch == .ready {
-            if let over = server.signInOver {
-                TVSignIn(reason: over.reason, reasonWhy: over.why)
-            } else {
-                TVAlbums()
-            }
+        } else if server.launch == .ready, let over = server.signInOver {
+            TVSignIn(reason: over.reason, reasonWhy: over.why)
         } else {
             TVWaiting()
         }
@@ -151,61 +149,40 @@ struct TVWhoever: View {
     }
 }
 
-/// The column beside the albums: Play or Pause, the song playing, and its error or the player's notice under it - or, with
-/// no song (an engine that couldn't be made keeps no queue), the error alone. Nothing to say, no column.
-struct TVPlaying: View {
-    @Environment(PlayerModel.self) private var player
-
-    var body: some View {
-        let track = player.current?.track
-        let said = player.errorLine ?? player.notice
-        if track != nil || said != nil {
-            VStack(alignment: .leading, spacing: 20) {
-                if let track {
-                    Button(PlayerWords.playPause(playing: player.isPlaying)) { player.toggle() }
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(track.title)
-                        Text(PlayerWords.secondLine(error: said, artist: track.artist) ?? "")
-                            .font(TVType.words(.caption1))
-                            .foregroundStyle(.secondary)
-                    }
-                    .accessibilityElement(children: .combine)
-                } else if let said {
-                    Text(said)
-                }
-            }
-            .frame(width: TVMeasure.side, alignment: .leading)
-            .frame(maxHeight: .infinity, alignment: .top)
-            .focusSection()
-        }
-    }
-}
-
-/// T0's Debug line (DebugWords.tvLine): what the box says of its output - the rate and the buffer it gives the app - the
-/// song's own rate beside it (the phone's Hi-res readout), and the app's version - then why a play last failed, in the
-/// engine's own words (the phone's Debug, "Last failure"), kept until another person signs in. Read again each second: a
-/// rate moves with the output, and no notification says a buffer did.
-struct TVDebugLine: View {
-    @Environment(PlayerModel.self) private var player
-
-    var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { _ in
-            let session = AVAudioSession.sharedInstance()
-            let line = DebugWords.tvLine(outputRate: session.sampleRate, buffer: session.ioBufferDuration, song: player.readout,
-                                         version: YouWords.app(version: Self.info("CFBundleShortVersionString"),
-                                                               build: Self.info("CFBundleVersion")))
-            Text([line, player.lastFailure].compactMap { $0 }.joined(separator: " \u{00B7} "))
-                .font(TVType.words(.caption2))
-                .foregroundStyle(.secondary)
-        }
-    }
-
-    private static func info(_ key: String) -> String? { Bundle.main.object(forInfoDictionaryKey: key) as? String }
-}
-
 enum TVMeasure {
     /// The widest a column of words or fields is drawn, on a screen 1920 points across.
     static let column: CGFloat = 1100
-    /// The song playing's column, beside the albums.
+    /// The song playing's column, beside the sign-in.
     static let side: CGFloat = 440
+}
+
+/// What went wrong and what to do about it, in a listener's words - and the error's own under it for whoever runs deadwax.
+struct TVProblem: View {
+    let line: ErrorWords.Line
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(line.said)
+            if let detail = line.detail { TVWhoever(words: detail) }
+        }
+        .onAppear { Notice.announce(line.said) }
+        .onChange(of: line) { _, new in Notice.announce(new.said) }
+    }
+}
+
+/// Words, and what to press about them, in a list's place or over it.
+struct TVSaid<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) { content }
+            .font(TVType.text(.line))
+            .foregroundStyle(DWPalette.t2)
+            .frame(maxWidth: TVMeasure.column, alignment: .leading)
+            .padding(.horizontal, TVLook.side)
+            .padding(.vertical, 12)
+            // the screen's width of it, so a move from anywhere over or under it finds what is in it
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .focusSection()
+    }
 }

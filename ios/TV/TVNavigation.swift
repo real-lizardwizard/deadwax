@@ -4,15 +4,24 @@ import SwiftUI
 
 /// What App/Models asks of the app's navigation (Shared/Routes.swift's AppTab, AppRoute and AppNavigation), for the Apple
 /// TV - so that folder is one folder for all three, whole. That file names the phone's four tabs and every page of its
-/// four stacks, and none of them is the TV's.
-///
-/// T0 has one screen and makes no AppNavigation: nothing it does opens a page. The TV's own pages (T1) are decided here.
-enum AppTab: Hashable {
-    case library
+/// four stacks; these are the TV's own (T1): a tab for each word on its bar, and one stack of pages over whichever is on.
+enum AppTab: Hashable, CaseIterable {
+    case albums
+    case settings
+
+    var title: String {
+        switch self {
+        case .albums: return LibraryPage.albums.title
+        case .settings: return YouWords.title
+        }
+    }
 }
 
 enum AppRoute: Hashable {
     case album(AlbumRoute)
+    /// The song playing, from the bar's right end - the TV's own.
+    case playing
+    // the shared models' own ways to a page the TV hasn't: nothing here opens one
     case artist(ArtistRoute)
     case mbArtist(MBArtistRoute)
     case group(GroupRoute)
@@ -21,19 +30,34 @@ enum AppRoute: Hashable {
 @MainActor
 @Observable
 final class AppNavigation {
-    var tab: AppTab = .library
-    var library: [AppRoute] = []
-    var search: [AppRoute] { library }
-    var shownStack: [AppRoute] { library }
+    /// The tab on - the app opens on Albums.
+    var tab: AppTab = .albums
+    /// The pages over it. A page has no bar; the remote's Back takes one off.
+    var pages: [AppRoute] = []
+    /// Yours | All, with a library of your own (Core's LibrarySide).
+    var side: LibrarySide = .yours
+    /// The order's choices are open, under their word on Albums. Here for the bar to close them (TVFrame).
+    var ordering = false
+    var search: [AppRoute] { pages }
+    var shownStack: [AppRoute] { pages }
     var nowPlayingShown = false
-    /// What an album's kept answer is stamped with (AlbumModel.stamp): one more for each person, each album written, each
-    /// run of the managing pages. A TV writes none of them.
-    var session = 0
+    /// What an album's kept answer is stamped with (KeptAlbumAnswers.stamp): one more for each person, each album written,
+    /// each run of the managing pages. A TV writes none of them.
+    private(set) var session = 0
     var albumWrites: [String: Int] = [:]
     var managingWrites = 0
 
-    func open(_ route: AppRoute) { library.append(route) }
+    func open(_ route: AppRoute) { pages.append(route) }
     /// Sources asked to start on the album you don't have's page: a TV gets no albums.
     func wantGet(_ page: GroupRoute) {}
     func wantGetAgain(_ page: GroupRoute) {}
+
+    /// Someone else: the pages and the choice of side were the last person's.
+    func reset() {
+        pages = []
+        tab = .albums
+        side = .yours
+        ordering = false
+        session += 1
+    }
 }

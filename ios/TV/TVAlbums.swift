@@ -1,135 +1,227 @@
 import DeadwaxCore
 import SwiftUI
 
-/// The Apple TV's albums (T0): the list the phone's Library shows the person signed in - yours with a library of your
-/// own, else the store's - in the phone's order and under its headers (LibraryModel, unchanged). One chosen is asked for
-/// and played from its first song, gapless, as the album page's Play does. Nothing here opens an album's page, so no New
-/// mark is cleared for it (LibraryModel.opened is never called).
+/// Albums (T1, tvAlbums.dc.html): the list the phone's Library shows the person signed in, in the phone's order, as one
+/// grid six across - no headers, as drawn. Over it, how many there are, the order, and Yours | All with a library of
+/// your own (LibraryPages.sides, the phone's rule). LibraryModel is the phone's, unchanged.
 struct TVAlbums: View {
     @Environment(ServerModel.self) private var server
     @Environment(LibraryModel.self) private var library
-    @Environment(PlayerModel.self) private var player
-    /// The album whose songs are being asked for, and what the last ask that failed said. One at a time counts: another
-    /// chosen meanwhile takes its place, and the first's answer plays nothing.
-    @State private var asked: IndexAlbum?
-    @State private var asks = 0
-    @State private var problem: ErrorWords.Line?
+    @Environment(AppNavigation.self) private var navigation
+    @Environment(Reachability.self) private var reachability
+    /// The remote is on the order's word: put back there as its choices close, and they close as it comes back by itself.
+    @FocusState private var onOrder: Bool
+    /// Why a list couldn't be had, still drawn while Try Again asks: gone at the press, its button would go from under the
+    /// remote.
+    @State private var retried: [AlbumScope: APIFailure] = [:]
 
+    /// Which list is wanted, and which ask of it.
     private struct Look: Hashable {
         let scope: AlbumScope
         let generation: Int
     }
 
+    /// Which grid is drawn: another starts at its top.
+    private struct Drawn: Hashable {
+        let scope: AlbumScope
+        let sort: AlbumSort
+    }
+
     var body: some View {
-        let scope = library.scope
+        let sides = LibraryPages.sides(personal: server.access.hasLibrary, scope: library.scope, online: reachability.online,
+                                       chosen: navigation.side)
+        let side = LibraryPages.side(navigation.side, sides: sides)
+        let scope = side == .all ? side.scope : library.scope
         let drawn = library.drawn(scope, typed: "")
-        let failure = library.failures[scope]
-        VStack(alignment: .leading, spacing: 20) {
-            if let name = asked.map({ $0.name ?? "" }) {
-                Text("\(name): \(LibraryWords.loading)\u{2026}")
-            } else if let problem {
-                TVProblem(line: problem)
-            }
-            switch AlbumListBody.of(scope, list: drawn?.albums, failed: failure != nil, found: drawn?.albums.count ?? 0, typed: "") {
-            case .loading:
-                TVWaiting()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            case .failed:
-                if let failure { again(failure, scope: scope) }
-            case .emptyLibrary:
-                Text(LibraryWords.emptyLibrary)
-                tryAgain(scope)
-            case .noAlbums, .noMatch:
-                Text(LibraryWords.noAlbums)
-                tryAgain(scope)
-            case .albums:
-                if let failure {
-                    Text(LibraryWords.couldntRefresh)
-                    again(failure, scope: scope)
+        VStack(alignment: .leading, spacing: 0) {
+            line(drawn, side: sides ? side : nil)
+                .zIndex(1)
+            list(drawn, scope: scope)
+                .disabled(navigation.ordering)
+        }
+        .overlayPreferenceValue(TVOrderPlace.self, alignment: .topLeading) { (place: Anchor<CGRect>?) in
+            if navigation.ordering, let place {
+                GeometryReader { (geometry: GeometryProxy) in
+                    TVOrder(chosen: library.sort, choose: choose, back: backToWord)
+                        .offset(x: geometry[place].minX, y: geometry[place].maxY + TVLook.lineGap)
                 }
-                if drawn?.truncated == true { Text(LibraryWords.truncated) }
-                list(drawn?.groups ?? [])
             }
         }
         .task(id: Look(scope: scope, generation: library.generations[scope] ?? 0)) { await library.load(scope) }
+        // as the phone's does as it comes into view: a list over a minute old is asked for again
+        .onAppear { library.refreshIfOld(scope) }
+        .onChange(of: scope) { _, now in library.refreshIfOld(now) }
+        .onChange(of: onOrder) { _, now in if now { navigation.ordering = false } }
     }
 
-    private func list(_ groups: [DrawnGroup]) -> some View {
-        List {
-            ForEach(groups) { (group: DrawnGroup) in
-                Section {
-                    ForEach(group.albums) { (album: IndexAlbum) in
-                        Button { play(album) } label: {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(album.name ?? "")
-                                    .lineLimit(1)
-                                Text(album.artist ?? "")
-                                    .font(TVType.words(.caption1))
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(1)
-                            }
-                        }
-                    }
-                } header: {
-                    if let label = group.label { Text(label) }
+    // MARK: the line over the grid
+
+    private func line(_ drawn: DrawnShelf?, side: LibrarySide?) -> some View {
+        HStack(spacing: TVLook.lineGap) {
+            if let count = drawn?.view.countText {
+                Text(count)
+                Text(verbatim: "\u{00B7}")
+                    .accessibilityHidden(true)
+                TVWord(words: library.sort.label.titled) { navigation.ordering.toggle() }
+                    .focused($onOrder)
+                    .accessibilityLabel(LibraryWords.sortLabel)
+                    .accessibilityValue(library.sort.label)
+                    .anchorPreference(key: TVOrderPlace.self, value: .bounds) { $0 }
+            }
+            Spacer(minLength: TVLook.lineGap)
+            if let side {
+                ForEach(LibrarySide.allCases, id: \.self) { (one: LibrarySide) in
+                    TVWord(words: one.title, kind: one == side ? .on : .off) { navigation.side = one }
                 }
+                .disabled(navigation.ordering)
             }
         }
+        .font(TVType.text(.line))
+        .foregroundStyle(DWPalette.t2)
+        .padding(.horizontal, TVLook.side)
+        .frame(height: TVLook.line)
+        .focusSection()
     }
 
-    /// A list that couldn't be asked for: why, Try Again, and Change Address - after the first sign-in the app opens from
-    /// the /me it kept, so an address that moved shows here and never on the can't-reach screen. What Change Address does
-    /// from here - the music, the session, the way back - is in notes/ios.md "The Apple TV, T0", The screen.
+    private func choose(_ sort: AlbumSort) {
+        library.sort = sort
+        backToWord()
+    }
+
+    private func backToWord() {
+        navigation.ordering = false
+        onOrder = true
+    }
+
+    // MARK: the grid, or why there is none
+
+    @ViewBuilder private func list(_ drawn: DrawnShelf?, scope: AlbumScope) -> some View {
+        let failure = library.failures[scope] ?? retried[scope]
+        switch AlbumListBody.of(scope, list: drawn?.albums, failed: failure != nil, found: drawn?.albums.count ?? 0, typed: "") {
+        case .loading:
+            TVWaiting()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .failed:
+            if let failure { TVSaid { again(failure, scope: scope) } }
+        case .emptyLibrary:
+            TVSaid {
+                Text(LibraryWords.emptyLibrary)
+                tryAgain(scope)
+            }
+        case .noAlbums, .noMatch:
+            TVSaid {
+                Text(LibraryWords.noAlbums)
+                tryAgain(scope)
+            }
+        case .albums:
+            if let failure {
+                TVSaid {
+                    Text(LibraryWords.couldntRefresh)
+                    again(failure, scope: scope)
+                }
+            }
+            if drawn?.truncated == true { TVSaid { Text(LibraryWords.truncated) } }
+            grid(drawn?.groups.flatMap(\.albums) ?? [])
+                .id(Drawn(scope: scope, sort: library.sort))
+        }
+    }
+
+    /// By each album's own id, its groups left out: a group is known by its place, so a new one ahead of the rest would make
+    /// every tile after it anew - the one under the remote too.
+    private func grid(_ albums: [IndexAlbum]) -> some View {
+        ScrollView {
+            LazyVGrid(columns: Array(repeating: GridItem(.fixed(TVLook.tile), spacing: TVLook.gridGap, alignment: .top),
+                                     count: TVLook.across),
+                      alignment: .leading, spacing: TVLook.gridRow) {
+                ForEach(albums) { (album: IndexAlbum) in
+                    Button { navigation.open(.album(AlbumRoute(album))) } label: {
+                        TVAlbumTile(title: album.name ?? "", line: album.artist ?? "", cover: album.coverArt, side: TVLook.tile)
+                    }
+                    .buttonStyle(TVPlainStyle())
+                }
+            }
+            .padding(.horizontal, TVLook.side)
+        }
+        // room for the first row's outline and ring, which the scroll view would cut off: most of it taken from what the line
+        // has spare under its words, so the grid is 4 points lower than drawn
+        .contentMargins(.top, TVLook.tileRing, for: .scrollContent)
+        .padding(.top, -(TVLook.line - TVLook.word) / 2)
+        .contentMargins(.bottom, TVLook.foot, for: .scrollContent)
+        .focusSection()
+    }
+
+    /// A list that couldn't be asked for: why, Try Again, and Change Address beside it - after the first sign-in the app
+    /// opens from the /me it kept, so an address that moved shows here and never on the can't-reach screen.
     @ViewBuilder private func again(_ failure: APIFailure, scope: AlbumScope) -> some View {
         TVProblem(line: ErrorWords.of(failure, admin: server.access.seesDetail, service: .music, retry: true))
-        HStack(spacing: 30) {
+        HStack(spacing: TVLook.lineGap) {
             tryAgain(scope)
-            Button(UnreachedLines.changeAddress.titled) { server.changeAddress() }
+            TVWord(words: UnreachedLines.changeAddress.titled) { server.changeAddress() }
         }
+        .padding(.leading, -TVLook.wordSide)
     }
 
     private func tryAgain(_ scope: AlbumScope) -> some View {
-        Button(LibraryWords.tryAgain.titled) { Task { await library.refresh(scope) } }
-    }
-
-    /// The album's songs asked for, then played from the first - by the newest choice alone.
-    private func play(_ album: IndexAlbum) {
-        guard let client = server.client else { return }
-        asks += 1
-        let mine = asks
-        let person = server.person
-        asked = album
-        problem = nil
-        Task {
-            do {
-                let answer = try await client.album(id: album.id)
-                guard mine == asks, person == server.person else { return }
-                asked = nil
-                guard let answer, let songs = answer.song, !songs.isEmpty else {
-                    problem = ErrorWords.Line(kind: .notFound, text: ErrorWords.albumGone, advice: "", detail: nil)
-                    return
-                }
-                player.play(songs: songs, album: answer, at: 0)
-            } catch {
-                guard mine == asks else { return }
-                asked = nil
-                guard !APIFailure.isCancellation(error) else { return }
-                problem = ErrorWords.of(error, admin: server.access.seesDetail, service: .music, gone: ErrorWords.albumGone)
+        TVWord(words: LibraryWords.tryAgain.titled) {
+            retried[scope] = library.failures[scope]
+            Task {
+                await library.refresh(scope)
+                retried[scope] = nil
             }
         }
     }
 }
 
-/// What went wrong and what to do about it, in a listener's words - and the error's own under it for whoever runs deadwax.
-struct TVProblem: View {
-    let line: ErrorWords.Line
+/// Where the order's word is, for its choices to open under.
+private struct TVOrderPlace: PreferenceKey {
+    static let defaultValue: Anchor<CGRect>? = nil
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) { value = value ?? nextValue() }
+}
+
+/// The order's five choices, in the phone's words, under its word: the one that is on white over the lit line, the rest
+/// quiet. Select chooses and closes, Back closes, and so does the remote going up to the word again, or on to the bar. Never
+/// by reading that the remote is on none of them: nothing of Apple's says it isn't so for a moment, between two or at first.
+private struct TVOrder: View {
+    let chosen: AlbumSort
+    let choose: (AlbumSort) -> Void
+    let back: () -> Void
+
+    @FocusState private var on: AlbumSort?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(line.said)
-            if let detail = line.detail { TVWhoever(words: detail) }
+        VStack(spacing: 0) {
+            ForEach(AlbumSort.allCases, id: \.self) { (sort: AlbumSort) in
+                Button { choose(sort) } label: { TVChoiceFace(words: sort.label.titled, on: sort == chosen) }
+                    .buttonStyle(TVPlainStyle())
+                    .focused($on, equals: sort)
+                    .accessibilityAddTraits(sort == chosen ? .isSelected : [])
+            }
         }
-        .onAppear { Notice.announce(line.said) }
-        .onChange(of: line) { _, new in Notice.announce(new.said) }
+        .frame(width: TVLook.choices)
+        .background { Rectangle().fill(DWPalette.panel).shadow(color: DWPalette.page.opacity(0.6), radius: 18, y: 16) }
+        .overlay { Rectangle().strokeBorder(DWPalette.line, lineWidth: 1) }
+        .focusSection()
+        .onExitCommand(perform: back)
+        .task { on = chosen }
+    }
+}
+
+private struct TVChoiceFace: View {
+    let words: String
+    let on: Bool
+    @Environment(\.isFocused) private var focused
+
+    var body: some View {
+        TVRow {
+            Text(words)
+                .font(TVType.text(.body, on ? .semibold : .regular))
+                .foregroundStyle(on || focused ? DWPalette.text : DWPalette.t2)
+                .lineLimit(1)
+                .frame(maxHeight: .infinity)
+                .overlay(alignment: .bottom) {
+                    if on { Rectangle().fill(DWPalette.acc).frame(height: TVLook.lit) }
+                }
+        }
+        .frame(height: TVLook.row)
     }
 }
