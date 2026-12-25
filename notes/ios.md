@@ -46507,7 +46507,8 @@ So what the person sees is a slower first screen. ServerModel.init reads the add
 the Keychain; with no kept /me the launch is `.checking`, `start()` asks /me with that session, and the albums come. Never a
 sign-out, and the address is never asked again.
 
-**Out of reach, the can't-reach screen is the rare one.** With a kept /me - every launch after the first sign-in but those
+**Out of reach, the can't-reach screen is the rare one.** (Home opens first since T1's slice C, and says the same under its
+rows.) With a kept /me - every launch after the first sign-in but those
 after an emptied Caches - the app opens on the albums whether deadwax answers or not: the kept list, and over it "Couldn't
 update this list - showing it as it was.", why, Try Again and Change Address. TVUnreachable shows only when Caches was emptied
 and deadwax is out of reach too.
@@ -46745,3 +46746,48 @@ album's page is the way there. From the same drawings (tvArtists, tvArtist, and 
   Yours | All to the grid (1419); that `defaultFocus` holds as an album's page comes in, and doesn't take the remote off the
   artist's name when Back returns there (1424); that a row wider than the screen brings its next tiles in as the remote gets
   to them (1422).
+
+## The Apple TV, T1: its own screens, slice C (25 Dec)
+
+**Home** is first in the bar and the tab the app opens on: Pinned, Recently Added and Recently Played, a row each
+(tvHome.dc.html). App Design's rulings, 25 Dec: Pinned has artists too, round, in the person's order, without what can't be
+opened; Recently Played is Navidrome's recent albums, asked again each time Home comes to the front; and a shelf with nothing
+in it is left out. Core's HomeShelves holds all three rules (AppleTVTests runs them).
+
+- **Pinned** is the phone's PinsModel, made on the TV from this slice: read and drawn, never changed - there is no control for
+  a pin. Its answer kept on disk is drawn with the page; a person's very first open here has none kept. Left out: an album gone
+  or not found, and an artist deadwax has nothing of, whose page a TV hasn't. An artist pinned before any album of theirs came
+  is a pin with no Navidrome id, and the server never adds one: they are found in the artists' list by MusicBrainz's, as the
+  phone does it - a list asked for only where there is such a pin (the review).
+- **Recently Added** is made of the list Albums has (LibraryModel), so nothing more is asked: the person's own library with one,
+  by when each entered it, else the store's - and not whichever of Yours and All Albums is on. Put in order once for each list.
+- **Recently Played is one new route in Core**, `GET /deadwax/navidrome/albums?order=recent&size=20`, which the web's Home has
+  long asked. It is read-only, and no play is written to deadwax's history from a TV until T2; plays are counted in Navidrome
+  as they have been since T0, which is what puts an album in this row.
+- **While the remote is in a row, the rows stay as drawn** (Core's `HomeRows.next`, `TVHomeModel.held`): an album played goes to
+  the front of the last, one unpinned on a phone out of the first, a newer album pushes the twentieth out - none of it from
+  under the remote, nor a row in over the one it is in. What is new is drawn once it is on the bar, or the app is left with no
+  page over Home. A row that wasn't there yet may still come in under it. It was a wait of a second after the remote had left
+  Recently Played, and that row's alone (the review: the other two moved, and a slow box could take longer than the second to
+  bring the remote back).
+- **A list that couldn't be asked for again says so under the rows**, where it moves nothing: "Couldn't update this list", why,
+  Try Again and Change Address, as Albums says over its grid. Home is what the app opens on, so an address that moved shows
+  here (the review: at first it said nothing with a list in hand). Recently Played is kept in memory alone, so an app opened out
+  of reach hasn't it. Its own ask failing says nothing more.
+- **Asked again as deadwax is reached again**, with nothing pressed: all three rows - and Albums' list, which until now waited for
+  Try Again or for its tab to be opened again (the review). And for whoever it is now, should /me name someone else with no
+  sign-in between.
+- **TVAlbumList** is Albums' own code for a list that isn't there (why, Try Again, Change Address, an empty library's words),
+  moved out of it whole so that Home has the same; **TVAlbumTile** and **TVShelf** are the tile and the row, from Albums and
+  from an artist's page.
+- **Shared with the phone and the Mac:** the route, its answer and its call in Core, which neither asks. No model of theirs
+  changed, and no test of theirs but the count of routes.
+
+And of slice B: the phone may match an artist the TV asks Last.fm for by name, since it also reads their MusicBrainz id off the
+library's folders. It is not worth a model for (App Design, 25 Dec).
+
+### Not verified
+
+- **None of it has run on an Apple TV** (docs/ios.md, checks 1428-1435). Least sure: that a press down brings the next row in
+  with its heading (1428); that the remote is back on the album its page was opened from, and the row still in its order
+  (1432); and that the first tile is where a press down from the bar lands, not the one nearest under the word pressed (1428).

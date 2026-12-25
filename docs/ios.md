@@ -84,16 +84,18 @@ and never running out. It has run on a Mac since 17 Nov; what is still to check 
 app](#the-mac-app).
 
 **An Apple TV, begun (24 Dec).** An app of its own for the Apple TV, for listening alone: tvOS 17 or later, the same
-engine, the same account, in deadwax's own look at the size of a room. A bar across the top has **Albums**, **Artists**,
-**Settings** and the song playing; Albums is your albums as covers, six across, in the order you choose; an album's page has
+engine, the same account, in deadwax's own look at the size of a room. A bar across the top has **Home**, **Albums**,
+**Artists**, **Settings** and the song playing. Home, which it opens on, has a row each of what you pinned, what was added
+last and what you played last; Albums is your albums as covers, six across, in the order you choose; an album's page has
 its cover, its facts, **Play**, **Shuffle** and its songs, with no gap between them. Artists is your artists the same way,
 and an artist's page has their albums, **Play** and **Shuffle** of all of them and, where Last.fm is set up, the **Top Songs**
 of theirs you have. The remote's Play/Pause works on every page, and its Back goes to the bar, and from the bar out of the
-app. A Home page, Now Playing, lyrics, playlists and search are still to come. It doesn't pick up or change what your phone
+app. Now Playing, lyrics, playlists and search are still to come. It doesn't pick up or change what your phone
 was playing, and opening an album on it leaves the album's New mark as it was. It comes by TestFlight: its first build, on
 25 Dec, was one plain screen that signs in and plays. **Nobody has
 said it runs yet**: the checks of [that build](#the-apple-tvs-first-build-1384-1400), of [its own
-screens](#the-apple-tvs-own-screens-1401-1418) and of [its artists](#the-apple-tvs-artists-1419-1427) say what to look for.
+screens](#the-apple-tvs-own-screens-1401-1418), of [its artists](#the-apple-tvs-artists-1419-1427) and of [its
+Home](#the-apple-tvs-home-1428-1435) say what to look for.
 
 The app talks only to deadwax, never to Navidrome, through deadwax's own routes, so the phone never
 needs the Navidrome account deadwax itself uses. With logins on, you sign in with your own Navidrome
@@ -13491,6 +13493,38 @@ nobody has seen any of it.** All on the Apple TV unless they say otherwise.
   artist's page is shared with the Apple TV and was changed for it. After their next build: an artist's page opens as it did,
   with its albums and Top Songs; and on a phone in airplane mode, an artist you have downloads of still lists them. On Green
   Anole, then on Ethan's phone (or "not done yet"), then the Mac.
+
+#### The Apple TV's Home (1428-1435)
+
+deadwax for Apple TV from the build whose bar has **Home**, with any deadwax 3.0 or later. **Not verified anywhere yet, and
+nobody has seen any of it.** All on the Apple TV unless they say otherwise.
+
+- **1428 It opens on Home.** **Not done yet - nobody has seen this.** Open deadwax: **Home** is first in the bar, white with
+  a purple line under it, and under it up to three rows, each with its heading: **Pinned**, **Recently Added** and **Recently
+  Played**. Press down from the bar: the first tile of the first row. Down again: the next row, which comes into view whole,
+  its heading too. A row with nothing in it isn't there at all.
+- **1429 Pinned.** (With something pinned on your phone, the Mac or the web app.) **Not done yet - nobody has seen this.**
+  The albums and artists you pinned, together, in your own order: an album over its artist, an artist's picture round over
+  "Artist". Press one of each: its page, and Back returns to it. An album you pinned and deleted since isn't there, nor an
+  artist you have nothing of. Pin something on your phone, go to Albums on the Apple TV and back to Home: it is there. The
+  very first time you open this build, Pinned may come in a moment after the rest - and never while the remote is in a row
+  under it.
+- **1430 Recently Added.** **Not done yet - nobody has seen this.** The same albums, in the same order, as your phone's
+  Library sorted by Recently Added, twenty at most - yours, with a library of your own, whichever of Yours and All Albums is
+  on. Go right along them to the last and back: they move along, and the outline is never cut off.
+- **1431 Recently Played.** **Not done yet - nobody has seen this.** The albums you played last on anything that uses your
+  account, the last first, each once. Play an album from Albums for a few songs and go to Home: it is first.
+- **1432 It doesn't move under you.** **Not done yet - nobody has seen this.** Press the fourth album of Recently Played,
+  play two or three songs of it and press Back: Home, on that same album, still fourth. Go up to the bar: now it is first.
+- **1433 Back to the front.** **Not done yet - nobody has seen this.** Leave deadwax by the TV button on Home, play something
+  on your phone for a few songs, and open deadwax again: within a moment Recently Played has it.
+- **1434 Home out of reach.** **Not done yet - nobody has seen this.** With Home open, take the Apple TV off its network and
+  wait a minute: the rows stay as they were. Close deadwax (the TV button twice, swipe it away) and open it: Pinned and
+  Recently Added as they were last, no Recently Played, and under them "Couldn't update this list - showing it as it was.",
+  why, **Try Again** and **Change Address**, which the remote can get down to. Put the network back and wait a minute, or
+  press Try Again: the words go, and Recently Played comes.
+- **1435 Albums and an artist's page are as they were.** **Not done yet - nobody has seen this.** Their covers and rows are
+  drawn by pieces Home now shares. Look again at 1401, 1404 and 1422.
 
 ## What it can't do yet
 
