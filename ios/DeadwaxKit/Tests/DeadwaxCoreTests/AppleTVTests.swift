@@ -32,6 +32,8 @@ import Testing
             ("ErrorWords.artistGone", ErrorWords.artistGone),
             ("LastfmWords", LastfmWords.topSongs + " " + LastfmWords.credit),
             ("ArtistPage.playsLine", ArtistPage.playsLine(albums: 3, inHand: 2, settled: true)),
+            ("Home", [TVWords.home, PinWords.pinned, PinWords.artist, LibraryWords.recentlyAdded,
+                      TVWords.recentlyPlayed].joined(separator: " ")),
         ]
     }
 
@@ -147,6 +149,89 @@ import Testing
         #expect(TVWords.edition(try store("")) == nil)
         #expect(TVWords.edition(try store("\(plain),\(blank)")) == nil)
         #expect(TVWords.edition(try store("\(blank),\(remaster)")) == "2003 remaster")
+    }
+
+    /// (T1) Home's shelves say the web Home's headings, in the apps' Title Case.
+    @Test func homesHeadingsAreTheWebs() {
+        #expect([PinWords.pinned, LibraryWords.recentlyAdded, TVWords.recentlyPlayed].map(\.titled)
+            == ["Pinned", "Recently Added", "Recently Played"])
+        #expect(TVWords.home.titled == "Home")
+    }
+
+    /// (T1) Pinned: albums and artists as the person put them, without the ones a TV has no page for.
+    @Test func homesPinsAreInThePersonsOrderWithoutTheOnesThatCantOpen() {
+        let album = Pin(kind: .album, ref: "store:7", label: "Dummy", sub: "Portishead", navidromeId: "al-1")
+        let artist = Pin(kind: .artist, ref: "mb:1", label: "Air", navidromeId: "ar-1", mbid: "1")
+        let gone = Pin(kind: .album, ref: "store:8", label: "Gone", state: .gone, navidromeId: "al-2")
+        let missing = Pin(kind: .album, ref: "store:9", label: "Away", state: .missing)
+        let unfound = Pin(kind: .album, ref: "release:2", label: "Unfound")
+        let foreign = Pin(kind: .artist, ref: "mb:3", label: "Elsewhere", mbid: "3")
+        #expect(HomeShelves.pinned([gone, artist, missing, album, unfound, foreign], artists: []) == [artist, album])
+        #expect(HomeShelves.pinned([album, artist], artists: []) == [album, artist])
+        #expect(HomeShelves.pinned(nil, artists: []).isEmpty && HomeShelves.pinned([foreign], artists: []).isEmpty)
+    }
+
+    /// (T1) An artist pinned before any album of theirs came: their page is found once one has, by MusicBrainz's id - and
+    /// the artists' list is asked for only where there is such a pin.
+    @Test func anArtistPinnedBeforeTheirAlbumsCameIsFoundInTheList() {
+        let mbid = "8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11"
+        let pin = Pin(kind: .artist, ref: "mb:\(mbid)", label: "Portishead", mbid: mbid)
+        let known = Pin(kind: .artist, ref: "mb:1", label: "Air", navidromeId: "ar-1", mbid: "1")
+        let listed = Artist(id: "ar-9", name: "Portishead", coverArt: "co-9", musicBrainzId: mbid)
+        let found = HomeShelves.pinned([pin, known], artists: [Artist(id: "ar-8", name: "Portishead"), listed])
+        #expect(found.map(\.navidromeId) == ["ar-9", "ar-1"] && found.map(\.ref) == [pin.ref, known.ref])
+        #expect(found.first?.cover == "co-9" && found.first?.label == "Portishead" && found.first?.mbid == mbid)
+        #expect(HomeShelves.pinned([pin], artists: [Artist(id: "ar-8", name: "Portishead")]).isEmpty, "never by name")
+        #expect(HomeShelves.looksForArtists([known, pin]))
+        #expect(!HomeShelves.looksForArtists([known]) && !HomeShelves.looksForArtists(nil))
+        #expect(!HomeShelves.looksForArtists([Pin(kind: .album, ref: "store:9", label: "Away", state: .missing)]))
+    }
+
+    /// (T1) With the remote in a row of Home nothing goes from under it and nothing comes in over it; a row that wasn't
+    /// there may come in under it; and with the remote out of them all, everything new is drawn.
+    @Test func homesRowsStayWhileTheRemoteIsInThem() throws {
+        func albums(_ ids: String...) throws -> [IndexAlbum] {
+            let rows = ids.map { #"{"id":"\#($0)"}"# }.joined(separator: ",")
+            return try JSONDecoder().decode(AlbumsPage.self, from: Data(#"{"albums":[\#(rows)]}"#.utf8)).albums
+        }
+        let pin = Pin(kind: .album, ref: "store:7", label: "Dummy", navidromeId: "al-1")
+        let now = HomeRows(pinned: [pin], added: try albums("new", "a"), played: try albums("b", "c"))
+        #expect(HomeRows().next(now, held: nil) == now)
+        let drawn = HomeRows(added: try albums("a"), played: try albums("c", "b"))
+        #expect(drawn.next(now, held: nil) == now)
+        for row in [HomeRow.added, .played] { #expect(drawn.next(now, held: row) == drawn, "no Pinned over it, no order changed") }
+        // a page on its first open: the remote on the first row there is, and the others landing under it
+        let first = HomeRows(pinned: [pin])
+        #expect(first.next(now, held: .pinned) == now)
+        #expect(HomeRows(added: try albums("a")).next(now, held: .added) == HomeRows(added: try albums("a"), played: now.played))
+        // unpinned elsewhere, or none played any more: not while it is on them
+        #expect(now.next(HomeRows(), held: .pinned) == now && now.next(HomeRows(), held: nil) == HomeRows())
+    }
+
+    /// (T1) Recently Added: the Library's own order by that name - by when it entered your library with one of your own -
+    /// and twenty of it at most.
+    @Test func homesNewestAreTheLibrarysOwnOrder() throws {
+        func album(_ n: Int, created: Int, starred: Int) -> String {
+            func day(_ n: Int) -> String { String(format: "2026-01-%02dT00:00:00Z", n) }
+            return #"{"id":"a\#(n)","name":"\#(n)","created":"\#(day(created))","starred":"\#(day(starred))"}"#
+        }
+        func shelf(_ rows: [String]) throws -> Shelf {
+            Shelf(try JSONDecoder().decode(AlbumsPage.self, from: Data(#"{"albums":[\#(rows.joined(separator: ","))]}"#.utf8)).albums)
+        }
+        let three = try shelf([album(1, created: 1, starred: 9), album(2, created: 3, starred: 7), album(3, created: 2, starred: 8)])
+        #expect(HomeShelves.added(three, by: .collection).map(\.id) == ["a2", "a3", "a1"])
+        #expect(HomeShelves.added(three, by: .you).map(\.id) == ["a1", "a3", "a2"])
+        let many = try shelf((1...25).map { album($0, created: $0, starred: 1) })
+        #expect(HomeShelves.added(many, by: .collection).map(\.id) == (6...25).reversed().map { "a\($0)" })
+        #expect(HomeShelves.added(try shelf([]), by: .collection).isEmpty)
+    }
+
+    /// (T1) Recently Played: Navidrome's order kept, each album once, twenty at most.
+    @Test func homesPlayedAreNavidromesOrderEachOnce() throws {
+        let ids = ["b", "a", "b"] + (1...25).map { "c\($0)" }
+        let rows = ids.map { #"{"id":"\#($0)"}"# }.joined(separator: ",")
+        let page = try JSONDecoder().decode(AlbumsPage.self, from: Data(#"{"albums":[\#(rows)]}"#.utf8))
+        #expect(HomeShelves.played(page.albums).map(\.id) == ["b", "a"] + (1...18).map { "c\($0)" })
     }
 
     /// It is drawn at the phone's sizes for what it shares of the look, and never as the Mac's desktop.

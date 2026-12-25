@@ -376,7 +376,7 @@ func sentJSON(_ request: HTTPRequest?) throws -> [String: SentValue] {
     }
 
     @Test func everyRouteIsDeadwaxsOwn() {
-        #expect(Routes.all.count == 126)
+        #expect(Routes.all.count == 127)
         #expect(Set(Routes.all).count == Routes.all.count)
         for endpoint in Routes.all {
             #expect(endpoint.path.hasPrefix("/deadwax/"))
@@ -527,6 +527,20 @@ func sentJSON(_ request: HTTPRequest?) throws -> [String: SentValue] {
         #expect(transport.last?.headers["Accept"] == "image/*")
         #expect(try await deadwax.cover(coverID: "al-1", size: CoverSize.tile, ifNoneMatch: "W/\"c1\"") == .unchanged)
         #expect(try await deadwax.cover(coverID: "al-1", size: CoverSize.lockScreen) == Data([0xFF, 0xD8]))
+    }
+
+    /// (The Apple TV, T1) Home's Recently Played.
+    @Test func theAlbumsPlayedLastAreAskedForByThatOrder() async throws {
+        let (deadwax, transport) = client()
+        transport.answer("/deadwax/navidrome/albums", 200, #"{"albums":[{"id":"b","name":"Dummy","artist":"Portishead"},{"id":"a"},{"id":"b"}]}"#)
+        #expect(try await deadwax.recentlyPlayed().map(\.id) == ["b", "a"])
+        #expect(transport.last?.method == "GET")
+        #expect(transport.last?.url.absoluteString == "http://192.168.3.20:8090/deadwax/navidrome/albums?order=recent&size=20")
+        // nothing played yet is an answer
+        transport.answer("/deadwax/navidrome/albums", 200, #"{"albums":[]}"#)
+        #expect(try await deadwax.recentlyPlayed().isEmpty)
+        transport.answer("/deadwax/navidrome/albums", 502, #"{"detail":"Navidrome is down"}"#)
+        await #expect(throws: APIFailure.self) { _ = try await deadwax.recentlyPlayed() }
     }
 
     // MARK: app 0.4's

@@ -125,7 +125,7 @@ from src.store import JobStore  # noqa: E402
 
 CORE = Path(__file__).resolve().parent.parent / "ios" / "DeadwaxKit" / "Sources" / "DeadwaxCore"
 ENDPOINT = re.compile(r'Endpoint\(method: "(\w+)", path: "([^"]+)", query: \[([^\]]*)\]\)')
-ROUTE_COUNT = 126
+ROUTE_COUNT = 127
 RAW_OPENING = re.compile(r'#+"')
 HASHES = re.compile(r"#*")
 
@@ -362,6 +362,8 @@ def test_what_the_app_sends_is_within_the_servers_bounds(monkeypatch):
         # pre-roll and its second)
         ((scrub, "seconds"), [swift_constant("DeckScrub.swift", "DeckScrub", "maxSeconds"), 1]),
         ((scrub, "at"), [0]),
+        #? (the Apple TV, T1) Home's Recently Played
+        ((routes[("GET", "/deadwax/navidrome/albums")], "size"), [swift_constant("HomeShelves.swift", "HomeShelves", "count")]),
     ]
     assert bounds(search, "songCount")[1] == navidrome.SEARCH_MAX_SONGS     # the bounds are read at all
     assert bounds(cover, "size") == (16, 2000)
@@ -1205,6 +1207,19 @@ def test_the_artist_answers_are_what_the_app_decodes():
     for album in answers.ARTIST["album"]:
         assert set(album) <= set(fields("Album")), album
         assert required_fields("Album") <= set(album)
+
+
+# ---------------------------------------------------------------------------- the Apple TV's Home (T1)
+
+def test_the_albums_played_last_are_an_order_the_server_takes_in_the_index_albums_shape():
+    # an order the server doesn't know is a 422, and Home's shelf would only ever be missing
+    order = inspect.signature(navidrome.albums).parameters["order"].annotation
+    asked = (CORE / "HomeShelves.swift").read_text(encoding="utf-8")
+    (sent,) = re.findall(r'\("order", "(\w+)"\)', asked)
+    assert sent == "recent" and sent in typing.get_args(order)
+    # Navidrome's albums under "albums", none an empty list; each read as the Library's are, only the id needed
+    assert fields("AlbumsPage") == {"albums": False}
+    assert '{"albums": (body.get("albumList2") or {}).get("album") or []}' in inspect.getsource(navidrome.albums)
 
 
 # ---------------------------------------------------------------------------- Phase 5, slice 1: Search

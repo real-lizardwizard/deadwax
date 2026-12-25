@@ -1,10 +1,13 @@
 import Foundation
 
-/// What the Apple TV says that neither the phone nor the Mac does (notes/ios.md "The Apple TV, T1"): the bar's name, an
-/// album's one line of facts and an artist's. Everything else its screens say is the words the other two say.
+/// What the Apple TV says that neither the phone nor the Mac does (notes/ios.md "The Apple TV, T1"): the bar's name,
+/// Home's own two words, an album's one line of facts and an artist's. Everything else its screens say is the words the other two say.
 public enum TVWords {
     /// The name at the bar's left end.
     public static let brand = "deadwax"
+    /// The first tab, and its last shelf (the web's Home and its own).
+    public static let home = "Home"
+    public static let recentlyPlayed = "Recently played"
 
     /// Under an album's artist (tvAlbum): "1980 · 10 songs · 42 min · FLAC 16/44.1" - each part there is. Until the album
     /// answers, the year its opener knew.

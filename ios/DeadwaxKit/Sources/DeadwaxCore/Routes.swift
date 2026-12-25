@@ -36,6 +36,9 @@ public enum Routes {
     /// (3.0.7) Each album's files of a scope - the Mac's Albums' Format, Quality and Size - with an ETag, every song of
     /// the scope read for it: 30 s to answer (`timeouts`), as the radio's cold list.
     public static let albumFiles = Endpoint(method: "GET", path: "/deadwax/navidrome/album_files", query: ["scope"])
+    /// (The Apple TV, T1) A page of albums in one of Navidrome's own orders (`AlbumsPage`) - Home's Recently Played asks
+    /// for `recent`, as the person signed in.
+    public static let albums = Endpoint(method: "GET", path: "/deadwax/navidrome/albums", query: ["order", "size"])
     /// One album with its songs (`Album`), `{}` when Navidrome has none by that id.
     public static let album = Endpoint(method: "GET", path: "/deadwax/navidrome/albums/{album_id}", query: [])
     /// One song as Navidrome has it now (`Song`) - play count and credits.
@@ -297,7 +300,7 @@ public enum Routes {
     /// Every route the app calls - what the contract test checks.
     public static let all: [Endpoint] = [
         health, me, signIn, signOut, search, stream, cover,
-        navidromeStatus, albumIndex, albumFiles, album, song, scrobble,
+        navidromeStatus, albumIndex, albumFiles, albums, album, song, scrobble,
         levelAlbum, songLevel, loudness,
         queue, saveQueue, saveQueueAt,
         storeAlbum, myLibrary, libraryAdd, libraryRemove, librarySeen,
