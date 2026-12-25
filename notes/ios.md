@@ -46620,10 +46620,11 @@ and build from the commit's count, the questions' machinery, the export's option
 The iPhone's and the Mac's dry runs are what they were, line for line (eighteen runs of the script at 4ec5f6e1 and of this
 one, compared in the test). That test needs 4ec5f6e1, so it is skipped on GitHub's shallow checkout.
 
-**Not verified: everything of Apple's.** No export, upload or account call was made. That an unsigned archive is exported
-and signed with `signingStyle automatic`; that automatic signing makes a tvOS App Store profile with no device registered;
-which entitlements the .ipa ends up with; and what App Store Connect says of the upload. `--tv --export-only`, first, answers
-all but the last, and uploads nothing.
+**What Apple said (25 Dec, 0.13.1236 at 531d9c34).** `--tv --export-only` first: the unsigned archive exported and signed
+with `signingStyle automatic`, the team's tvOS App Store profile made (it runs until 9 Dec 2027) with no device registered. The
+.ipa's entitlements: application-identifier `<team>.net.lizardlounge.deadwax`, the team identifier, beta-reports-active YES,
+get-task-allow NO, and no keychain-access-groups. Then the send: the upload succeeded with no errors. **Not known**: what
+Apple's processing said of the build after it (its emails go to James), and whether TestFlight's build opens.
 
 One unsigned archive was made by hand with the script's own arguments, and deleted. Its Info.plist has the
 ApplicationProperties an export reads (the bundle id, the version and build), with SigningIdentity and Team empty; the app in

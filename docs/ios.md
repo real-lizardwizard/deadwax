@@ -86,8 +86,8 @@ app](#the-mac-app).
 **An Apple TV, begun (24 Dec).** An app of its own for the Apple TV, for listening alone: tvOS 17 or later, the same
 engine, the same account. So far it is a proof - sign in, your albums in a list, one played with no gap between its songs,
 the remote's Play/Pause, and a line at the bottom saying what the Apple TV plays at. It doesn't pick up or change what your
-phone was playing. **Nobody has seen it run yet**: it will come by TestFlight, and [the checks](#the-apple-tvs-first-build-1384-1400)
-say what to look for.
+phone was playing. It comes by TestFlight, its first build on 25 Dec. **Nobody has said it runs yet**: [the
+checks](#the-apple-tvs-first-build-1384-1400) say what to look for.
 
 The app talks only to deadwax, never to Navidrome, through deadwax's own routes, so the phone never
 needs the Navidrome account deadwax itself uses. With logins on, you sign in with your own Navidrome
@@ -493,7 +493,7 @@ The same run for the Apple TV's app, one platform a run (`--mac` and `--tv` toge
   prints has `<team>`, `<email>` and `<name>` where Xcode's words hold your team's id, your Apple Account's address or the name
   on a certificate; the log it names has them all.
 
-**Not tried against Apple yet**: no Apple TV build has been exported or sent.
+**The first was sent on 25 Dec** (0.13.1236): Apple signed the export of the unsigned archive, and took the upload.
 
 ### On each phone
 
