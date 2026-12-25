@@ -136,9 +136,9 @@ final class ArtistPageModel {
     }
 
     /// Their albums: the answer's - or, while deadwax can't be reached, the answer in hand, else the albums on this phone
-    /// naming them (ArtistOffline.albums).
-    func albums(online: Bool, downloads: DownloadModel) -> [Album] {
-        if online || answer != nil { return answer?.album ?? [] }
+    /// naming them (ArtistOffline.albums): none on a device that keeps no songs (`downloads` nil, the Apple TV's).
+    func albums(online: Bool, downloads: DownloadModel?) -> [Album] {
+        guard !online, answer == nil, let downloads else { return answer?.album ?? [] }
         let downloaded = downloads.downloadedAlbums.compactMap { (album: IndexAlbum) -> Album? in
             downloads.keptAlbum(album.id)
         }
@@ -429,11 +429,11 @@ final class ArtistPageModel {
     /// of them (the page's, or this phone's). Before then each row waits; an album of theirs whose songs aren't in hand
     /// (TopSongs.library) makes a song no album in hand has `.unknown`, never "Not in your library". Made once for what
     /// they are made from: the page is drawn again as each album lands.
-    func topRows(_ mine: [ArtistPage.Row], online: Bool, downloads: DownloadModel) -> [TopSongs.Row] {
+    func topRows(_ mine: [ArtistPage.Row], online: Bool, downloads: DownloadModel?) -> [TopSongs.Row] {
         let order = ArtistPage.playOrder(mine)
         let library = online && !answered ? nil
             : TopSongs.library(order: order, asks: asks, online: online) { (id: String) -> Album? in
-                downloads.keptAlbum(id)
+                downloads?.keptAlbum(id)
             }
         let top = lastfm?.topSongs ?? []
         let albums = library?.albums

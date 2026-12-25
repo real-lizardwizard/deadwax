@@ -28,6 +28,10 @@ import Testing
             // T1's (its Settings tab is the app's own page, as the phone's is)
             ("YouWords.changeAddress", YouWords.changeAddress),
             ("SignOutRow.footnote", SignOutRow.footnote(user: "sam")),
+            ("ArtistWords", [ArtistWords.artists, ArtistWords.noArtists, ArtistWords.noArtistsOfYours].joined(separator: " ")),
+            ("ErrorWords.artistGone", ErrorWords.artistGone),
+            ("LastfmWords", LastfmWords.topSongs + " " + LastfmWords.credit),
+            ("ArtistPage.playsLine", ArtistPage.playsLine(albums: 3, inHand: 2, settled: true)),
         ]
     }
 
@@ -116,6 +120,20 @@ import Testing
         #expect(TVWords.albumFacts(year: nil, songs: [song("mp3", kbps: 320)]) == "1 song \u{00B7} 4 min \u{00B7} MP3 320 kbps")
         #expect(TVWords.albumFacts(year: nil, songs: [song("mp3", kbps: 320), song("mp3", kbps: 256)])
             == "2 songs \u{00B7} 8 min \u{00B7} MP3")
+    }
+
+    /// (T1) How many albums under an artist's name: yours where the library is everyone's or every one of them is, else the
+    /// collection's.
+    @Test func anArtistsFactsSayWhoseTheAlbumsAre() {
+        func album(_ id: String, yours: Bool) -> ArtistPage.Row {
+            ArtistPage.Row(key: "album:\(id)", title: id, year: nil, albumId: id, coverArt: nil, yours: yours)
+        }
+        let mixed = [album("a", yours: true), album("b", yours: false)]
+        #expect(TVWords.artistFacts(mixed, personal: false) == "2 albums in your library", "one library, everyone's")
+        #expect(TVWords.artistFacts(mixed, personal: true) == "2 albums in the collection")
+        #expect(TVWords.artistFacts([album("a", yours: true)], personal: true) == "1 album in your library")
+        #expect(TVWords.artistFacts([album("b", yours: false)], personal: true) == "1 album in the collection")
+        #expect(TVWords.artistFacts([], personal: true).isEmpty)
     }
 
     /// (T1) The pressing under an album's cover: the first of its folders that says one.

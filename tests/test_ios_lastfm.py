@@ -215,7 +215,7 @@ def test_lastfm_is_asked_unless_the_page_cannot_use_it():
     # an album of theirs whose songs aren't in hand never makes a song "Not in your library" (TopSongs.library)
     rows = block(model, "func topRows(")
     assert "TopSongs.library(order: order, asks: asks, online: online)" in rows
-    assert "downloads.keptAlbum(id)" in rows
+    assert "downloads?.keptAlbum(id)" in rows
     assert "TopSongs.rows(top, albums: albums, unknown: unknown)" in rows
 
 

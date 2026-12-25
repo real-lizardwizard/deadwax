@@ -1,7 +1,7 @@
 import Foundation
 
-/// What the Apple TV says that neither the phone nor the Mac does (notes/ios.md "The Apple TV, T1"): the bar's name and
-/// an album's one line of facts. Everything else its screens say is the words the other two say.
+/// What the Apple TV says that neither the phone nor the Mac does (notes/ios.md "The Apple TV, T1"): the bar's name, an
+/// album's one line of facts and an artist's. Everything else its screens say is the words the other two say.
 public enum TVWords {
     /// The name at the bar's left end.
     public static let brand = "deadwax"
@@ -37,5 +37,11 @@ public enum TVWords {
             let words = WebText.trim(row.edition ?? "")
             return words.isEmpty ? nil : words
         }.first
+    }
+
+    /// Under an artist's name (tvArtist): "4 albums in your library" - "in the collection", with a library of your own,
+    /// unless every one of them is yours. Nothing for none.
+    public static func artistFacts(_ albums: [ArtistPage.Row], personal: Bool) -> String {
+        ArtistWords.albumCountLine(albums.count, place: Whose.heldPhrase(personal: personal, yours: albums.allSatisfy(\.yours)))
     }
 }
