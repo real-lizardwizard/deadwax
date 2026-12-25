@@ -285,3 +285,7 @@ jobs:
           test "$(plutil -extract CFBundleIcons.CFBundlePrimaryIcon raw "$plist")" = Icon
           test "$(plutil -extract TVTopShelfImage.TVTopShelfPrimaryImage raw "$plist")" = Shelf
           test "$(plutil -extract TVTopShelfImage.TVTopShelfPrimaryImageWide raw "$plist")" = ShelfWide
+          # and those pictures in Assets.car at every size, layered, the back layers and the Top Shelf's opaque: the check a
+          # send's archive has to pass before it is asked about
+          xcrun assetutil --info "$app/Assets.car" > assets-tv.json
+          test "$(python3 ios/scripts/install_helper.py tv_icon assets-tv.json "$plist")" = ok

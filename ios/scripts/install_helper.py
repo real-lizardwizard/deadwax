@@ -18,11 +18,12 @@ tests/test_ios_install_mac.py.
                                                        a Mac's in Contents and Contents/Resources
     install_helper.py profile <profile.plist>          a provisioning profile -> its name, development or distribution,
                                                        its team and how long it runs
-    install_helper.py sent <sent.txt> <version> <build> [macos]
+    install_helper.py sent <sent.txt> <version> <build> [macos|tvos]
                                                        testflight.sh's record read back -> the line of the highest
                                                        build sent under that version (0.13: as 0.13, or 0.13.<count>
                                                        since 12 Dec), when <build> isn't above it; the iPhone's rows
-                                                       alone - or, with macos, the Mac's under any version
+                                                       alone - or, with macos, the Mac's under any version, or, with
+                                                       tvos, the Apple TV's
     install_helper.py setting <file.xcconfig> <KEY>    a setting's value in an xcconfig
     install_helper.py plist <file.plist> <key>         a plist's top-level value, as text ("" when it has none)
     install_helper.py entitlements <entitlements.plist>
@@ -31,6 +32,14 @@ tests/test_ios_install_mac.py.
     install_helper.py mac_icon <assetutil.json>        (14 Dec) the Mac's Assets.car as `assetutil --info` reads it ->
                                                        "ok" when its AppIcon was made from the catalog's mac images
                                                        (testflight.sh's), or what it holds instead
+    install_helper.py tv_icon <assetutil.json> <Info.plist>
+                                                       (24 Dec) the Apple TV's Assets.car read the same way -> "ok" when
+                                                       the icon and the Top Shelf pictures its Info.plist names are in it
+                                                       at every size, layered and opaque as Apple takes them, or what isn't
+    install_helper.py signed <entitlements.plist> <profile.plist> <team> <bundle id>
+                                                       (24 Dec) what the Apple TV's .ipa was signed with -> "ok" or what's
+                                                       wrong with it, then its entitlements and its profile, line by line,
+                                                       the team id shown as <team>
 """
 
 from __future__ import annotations
@@ -157,6 +166,8 @@ BUNDLE_KEYS = ("CFBundleIdentifier", "CFBundleShortVersionString", "CFBundleVers
                "DTXcode")
 # (14 Dec) and a Mac's (testflight.sh --mac): its icon by file, the category, the macOS it needs, its platform
 MAC_KEYS = ("LSMinimumSystemVersion", "LSApplicationCategoryType", "CFBundleIconFile", "CFBundleSupportedPlatforms")
+# (24 Dec) and an Apple TV's (testflight.sh --tv), beside the pictures its Info.plist names (_tv_pictures)
+TV_KEYS = ("UIBackgroundModes",)
 # and the files at the bundle's root an upload looks for (the icon's, the privacy manifest, the profile)
 BUNDLE_FILES = re.compile(r"Assets\.car|AppIcon.*|PrivacyInfo\.xcprivacy|embedded\.(mobileprovision|provisionprofile)")
 
@@ -176,10 +187,13 @@ def bundle(path: str) -> list[str]:
     except Exception as error:  # noqa: BLE001 - nothing readable is the finding
         return [f"its Info.plist couldn't be read: {error}"]
     lines = ["Info.plist:"]
-    lines += [f"  {key:<34}{_said(info.get(key))}" for key in BUNDLE_KEYS + (MAC_KEYS if mac else ())]
+    tv = info.get("DTPlatformName") == "appletvos"
+    lines += [f"  {key:<34}{_said(info.get(key))}" for key in BUNDLE_KEYS + (MAC_KEYS if mac else TV_KEYS if tv else ())]
+    if tv:
+        lines += [f"  {what:<34}{_said(name)}" for what, name in _tv_pictures(info).items()]
     icons = info.get("CFBundleIcons")
     primary = icons.get("CFBundlePrimaryIcon", {}) if isinstance(icons, dict) else {}
-    if isinstance(primary, dict):
+    if isinstance(primary, dict) and not tv:
         lines.append(f"  {'CFBundleIcons (its primary icon)':<34}CFBundleIconName {_said(primary.get('CFBundleIconName'))}; "
                      f"CFBundleIconFiles {_said(primary.get('CFBundleIconFiles'))}")
     lines.append("In Contents and Contents/Resources:" if mac else "At the bundle's root:")
@@ -221,6 +235,17 @@ def profile(path: str, now: datetime | None = None) -> str:
     return f"{read.get('Name', '(no name)')} - {kind}, team {_said(teams)}{until}"
 
 
+def _tv_pictures(info: dict) -> dict:
+    """(24 Dec) The pictures an Apple TV app's Info.plist names, as actool writes them there: its icon - a string, where the
+    iPhone's is a dictionary - and its two Top Shelf pictures. None for one it doesn't name."""
+    icons, shelf = info.get("CFBundleIcons"), info.get("TVTopShelfImage")
+    icon = icons.get("CFBundlePrimaryIcon") if isinstance(icons, dict) else None
+    shelf = shelf if isinstance(shelf, dict) else {}
+    named = {"CFBundleIcons (its primary icon)": icon, "TVTopShelfPrimaryImage": shelf.get("TVTopShelfPrimaryImage"),
+             "TVTopShelfPrimaryImageWide": shelf.get("TVTopShelfPrimaryImageWide")}
+    return {what: name if isinstance(name, str) and name else None for what, name in named.items()}
+
+
 def build_number(text: str) -> tuple[int, ...] | None:
     """A build number as Apple compares them: whole numbers between the dots, each compared as a number."""
     parts = text.split(".")
@@ -241,7 +266,8 @@ def sent_before(path: str, version: str, build: str, platform: str = "") -> str:
     `version` is Base.xcconfig's and every send under it counts (sent_under): the guard still promises builds that
     only rise. (14 Dec) Each platform its own: a row with no fifth column is the iPhone's (every row before), one ending
     `macos` the Mac's - and Apple wants a Mac app's builds rising across all its versions, so with `platform` macos every
-    Mac row counts, whatever its version. A fifth column of anything else is no row of the script's."""
+    Mac row counts, whatever its version - and (24 Dec) the Apple TV's, `tvos`, the same. A fifth column of anything else
+    is no row of the script's."""
     mine = build_number(build)
     try:
         lines = Path(path).read_text(encoding="utf-8").splitlines()
@@ -252,7 +278,7 @@ def sent_before(path: str, version: str, build: str, platform: str = "") -> str:
     for line in lines:
         fields = line.split("\t")
         ours = (fields[4] if len(fields) > 4 else "") == platform
-        counts = ours and len(fields) >= 2 and (platform == "macos" or sent_under(fields[0], version))
+        counts = ours and len(fields) >= 2 and (platform in ("macos", "tvos") or sent_under(fields[0], version))
         number = build_number(fields[1]) if counts else None
         if number is not None and (highest is None or number >= highest):
             highest, line_of_it = number, line
@@ -330,6 +356,103 @@ def mac_icon(path: str) -> str:
     return f"no AppIcon from {MAC_ICON_RENDITION} at 1024x1024 in it (its AppIcon: {found or 'none'})"
 
 
+# (24 Dec) what Apple takes of an Apple TV app's pictures: the icon a stack of two layers or more at each scale, on a
+# canvas of these points - the Home Screen's at 1x and 2x, the App Store's ("marketing") at 1x - its back layer opaque;
+# and the Top Shelf's two at 1x and 2x, opaque. From developers' forum threads, not a page of Apple's (notes/ios.md)
+TV_ICONS = (("Home Screen", False, (400, 240), (1, 2)), ("App Store", True, (1280, 768), (1,)))
+TV_SHELVES = (("TVTopShelfPrimaryImage", (1920, 720)), ("TVTopShelfPrimaryImageWide", (2320, 720)))
+
+
+def tv_icon(path: str, info_path: str) -> str:
+    """The Apple TV's Assets.car (`assetutil --info`) held to the names in the app's Info.plist: "ok", or everything that
+    isn't as TV_ICONS and TV_SHELVES have it."""
+    try:
+        held = json.loads(Path(path).read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001 - nothing readable is the finding
+        return "assetutil --info said nothing JSON could be read from"
+    if not isinstance(held, list):
+        return "assetutil --info's answer isn't a list"
+    try:
+        named = _tv_pictures(plistlib.loads(Path(info_path).read_bytes()))
+    except Exception:  # noqa: BLE001
+        return "its Info.plist couldn't be read"
+    held = [item for item in held if isinstance(item, dict)]
+    problems = [f"its Info.plist names no {what}" for what, name in named.items() if name is None]
+    icon = named["CFBundleIcons (its primary icon)"]
+    for where, store, (width, height), scales in TV_ICONS if icon else ():
+        stacks = [item for item in held if item.get("AssetType") == "ImageStack" and item.get("Name") == icon
+                  and (item.get("Idiom") == "marketing") is store
+                  and (item.get("CanvasWidth"), item.get("CanvasHeight")) == (width, height)]
+        if not stacks:
+            problems.append(f"no layered {icon} of {width}x{height} for the {where}")
+            continue
+        layers = [layer for layer in stacks[0].get("Layers") or [] if isinstance(layer, dict)]
+        for scale in scales:
+            at = {layer.get("LayerIndex"): layer for layer in layers if layer.get("Scale") == scale}
+            size = (width * scale, height * scale)
+            if len(at) < 2:
+                problems.append(f"the {where}'s {icon} has {len(at)} of the two layers it needs at {scale}x")
+            elif any((layer.get("PixelWidth"), layer.get("PixelHeight")) != size for layer in at.values()):
+                problems.append(f"a layer of the {where}'s {icon} isn't {size[0]}x{size[1]} at {scale}x")
+            elif at[min(at)].get("Opaque") is not True:             # assetutil numbers the layers from the back, 0
+                problems.append(f"the back layer of the {where}'s {icon} isn't opaque at {scale}x")
+    for key, (width, height) in TV_SHELVES:
+        for scale in (1, 2) if named[key] else ():
+            size = (width * scale, height * scale)
+            found = [item for item in held if item.get("AssetType") == "Image" and item.get("Name") == named[key]
+                     and item.get("Scale") == scale and (item.get("PixelWidth"), item.get("PixelHeight")) == size]
+            if not found:
+                problems.append(f"no {named[key]} of {size[0]}x{size[1]} at {scale}x")
+            elif found[0].get("Opaque") is not True:
+                problems.append(f"{named[key]} isn't opaque at {scale}x")
+    return "; ".join(problems) or "ok"
+
+
+# (24 Dec) the entitlements of the Apple TV's .ipa said whether it has them or not, the others after them
+TV_ENTITLEMENTS = ("application-identifier", "keychain-access-groups", "get-task-allow", "beta-reports-active")
+
+
+def signed(entitlements_path: str, profile_path: str, team: str, bundle_id: str) -> list[str]:
+    """(24 Dec) What the Apple TV's .ipa was signed with (testflight.sh --tv --export-only): "ok", or in a sentence what is
+    wrong with its application-identifier - the one entitlement the app relies on, as its sign-in is kept under it - then
+    every entitlement by its key, and its profile's name, platform, kind and end. The team id is shown as <team> wherever
+    it comes, and any other ten-character prefix as that."""
+    def shown(value) -> str:
+        text = _said(value).replace(team, "<team>")
+        return re.sub(r"\b[A-Z0-9]{10}(?=\.)", "<another prefix>", text)
+
+    try:
+        read = plistlib.loads(Path(entitlements_path).read_bytes())
+    except Exception:  # noqa: BLE001 - nothing readable is the finding
+        read = None
+    held = read if isinstance(read, dict) else {}
+    identifier = held.get("application-identifier")
+    if read is None:
+        verdict = "its entitlements couldn't be read (codesign said nothing a plist could be read from)"
+    elif identifier is None:
+        verdict = "it has no application-identifier"
+    elif identifier != f"{team}.{bundle_id}":
+        verdict = f"its application-identifier is {shown(identifier)}, not <team>.{bundle_id}"
+    else:
+        verdict = "ok"
+    keys = TV_ENTITLEMENTS + tuple(sorted(key for key in held if key not in TV_ENTITLEMENTS))
+    lines = [verdict, "Its entitlements:"] + [f"  {key:<40}{shown(held.get(key))}" for key in keys]
+    try:
+        made = plistlib.loads(Path(profile_path).read_bytes())
+    except Exception:  # noqa: BLE001
+        return lines + ["Its profile: none could be read"]
+    allowed = made.get("Entitlements") if isinstance(made.get("Entitlements"), dict) else {}
+    if made.get("ProvisionedDevices") or allowed.get("get-task-allow") is True:
+        kind = "for named devices"
+    elif made.get("ProvisionsAllDevices"):
+        kind = "for any device (enterprise)"
+    else:
+        kind = "for App Store Connect"
+    end = made.get("ExpirationDate")
+    return lines + ["Its profile:", f"  {'name':<40}{shown(made.get('Name'))}", f"  {'platform':<40}{shown(made.get('Platform'))}",
+                    f"  {'kind':<40}{kind}", f"  {'runs until':<40}{moment(end) if isinstance(end, datetime) else '(none)'}"]
+
+
 def main(argv: list[str]) -> int:
     if argv[1:] == ["now"]:
         at = datetime.now(timezone.utc)
@@ -351,7 +474,7 @@ def main(argv: list[str]) -> int:
         print("\n".join(bundle(path)))
     elif command == "profile":
         print(profile(path))
-    elif command == "sent" and (len(rest) == 2 or rest[2:] == ["macos"]):
+    elif command == "sent" and (len(rest) == 2 or rest[2:] in (["macos"], ["tvos"])):
         print(sent_before(path, *rest))
     elif command == "setting" and rest:
         print(setting(path, rest[0]))
@@ -361,6 +484,10 @@ def main(argv: list[str]) -> int:
         print(entitlements(path))
     elif command == "mac_icon":
         print(mac_icon(path))
+    elif command == "tv_icon" and rest:
+        print(tv_icon(path, rest[0]))
+    elif command == "signed" and len(rest) == 3:
+        print("\n".join(signed(path, *rest)))
     else:
         print(__doc__, file=sys.stderr)
         return 2

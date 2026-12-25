@@ -303,13 +303,15 @@ def test_a_profile_and_a_bundle_in_words(tmp_path):
 def test_each_platform_its_own_record(tmp_path, capsys):
     """(14 Dec, testflight.sh --mac) sent.txt's fifth column: a row with none is the iPhone's (every row before), one
     ending macos the Mac's. The iPhone's guard reads its own rows under the version, as before; the Mac's every Mac row
-    whatever its version (Apple: a Mac app's builds rise across all its versions); any other fifth column is nobody's."""
+    whatever its version (Apple: a Mac app's builds rise across all its versions), and (24 Dec, --tv) the Apple TV's, tvos,
+    the same; any other fifth column is nobody's."""
     sent = tmp_path / "sent.txt"
     lines = ["0.13\t13.1088\taaa\t2026-12-12 03:39 UTC",                        # four columns: the iPhone's
              "0.13.1095\t13.1095\tbbb\t2026-12-12 10:00 UTC",                   # the iPhone's
              "0.13.1100\t13.1100\tccc\t2026-12-15 10:00 UTC\tmacos",            # the Mac's
              "0.12.2000\t13.2000\tddd\t2026-12-15 11:00 UTC\tmacos",            # the Mac's, under another version
-             "0.13.3000\t13.3000\teee\t2026-12-15 12:00 UTC\ttvos"]             # not one of the script's
+             "0.13.3000\t13.3000\teee\t2026-12-15 12:00 UTC\ttvos",             # (24 Dec) the Apple TV's
+             "0.13.4000\t13.4000\tfff\t2026-12-15 13:00 UTC\tvisionos"]         # not one of the script's
     sent.write_text("\n".join(lines) + "\n", encoding="utf-8")
     # the iPhone's: its own rows alone - the Mac's above them never stop it
     assert helper.sent_before(str(sent), "0.13", "13.1096") == ""
@@ -327,11 +329,21 @@ def test_each_platform_its_own_record(tmp_path, capsys):
     assert helper.sent_before(str(sent), "0.13", "0", "macos") == lines[2]
     sent.write_text("\n".join(lines[:2] + lines[4:]) + "\n", encoding="utf-8")
     assert helper.sent_before(str(sent), "0.13", "0", "macos") == ""
-    assert helper.sent_before(str(sent), "0.13", "13.1096") == ""                     # tvos's 13.3000 is nobody's
-    # from the command line: a fifth argument, macos alone
+    assert helper.sent_before(str(sent), "0.13", "13.1096") == ""                     # tvos's 13.3000 isn't the iPhone's
+    # the Apple TV's: its own rows under any version, and none of the others'
+    sent.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    assert helper.sent_before(str(sent), "0.14", "13.3000", "tvos") == lines[4]
+    assert helper.sent_before(str(sent), "0.12", "0", "tvos") == lines[4]
+    assert helper.sent_before(str(sent), "0.13", "13.3001", "tvos") == ""              # visionos's 13.4000 is nobody's
+    assert helper.sent_before(str(sent), "0.13", "13.2001", "macos") == ""             # tvos's isn't the Mac's
+    sent.write_text("\n".join(lines[:4]) + "\n", encoding="utf-8")
+    assert helper.sent_before(str(sent), "0.13", "0", "tvos") == ""
+    # from the command line: a fifth argument, macos or tvos alone
     sent.write_text("\n".join(lines) + "\n", encoding="utf-8")
     assert helper.main(["install_helper.py", "sent", str(sent), "0.13", "13.2000", "macos"]) == 0
     assert capsys.readouterr().out == lines[3] + "\n"
+    assert helper.main(["install_helper.py", "sent", str(sent), "0.13", "13.2000", "tvos"]) == 0
+    assert capsys.readouterr().out == lines[4] + "\n"
     assert helper.main(["install_helper.py", "sent", str(sent), "0.13", "13.1", "ios"]) == 2
     assert helper.main(["install_helper.py", "sent", str(sent), "0.13", "13.1", "macos", "x"]) == 2
 

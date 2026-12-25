@@ -32,7 +32,12 @@ network). Nothing here reaches Apple or GitHub:
     --archive-only's report and --export-only's .pkg; and (14 Dec, notes/ios.md "The Mac's icon in the catalog") the
     Mac's icon compiled from the catalog - Assets.car (the Mac's images in it, by `assetutil --info`), CFBundleIconName,
     actool's AppIcon.icns - each refusing when it isn't there, the .pkg named deadwax.pkg as the first Mac export made it, and --export-only's words: the export
-    registers the version and build with App Store Connect though nothing is uploaded.
+    registers the version and build with App Store Connect though nothing is uploaded;
+  - (24 Dec) --tv, the Apple TV's app (notes/ios.md "The Apple TV by TestFlight"): never with --mac; its archive unsigned,
+    checked before any question - its pictures by the names in its Info.plist; its questions, with what the first export
+    and the first upload make; its own guard and names; what --export-only's .ipa was signed with, read back with the
+    team id shown as <team>, and a stop when its application-identifier isn't the team's own; and the iPhone's and the
+    Mac's dry runs line for line what the script before it printed.
 """
 
 import json
@@ -42,7 +47,7 @@ import re
 import shutil
 import subprocess
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -87,6 +92,31 @@ if not fake("FAKE_NO_PRIVACY"):
 if fake("FAKE_PROFILE"):
     (contents / "embedded.provisionprofile").write_text("profile")
 """ % BUNDLE_ID
+# (24 Dec) xcodebuild's Apple TV archive, as the Release build is laid out (ios.yml's macos job checks the same): argv app,
+# version, build, the privacy manifest
+MAKE_TV = """import json, os, plistlib, shutil, sys
+from pathlib import Path
+app, version, build, privacy = Path(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4]
+fake = os.environ.get
+app.mkdir(parents=True)
+(app / "Deadwax").write_text("the Apple TV's binary")
+info = {"CFBundleIdentifier": fake("FAKE_BUNDLE_ID", "%s"), "CFBundleShortVersionString": fake("FAKE_MADE_VERSION", version),
+        "CFBundleVersion": fake("FAKE_MADE_BUILD", build), "DTPlatformName": "appletvos", "MinimumOSVersion": "17.0",
+        "UIDeviceFamily": [3], "UIBackgroundModes": ["audio"], "ITSAppUsesNonExemptEncryption": False,
+        "CFBundleIcons": {"CFBundlePrimaryIcon": "Icon"},
+        "TVTopShelfImage": {"TVTopShelfPrimaryImage": "Shelf", "TVTopShelfPrimaryImageWide": "ShelfWide"}}
+info.update(json.loads(fake("FAKE_SET", "{}")))
+for key in fake("FAKE_DROP", "").split():
+    info.pop(key)
+(app / "Info.plist").write_bytes(plistlib.dumps(info))
+if not fake("FAKE_NO_CATALOG"):
+    (app / "Assets.car").write_text("car")
+if not fake("FAKE_NO_PRIVACY"):
+    shutil.copy(privacy, app / "PrivacyInfo.xcprivacy")
+""" % BUNDLE_ID
+# and what its .ipa is signed with after the export, and the profile that signs it
+TV_ENTITLEMENTS = {"application-identifier": f"{TEAM}.{BUNDLE_ID}", "beta-reports-active": True, "get-task-allow": False,
+                   "com.apple.developer.team-identifier": TEAM, "keychain-access-groups": [f"{TEAM}.{BUNDLE_ID}"]}
 
 
 class FakeMac:
@@ -127,6 +157,14 @@ class FakeMac:
         self.calls.write_text("", encoding="utf-8")
         self.options = tmp_path / "options-seen.plist"
         (tmp_path / "make_mac.py").write_text(MAKE_MAC, encoding="utf-8")
+        (tmp_path / "make_tv.py").write_text(MAKE_TV, encoding="utf-8")
+        self.tv_signed = tmp_path / "tv-signed.plist"
+        self.tv_signed.write_bytes(plistlib.dumps(TV_ENTITLEMENTS))
+        self.tv_profile = tmp_path / "tv-profile.plist"
+        self.tv_profile.write_bytes(plistlib.dumps({
+            "Name": f"tvOS Team Store Provisioning Profile: {BUNDLE_ID}", "Platform": ["tvOS"], "TeamIdentifier": [TEAM],
+            "Entitlements": {"get-task-allow": False},
+            "ExpirationDate": datetime.now(timezone.utc).replace(tzinfo=None, microsecond=0) + timedelta(days=365)}))
         self.signed = tmp_path / "signed.plist"
         self.signed.write_bytes(plistlib.dumps(MAC_ENTITLEMENTS))
         for kind, renditions in ASSETS.items():
@@ -156,6 +194,10 @@ if [ "$action" = archive ]; then
         {sys.executable} {tmp_path}/make_mac.py "$app" "${{version:-0.13}}" "$build" {PRIVACY}
         echo "** ARCHIVE SUCCEEDED **"
         exit 0 ;;
+    generic/platform=tvOS)
+        {sys.executable} {tmp_path}/make_tv.py "$app" "${{version:-0.13}}" "$build" {PRIVACY}
+        echo "** ARCHIVE SUCCEEDED **"
+        exit 0 ;;
     esac
     mkdir -p "$app"
     {sys.executable} -c 'import plistlib, sys
@@ -176,6 +218,7 @@ if [ "$action" = export ]; then
     if [ -n "${{FAKE_EXPORT_FAILS:-}}" ]; then
         echo "error: exportArchive: Asset validation failed"
         echo "ITMS-90713: Missing Info.plist value - the test's own words"
+        echo "error: No profiles for team {TEAM}"
         exit 70
     fi
     mkdir -p "$exported"
@@ -183,6 +226,11 @@ if [ "$action" = export ]; then
     # (14 Dec) the Mac's: a .pkg, named as the first Mac export named it
     [ ! -d "$archive/Products/Applications/Deadwax.app/Contents" ] || made=deadwax.pkg
     if grep -q '<string>export</string>' "$options"; then echo "$made" > "$exported/$made"; else echo "Upload succeeded."; fi
+    # (24 Dec) the Apple TV's .ipa is opened by the script: a zip with the app in its Payload
+    case "$archive" in */deadwax-tv-*) [ ! -f "$exported/$made" ] || [ -n "${{FAKE_BAD_IPA:-}}" ] || {sys.executable} -c 'import sys, zipfile
+with zipfile.ZipFile(sys.argv[1], "w") as ipa:
+    ipa.writestr("Payload/Deadwax.app/Info.plist", "")
+    ipa.writestr("Payload/Deadwax.app/embedded.mobileprovision", "profile")' "$exported/$made" ;; esac
     echo "** EXPORT SUCCEEDED **"
     exit 0
 fi
@@ -194,6 +242,7 @@ exit 64
             "xcrun": f'''{log}
 if [ "$1" = --find ] && [ "$2" = python3 ]; then echo {self.bin}/python3; exit 0; fi
 if [ "$1" = assetutil ] && [ "$2" = --info ]; then
+    case "$3" in */deadwax-tv-*) FAKE_ASSETS="${{FAKE_ASSETS:-tv}}" ;; esac
     [ "${{FAKE_ASSETS:-mac}}" = unread ] && {{ echo "assetutil: the file couldn't be read" >&2; exit 1; }}
     cat {tmp_path}/assets-${{FAKE_ASSETS:-mac}}.json; exit 0
 fi
@@ -225,6 +274,7 @@ else echo "/dev/disk3s5 228Gi 190Gi 19Gi 90% /"; fi
             # codesign -dv writes to stderr: the certificate's chain, the leaf first, and the team; (14 Dec) -d
             # --entitlements - --xml, the Mac's archive's entitlements to stdout
             "codesign": f"""{log}
+case "$5" in */ipa/Payload/Deadwax.app) [ -z "${{FAKE_UNSIGNED:-}}" ] || exit 1; cat {self.tv_signed}; exit 0 ;; esac
 if [ "$2" = --entitlements ]; then cat "${{FAKE_ENTITLEMENTS:-{self.signed}}}"; exit 0; fi
 echo "Executable=$3/Deadwax" >&2
 echo "Authority=Apple Development: A Tester (ZZ99ZZ99ZZ)" >&2
@@ -236,8 +286,9 @@ echo "TeamIdentifier={TEAM}" >&2
             # security cms -D -i <embedded.mobileprovision> -o <plist>: a development profile that runs a year
             "security": f"""{log}
 [ -n "$FAKE_NO_PROFILE" ] && exit 1
-out=""
+out=""; decoded="$4"
 while [ $# -gt 0 ]; do [ "$1" = -o ] && out="$2"; shift; done
+case "$decoded" in */ipa/Payload/*) cp {self.tv_profile} "$out"; exit 0 ;; esac
 {sys.executable} -c 'import plistlib, sys
 from datetime import datetime, timedelta, timezone
 end = (datetime.now(timezone.utc) + timedelta(days=365)).replace(tzinfo=None, microsecond=0)
@@ -320,7 +371,7 @@ def test_its_help_and_an_unknown_flag(mac):
     ran = mac.run("--help")
     assert ran.returncode == 0
     for word in ("--archive-only", "--export-only", "--dry-run", "Transporter", "no distribution certificate", "--mac",
-                 "Mac Installer Distribution certificate"):
+                 "Mac Installer Distribution certificate", "--tv", "tvOS App Store profile"):
         assert word in ran.stdout, word
     assert "set -euo pipefail" not in ran.stdout          # the header alone
     assert mac.called("xcodebuild") == []
@@ -333,6 +384,10 @@ def test_its_help_and_an_unknown_flag(mac):
                  ("--archive-only", "--archive-only")):
         ran = mac.run(*pair, "--dry-run")
         assert ran.returncode == 2 and "Choose one of --archive-only and --export-only" in ran.stderr
+    # (24 Dec) one platform a run
+    for pair in (("--mac", "--tv"), ("--tv", "--mac")):
+        ran = mac.run(*pair, "--dry-run")
+        assert ran.returncode == 2 and "Choose one of --mac and --tv: a run sends one platform's app." in ran.stderr
     assert mac.archives() == []
 
 
@@ -1022,6 +1077,27 @@ ASSETS = {
     "phone": [HEADER, _icon("AppIcon-1024.png", 1024, "pad"), {"AssetType": "MultiSized Image", "Name": "AppIcon"}],
 }
 
+
+# (24 Dec) and what it printed for ios/TV/TVIcon.xcassets compiled for tvOS, cut the same way: each stack with its layers
+# (0 the back), the Top Shelf's pictures, and one of the flattened pictures actool adds under the icon's name
+def _stack(width: int, height: int, scales: tuple, idiom: str) -> dict:
+    return {"AssetType": "ImageStack", "Name": "Icon", "Idiom": idiom, "CanvasWidth": width, "CanvasHeight": height,
+            "LayerCount": 2, "Layers": [{"AssetType": "Image", "LayerIndex": index, "Opaque": index == 0, "Scale": scale,
+                                         "PixelWidth": width * scale, "PixelHeight": height * scale}
+                                        for index in (0, 1) for scale in scales]}
+
+
+def _shelf(name: str, width: int, height: int, scale: int) -> dict:
+    return {"AssetType": "Image", "Name": name, "Idiom": "tv", "Opaque": True, "Scale": scale, "PixelWidth": width * scale,
+            "PixelHeight": height * scale, "RenditionName": f"{name}{'' if scale == 1 else '@2x'}.png"}
+
+
+ASSETS["tv"] = [{**HEADER, "Platform": "atv"}, _shelf("Shelf", 1920, 720, 1), _shelf("Shelf", 1920, 720, 2),
+                _shelf("ShelfWide", 2320, 720, 1), _shelf("ShelfWide", 2320, 720, 2),
+                {"AssetType": "Image", "Name": "Icon", "Idiom": "tv", "Opaque": True, "Scale": 1, "PixelWidth": 400,
+                 "PixelHeight": 240, "RenditionName": "ZZZZFlattenedImage-1.1.0-gamut0"},
+                _stack(400, 240, (1, 2), "universal"), _stack(1280, 768, (1,), "marketing")]
+
 MAC_REFUSALS = [
     ({"archive_fails": 1}, "The archive failed"),
     ({"bundle_id": "maccatalyst.net.lizardlounge.deadwax"}, "it would be another app"),
@@ -1158,6 +1234,270 @@ def test_apples_refusal_of_the_mac_offers_the_pkg(mac):
     assert ran.returncode == 1 and "ITMS-90713: Missing Info.plist value - the test's own words" in ran.stderr
     assert "run again with --mac --export-only for a .pkg\nto send with Apple's Transporter app" in ran.stderr
     assert not mac.sent.exists()
+
+
+# ----------------------------------------------------------------------------- --tv (24 Dec)
+
+FIRST_EXPORT = " It makes the team's tvOS App Store profile, unless an export made it already."
+FIRST_UPLOAD = " The first upload keeps the tvOS platform on the app's record for good."
+
+
+def tv_question(mac) -> str:
+    return mac_question(mac).replace("for the Mac", "for the Apple TV")
+
+
+def test_a_tv_dry_run_says_an_unsigned_archive_and_never_the_team(mac):
+    iphone = mac.run("--dry-run")
+    ran = mac.run("--tv", "--dry-run")
+    assert ran.returncode == 0, said(ran)
+    version, build = f"0.13.{mac.count()}", f"13.{mac.count()}"
+    [archive] = [line for line in ran.stdout.splitlines() if "would archive: " in line]
+    for part in ("-scheme DeadwaxTV ", "-configuration Release", " -destination generic/platform=tvOS -derivedDataPath ",
+                 f"deadwax-build-testflight/archives/deadwax-tv-{version}-{build}.xcarchive CODE_SIGNING_ALLOWED=NO "
+                 f"MARKETING_VERSION={version} CURRENT_PROJECT_VERSION={build} archive"):
+        assert part in archive, part
+    # nothing on the archive that asks Apple for a development profile, or for a device to be registered
+    assert "-allowProvisioning" not in archive
+    [export] = [line for line in ran.stdout.splitlines() if "would export: " in line]
+    assert f"/export/tv-{version}-{build} " in export and export.endswith(" -allowProvisioningUpdates")
+    # the iPhone's options, the team id shown as <team> - and nowhere in the run
+    assert options_said(ran) == [line.replace(TEAM, "<team>") for line in options_said(iphone)] != []
+    assert "Signing with team <team> (" in ran.stdout and TEAM not in said(ran) and TEAM in iphone.stdout
+    assert f"would ask, answered only by a typed y: {tv_question(mac)}{FIRST_EXPORT}{FIRST_UPLOAD}\n" in ran.stdout
+    assert mac.called("xcodebuild") == ["xcodebuild -version"] * 2
+    ran = mac.run("--tv", "--export-only", "--dry-run")
+    assert f"would leave {mac.sent.parent}/export/tv-{version}-{build}/Deadwax.ipa for Transporter" in ran.stdout
+
+
+@pytest.mark.parametrize("answers", ["", "\n", "n\n", "yes\n", "y\n"])
+@pytest.mark.parametrize("first", [True, False])
+def test_the_tvs_question_word_for_word_and_only_a_typed_y_sends(mac, answers, first):
+    #? the Mac's send isn't the Apple TV's first; an Apple TV's is
+    mac_sent(mac, f"0.13.0\t13.0\tabc\t2026-12-24 10:00 UTC\t{'macos' if first else 'tvos'}")
+    ran = mac.run("--tv", answers=answers)
+    goes = answers.startswith("y")
+    question = tv_question(mac) + (FIRST_EXPORT + FIRST_UPLOAD if first else "") + " [y/N] "
+    assert [line for line in ran.stderr.splitlines() if "Send deadwax" in line] == [question], said(ran)
+    assert len(mac.archives()) == 1 and (ran.returncode == 0) is goes and len(mac.exports()) == (1 if goes else 0)
+    rows = mac.sent.read_text(encoding="utf-8").splitlines()[1:]
+    assert len(rows) == (1 if goes else 0) and all(row.endswith(" UTC\ttvos") and row.count("\t") == 4 for row in rows)
+
+
+def test_a_tv_run_archives_checks_and_sends(mac):
+    ran = mac.run("--tv", answers="y\n")
+    assert ran.returncode == 0, said(ran)
+    count, commit, folder = mac.count(), mac.git("rev-parse", "HEAD"), mac.sent.parent
+    app = f"{folder}/archives/deadwax-tv-0.13.{count}-13.{count}.xcarchive/Products/Applications/Deadwax.app"
+    assert [call for call in mac.called("xcrun") if "assetutil" in call] == [f"xcrun assetutil --info {app}/Assets.car"]
+    assert (f"deadwax 0.13.{count} (13.{count}) for the Apple TV, {BUNDLE_ID}: tvOS 17, audio in the background, encryption\n"
+            "answer, privacy manifest, its layered icon and both Top Shelf pictures in place.") in ran.stdout
+    assert "Archiving (Release, for the Apple TV)" in ran.stdout
+    assert plistlib.loads(mac.options.read_bytes()) == OPTIONS                     # the iPhone's options
+    assert f"== Sent deadwax 0.13.{count} (13.{count}) for the Apple TV, ios at {commit[:7]}, " in ran.stdout
+    assert "then TestFlight on the Apple TV offers it." in ran.stdout
+    assert re.fullmatch(rf"0\.13\.{count}\t13\.{count}\t{commit}\t\d{{4}}-\d\d-\d\d \d\d:\d\d UTC\ttvos\n",
+                        mac.sent.read_text(encoding="utf-8"))
+    assert (folder / "last-tv-archive.log").is_file() and (folder / "last-tv-export.log").is_file()
+    assert not (folder / "last-archive.log").exists() and not (folder / "last-mac-archive.log").exists()
+    # nothing in the archive is signed, so nothing asks what with
+    assert mac.called("codesign") == mac.called("security") == mac.called("lipo") == [] and TEAM not in said(ran)
+
+
+def test_a_stray_file_in_the_tvs_folder_stops_the_tvs_run_alone(mac):
+    (mac.repo / ".gitignore").write_text(".DS_Store\nios/Config/Local.xcconfig\n*.orig\n", encoding="utf-8")
+    mac.commit("App2.swift", folder="ios/TV")
+    mac.git("push", "-q", "origin", "ios")
+    (mac.repo / "ios" / "TV" / "Old.swift.orig").write_text("x", encoding="utf-8")
+    ran = mac.run("--tv", "--dry-run")
+    assert ran.returncode == 1 and "Files no commit holds are in ios/App, ios/TV or ios/DeadwaxKit/Sources" in ran.stderr
+    assert "ios/TV/Old.swift.orig" in ran.stderr
+    assert mac.run("--dry-run").returncode == 0
+
+
+#? each platform's own row stops it, and no other platform's does: all nine
+@pytest.mark.parametrize("run", ["", "macos", "tvos"])
+@pytest.mark.parametrize("row", ["", "macos", "tvos"])
+def test_a_platforms_row_is_no_other_platforms(mac, run, row):
+    commit, count = mac.git("rev-parse", "HEAD"), mac.count()
+    mac_sent(mac, f"0.13.{count}\t13.{count}\t{commit}\t2026-12-24 10:00 UTC" + (f"\t{row}" if row else ""))
+    ran = mac.run(*{"": (), "macos": ("--mac",), "tvos": ("--tv",)}[run], answers="y\n")
+    assert (ran.returncode == 1) is (run == row), said(ran)
+    assert len(mac.archives()) == (0 if run == row else 1)
+    if run == row == "tvos":
+        assert (f"Build 13.{count} isn't above an Apple TV build this Mac already sent, under any version - the line in"
+                in ran.stderr)
+        assert ("Apple takes an Apple TV app's build numbers, across its versions, only rising, so it would refuse this one."
+                in ran.stderr)
+
+
+@pytest.mark.parametrize("version", ["0.12.999", "0.14.999"])
+def test_the_tvs_builds_rise_across_its_versions(mac, version):
+    mac_sent(mac, f"{version}\t13.999\tabc\t2026-12-24 10:00 UTC\ttvos")
+    ran = mac.run("--tv", answers="y\n")
+    assert ran.returncode == 1 and "isn't above an Apple TV build" in ran.stderr and mac.archives() == []
+
+
+def _pictures(change) -> list:
+    """The Apple TV's catalog as assetutil says it, changed."""
+    held = json.loads(json.dumps(ASSETS["tv"]))
+    change(held)
+    return held
+
+
+def _stacks(held: list) -> list:
+    return [item for item in held if item.get("AssetType") == "ImageStack"]
+
+
+TV_REFUSALS = [
+    ({"archive_fails": 1}, "The archive failed"),
+    ({"bundle_id": "net.lizardlounge.deadwax.tv"}, "it would be another app"),
+    ({"made_build": "13"}, "not 0.13"),
+    ({"set": '{"DTPlatformName": "iphoneos"}'}, "isn't built for tvOS (DTPlatformName 'iphoneos')"),
+    ({"set": '{"MinimumOSVersion": "27.0"}'}, "MinimumOSVersion isn't 17.0"),
+    ({"set": '{"UIDeviceFamily": [1, 3]}'}, "UIDeviceFamily isn't 3, the Apple TV, alone"),
+    ({"drop": "UIBackgroundModes"}, "UIBackgroundModes isn't audio alone"),
+    ({"drop": "ITSAppUsesNonExemptEncryption"}, "doesn't say ITSAppUsesNonExemptEncryption NO"),
+    ({"set": '{"ITSAppUsesNonExemptEncryption": true}'}, "doesn't say ITSAppUsesNonExemptEncryption NO"),
+    ({"no_privacy": 1}, "The archive has no PrivacyInfo.xcprivacy"),
+    ({"no_catalog": 1}, "The archive has no Assets.car"),
+    ({"assets": "unread"}, "assetutil --info said nothing JSON could be read from"),
+    ({"assets": "mac"}, "no layered Icon of 400x240 for the Home Screen; no layered Icon of 1280x768 for the App Store; no Shelf"),
+    ({"drop": "CFBundleIcons"}, "its Info.plist names no CFBundleIcons (its primary icon)"),
+    ({"set": '{"TVTopShelfImage": {"TVTopShelfPrimaryImage": "Shelf"}}'}, "its Info.plist names no TVTopShelfPrimaryImageWide"),
+]
+
+
+@pytest.mark.parametrize("fake, words", TV_REFUSALS)
+def test_a_tv_archive_that_isnt_right_is_never_sent(mac, fake, words):
+    ran = mac.run("--tv", answers="y\n", **fake)
+    assert ran.returncode == 1 and words in ran.stderr, said(ran)
+    assert "Nothing was sent" in ran.stderr and mac.exports() == [] and not mac.sent.exists()
+    assert "[y/N]" not in ran.stderr                     # never even asked about
+
+
+@pytest.mark.parametrize("change, words", [
+    (lambda held: None, "ok"),
+    (lambda held: held.remove(_stacks(held)[1]), "no layered Icon of 1280x768 for the App Store"),
+    (lambda held: held.remove(_stacks(held)[0]), "no layered Icon of 400x240 for the Home Screen"),
+    (lambda held: _stacks(held)[0]["Layers"].pop(3), "the Home Screen's Icon has 1 of the two layers it needs at 2x"),
+    (lambda held: _stacks(held)[1]["Layers"].pop(0), "the App Store's Icon has 1 of the two layers it needs at 1x"),
+    (lambda held: _stacks(held)[0]["Layers"][2].update(PixelWidth=300), "a layer of the Home Screen's Icon isn't 400x240 at 1x"),
+    (lambda held: _stacks(held)[0]["Layers"][1].update(Opaque=False), "the back layer of the Home Screen's Icon isn't opaque at 2x"),
+    (lambda held: _stacks(held)[1]["Layers"][0].pop("Opaque"), "the back layer of the App Store's Icon isn't opaque at 1x"),
+    (lambda held: held.pop(2), "no Shelf of 3840x1440 at 2x"),
+    (lambda held: held.pop(3), "no ShelfWide of 2320x720 at 1x"),
+    (lambda held: held[4].update(Opaque=False), "ShelfWide isn't opaque at 2x"),
+    (lambda held: held[1].update(Name="Other"), "no Shelf of 1920x720 at 1x"),
+])
+def test_the_helper_holds_the_tvs_pictures_to_what_apple_takes(tmp_path, change, words):
+    (tmp_path / "assets.json").write_text(json.dumps(_pictures(change)), encoding="utf-8")
+    (tmp_path / "Info.plist").write_bytes(plistlib.dumps({
+        "CFBundleIcons": {"CFBundlePrimaryIcon": "Icon"},
+        "TVTopShelfImage": {"TVTopShelfPrimaryImage": "Shelf", "TVTopShelfPrimaryImageWide": "ShelfWide"}}))
+    ran = subprocess.run([sys.executable, str(SCRIPTS / "install_helper.py"), "tv_icon", str(tmp_path / "assets.json"),
+                          str(tmp_path / "Info.plist")], capture_output=True, text=True, check=True)
+    assert ran.stdout == words + "\n"
+
+
+def test_tv_archive_only_says_what_it_holds_and_stops(mac):
+    ran = mac.run("--tv", "--archive-only")
+    assert ran.returncode == 0, said(ran)
+    assert mac.exports() == [] and not mac.sent.exists() and "[y/N]" not in ran.stderr
+    for key, value in (("CFBundleIdentifier", BUNDLE_ID), ("MinimumOSVersion", "17.0"), ("UIDeviceFamily", "3"),
+                       ("DTPlatformName", "appletvos"), ("UIBackgroundModes", "audio"), ("CFBundleIcons (its primary icon)", "Icon"),
+                       ("TVTopShelfPrimaryImage", "Shelf"), ("TVTopShelfPrimaryImageWide", "ShelfWide")):
+        assert re.search(rf"^  {re.escape(key)} +{re.escape(value)}$", ran.stdout, re.M), key
+    assert "MISSING" not in ran.stdout and TEAM not in said(ran)
+    assert "\nSigned: not here - no Apple TV is registered with the team, so the export signs it, for App Store Connect.\n" in ran.stdout
+    assert mac.called("codesign") == mac.called("security") == []
+    assert "To send this build: testflight.sh --tv (or --tv --export-only\nfor an .ipa)" in ran.stdout
+
+
+@pytest.mark.parametrize("answers, goes", [("", False), ("\n", False), ("y\n", True)])
+def test_tv_export_only_reads_back_what_the_ipa_was_signed_with(mac, answers, goes):
+    ran = mac.run("--tv", "--export-only", answers=answers)
+    count = mac.count()
+    question = ("Make the team's distribution certificate (the first time) and export deadwax "
+                f"0.13.{count} (13.{count}) for the Apple TV? {REGISTERS}{FIRST_EXPORT} [y/N] ")
+    assert [line for line in ran.stderr.splitlines() if "Make the team's" in line] == [question], said(ran)
+    assert (ran.returncode == 0) is goes and len(mac.exports()) == (1 if goes else 0) and not mac.sent.exists()
+    assert "keeps the tvOS platform" not in said(ran)                  # nothing is uploaded, so nothing is kept
+    if not goes:
+        return
+    assert plistlib.loads(mac.options.read_bytes()) == dict(OPTIONS, destination="export")
+    out = ran.stdout
+    assert "== What the .ipa was signed with (the team id shown as <team>)\nIts entitlements:\n" in out
+    for key, value in (("application-identifier", f"<team>.{BUNDLE_ID}"), ("keychain-access-groups", f"<team>.{BUNDLE_ID}"),
+                       ("get-task-allow", "NO"), ("beta-reports-active", "YES"), ("com.apple.developer.team-identifier", "<team>"),
+                       ("name", f"tvOS Team Store Provisioning Profile: {BUNDLE_ID}"), ("platform", "tvOS"),
+                       ("kind", "for App Store Connect")):
+        assert re.search(rf"^  {re.escape(key)} +{re.escape(value)}$", out, re.M), key
+    assert re.search(rf"^  runs until +\w{{3}} \d+ \w{{3}} {datetime.now().year + 1}, \d\d:\d\d$", out, re.M)
+    assert TEAM not in said(ran)
+
+
+@pytest.mark.parametrize("signed, words", [
+    ({"application-identifier": None}, "it has no application-identifier"),
+    ({"application-identifier": f"ZZ99ZZ99ZZ.{BUNDLE_ID}"},
+     f"its application-identifier is <another prefix>.{BUNDLE_ID}, not <team>.{BUNDLE_ID}"),
+    ({"application-identifier": f"{TEAM}.*"}, f"its application-identifier is <team>.*, not <team>.{BUNDLE_ID}"),
+    (None, "its entitlements couldn't be read"),
+])
+def test_an_ipa_without_its_own_identifier_is_stopped(mac, signed, words):
+    if signed is not None:
+        held = {key: value for key, value in {**TV_ENTITLEMENTS, **signed}.items() if value is not None}
+        mac.tv_signed.write_bytes(plistlib.dumps(held))
+    ran = mac.run("--tv", "--export-only", answers="y\n", **({"unsigned": 1} if signed is None else {}))
+    assert ran.returncode == 1, said(ran)
+    assert f"This .ipa isn't signed as the Apple TV app must be: {words}" in ran.stderr
+    assert "Don't send it. Nothing was uploaded." in ran.stderr and "ZZ99ZZ99ZZ" not in said(ran) and TEAM not in said(ran)
+
+
+def test_an_ipa_that_wont_open_is_said(mac):
+    ran = mac.run("--tv", "--export-only", answers="y\n", bad_ipa=1)
+    assert ran.returncode == 1 and "The .ipa couldn't be opened to read what it was signed with: " in ran.stderr
+
+
+def test_apples_refusal_of_the_tv_never_prints_the_team(mac):
+    ran = mac.run("--tv", answers="y\n", export_fails=1)
+    assert ran.returncode == 1 and "error: No profiles for team <team>" in ran.stderr and TEAM not in said(ran)
+    assert "run again with --tv --export-only for an .ipa" in ran.stderr and not mac.sent.exists()
+    #? the iPhone's says what Apple said, as it did
+    assert f"error: No profiles for team {TEAM}" in mac.run(answers="y\n", export_fails=1).stderr
+
+
+def test_the_iphones_and_the_macs_dry_runs_are_what_they_were(tmp_path):
+    """Every line of them, from the script and its helper before --tv (4ec5f6e1) and from today's, each in a tree of its own
+    made the same way; the commit and the temporary folder, which differ from tree to tree, put as words."""
+    before = {}
+    for name in ("testflight.sh", "install_helper.py"):
+        shown = subprocess.run(["git", "-C", str(REPO_ROOT), "show", f"4ec5f6e189d694c65c0c9624ee8be47e6c8ac528:ios/scripts/{name}"],
+                               capture_output=True, text=True)
+        if shown.returncode != 0:
+            pytest.skip("this checkout hasn't the commit before --tv (a shallow clone, or an export)")
+        before[name] = shown.stdout
+    printed = []
+    for folder, scripts in (("before", before), ("now", {})):
+        (tmp_path / folder).mkdir()
+        tree = FakeMac(tmp_path / folder)
+        for name, text in scripts.items():
+            (tree.repo / "ios" / "scripts" / name).write_text(text, encoding="utf-8")
+        (tree.repo / "second").write_text("a second commit in both", encoding="utf-8")
+        tree.git("add", ".")
+        tree.git("commit", "-qm", "second")
+        tree.git("push", "-q", "origin", "ios")
+        said_by_it = []
+        for rows in ((), ("0.13.1\t13.1\tabc\t2026-12-24 10:00 UTC\tmacos",), ("0.13.1\t13.999\tabc\t2026-12-24 10:00 UTC",)):
+            mac_sent(tree, *rows)
+            for platform in ((), ("--mac",)):
+                for mode in ((), ("--archive-only",), ("--export-only",)):
+                    ran = tree.run(*platform, *mode, "--dry-run")
+                    text = f"{platform} {mode} {ran.returncode}\n{ran.stdout}\n-- stderr\n{ran.stderr}"
+                    text = text.replace(str(tree.tmp), "<tmp>").replace(tree.git("rev-parse", "HEAD")[:7], "<commit>")
+                    said_by_it.append(re.sub(r"deadwax-testflight\.\w{6}", "<scratch>", text))
+        printed.append(said_by_it)
+    assert len(printed[0]) == 18 and all("would archive: " in text or "isn't above" in text for text in printed[0])
+    assert printed[0] == printed[1]
 
 
 # ----------------------------------------------------------------------------- what it never does

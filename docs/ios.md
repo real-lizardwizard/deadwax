@@ -346,6 +346,11 @@ uploaded**: Apple lets a platform be deleted only while no build has been upload
 processed, look that the Internal Testing group lists it (automatic distribution is expected to take it; if it
 doesn't, add it there by hand).
 
+**For the Apple TV**, before the first `--tv` run: **Apps > deadwax > Add Platform > tvOS > Add**, on the same record and
+bundle id. As for the Mac, **it can't be undone once an Apple TV build is uploaded**. Then look that the Internal Testing
+group lists the first build once it has processed. On the Apple TV: **TestFlight** from its App Store, signed in with the
+Apple ID that was invited.
+
 ### Sending a build
 
 From the deadwax folder, on the `ios` branch at GitHub's newest commit:
@@ -396,11 +401,12 @@ nothing, it only says so).
 | `--export-only` | archives and exports an `.ipa` on the Mac, and uploads nothing - for Apple's **Transporter** app (Mac App Store: sign in, drag the `.ipa` onto it) if the upload from the script fails. The export makes the team's distribution certificate the first time, and - on either platform - **registers the version and build with App Store Connect even though nothing is uploaded** (a 14 Dec export left a pending upload record there), so its last question says both: `Make the team's distribution certificate (the first time) and export deadwax 0.13.2345 (13.2345)? The export registers this version and build with App Store Connect, though nothing is uploaded. [y/N]` - Enter is no |
 | `--dry-run` | checks the code and GitHub's answer, then says what it would run - the archive, the question it would ask, the export and its options - and runs none of it |
 | `--mac` | the Mac's app in place of the iPhone's: archived for the Mac (Apple silicon), checked as the Mac's bundle, a `.pkg` in place of the `.ipa`, its own question, and its own names and lines in `sent.txt` - see [The Mac's app](#the-macs-app---mac). Goes with each of the others |
+| `--tv` | the Apple TV's app in place of the iPhone's - see [The Apple TV's app](#the-apple-tvs-app---tv). Goes with each of the others but `--mac`: one platform a run |
 
 It works in `~/Library/Caches/deadwax-build-testflight` (about 1 GB, about 2 GB once the Mac's app has been
 through it): the archives are kept in its `archives` folder and the `.ipa`s and `.pkg`s in `export`,
 `last-archive.log` and `last-export.log` are the last iPhone run's logs (`last-mac-archive.log` and
-`last-mac-export.log` the Mac's), and `sent.txt` lists every build sent from this Mac - keep it, as each run reads it back. It needs about 4 GB free; short of that, it
+`last-mac-export.log` the Mac's, `last-tv-archive.log` and `last-tv-export.log` the Apple TV's), and `sent.txt` lists every build sent from this Mac - keep it, as each run reads it back. It needs about 4 GB free; short of that, it
 names what can go (old archives and exports, and Xcode's build files in `Build`). The script's own copy of the
 export's options is removed when it ends, but xcodebuild leaves its `ExportOptions.plist` and
 `DistributionSummary.plist`, with the team id in them, in the export folder - on the Mac, outside the repo. Nothing
@@ -459,6 +465,34 @@ would ask and the export's options (the iPhone's, unchanged), and runs none of i
 minutes (estimated, not yet timed) and to keep an archive of about 0.2 GB: old Mac archives can go as old iPhone ones
 can. **Not taken by Apple yet**: the first Mac export and send ran on 14 Dec, and the send was refused for the icon
 (above); the next is the first with the icon in the catalog.
+
+#### The Apple TV's app: `--tv`
+
+```
+ios/scripts/testflight.sh --tv --export-only
+ios/scripts/testflight.sh --tv
+```
+
+The same run for the Apple TV's app, one platform a run (`--mac` and `--tv` together are refused). **Run it with
+`--export-only` first**: that uploads nothing, and says what Apple signed the app with.
+
+- **Its archive isn't signed.** An archive signed the way the iPhone's is would need an Apple TV registered with the team,
+  and none is; the export signs it for App Store Connect, which needs no device. The first export makes the team's **tvOS App
+  Store profile**.
+- **It checks what it made** before it asks anything: the bundle id, version and build; that it is for tvOS 17 and the Apple
+  TV alone; audio in the background; the encryption answer, NO; the privacy manifest; and its icon, in layers, with both Top
+  Shelf pictures, at every size Apple asks for.
+- **Its question** is the iPhone's with **for the Apple TV** in it: `Send deadwax 0.13.2345 (13.2345) for the Apple TV, ios at
+  9f6c2ab, to App Store Connect? It goes on to every internal tester's TestFlight.` While no Apple TV build has been sent from
+  this Mac it goes on: `It makes the team's tvOS App Store profile, unless an export made it already. The first upload keeps
+  the tvOS platform on the app's record for good.` Only a typed `y` sends.
+- **After `--tv --export-only`** it opens the `.ipa` and lists its entitlements and its profile, your team's id shown as
+  `<team>`. If the app wasn't given its own identifier it says so and stops - it couldn't keep a sign-in: don't send that one.
+- **Its names are its own** (`deadwax-tv-…` in `archives`, `tv-…` in `export`), and its lines in `sent.txt` end in `tvos`. Its
+  build numbers must rise across all its versions, as the Mac's; no platform's lines stop another's run. A `--tv` run never
+  prints the team's id.
+
+**Not tried against Apple yet**: no Apple TV build has been exported or sent.
 
 ### On each phone
 

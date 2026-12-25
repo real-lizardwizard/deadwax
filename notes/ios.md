@@ -46537,3 +46537,51 @@ the TV's run. **If the app won't launch on 26.6.1, look there first.**
   TV HD.
 - Whether one press of Play/Pause can reach the app twice (above).
 - That the system's Now Playing shows the cover and takes seeking there as on the phone: it is the phone's code, untouched.
+
+## The Apple TV by TestFlight: testflight.sh --tv (24 Dec)
+
+`ios/scripts/testflight.sh --tv` is the Apple TV's send, beside `--mac` and never with it ("Choose one of --mac and --tv: a
+run sends one platform's app."). Everything it doesn't name is the iPhone's run as it was: the tree, origin and shallow-clone
+guards (ios/TV joins the folders looked through for files no commit holds, on this run alone), GitHub's checks, the version
+and build from the commit's count, the questions' machinery, the export's options key for key.
+
+- **The archive isn't signed** (`CODE_SIGNING_ALLOWED=NO`, scheme DeadwaxTV, `generic/platform=tvOS`). The iPhone's and the
+  Mac's are signed automatically, for development; for tvOS that needs a development profile naming an Apple TV registered
+  with the team, and none is - James's is reached by TestFlight alone. So the archive is left for the export to sign, with a
+  profile that names no device. `-allowProvisioningUpdates` is on the export alone, and `-allowProvisioningDeviceRegistration`
+  nowhere.
+- **Names**: `archives/deadwax-tv-<version>-<build>.xcarchive`, `export/tv-<version>-<build>/Deadwax.ipa`, `last-tv-archive.log`,
+  `last-tv-export.log`; sent.txt's fifth column `tvos`.
+- **The guard** counts the Apple TV's rows alone, under any version (its builds must rise across all of them, as the Mac's);
+  no platform's row stops or satisfies another's - tested all nine ways.
+- **The questions**: `Send deadwax 0.13.N (13.N) for the Apple TV, ios at abc1234, to App Store Connect? It goes on to every
+  internal tester's TestFlight.` and `Make the team's distribution certificate (the first time) and export deadwax 0.13.N (13.N)
+  for the Apple TV? The export registers this version and build with App Store Connect, though nothing is uploaded.` While
+  sent.txt has no tvos row, both add `It makes the team's tvOS App Store profile, unless an export made it already.`, and the
+  send's `The first upload keeps the tvOS platform on the app's record for good.` Enter is no; no option answers either.
+- **Checked in the archive before any question**: the bundle id, version and build; DTPlatformName appletvos; MinimumOSVersion
+  17.0; UIDeviceFamily 3 alone; UIBackgroundModes audio alone; ITSAppUsesNonExemptEncryption NO; PrivacyInfo.xcprivacy;
+  Assets.car; and its pictures (`install_helper.py tv_icon`, over `assetutil --info`): by the names the built Info.plist gives
+  them - the primary icon, TVTopShelfPrimaryImage, TVTopShelfPrimaryImageWide - the Home Screen's icon with two layers or more
+  at 1x and 2x and the App Store's at 1x, each layer its canvas's size and the back one opaque, and both Top Shelf pictures at
+  1x and 2x, opaque. **This list is from developers' forum threads about refused uploads, not from a page of Apple's**, which
+  keeps none: Apple may want something else, and says so only at an upload.
+- **After `--tv --export-only`** the script opens the .ipa and says what it was signed with (`install_helper.py signed`):
+  every entitlement by its key - application-identifier, keychain-access-groups, get-task-allow and beta-reports-active
+  first, "(none)" for one it hasn't - and the profile's name, platform, kind and end. It stops with a sentence when the
+  application-identifier is missing or isn't `<team>.net.lizardlounge.deadwax`: the sign-in is kept under it. A full send
+  leaves no .ipa to read, so the first `--tv` run should be this one.
+- **A `--tv` run never prints the team id**: `<team>` in its place, in the options, in Xcode's and Apple's own words and in
+  the .ipa's.
+
+The iPhone's and the Mac's dry runs are what they were, line for line (eighteen runs of the script at 4ec5f6e1 and of this
+one, compared in the test). That test needs 4ec5f6e1, so it is skipped on GitHub's shallow checkout.
+
+**Not verified: everything of Apple's.** No export, upload or account call was made. That an unsigned archive is exported
+and signed with `signingStyle automatic`; that automatic signing makes a tvOS App Store profile with no device registered;
+which entitlements the .ipa ends up with; and what App Store Connect says of the upload. `--tv --export-only`, first, answers
+all but the last, and uploads nothing.
+
+One unsigned archive was made by hand with the script's own arguments, and deleted. Its Info.plist has the
+ApplicationProperties an export reads (the bundle id, the version and build), with SigningIdentity and Team empty; the app in
+it has no signature; and the script's checks, run on it line for line, pass.

@@ -4,13 +4,18 @@
 # the app by TestFlight" has what comes first (the paid Apple Developer Program, the app's record in App Store Connect,
 # the testers) and what each phone does.
 #
-#     ios/scripts/testflight.sh [--mac] [--archive-only | --export-only] [--dry-run]
+#     ios/scripts/testflight.sh [--mac | --tv] [--archive-only | --export-only] [--dry-run]
 #
 #   (nothing)       archive, export for App Store Connect and upload it: the build goes to TestFlight
 #   --mac           the Mac's app in place of the iPhone's (Mac Catalyst, Apple silicon alone, as install-mac.sh builds
 #                   it): its own archive and checks, a .pkg for the .ipa, its own question, its rows in sent.txt marked
 #                   macos. Its first export makes the team's Mac Installer Distribution certificate and the Mac's App
 #                   Store profile. One platform a run: the iPhone's is the run without it
+#   --tv            the Apple TV's app in place of the iPhone's (the DeadwaxTV scheme): its own archive and checks, an .ipa,
+#                   its own question, its rows in sent.txt marked tvos. Its archive is not signed - the export signs it -
+#                   and its first export makes the team's tvOS App Store profile; its first upload keeps the tvOS
+#                   platform on the app's record for good. With --export-only, what the .ipa was signed with is read
+#                   back and said, the team id shown as <team>
 #   --archive-only  the archive alone, signed as install.sh signs (your team's development signing), then what its
 #                   Info.plist and bundle hold - and stop: no export, no distribution certificate, nothing sent
 #   --export-only   the archive and the export, to an .ipa on this Mac, and no upload - for Apple's Transporter app,
@@ -51,17 +56,22 @@ derived="$HOME/Library/Caches/deadwax-build-testflight"
 mode=full
 dry=0
 mac=0
+tv=0
 for argument in "$@"; do
     case "$argument" in
         --archive-only|--export-only)
             [ "$mode" = full ] || { echo "Choose one of --archive-only and --export-only." >&2; exit 2; }
             mode="${argument#--}" ;;
         --mac) mac=1 ;;
+        --tv) tv=1 ;;
         --dry-run) dry=1 ;;
         -h|--help) awk 'NR > 1 && /^#/ {sub(/^# ?/, ""); print; next} NR > 1 {exit}' "$0"; exit 0 ;;
         *) echo "Unknown option: $argument (try --help)" >&2; exit 2 ;;
     esac
 done
+if [ "$mac" = 1 ] && [ "$tv" = 1 ]; then
+    echo "Choose one of --mac and --tv: a run sends one platform's app." >&2; exit 2
+fi
 # (14 Dec) what --mac changes, in one place (notes/ios.md "The Mac by TestFlight"); everything else is the iPhone's run
 platform=""; for_mac=""; prefix=""; target=iPhone; package=ipa; a_package="an .ipa"; flag=""; offers="on the phones"
 # the file the export leaves, as the dry run names it: Deadwax.ipa, and deadwax.pkg for the Mac (as the 14 Dec Mac export
@@ -69,12 +79,26 @@ platform=""; for_mac=""; prefix=""; target=iPhone; package=ipa; a_package="an .i
 packaged=Deadwax.ipa
 certificate="distribution certificate"; generic='generic/platform=iOS'; archs=""
 checked="its icon catalog and privacy manifest"
+scheme=Deadwax; archive_signing=-allowProvisioningUpdates; sources=(ios/App ios/DeadwaxKit/Sources)
+in_sources="ios/App or ios/DeadwaxKit/Sources"
+signing_help=" A signing error usually means Xcode isn't
+signed in to the Apple ID of the paid team (Xcode > Settings > Accounts)."
 if [ "$mac" = 1 ]; then
     platform=macos; for_mac=" for the Mac"; prefix=mac-; target="the Mac, Apple silicon alone"; package=pkg
     a_package="a .pkg"; flag=" --mac"; offers="for Mac"; generic='generic/platform=macOS,variant=Mac Catalyst'
     certificate="Mac Installer Distribution certificate and the Mac's App Store profile"; archs=ARCHS=arm64
     packaged=deadwax.pkg
     checked="its icon catalog and icns, privacy manifest, category, encryption answer, macOS 14, arm64 alone and sandbox"
+fi
+# (24 Dec) and what --tv changes (notes/ios.md "The Apple TV by TestFlight"). Its archive is made UNSIGNED: signed
+# automatically, as the others' are, an archive is signed for development, which for tvOS needs a development profile
+# naming an Apple TV registered with the team - and none is (James's is reached by TestFlight alone), so it would fail.
+# The export signs it for App Store Connect, with a profile that names no device. Never -allowProvisioningDeviceRegistration
+if [ "$tv" = 1 ]; then
+    platform=tvos; for_mac=" for the Apple TV"; prefix=tv-; target="the Apple TV"; flag=" --tv"; offers="on the Apple TV"
+    scheme=DeadwaxTV; generic='generic/platform=tvOS'; archive_signing=CODE_SIGNING_ALLOWED=NO; signing_help=""
+    sources+=(ios/TV); in_sources="ios/App, ios/TV or ios/DeadwaxKit/Sources"
+    checked="tvOS 17, the Apple TV alone, audio in the background, encryption answer, privacy manifest, its layered icon and Top Shelf pictures"
 fi
 
 say() { printf '%s\n' "$*"; }
@@ -89,6 +113,8 @@ asks() {
     read -r answer || { answer=n; printf '\n' >&2; }
     case "$answer" in [yY]*) return 0 ;; *) return 1 ;; esac
 }
+# what a tool said, the team id in it shown as this run shows it (the iPhone's and the Mac's: as it is)
+shown() { sed "s/$team/$shown_team/g"; }
 free_space() { df -h "$HOME" | awk 'NR==2 {print $4 " free of " $2}'; }
 free_kb() { df -k "$HOME" | awk 'NR==2 {print $4}'; }
 
@@ -140,7 +166,9 @@ case "$team" in
     [A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9]) ;;
     *) stop "ios/Config/Local.xcconfig's DEVELOPMENT_TEAM isn't a team id (ten capital letters and digits)." ;;
 esac
-say "Signing with team $team (for TestFlight, the team of your paid Apple Developer Program membership)."
+# (24 Dec) the Apple TV's run never prints the team id: its words can be shown to anyone
+shown_team="$team"; [ "$tv" = 0 ] || shown_team="<team>"
+say "Signing with team $shown_team (for TestFlight, the team of your paid Apple Developer Program membership)."
 
 # ---------------------------------------------------------------- the code
 
@@ -159,12 +187,12 @@ if [ -n "$changed" ]; then
 $(printf '%s\n' "$changed" | head -10)
 Commit them, or put them aside, then run this again - only a commit on GitHub's $BRANCH is sent."
 fi
-# git status leaves out what git ignores, but Xcode's synchronized folder builds every file in ios/App, and SwiftPM
-# every file in DeadwaxKit/Sources: `ls-files --others` lists both kinds, ignored and merely untracked (.DS_Store,
+# git status leaves out what git ignores, but Xcode's synchronized folder builds every file in ios/App (the Apple TV's
+# ios/TV too), and SwiftPM every file in DeadwaxKit/Sources: `ls-files --others` lists both kinds, ignored and merely untracked (.DS_Store,
 # which Finder leaves everywhere and neither builds, aside)
-stray="$(git ls-files --others -- ios/App ios/DeadwaxKit/Sources | grep -v -e '^\.DS_Store$' -e '/\.DS_Store$' || true)"
+stray="$(git ls-files --others -- "${sources[@]}" | grep -v -e '^\.DS_Store$' -e '/\.DS_Store$' || true)"
 if [ -n "$stray" ]; then
-    stop "Files no commit holds are in ios/App or ios/DeadwaxKit/Sources - git ignores them, so git status doesn't show
+    stop "Files no commit holds are in $in_sources - git ignores them, so git status doesn't show
 them, but the build would take them in, under a commit that doesn't hold them:
 $(printf '%s\n' "$stray" | head -10)
 Move them out of those folders (or commit them), then run this again."
@@ -258,11 +286,15 @@ say "deadwax $version, build $build: Base.xcconfig's $base_version and $base, th
 # this version - but only after the archive, the export and the upload had run. With each send's version its own, the
 # guard reads every send under Base.xcconfig's version: the lines before 12 Dec say 0.13, the ones since 0.13.<count>.
 # (14 Dec) Each platform its own: the iPhone's rows (four columns, as every row before) under that version, the Mac's
-# (a fifth, macos) under any - Apple wants a Mac app's build numbers rising across all its versions
+# (a fifth, macos) under any - Apple wants a Mac app's build numbers rising across all its versions - and (24 Dec) the
+# Apple TV's (tvos) held to the same
 already="$(helper sent "$derived/sent.txt" "$base_version" "$build" $platform)"
 sent_for="a build this Mac already sent for deadwax $base_version"; rising="a version's build numbers"
 if [ "$mac" = 1 ]; then
     sent_for="a Mac build this Mac already sent, under any version"; rising="a Mac app's build numbers, across its versions,"
+elif [ "$tv" = 1 ]; then
+    sent_for="an Apple TV build this Mac already sent, under any version"
+    rising="an Apple TV app's build numbers, across its versions,"
 fi
 if [ -n "$already" ]; then
     if [ "$mode" = full ]; then
@@ -283,7 +315,8 @@ than the one that sent it? Nothing was built or sent."
     fi
 fi
 
-# (14 Dec) the Mac's names its own (deadwax-mac-..., mac-...), so neither platform's run deletes the other's
+# (14 Dec) the Mac's names its own (deadwax-mac-..., mac-...), so neither platform's run deletes the other's - and
+# (24 Dec) the Apple TV's (deadwax-tv-..., tv-...)
 archive="$derived/archives/deadwax-$prefix$version-$build.xcarchive"
 exported="$derived/export/$prefix$version-$build"
 destination=upload
@@ -301,6 +334,11 @@ else
     # (14 Dec) an export registers the version and build with App Store Connect, on either platform, even with no upload
     question="Make the team's $certificate (the first time) and export deadwax $version ($build)$for_mac?"
     question="$question The export registers this version and build with App Store Connect, though nothing is uploaded."
+fi
+# (24 Dec) no Apple TV row in sent.txt yet (asked as the Mac's is, above): what the first export, and the first upload, make
+if [ "$tv" = 1 ] && [ -z "$(helper sent "$derived/sent.txt" "$base_version" 0 tvos)" ]; then
+    question="$question It makes the team's tvOS App Store profile, unless an export made it already."
+    [ "$destination" = export ] || question="$question The first upload keeps the tvOS platform on the app's record for good."
 fi
 
 # The export's options: for App Store Connect, signed automatically with the team (from Local.xcconfig), uploaded
@@ -334,10 +372,10 @@ cat > "$options" <<EOF
 EOF
 
 # the archive is signed as install.sh's builds are - automatically, for development, with the team - and re-signed
-# for distribution only by the export
-archive_build=(xcodebuild -project "$ios/Deadwax.xcodeproj" -scheme Deadwax -configuration Release
+# for distribution only by the export (the Apple TV's isn't signed at all until then: above)
+archive_build=(xcodebuild -project "$ios/Deadwax.xcodeproj" -scheme "$scheme" -configuration Release
     -destination "$generic" ${archs:+"$archs"} -derivedDataPath "$derived" -archivePath "$archive"
-    -allowProvisioningUpdates "MARKETING_VERSION=$version" "CURRENT_PROJECT_VERSION=$build" archive)
+    "$archive_signing" "MARKETING_VERSION=$version" "CURRENT_PROJECT_VERSION=$build" archive)
 export_build=(xcodebuild -exportArchive -archivePath "$archive" -exportPath "$exported"
     -exportOptionsPlist "$options" -allowProvisioningUpdates)
 
@@ -352,7 +390,7 @@ if [ "$dry" = 1 ]; then
         would "export: ${export_build[*]}"
         say "   (dry run) the export's options (the run's own copy is removed when it ends; xcodebuild leaves its"
         say "   ExportOptions.plist and DistributionSummary.plist, the team id in them, in $exported, outside the repo):"
-        sed 's/^/        /' "$options"
+        sed 's/^/        /' "$options" | shown
         if [ "$destination" = upload ]; then
             would "upload it to App Store Connect through the Apple ID Xcode is signed in to"
         else
@@ -372,10 +410,9 @@ log="$derived/last-${prefix}archive.log"
 step "Archiving (Release, for $target) - a few minutes the first time, less after"
 built_at=$(date +%s)
 if ! "${archive_build[@]}" > "$log" 2>&1; then
-    grep -E "error:|warning: .*(sign|provision)" "$log" | head -20 >&2 || true
-    tail -15 "$log" >&2
-    stop "The archive failed; the whole log is $log. Nothing was sent. A signing error usually means Xcode isn't
-signed in to the Apple ID of the paid team (Xcode > Settings > Accounts)."
+    grep -E "error:|warning: .*(sign|provision)" "$log" | head -20 | shown >&2 || true
+    tail -15 "$log" | shown >&2
+    stop "The archive failed; the whole log is $log. Nothing was sent.$signing_help"
 fi
 built=$(( $(date +%s) - built_at ))
 say "Archived in $((built / 60)) min $((built % 60)) s: $archive"
@@ -390,7 +427,28 @@ made_build="$(helper plist "$info" CFBundleVersion)"
 [ "$made_id" = "$BUNDLE_ID" ] || stop "The archive's bundle id is '$made_id', not $BUNDLE_ID - it would be another app. Nothing was sent."
 [ "$made_version" = "$version" ] && [ "$made_build" = "$build" ] \
     || stop "The archive is $made_version ($made_build), not $version ($build). Nothing was sent."
-if [ "$mac" = 0 ]; then
+if [ "$tv" = 1 ]; then
+    # (24 Dec) the Apple TV's, as ios.yml's macos job checks its unsigned build: what an upload of a tvOS app is said to
+    # be refused for. Apple keeps no one page of it - this list is from developers' forum threads (notes/ios.md)
+    [ "$(helper plist "$info" DTPlatformName)" = appletvos ] \
+        || stop "The archive isn't built for tvOS (DTPlatformName '$(helper plist "$info" DTPlatformName)'). Nothing was sent."
+    [ "$(helper plist "$info" MinimumOSVersion)" = 17.0 ] \
+        || stop "The archive's MinimumOSVersion isn't 17.0. Nothing was sent."
+    [ "$(helper plist "$info" UIDeviceFamily)" = "[3]" ] \
+        || stop "The archive's UIDeviceFamily isn't 3, the Apple TV, alone. Nothing was sent."
+    [ "$(helper plist "$info" UIBackgroundModes)" = "['audio']" ] \
+        || stop "The archive's UIBackgroundModes isn't audio alone: the music would stop at the Home Screen. Nothing was sent."
+    [ "$(helper plist "$info" ITSAppUsesNonExemptEncryption)" = false ] \
+        || stop "The archive's Info.plist doesn't say ITSAppUsesNonExemptEncryption NO. Nothing was sent."
+    [ -f "$app/PrivacyInfo.xcprivacy" ] || stop "The archive has no PrivacyInfo.xcprivacy. Nothing was sent."
+    [ -f "$app/Assets.car" ] || stop "The archive has no Assets.car: Apple refuses an app whose icon isn't in an asset catalog. Nothing was sent."
+    # its icon and Top Shelf pictures, by the names its Info.plist gives them, in what assetutil reads of the catalog
+    xcrun assetutil --info "$app/Assets.car" > "$scratch/assets.json" 2>/dev/null || true
+    icon="$(helper tv_icon "$scratch/assets.json" "$info")"
+    [ "$icon" = ok ] || stop "The archive's icon and Top Shelf pictures aren't what Apple takes: $icon. Nothing was sent."
+    say "deadwax $made_version ($made_build) for the Apple TV, $made_id: tvOS 17, audio in the background, encryption"
+    say "answer, privacy manifest, its layered icon and both Top Shelf pictures in place."
+elif [ "$mac" = 0 ]; then
     [ -f "$app/Assets.car" ] || stop "The archive has no Assets.car: Apple refuses an app whose icon isn't in an asset catalog. Nothing was sent."
     [ "$(helper plist "$info" CFBundleIconName)" = AppIcon ] \
         || stop "The archive's Info.plist doesn't name its icon (CFBundleIconName): Apple refuses it. Nothing was sent."
@@ -432,20 +490,24 @@ fi
 if [ "$mode" = archive-only ]; then
     step "What the archive holds"
     helper bundle "$app"
-    say "Signed:"
-    # the first Authority is the certificate it was signed with: Apple Development, as install.sh's builds are
-    signed="$(codesign -dv --verbose=2 "$app" 2>&1 || true)"
-    printf '%s\n' "$signed" | awk -F= '$1 == "Authority" && !seen {print "  " $0; seen = 1} $1 == "TeamIdentifier" {print "  " $0}'
-    provision=""
-    embedded="$app/embedded.mobileprovision"
-    [ "$mac" = 0 ] || embedded="$app/Contents/embedded.provisionprofile"
-    if [ -e "$embedded" ] && security cms -D -i "$embedded" -o "$scratch/profile.plist" 2>/dev/null; then
-        provision="$(helper profile "$scratch/profile.plist")"
-    elif [ "$mac" = 1 ] && [ ! -e "$embedded" ]; then
-        # (14 Dec) as install-mac.sh's builds: the Mac's archive is expected to have none (the export adds one)
-        provision="none - the archive has no Contents/embedded.provisionprofile"
+    if [ "$tv" = 1 ]; then
+        say "Signed: not here - no Apple TV is registered with the team, so the export signs it, for App Store Connect."
+    else
+        say "Signed:"
+        # the first Authority is the certificate it was signed with: Apple Development, as install.sh's builds are
+        signed="$(codesign -dv --verbose=2 "$app" 2>&1 || true)"
+        printf '%s\n' "$signed" | awk -F= '$1 == "Authority" && !seen {print "  " $0; seen = 1} $1 == "TeamIdentifier" {print "  " $0}'
+        provision=""
+        embedded="$app/embedded.mobileprovision"
+        [ "$mac" = 0 ] || embedded="$app/Contents/embedded.provisionprofile"
+        if [ -e "$embedded" ] && security cms -D -i "$embedded" -o "$scratch/profile.plist" 2>/dev/null; then
+            provision="$(helper profile "$scratch/profile.plist")"
+        elif [ "$mac" = 1 ] && [ ! -e "$embedded" ]; then
+            # (14 Dec) as install-mac.sh's builds: the Mac's archive is expected to have none (the export adds one)
+            provision="none - the archive has no Contents/embedded.provisionprofile"
+        fi
+        say "  profile: ${provision:-none read (security couldn't decode the app's ${embedded##*/})}"
     fi
-    say "  profile: ${provision:-none read (security couldn't decode the app's ${embedded##*/})}"
     elapsed=$(( $(date +%s) - started ))
     step "Archive only, $(helper now): nothing was exported or sent"
     say "The archive is kept: $archive"
@@ -470,8 +532,8 @@ else
 fi
 if ! "${export_build[@]}" > "$log" 2>&1; then
     say "What Apple and Xcode said:" >&2
-    grep -E "error|Error|ERROR|ITMS-|refused|denied|invalid|Invalid" "$log" | head -25 >&2 || true
-    tail -8 "$log" >&2
+    grep -E "error|Error|ERROR|ITMS-|refused|denied|invalid|Invalid" "$log" | head -25 | shown >&2 || true
+    tail -8 "$log" | shown >&2
     if [ "$destination" = upload ]; then
         stop "Not sent; the whole log is $log. The archive is kept ($archive): run again with$flag --export-only for $a_package
 to send with Apple's Transporter app, if the upload from here is what failed."
@@ -482,9 +544,10 @@ fi
 elapsed=$(( $(date +%s) - started ))
 if [ "$destination" = upload ]; then
     # a record of what this Mac sent - the version, the build, the commit and when (UTC, with its year) - written first,
-    # before anything that could fail, as the next run reads it back - (14 Dec) a Mac send's with a fifth column, macos
+    # before anything that could fail, as the next run reads it back - (14 Dec) a Mac send's with a fifth column, macos,
+    # and (24 Dec) an Apple TV send's, tvos
     row='%s\t%s\t%s\t%s\n'
-    [ "$mac" = 0 ] || row='%s\t%s\t%s\t%s\tmacos\n'
+    [ -z "$platform" ] || row="%s\t%s\t%s\t%s\t$platform\n"
     printf "$row" "$version" "$build" "$commit" "$(date -u '+%Y-%m-%d %H:%M UTC')" >> "$derived/sent.txt"
 fi
 when="$(helper now)"
@@ -498,6 +561,19 @@ else
     step "Exported deadwax $version ($build)$for_mac, $BRANCH at ${commit:0:7}, $when - nothing was uploaded"
     say "$ipa"
     say "The export registered this version and build with App Store Connect all the same."
+    if [ "$tv" = 1 ]; then
+        # (24 Dec) signed only just now, from an archive that wasn't: what with is read from the .ipa itself. Without an
+        # application-identifier of the team's own the app can't keep its sign-in (the Keychain) and Apple refuses it
+        unzip -q "$ipa" -d "$scratch/ipa" || stop "The .ipa couldn't be opened to read what it was signed with: $ipa"
+        signed_app="$scratch/ipa/Payload/Deadwax.app"
+        codesign -d --entitlements - --xml "$signed_app" > "$scratch/entitlements.plist" 2>/dev/null || true
+        security cms -D -i "$signed_app/embedded.mobileprovision" -o "$scratch/profile.plist" 2>/dev/null || true
+        helper signed "$scratch/entitlements.plist" "$scratch/profile.plist" "$team" "$BUNDLE_ID" > "$scratch/signed.txt"
+        step "What the .ipa was signed with (the team id shown as <team>)"
+        tail -n +2 "$scratch/signed.txt"
+        verdict="$(head -1 "$scratch/signed.txt")"
+        [ "$verdict" = ok ] || stop "This .ipa isn't signed as the Apple TV app must be: $verdict. Don't send it. Nothing was uploaded."
+    fi
     say "To send it: open Transporter (Mac App Store), sign in with your Apple ID, and drag the .$package onto it."
 fi
 say "Took $((elapsed / 60)) min $((elapsed % 60)) s. Space: $space_before before, $(free_space) now."
