@@ -9,7 +9,9 @@ read as Swift reads them (tests/test_ios_no_web_app.py's reading: comments and s
     the TV Caches, the one folder it may write), the battery, and the volume's free space.
   - The target itself, DeadwaxTV: ios/scripts/check_project.py holds the project, its settings and the files it is given,
     and here each of its checks is shown to say so when that is broken - its layered icon and Top Shelf pictures too.
-  - T0's one screen: nothing in ios/TV reaches past the phone's models, and every word it shows is Core's.
+  - T0's one screen: nothing in ios/TV reaches past the phone's models, and every word it shows is Core's; Play/Pause's two
+    roads, the song playing beside the albums, what coming to the front asks for, and that no state of the list is without
+    something to press.
 """
 
 import importlib.util
@@ -438,6 +440,80 @@ def test_the_tvs_own_code_is_the_tvs_alone():
     for line in ("FLACCut.sweep()", "transport.listen {", "CoverCache.shared.reach(online:", "reachability.start()",
                  "server.whenPersonChanges {", "player.reset()", "library.reset()"):
         assert start.count(line) == 1, line
+
+
+def _flat(code: str) -> str:
+    return " ".join(code.split())
+
+
+def test_play_pause_comes_by_both_roads_to_the_one_toggle():
+    """In the app the press comes to its views, from everywhere else through the phone's Now Playing controls: each is one
+    line, and with either gone nothing else here would say so."""
+    screen = _flat(body(tv_code()["TVScreen.swift"], "struct TVScreen: View"))
+    assert screen.count(".onPlayPauseCommand { if player.hasQueue { player.toggle() } }") == 1
+    #? on the whole screen, not on one branch of it: after the outer stack's own end, before the launch's task
+    assert "TVDebugLine() } .onPlayPauseCommand {" in screen
+    assert "".join(tv_code().values()).count("onPlayPauseCommand") == 1
+    assert "NowPlayingController.swift" in project.TV_FILES
+    controls = _flat(app_code()["NowPlayingController.swift"])
+    for command, does in (("playCommand", "play"), ("pauseCommand", "pause"), ("togglePlayPauseCommand", "toggle")):
+        assert f"center.{command}.addTarget {{ _ in onMain {{ actions.{does}() }}; return .success }}" in controls, command
+
+
+def _phase(code: str, name: str, until: str) -> list[str]:
+    """What a view's `.onChange(of: scenePhase)` does in one phase, line by line."""
+    does = code.split(".onChange(of: scenePhase)", 1)[1].split(f"case .{name}:", 1)[1].split(until, 1)[0]
+    return [line.strip() for line in does.splitlines() if line.strip()]
+
+
+def test_the_scene_does_what_the_phones_does_and_asks_the_list_again():
+    #? RootView's own lines, but the EQ's (the TV has none yet); and on coming to the front the list shown, if it is old.
+    #? refreshIfOld alone: libraryShown would ask for two things this screen doesn't show, and a refresh whatever its age
+    phone, tv = app_code()["Root/RootView.swift"], tv_code()["TVScreen.swift"]
+    shared = [line for line in _phase(phone, "active", "case .background:") if not line.startswith("eq.")]
+    assert len(shared) == 3 and _phase(tv, "active", "case .background:") == shared + ["library.refreshIfOld(library.scope)"]
+    left = [line for line in _phase(phone, "background", "default:") if not line.startswith("eq.")]
+    assert left == _phase(tv, "background", "default:") == ["player.movedToBackground()"]
+    assert "libraryShown" not in "".join(tv_code().values())
+
+
+def test_the_song_playing_is_a_column_beside_the_albums():
+    """One move right from any album is Play or Pause: under the list, focus reached it only past the last album."""
+    tv = tv_code()["TVScreen.swift"]
+    screen = _flat(body(tv, "struct TVScreen: View"))
+    assert ("HStack(alignment: .top, spacing: 60) { gate .frame(maxWidth: .infinity, maxHeight: .infinity) .focusSection() "
+            "if server.launch == .ready { TVPlaying() } } TVDebugLine()") in screen
+    #? its section as tall as the list, whatever is in it - a section is where its frame is
+    assert _flat(body(tv, "struct TVPlaying: View")).endswith(
+        ".frame(width: TVMeasure.side, alignment: .leading) .frame(maxHeight: .infinity, alignment: .top) .focusSection() } } }")
+
+
+def test_a_play_that_failed_says_so_and_why():
+    tv = tv_code()["TVScreen.swift"]
+    #? with no song - an engine that can't be made keeps no queue - the error is still said, where the song would be
+    playing = _flat(body(tv, "struct TVPlaying: View"))
+    assert ("let track = player.current?.track let said = player.errorLine ?? player.notice "
+            "if track != nil || said != nil {") in playing
+    assert "PlayerWords.secondLine(error: said, artist: track.artist)" in playing and "} else if let said { Text(said) }" in playing
+    #? and the engine's own words are on the Debug line, where the phone's are on Debug
+    assert "Text([line, player.lastFailure].compactMap { $0 }.joined(" in _flat(body(tv, "struct TVDebugLine: View"))
+
+
+def test_every_list_that_isnt_there_can_be_asked_for_again():
+    """Nothing to focus is a screen the remote can do nothing on. And Change Address is beside Try Again: after the first
+    sign-in the app opens from the /me it kept, so the can't-reach screen isn't where an address that moved shows."""
+    tv = tv_code()["TVAlbums.swift"]
+    cases = re.split(r"\bcase (?=\.)", _flat(body(tv, "var body: some View")))[1:]
+    drawn = {re.match(r"[.\w, ]+", case).group(0): case.split(":", 1)[1] for case in cases}
+    assert set(drawn) == {".loading", ".failed", ".emptyLibrary", ".noAlbums, .noMatch", ".albums"}
+    for shown in (".failed", ".albums"):
+        assert "again(failure, scope: scope)" in drawn[shown], shown
+    for shown in (".emptyLibrary", ".noAlbums, .noMatch"):
+        assert drawn[shown].count("tryAgain(scope)") == 1, shown
+    again = _flat(body(tv, "private func again(_ failure: APIFailure, scope: AlbumScope) -> some View"))
+    assert "{ tryAgain(scope) Button(UnreachedLines.changeAddress.titled) { server.changeAddress() } }" in again
+    assert ("Button(LibraryWords.tryAgain.titled) { Task { await library.refresh(scope) } }"
+            in _flat(body(tv, "private func tryAgain(_ scope: AlbumScope) -> some View")))
 
 
 def test_the_albums_answer_plays_only_for_the_newest_choice():

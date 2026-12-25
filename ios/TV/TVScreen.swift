@@ -3,8 +3,9 @@ import DeadwaxCore
 import SwiftUI
 
 /// The Apple TV's one screen (T0): the launch's gates in the phone's order (RootView) - the sign-in, can't-reach, then
-/// your albums - with the song playing and the Debug line under them. A session ended mid-use brings the sign-in in place
-/// of the albums, and the music plays on. Plain: the system's own controls and focus, no look of its own yet.
+/// your albums - with the song playing in a column beside them and the Debug line under both. A session ended mid-use brings
+/// the sign-in in place of the albums, and the music plays on. Plain: the system's own controls and focus, no look of its
+/// own yet.
 ///
 /// The remote's play/pause, two ways to the one toggle: with this app in front the press comes to its views
 /// (`onPlayPauseCommand`); from the Home Screen, Control Center, Siri or an iPhone's Remote it comes through the phone's
@@ -13,6 +14,7 @@ import SwiftUI
 struct TVScreen: View {
     @Environment(ServerModel.self) private var server
     @Environment(PlayerModel.self) private var player
+    @Environment(LibraryModel.self) private var library
     @Environment(\.scenePhase) private var scenePhase
     /// The sign-in was up when the launch went to `.checking`: its own Check, so it stays up with what is typed, and why
     /// it was up stays said (RootView's own three).
@@ -22,9 +24,13 @@ struct TVScreen: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 30) {
-            gate
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            if server.launch == .ready { TVPlaying() }
+            // two columns, each a focus section the height of the screen: one move right from any album is Play or Pause
+            HStack(alignment: .top, spacing: 60) {
+                gate
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .focusSection()
+                if server.launch == .ready { TVPlaying() }
+            }
             TVDebugLine()
         }
         .onPlayPauseCommand { if player.hasQueue { player.toggle() } }
@@ -52,6 +58,9 @@ struct TVScreen: View {
                 CoverCache.shared.forgetFailures()
                 server.becameActive()
                 player.becameActive()
+                // left open for days: the list drawn here asked again if it is over a minute old, as the phone's Library
+                // does as it comes into view - its other asks (Navidrome's status, New marks) are of things not shown here
+                library.refreshIfOld(library.scope)
             case .background:
                 player.movedToBackground()
             default:
@@ -142,40 +151,50 @@ struct TVWhoever: View {
     }
 }
 
-/// The song playing, its error or the player's notice under it, and Play or Pause.
+/// The column beside the albums: Play or Pause, the song playing, and its error or the player's notice under it - or, with
+/// no song (an engine that couldn't be made keeps no queue), the error alone. Nothing to say, no column.
 struct TVPlaying: View {
     @Environment(PlayerModel.self) private var player
 
     var body: some View {
-        if let track = player.current?.track {
-            HStack(spacing: 30) {
-                Button(PlayerWords.playPause(playing: player.isPlaying)) { player.toggle() }
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(track.title)
-                        .lineLimit(1)
-                    Text(PlayerWords.secondLine(error: player.errorLine ?? player.notice, artist: track.artist) ?? "")
-                        .font(TVType.words(.caption1))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
+        let track = player.current?.track
+        let said = player.errorLine ?? player.notice
+        if track != nil || said != nil {
+            VStack(alignment: .leading, spacing: 20) {
+                if let track {
+                    Button(PlayerWords.playPause(playing: player.isPlaying)) { player.toggle() }
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(track.title)
+                        Text(PlayerWords.secondLine(error: said, artist: track.artist) ?? "")
+                            .font(TVType.words(.caption1))
+                            .foregroundStyle(.secondary)
+                    }
+                    .accessibilityElement(children: .combine)
+                } else if let said {
+                    Text(said)
                 }
-                .accessibilityElement(children: .combine)
             }
+            .frame(width: TVMeasure.side, alignment: .leading)
+            .frame(maxHeight: .infinity, alignment: .top)
+            .focusSection()
         }
     }
 }
 
 /// T0's Debug line (DebugWords.tvLine): what the box says of its output - the rate and the buffer it gives the app - the
-/// song's own rate beside it (the phone's Hi-res readout), and the app's version. Read again each second: a rate moves
-/// with the output, and no notification says a buffer did.
+/// song's own rate beside it (the phone's Hi-res readout), and the app's version - then why a play last failed, in the
+/// engine's own words (the phone's Debug, "Last failure"), kept until another person signs in. Read again each second: a
+/// rate moves with the output, and no notification says a buffer did.
 struct TVDebugLine: View {
     @Environment(PlayerModel.self) private var player
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { _ in
             let session = AVAudioSession.sharedInstance()
-            Text(DebugWords.tvLine(outputRate: session.sampleRate, buffer: session.ioBufferDuration, song: player.readout,
-                                   version: YouWords.app(version: Self.info("CFBundleShortVersionString"),
-                                                         build: Self.info("CFBundleVersion"))))
+            let line = DebugWords.tvLine(outputRate: session.sampleRate, buffer: session.ioBufferDuration, song: player.readout,
+                                         version: YouWords.app(version: Self.info("CFBundleShortVersionString"),
+                                                               build: Self.info("CFBundleVersion")))
+            Text([line, player.lastFailure].compactMap { $0 }.joined(separator: " \u{00B7} "))
                 .font(TVType.words(.caption2))
                 .foregroundStyle(.secondary)
         }
@@ -187,4 +206,6 @@ struct TVDebugLine: View {
 enum TVMeasure {
     /// The widest a column of words or fields is drawn, on a screen 1920 points across.
     static let column: CGFloat = 1100
+    /// The song playing's column, beside the albums.
+    static let side: CGFloat = 440
 }

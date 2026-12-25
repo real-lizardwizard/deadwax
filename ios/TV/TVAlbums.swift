@@ -38,8 +38,10 @@ struct TVAlbums: View {
                 if let failure { again(failure, scope: scope) }
             case .emptyLibrary:
                 Text(LibraryWords.emptyLibrary)
+                tryAgain(scope)
             case .noAlbums, .noMatch:
                 Text(LibraryWords.noAlbums)
+                tryAgain(scope)
             case .albums:
                 if let failure {
                     Text(LibraryWords.couldntRefresh)
@@ -75,8 +77,18 @@ struct TVAlbums: View {
         }
     }
 
+    /// A list that couldn't be asked for: why, Try Again, and Change Address - after the first sign-in the app opens from
+    /// the /me it kept, so an address that moved shows here and never on the can't-reach screen. What Change Address does
+    /// from here - the music, the session, the way back - is in notes/ios.md "The Apple TV, T0", The screen.
     @ViewBuilder private func again(_ failure: APIFailure, scope: AlbumScope) -> some View {
         TVProblem(line: ErrorWords.of(failure, admin: server.access.seesDetail, service: .music, retry: true))
+        HStack(spacing: 30) {
+            tryAgain(scope)
+            Button(UnreachedLines.changeAddress.titled) { server.changeAddress() }
+        }
+    }
+
+    private func tryAgain(_ scope: AlbumScope) -> some View {
         Button(LibraryWords.tryAgain.titled) { Task { await library.refresh(scope) } }
     }
 

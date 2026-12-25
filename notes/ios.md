@@ -46439,12 +46439,36 @@ nothing playing. tests/test_ios_tv.py holds the guard ahead of all three and tha
   sign-in by the same Core rules (SignInForm, SignInGate) in the system's controls. **TVAlbums** is LibraryModel's list as the
   phone draws it, in its order and under its headers; an album chosen is asked for and played from its first song, the newest
   choice alone.
+- **The song playing (TVPlaying) is a column beside the list**, each of the two a `.focusSection()` as tall as the screen, so
+  one move right from any album is Play or Pause. As first built it was under the list, and focus reached it only past the last
+  album. With no song - an engine that can't be made keeps no queue - the column has the error alone.
+- **Every state of the list has something to press**: Try Again under "Nothing in your library yet." and "No albums yet." too,
+  as a screen with nothing to focus is one the remote can do nothing on. Loading alone has nothing, until its answer.
+- **Coming to the front asks the list again if it is over a minute old** (`library.refreshIfOld(library.scope)`, with its ETag,
+  so an unchanged list is a 304): the app may be left open for days. That and not `libraryShown()`, which is what the phone's
+  Library does: its other asks - Navidrome's status, the other scope, the New marks - are of things this screen doesn't show.
+  Neither clears a New mark; opening an album does, and nothing here opens one.
+- **Change Address is beside Try Again where the list couldn't be asked for**, as after the first sign-in the app opens from the
+  /me it kept and the can't-reach screen isn't seen (below, "Where its files are"). `changeAddress()` was written for that
+  screen; from the albums:
+  - it changes nothing kept: the address in use, the session and /me stay, and **the music plays on**, though its column goes
+    with the albums (the remote still pauses it).
+  - the sign-in screen comes with the address in use in its field and Sign In off until Check finds a deadwax.
+  - **the new address doesn't answer**: Check says why under it, and nothing else moves. The way back is the old address checked,
+    or, with that not answering either, the app closed and opened: only an address that answered is ever kept, so it opens on
+    the albums as before.
+  - the same address answers: /me is asked with the session kept, and the albums are back, the music untouched.
+  - another address answers: the music stops and the list is dropped, as for any new person, and that deadwax's own session is
+    used if this Apple TV has one, else it asks for a sign-in.
 - **The remote's play/pause comes two ways to one toggle.** In the app the press comes to its views (`onPlayPauseCommand`);
   from the Home Screen, Control Center, Siri or an iPhone's Remote it comes through the phone's NowPlayingController
   (MPRemoteCommandCenter). Apple's news post for tvOS players says to take both, and not whether one press can come both
-  ways. **If Play/Pause seems to do nothing, both came**: take `onPlayPauseCommand` out of TVScreen.
+  ways. **If Play/Pause seems to do nothing, both came** (a guess): one road must then ignore a press the other has just taken.
+  Taking `onPlayPauseCommand` out instead may leave the app in front with none (a guess too). Nothing is done about either
+  until check 1391 says which it is.
 - **The Debug line** (Core's `DebugWords.tvLine`): the output's rate and buffer as AVAudioSession gives them, read each second,
-  the song's own rate (the phone's Hi-res readout) and the version.
+  the song's own rate (the phone's Hi-res readout) and the version - then why a play last failed, in the engine's own words
+  (`player.lastFailure`, the phone's Debug's "Last failure"). It stays after later songs play, until someone else signs in.
 - **The type** is M PLUS 1 at tvOS's own text sizes (TVType), Typeface's being the phone's points.
 
 **What T0 does not do.** The TV neither saves nor picks up the queue, so it opens with nothing playing; a play there moves
@@ -46519,8 +46543,9 @@ the TV's run. **If the app won't launch on 26.6.1, look there first.**
 
 - tests/test_ios_tv.py: the folders and files (each broken once in a copy of the tree and seen to say so), Info-TV.plist and
   TV.xcconfig, the tvOS floor in every #available, the queue's guard, the icon's pictures, that every word the screen shows is
-  Core's, the remote's two ways, and that the scene does what RootView's does. Core's AppleTVTests: the TV's words, `follows`,
-  `tvLine`; and the ten tests that loop over every device were read one by one, not only run.
+  Core's, the remote's two ways, that the scene does what RootView's does and asks an old list again, the song playing's
+  column, a failed play's words, and something to press in every state of the list. Core's AppleTVTests: the TV's words,
+  `follows`, `tvLine`; and the ten tests that loop over every device were read one by one, not only run.
 - **28 tests of other pages failed on the trial; none was loosened or deleted.** 15 read text that moved, and read the file it
   is in now; 3 looked for the old `#available(iOS 26.0, *)`; 2 are check_project's; 1 pinned Device at two; 1 read the
   battery's lines, which are Platform's now; 1 is the engine files' comparison above, which skips; and 5 count or read the
