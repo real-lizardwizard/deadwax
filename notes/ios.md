@@ -46433,6 +46433,10 @@ nothing playing. tests/test_ios_tv.py holds the guard ahead of all three and tha
 
 ### The screen (ios/TV)
 
+**Since T1's slice A the app has its own screens ("The Apple TV, T1", below)**: the list, the column beside it and where the
+Debug line is are that section's now. The start, the gates, the sign-in, Change Address, the two roads and why the lists are
+asked again are still these.
+
 - **TVApp** makes what the phone's DeadwaxApp makes for what T0 uses, in its order: the damaged songs' leftovers swept, the
   transport's word to Reachability, the covers told when deadwax is out of reach, a new person starting from nothing. The
   scene's phases do what RootView's do.
@@ -46629,3 +46633,73 @@ Apple's processing said of the build after it (its emails go to James), and whet
 One unsigned archive was made by hand with the script's own arguments, and deleted. Its Info.plist has the
 ApplicationProperties an export reads (the bundle id, the version and build), with SigningIdentity and Team empty; the app in
 it has no signature; and the script's checks, run on it line for line, pass.
+
+## The Apple TV, T1: its own screens, slice A (25 Dec)
+
+James approved the drawings on 25 Dec ("Build from these"): the phone's flat look at the size of a room. T1 (start note
+deadwax-plans/tvos-t1-start-note.md) is the frame, Home and the Library in three slices. **Slice A**: the bar across the top,
+Albums, an album's page, the song playing's page and Settings. Slice B is Artists, an artist and Top Songs; slice C is Home,
+which the app then opens on. The sign-in and the can't-reach screen stay T0's until T5.
+
+### The look (TVLook.swift, ios/design/tv.css)
+
+- **ios/design/tv.css is the canvas's own stylesheet**, copied in as dw.css is for the phone and the Mac. A board is 1920 by
+  1080 points, the Apple TV's own (at @1x on an HD, @2x on a 4K), so a pixel there is a point here. Every size in TVLook and
+  TVType names its rule and property (`// tv: .t-tab height`), and tests/test_ios_tv.py reads both files and holds them equal.
+  The ten that no rule has are listed in the test (the album's page's places, six across, how wide the order's list is).
+- **The colours are DWPalette's**; the one it lacks, a cover's edge, is held to tv.css as well.
+- **What the remote is on** (`tvFocus`) has a pale outline, a purple wash and a shadow, drawn inside the button's own label by
+  `isFocused`. Nothing of the system's: a ButtonStyle of our own has no tilt, lift or card, and `focusEffectDisabled()` is on
+  every page besides. The wash is on the page's own ground, so the shadow falls round it and doesn't show through.
+- Nothing is under 23 points. Words are at fixed sizes: tvOS has no text size of the person's that these would follow.
+
+### Where the remote goes
+
+- **The frame (TVFrame) is one NavigationStack.** Its root is the bar over the tab that is on; a page is pushed over both and
+  has no bar. The system takes a page off on Back and puts the remote back on what opened it.
+- **Back in a tab goes to the bar** (`onExitCommand` on the tab's content alone); **from the bar nothing here takes it**, so tvOS
+  leaves the app. App Design's ruling, 25 Dec.
+- **A tab is chosen by Select, not by moving onto it.** The system's own tab bar changes page as the remote passes; here a press up
+  from a grid lands on whichever word is nearest, and that would change the page under someone only on their way past.
+- **Nothing is disabled that would leave a page with nothing to be on.** Play and Shuffle are dimmed and do nothing until the songs
+  are in; an album's page and the song playing's always have one button. With nothing focused, whether Back takes the page off
+  or leaves the app isn't something Apple's pages say.
+- **The order's five choices** are a list of our own under the word, not the system's Menu (App Design's ruling). While it is open the
+  grid and Yours | All can't be reached; Select chooses and closes, Back closes, both with the remote on the word again; the
+  remote going up to the word or on to the bar closes it too. It never closes on reading that the remote is on none of its
+  rows: nothing of Apple's says that isn't so for a moment as it opens (the review).
+- **The remote's Play/Pause is taken on every page** (`tvPage`, the one place): a pushed page is a screen of its own to tvOS, and
+  nothing says a press there reaches what is round the stack. Never on one inside another, as two would pause and play at once.
+
+### The pages
+
+- **Albums** is LibraryModel's list as before, as one lazy grid with no headers (the drawing's), its order and Yours | All by the
+  phone's rules (LibraryPages.sides). Covers are asked for at 400 pixels, on a 4K box too: CoverCache holds 96 MB of them.
+  The grid begins 4 points lower than drawn, so a scroll view doesn't cut off the first row's outline. Its tiles go by each
+  album's id alone: a shelf's group is known by its place, so a new month ahead of the others would have made every tile after
+  it anew, the one under the remote too (the review). Why a list couldn't be had stays drawn while Try Again asks, for the
+  same reason.
+- **An album's page** is the phone's AlbumModel, whose `downloads` is optional now: nil on the TV, which keeps no songs. Its
+  facts are one line, Core's `TVWords.albumFacts`: the files' format and quality are said only where the songs share them. The
+  name takes two lines at most. As the page has no bar, why a play failed is said under its cover.
+  Out of reach nothing is asked, so nothing fails: the page says so in the TV's own words (`DownloadWords.banner`) with Try
+  Again, which then asks Reachability, and it fills by itself once deadwax answers.
+- **Opening an album does not clear its New mark.** The phone's page calls `library.opened`, a write; the TV's never does (App Design,
+  25 Dec): the TV draws no New marks, and whoever is in the room browses it - the mark is the person's own reminder, on their
+  phone. It is settled again when the TV draws them.
+- **The song playing's page** is plain until T2: the cover, the song, Play or Pause, and why a play failed.
+- **Settings** holds what T0's screen did - the address, Change Address, the Debug line at its foot - and gains who is signed in and
+  Sign Out, in the phone's words. Plain until T5.
+- **Coming to the front** asks both lists again where they are over a minute old, and Albums asks as it comes into view, as the
+  phone's Library does. Still not `libraryShown()`, for T0's reasons.
+- **Not on an album's page**: Pin, •••, Play Next. The artist's name is plain words until slice B gives it a page.
+
+### Not verified
+
+- **Nothing here has run on an Apple TV, or in a Simulator.** It compiles, links and passes its tests, which read the code. All
+  of "Where the remote goes" is as Apple's pages have it and nobody has seen it: whether the remote is put back on the album that
+  was opened, whether the outline draws on what is focused, whether a move up from the grid finds the order's word (docs/ios.md,
+  checks 1401-1418, the first three before any other).
+- How a grid of hundreds of covers scrolls on an Apple TV HD, and what it holds in memory.
+- That a press of Play/Pause reaches a pushed page's own view, and once (check 1410).
+- Whether the title comes back into sight as the remote goes up to Play on a long album.

@@ -84,10 +84,14 @@ and never running out. It has run on a Mac since 17 Nov; what is still to check 
 app](#the-mac-app).
 
 **An Apple TV, begun (24 Dec).** An app of its own for the Apple TV, for listening alone: tvOS 17 or later, the same
-engine, the same account. So far it is a proof - sign in, your albums in a list, one played with no gap between its songs,
-the remote's Play/Pause, and a line at the bottom saying what the Apple TV plays at. It doesn't pick up or change what your
-phone was playing. It comes by TestFlight, its first build on 25 Dec. **Nobody has said it runs yet**: [the
-checks](#the-apple-tvs-first-build-1384-1400) say what to look for.
+engine, the same account, in deadwax's own look at the size of a room. A bar across the top has **Albums**, **Settings** and
+the song playing; Albums is your albums as covers, six across, in the order you choose; an album's page has its cover, its
+facts, **Play**, **Shuffle** and its songs, with no gap between them. The remote's Play/Pause works on every page, and its
+Back goes to the bar, and from the bar out of the app. Artists, a Home page, Now Playing, lyrics, playlists and search are
+still to come. It doesn't pick up or change what your phone was playing, and opening an album on it leaves the album's New
+mark as it was. It comes by TestFlight: its first build, on 25 Dec, was one plain screen that signs in and plays. **Nobody has
+said it runs yet**: the checks of [that build](#the-apple-tvs-first-build-1384-1400) and of [its own
+screens](#the-apple-tvs-own-screens-1401-1418) say what to look for.
 
 The app talks only to deadwax, never to Navidrome, through deadwax's own routes, so the phone never
 needs the Navidrome account deadwax itself uses. With logins on, you sign in with your own Navidrome
@@ -13370,6 +13374,81 @@ code, never run on an Apple TV. All of these are on the Apple TV unless they say
   with the Apple TV was moved. After their next build: your downloads are all there, the EQ is as you set it, you're still
   signed in, and deadwax's own type is everywhere it was. On Green Anole, then on Ethan's phone (or "not done yet"), then
   the Mac.
+
+#### The Apple TV's own screens (1401-1418)
+
+deadwax for Apple TV from its second build, with any deadwax 3.0 or later. **Not verified anywhere yet, and nobody has seen
+any of it**: built and read in the code, never run on an Apple TV. The remote in your hand, from where you sit; all on the
+Apple TV unless they say otherwise. With this build in hand, 1388, 1389, 1393 and 1398 above are looked at here instead (1401,
+1404, 1408, 1412 and 1413); the rest of 1384-1400 stand.
+
+**First: 1401, 1402 and 1403** - does what the remote is on move, can you tell where it is, and does Back go where it should.
+Nothing but an Apple TV can say, and the pages after these are built on them.
+
+- **1401 Where the remote is.** **Not done yet - nobody has seen this.** Open deadwax, signed in. Across the top:
+  **deadwax**, **Albums** (white, a purple line under it) and **Settings**; under it your albums as covers, six across.
+  Move about with the remote. What it is on has a pale outline and a purple wash - round the cover alone on an album -
+  and its words turn white; nothing tilts, grows or shines. Say if you ever lose sight of where it is, or it won't go
+  somewhere you can see.
+- **1402 Up to the bar and down again.** **Not done yet - nobody has seen this.** From the first row of covers, up is
+  the line over them (the order's word), and up again is the bar. Moving along the bar changes no page: press
+  **Settings** to open it, press **Albums** to come back. Down goes to the page again.
+- **1403 Back.** **Not done yet - nobody has seen this.** Go some rows down in the covers and press Back (the button
+  marked < or MENU): the bar, on Albums. Press it again: the Home Screen. Open deadwax: it is as you left it. Now open
+  an album from some rows down and press Back once: the covers, on that same album, at the same place. In Settings, Back
+  is the bar too.
+- **1404 A big library.** **Not done yet - nobody has seen this.** Hold down (or swipe) from the first row to the last.
+  Say if it stutters, if covers stay empty long, if it jumps, or if the outline is cut off at the top or the bottom of
+  the screen.
+- **1405 The order.** **Not done yet - nobody has seen this.** Over the covers: how many there are, then a purple word,
+  **Artist** at first. Press it: a list under it - Artist, Title, Recently Added, Year, Newest First, Year, Oldest First
+  - the one in use white with a purple line. Press another: the list closes, the covers start again in that order, and
+  the remote is on the word. Open it and press Back: it closes and nothing changed. Open it and move off it: it closes.
+  Close deadwax (the TV button twice, swipe it away) and open it: the order is the one you chose.
+- **1406 Yours and All.** (Only with logins on, and a library of your own.) **Not done yet - nobody has seen this.** At
+  the right end of the same line, **Yours** and **All**: Yours is your library, All the whole collection, as on your
+  phone. The count changes with it.
+- **1407 An album's page.** **Not done yet - nobody has seen this.** Press an album. On the left its cover, large; under
+  it **In your library** with a green dot (or **In the collection**), then its pressing where deadwax knows one ("2003
+  remaster"). On the right its name, its artist, a line like "1980 · 10 songs · 42 min · FLAC 16/44.1", **Play**,
+  **Shuffle**, and its songs with their lengths. Look at one with several discs (each has its heading), one by various
+  artists (each song has its own under it) and one with a very long name. The same facts as your phone's page of it.
+- **1408 Playing from it.** **Not done yet - nobody has seen this.** The remote is on **Play** as the page opens. Press
+  it: the album from its first song. Press **Shuffle**: another order. Press a song further down: the album from there
+  on. The song playing is purple in the list. Go down a long album to its end, then back up to Play: the name is in
+  sight again at the top.
+- **1409 The song playing.** **Not done yet - nobody has seen this.** While something plays its cover, title and artist
+  are at the right end of the bar. Move there and press: a page with its cover, large, its title, its artist and album,
+  and **Pause**. Press Pause, then Play. Back is the bar.
+- **1410 Play/Pause, everywhere.** **Not done yet - nobody has seen this.** Press the remote's own Play/Pause once on
+  each: the covers, the bar, an album's page, the song playing's page, Settings, and with the order's list open. Each
+  time it stops, or goes on, once. **If a press seems to do nothing, or stops and starts at once, say on which page.**
+- **1411 Settings.** **Not done yet - nobody has seen this.** Who you're signed in as, the address, **Change Address**,
+  **Sign Out** and what signing out does. Press Change Address while something plays: the sign-in, your address in it,
+  the music still playing. Press **Check**: back in the app. Then Sign Out: the music stops and the sign-in is there;
+  sign in again: your albums. (With logins off there is no Sign Out.)
+- **1412 The Debug line.** **Not done yet - nobody has seen this.** It is at the foot of Settings now. Read it to me
+  while a CD album plays, then while a 24-bit 96 kHz (or higher) one does, as in 1393.
+- **1413 Out of reach.** **Not done yet - nobody has seen this.** Take the Apple TV off its network (as in 1398) and
+  wait a minute. Leave the app and open it again: your albums are still there, with "Couldn't update this list - showing
+  it as it was." and why over them, **Try Again** and **Change Address**. Press Try Again: the words stay, and the
+  remote stays on it. Open an album you haven't opened today: "This Apple TV is offline" or "Can't reach deadwax", what
+  to check, and Try Again; Back still goes to your albums. Put the network back and press Try Again there: the songs, in
+  a few seconds.
+- **1414 Up to date.** (The Apple TV and a phone.) **Not done yet - nobody has seen this.** Add an album to your library
+  on the phone. Leave deadwax on the Apple TV for the Home Screen, and open it again a minute or more later: the album
+  is there.
+- **1415 New stays New.** (The Apple TV and a phone.) **Not done yet - nobody has seen this.** Open an album on the
+  Apple TV that is marked New on your phone. On the phone it is still New.
+- **1416 From the sofa.** **Not done yet - nobody has seen this.** Read every page from where you sit: say what is too
+  small. Look at the four edges of the screen on each page: nothing is cut off.
+- **1417 VoiceOver.** **Not done yet - nobody has seen this.** With VoiceOver on: each tab says its name and which is
+  chosen, an album its name and artist, a song its number, title and length, the order's word that it is the order and
+  which, and the song playing its title and artist.
+- **1418 The phones and the Mac are as they were.** (All three.) **Not done yet - nobody has seen this.** What reads an
+  album's page is shared with the Apple TV and was changed for it. After their next build: an album's page opens as it
+  did, with its songs, its facts and its downloads; and on a phone in airplane mode, an album you've downloaded still
+  opens with its songs. On Green Anole, then on Ethan's phone (or "not done yet"), then the Mac.
 
 ## What it can't do yet
 

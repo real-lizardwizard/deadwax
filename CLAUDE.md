@@ -441,7 +441,7 @@ ios/               the native iPhone app (SwiftUI), built on James's Mac, never 
                    ~/.local/swift, its Audio engine on ios.yml's macOS runner), App/, the
                    committed .xcodeproj, Config/ (xcconfigs, Info.plist) and scripts/install.sh
                    - see notes/ios.md. Its own version (0.1), apart from src/__init__.py's. TV/ is the
-                   Apple TV's app (24 Dec, a proof so far): its own target, DeadwaxTV, with its own
+                   Apple TV's app (24 Dec, listening only): its own target, DeadwaxTV, with its own
                    screens over App's Models, Look, Fonts and the files check_project.py names.
 ```
 
