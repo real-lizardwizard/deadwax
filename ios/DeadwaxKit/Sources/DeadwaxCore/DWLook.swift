@@ -78,7 +78,7 @@ public struct DWLook: Equatable, Sendable {
     public static func of(_ device: Device) -> DWLook {
         switch device {
         case .mac: return onMac
-        case .iPhone: return onPhone
+        case .iPhone, .tv: return onPhone
         }
     }
 

@@ -30,7 +30,7 @@ actor AlbumIndexFiles {
     }
 
     nonisolated static func defaultBase() -> URL? {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
+        FileManager.default.urls(for: Platform.keptFiles, in: .userDomainMask).first?
             .appendingPathComponent("deadwax", isDirectory: true)
     }
 

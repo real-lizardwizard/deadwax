@@ -77,9 +77,11 @@ public struct CheckReport: Sendable, Equatable {
 /// The address screen's own words that name the device (App/Root/ServerAddressView.swift).
 public enum AddressWords {
     /// Under the address: the first time, the system asks for the local network - iOS on the iPhone, macOS 15 or later
-    /// on the Mac (macOS 14 never asks: Local Network began with 15, Apple's TN3179).
+    /// on the Mac (macOS 14 never asks: Local Network began with 15, Apple's TN3179). (T0) tvOS never asks (the same).
     public static func footer(_ device: Device) -> String {
-        "The address you open deadwax at, by IP or by name. The first time, \(device == .mac ? "macOS 15 or later" : "iOS") "
+        let address = "The address you open deadwax at, by IP or by name."
+        if device == .tv { return address }
+        return "\(address) The first time, \(device == .mac ? "macOS 15 or later" : "iOS") "
             + "asks to let deadwax find devices on your local network: say yes."
     }
 }

@@ -498,7 +498,7 @@ final class ServerModel {
     // MARK: the kept /me (7.5)
 
     private static func keptMeURL(_ address: ServerAddress) -> URL? {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
+        FileManager.default.urls(for: Platform.keptFiles, in: .userDomainMask).first?
             .appendingPathComponent("deadwax", isDirectory: true)
             .appendingPathComponent(KeptAlbumIndex.safeName(address.key), isDirectory: true)
             .appendingPathComponent("me.json")

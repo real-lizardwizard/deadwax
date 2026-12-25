@@ -106,7 +106,8 @@ public func detailWords(_ body: Data, status: Int) -> String {
 /// The words for an address that didn't answer, with the two things that cause it on `device`: not on the network
 /// (a Mac may be on a cable, so its is the home network), and Local Network refused - in the iPhone's Settings, or the
 /// Mac's System Settings (notes/ios.md "The Mac app, slice 4: the Mac's words"). The Mac's asking began with macOS 15
-/// (Apple's TN3179), and the app opens from macOS 14, where nothing asks: its words say so rather than check.
+/// (Apple's TN3179), and the app opens from macOS 14, where nothing asks: its words say so rather than check. (T0) The
+/// Apple TV's name the network alone: tvOS has no Local Network setting (the same TN3179's table) to have said no to.
 public func unreachableWords(_ address: ServerAddress, reason: String?, device: Device) -> String {
     var words = "Couldn't reach deadwax at \(address)."
     if let reason, !reason.isEmpty { words += " (\(reason))" }
@@ -117,6 +118,8 @@ public func unreachableWords(_ address: ServerAddress, reason: String?, device: 
     case .mac:
         words += " Is the Mac on your home network, or on WireGuard? On macOS 15 or later, if you said no when asked"
         words += " about the local network, turn deadwax on in System Settings > Privacy & Security > Local Network."
+    case .tv:
+        words += " Is the Apple TV on your home network, and is deadwax running?"
     }
     return words
 }

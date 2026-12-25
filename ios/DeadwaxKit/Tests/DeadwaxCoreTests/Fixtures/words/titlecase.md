@@ -93,6 +93,7 @@ Not in it: server settings' choices and group names, which arrive from the serve
 | DownloadWords.downloads | Downloads | Downloads |
 | DownloadWords.onThisDevice | On this phone | On This Phone |
 | DownloadWords.onThisDevice | On this Mac | On This Mac |
+| DownloadWords.onThisDevice | On this Apple TV | On This Apple TV |
 | DownloadWords.over | Wi-Fi only | Wi-Fi Only |
 | DownloadWords.over | Wi-Fi and cellular | Wi-Fi and Cellular |
 | DownloadWords.over | Wi-Fi or Ethernet only | Wi-Fi or Ethernet Only |
@@ -305,6 +306,7 @@ Not in it: server settings' choices and group names, which arrive from the serve
 | MacAlbumFacts.playlistTitle | Changed | Changed |
 | MacAlbumFacts.playlistTitle | On this phone | On This Phone |
 | MacAlbumFacts.playlistTitle | On this Mac | On This Mac |
+| MacAlbumFacts.playlistTitle | On this Apple TV | On This Apple TV |
 | MacDock.Words.goToArtist | Go to artist | Go to Artist |
 | MacDock.Words.playing | Playing | Playing |
 | MacDock.Words.tab | Queue | Queue |
@@ -319,6 +321,7 @@ Not in it: server settings' choices and group names, which arrive from the serve
 | MacDownloaded.title | On this phone | On This Phone |
 | MacDownloaded.title | Playlist | Playlist |
 | MacDownloaded.title | On this Mac | On This Mac |
+| MacDownloaded.title | On this Apple TV | On This Apple TV |
 | MacGet.Words.heading | Match | Match |
 | MacGet.Words.heading | Folder | Folder |
 | MacGet.Words.heading | From | From |
@@ -606,6 +609,7 @@ Not in it: server settings' choices and group names, which arrive from the serve
 | YouWords.playback | Playback | Playback |
 | YouWords.thisDevice | This phone | This Phone |
 | YouWords.thisDevice | This Mac | This Mac |
+| YouWords.thisDevice | This Apple TV | This Apple TV |
 | YouWords.title | Settings | Settings |
 | AlbumEdit.Part.label | Release | Release |
 | AlbumEdit.Part.label | Tags | Tags |
@@ -830,6 +834,7 @@ Not in it: server settings' choices and group names, which arrive from the serve
 | ArtistManageWords.useAnother | Use another picture (3) | Use Another Picture (3) |
 | AlbumInfoWords.deviceTitle | On this phone | On This Phone |
 | AlbumInfoWords.deviceTitle | On this Mac | On This Mac |
+| AlbumInfoWords.deviceTitle | On this Apple TV | On This Apple TV |
 | ArtistManageWords.slotPictures | Pictures for this slot (1) | Pictures for This Slot (1) |
 | ArtistManageWords.slotPictures | Pictures for this slot (3) | Pictures for This Slot (3) |
 | EQWords.Correction.value | None | None |

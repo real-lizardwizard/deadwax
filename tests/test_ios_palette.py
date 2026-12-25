@@ -1566,7 +1566,7 @@ def test_every_line_is_held_at_the_boards_spacing():
     assert '\n  --mono: "M PLUS 1 Code", ' in dw
     source = TYPEFACE.read_text(encoding="utf-8")
     assert f"static let lineHeight: CGFloat = {held}\n" in source
-    assert ("@ViewBuilder func heldLines() -> some View {\n        if #available(iOS 26.0, *) {\n"
+    assert ("@ViewBuilder func heldLines() -> some View {\n        if #available(iOS 26.0, tvOS 26.0, *) {\n"
             "            lineHeight(.multiple(factor: Typeface.lineHeight))\n        } else {\n            self\n"
             "        }\n    }") in source
     # on the two roots, after their font: the window's (DeadwaxApp) and a page presented on the Mac (CarriesApp, which

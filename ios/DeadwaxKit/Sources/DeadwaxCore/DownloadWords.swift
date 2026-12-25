@@ -371,8 +371,8 @@ public enum DownloadWords {
     /// Ethernet only, and Any connection. The setting kept is the same (DownloadOver's raw values).
     public static func over(_ choice: DownloadOver, device: Device) -> (name: String, note: String) {
         switch (choice, device) {
-        case (.wifi, .iPhone): return ("Wi-Fi only", "Downloads use Wi-Fi alone - never mobile data, a hotspot or Low Data Mode.")
-        case (.any, .iPhone): return ("Wi-Fi and cellular", "Downloads use mobile data too, whenever there's no Wi-Fi.")
+        case (.wifi, .iPhone), (.wifi, .tv): return ("Wi-Fi only", "Downloads use Wi-Fi alone - never mobile data, a hotspot or Low Data Mode.")
+        case (.any, .iPhone), (.any, .tv): return ("Wi-Fi and cellular", "Downloads use mobile data too, whenever there's no Wi-Fi.")
         case (.wifi, .mac):
             return ("Wi-Fi or Ethernet only", "Downloads use Wi-Fi or a cable alone - never a hotspot or Low Data Mode.")
         case (.any, .mac): return ("Any connection", "Downloads use a hotspot too, when this Mac is on one.")
@@ -458,7 +458,7 @@ public enum DownloadWords {
     /// downloads is slice 5's to find out (mac-app.md checks 442-445), so the Mac's says only what is so already.
     public static func lastFooter(_ device: Device) -> String {
         switch device {
-        case .iPhone: return "Closing deadwax from the app switcher stops downloads until you open it again; locking the phone doesn't. Downloads stay on this phone when you sign out."
+        case .iPhone, .tv: return "Closing deadwax from the app switcher stops downloads until you open it again; locking the phone doesn't. Downloads stay on this phone when you sign out."
         case .mac: return "Downloads stay on this Mac when you sign out."
         }
     }
@@ -467,17 +467,23 @@ public enum DownloadWords {
     /// opened again, not closed from the app switcher.
     public static func storeUnreadable(_ device: Device) -> String {
         switch device {
-        case .iPhone: return "This phone couldn't read its downloads - close deadwax from the app switcher and open it again."
+        case .iPhone, .tv: return "This phone couldn't read its downloads - close deadwax from the app switcher and open it again."
         case .mac: return "This Mac couldn't read its downloads - quit deadwax and open it again."
         }
     }
 
     // MARK: offline (7)
 
-    /// The banner's line, its mark and its second line, by why (7.2). A Mac has no Airplane Mode.
+    /// The banner's line, its mark and its second line, by why (7.2). A Mac has no Airplane Mode. (T0) Nor an Apple TV,
+    /// which keeps no songs either: its line says only that it can't be reached (VoiceOver reads it - Reachability).
     public static func banner(_ reach: Reach, device: Device) -> (line: String, symbol: String, more: String)? {
         switch reach {
         case .online: return nil
+        case .noNetwork where device == .tv:
+            return ("This Apple TV is offline", "wifi.slash", "Check that it's on your home network.")
+        case .unreachable where device == .tv:
+            return ("Can't reach deadwax", "wifi.exclamationmark",
+                    "Check that the Apple TV is on your home network, and that deadwax is running.")
         case .noNetwork:
             return ("Offline - showing what's on this \(device.noun)", "wifi.slash",
                     device == .mac ? "Join a network to play what isn't on this Mac."

@@ -39,6 +39,25 @@ enum Platform {
         case runs
         case downloads
     }
+
+    // (The Apple TV, T0 - notes/ios.md "The Apple TV, T0: it signs in and plays") What the files shared with the TV's
+    // target ask here because tvOS answers it another way (ios/TV/TVPlatform.swift): on the iPhone and the Mac each is
+    // the very line that stood where it is asked.
+
+    /// Where what the app keeps of its own is kept: Application Support. tvOS lets an app write only its Caches.
+    static let keptFiles = FileManager.SearchPathDirectory.applicationSupportDirectory
+
+    /// The battery's readings turned on, and the notification of its changes: tvOS has neither, nor a battery.
+    @MainActor static func followBattery() {
+        UIDevice.current.isBatteryMonitoringEnabled = true
+    }
+    static var batteryChanges: Notification.Name? { UIDevice.batteryStateDidChangeNotification }
+
+    /// The volume's room for something the person asked for (iOS's "important usage" figure), which tvOS has none of.
+    static func freeSpace(at folder: URL) -> Int64? {
+        let values = try? folder.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+        return values?.volumeAvailableCapacityForImportantUsage
+    }
 }
 
 #if targetEnvironment(macCatalyst)

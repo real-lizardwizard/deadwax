@@ -218,7 +218,7 @@ final class DownloadModel {
         onlyWhileCharging = UserDefaults.standard.bool(forKey: AutoDownload.onlyWhileChargingKey)
         stateKept = UserDefaults.standard.bool(forKey: LibraryBackground.readableKey)
         backgroundRuns = LibraryBackground.runs(raw: UserDefaults.standard.data(forKey: LibraryBackground.runsKey))
-        UIDevice.current.isBatteryMonitoringEnabled = true
+        Platform.followBattery()
         power = Platform.power()
         DownloadStore.retirePhase0()
         session.connect { [weak self] event in self?.handle(event) }
@@ -249,9 +249,11 @@ final class DownloadModel {
         observers.append(center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.movedToBackground() }
         })
-        observers.append(center.addObserver(forName: UIDevice.batteryStateDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.readPower() }
-        })
+        if let changes = Platform.batteryChanges {
+            observers.append(center.addObserver(forName: changes, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.readPower() }
+            })
+        }
         // (slice 5) the Mac's power source's changes (IOKit's); nothing on the iPhone, whose notification is above
         Platform.watchPower { [weak self] in self?.readPower() }
         watchServer()

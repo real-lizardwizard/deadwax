@@ -17,7 +17,7 @@ struct EQStore {
     }
 
     static func defaultURL() -> URL? {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
+        FileManager.default.urls(for: Platform.keptFiles, in: .userDomainMask).first?
             .appendingPathComponent("deadwax", isDirectory: true)
             .appendingPathComponent("eq.json", isDirectory: false)
     }

@@ -497,7 +497,7 @@ def test_a_heading_stands_by_its_baseline_on_the_line_it_is_drawn_on():
     #? the app's line: held at Typeface.lineHeight from iOS 26, its baseline one em down (half the line, then the words'
     #? baseline under its centre); before, the face's own
     words = flat(member(typeface, "static func wordsLine(_ size: CGFloat) -> (height: CGFloat, baseline: CGFloat)"))
-    assert ("if #available(iOS 26.0, *) { height = size * lineHeight } else { height = size * wordsOwnLine } return "
+    assert ("if #available(iOS 26.0, tvOS 26.0, *) { height = size * lineHeight } else { height = size * wordsOwnLine } return "
             "(height, height / 2 + size * wordsBaselineUnderCentre)") in words
     held = float(re.search(r"static let lineHeight: CGFloat = ([0-9.]+)", typeface).group(1))
     #? (the held line's baseline one em down is test_ios_readout_rows' test_a_piece_without_words_is_centred_on_the_words_line)

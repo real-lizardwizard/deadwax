@@ -200,6 +200,7 @@ private let away = "https://deadwax.example.org"
         #expect(Resume.label(for: .iPhone) == Resume.label, "the phone's own, as before")
         #expect(Resume.label(for: .iPhone) == "iPhone")
         #expect(Resume.label(for: .mac) == "Mac", "resume.ts deviceLabel: Safari on a Mac")
+        #expect(Resume.label(for: .tv) == "Apple TV")
         for device in Device.allCases {
             #expect(Self.fitsTheServer(Resume.label(for: device)), "\(device)")
         }

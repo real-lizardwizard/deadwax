@@ -108,9 +108,11 @@ def test_core_takes_the_device_as_a_value():
         assert set(conditions) <= allowed, f"{path.name}: {conditions} - Core takes the device as a value (Device)"
     device = (CORE / "Device.swift").read_text(encoding="utf-8")
     assert "public enum Device: String, Sendable, CaseIterable {" in device
-    assert re.findall(r"^\s*case (\w+)$", bare(device), re.M) == ["iPhone", "mac"]
+    #? (T0) and the Apple TV's, a target of its own whose Platform says it (test_ios_tv.py): the App's never does
+    assert re.findall(r"^\s*case (\w+)$", bare(device), re.M) == ["iPhone", "mac", "tv"]
     platform = app_sources()[PLATFORM]
     assert "static var device: Device { mac ? .mac : .iPhone }" in platform
+    assert not re.search(r"\bos\(tvOS\)", "".join(bare(text) for text in app_sources().values()))
 
 
 def test_platform_is_the_iphones_exactly_as_before_on_the_iphone():
@@ -1783,7 +1785,13 @@ def test_only_while_charging_reads_iokit_on_a_mac_and_the_battery_on_the_phone()
     assert re.search(r"static func watchPower\(_ changed: @escaping @MainActor \(\) -> Void\) \{\}", phone)
     downloads = bare(app_sources()["Downloads/DownloadModel.swift"])
     assert downloads.count("Platform.power()") == 2 and "Platform.watchPower { [weak self] in self?.readPower() }" in downloads
-    assert "UIDevice.batteryStateDidChangeNotification" in downloads, "the phone's changes as before"
+    #? (T0) asked through Platform, as tvOS has no battery: the lines that stood in DownloadModel, on the phone and the Mac
+    both = _body(bare(app_sources()[PLATFORM]).split("#if targetEnvironment(macCatalyst)")[0], "enum Platform")
+    assert "UIDevice.current.isBatteryMonitoringEnabled = true" in _body(both, "@MainActor static func followBattery()")
+    assert "static var batteryChanges: Notification.Name? { UIDevice.batteryStateDidChangeNotification }" in both
+    assert "Platform.followBattery()" in downloads and "isBatteryMonitoringEnabled" not in downloads
+    assert "if let changes = Platform.batteryChanges {" in downloads, "the phone's changes as before"
+    assert "forName: changes, object: nil, queue: .main) { [weak self] _ in" in downloads
     # UIDevice's battery read nowhere but there: not in DownloadModel, not in the Mac's half, not anywhere else
     battery = re.compile(r"\bbatteryState\b")
     for name, text in app_sources().items():

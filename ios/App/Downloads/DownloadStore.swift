@@ -57,7 +57,7 @@ final class DownloadStore {
 
     /// Application Support/deadwax.
     static var base: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        FileManager.default.urls(for: Platform.keptFiles, in: .userDomainMask)[0]
             .appendingPathComponent("deadwax", isDirectory: true)
     }
 
@@ -143,9 +143,7 @@ final class DownloadStore {
     /// The room the phone has for something the person asked for (iOS's "important usage" figure, which counts what
     /// it would clear to make room), or nil when iOS won't say.
     static func freeSpace() -> Int64? {
-        let values = try? base.deletingLastPathComponent()
-            .resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
-        return values?.volumeAvailableCapacityForImportantUsage
+        Platform.freeSpace(at: base.deletingLastPathComponent())
     }
 
     /// The planner's free space (23 Nov, notes/ios.md "A slow start, and the watchdog"): the volume's "important usage"

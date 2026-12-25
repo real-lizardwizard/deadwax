@@ -336,7 +336,7 @@ extension EQWords {
         /// The Mac has no car to name; its own speakers and a USB DAC are its outputs.
         public static func footer(_ device: Device) -> String {
             switch device {
-            case .iPhone: return "Each output keeps its own EQ - your headphones, the speaker, the car - and the EQ switches by itself when the output changes. This is kept on this phone."
+            case .iPhone, .tv: return "Each output keeps its own EQ - your headphones, the speaker, the car - and the EQ switches by itself when the output changes. This is kept on this phone."
             case .mac: return "Each output keeps its own EQ - your headphones, the Mac's speakers, a USB DAC - and the EQ switches by itself when the output changes. This is kept on this Mac."
             }
         }
@@ -428,7 +428,7 @@ extension EQWords {
         public static let notConnectedLine = "Not connected: this is what it plays when it is."
         public static func unitNotMade(_ device: Device) -> String {
             switch device {
-            case .iPhone: return "The EQ can't play on this phone just now, so the sound is as it is. Closing deadwax and opening it again may help."
+            case .iPhone, .tv: return "The EQ can't play on this phone just now, so the sound is as it is. Closing deadwax and opening it again may help."
             case .mac: return "The EQ can't play on this Mac just now, so the sound is as it is. Quitting deadwax and opening it again may help."
             }
         }
@@ -754,7 +754,7 @@ extension EQWords {
         /// each - every item saying which it does, so a click never leaves you guessing whether it saves or shares.
         public static func items(_ device: Device) -> [[Item]] {
             switch device {
-            case .iPhone:
+            case .iPhone, .tv:
                 return [[Item(way: .share, whole: true, words: whole), Item(way: .share, whole: false, words: alone)]]
             case .mac:
                 return [[Item(way: .save, whole: true, words: saveWhole), Item(way: .save, whole: false, words: saveAlone)],

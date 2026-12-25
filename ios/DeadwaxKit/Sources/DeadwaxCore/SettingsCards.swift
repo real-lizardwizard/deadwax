@@ -58,12 +58,13 @@ public enum SettingsWords {
     public static let checking = "Checking\u{2026}"
     /// The chip once deadwax has answered at the address shown - before a sign-in, it answered and asked for one.
     public static let answered = "deadwax answered"
-    /// Under Sign in: what is kept, and where (SessionStore: the Keychain on the phone, a file on the Mac) - and that the
-    /// password never is (SignInForm forgets it after any answer).
+    /// Under Sign in: what is kept, and where (SessionStore: the Keychain on the phone and the Apple TV, a file on the
+    /// Mac) - and that the password never is (SignInForm forgets it after any answer).
     public static func kept(_ device: Device) -> String {
         switch device {
         case .iPhone: return "Your sign-in is kept in this phone's Keychain - never your password."
         case .mac: return "Your sign-in is kept in a file on this Mac - never your password."
+        case .tv: return "Your sign-in is kept in this Apple TV's Keychain - never your password."
         }
     }
 
@@ -231,7 +232,7 @@ extension RequestWords {
     /// too - on a row of its table (R8's MacRequestsPage: `RequestColumns.cancel`, ConfirmCancel read at the click).
     public static func cancelAsksNote(_ device: Device) -> String {
         switch device {
-        case .iPhone: return confirmCancelNote
+        case .iPhone, .tv: return confirmCancelNote
         case .mac: return "Cancel on a download in Requests asks first, and so does Leave. Kept on this Mac."
         }
     }

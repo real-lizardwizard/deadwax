@@ -4,9 +4,10 @@ import Foundation
 /// literals in the Mac app's slice 4 (notes/ios.md "The Mac app, slice 4: the Mac's words") so both devices' are
 /// tested: each is the iPhone's word for word, and the Mac's says this Mac.
 public enum DebugWords {
-    /// The page's last footer: "deadwax for iPhone 0.13 (13)", "deadwax for Mac 0.13 (13)".
+    /// The page's last footer: "deadwax for iPhone 0.13 (13)", "deadwax for Mac 0.13 (13)", "deadwax for Apple TV
+    /// 0.13 (13)" (T0's screen).
     public static func footer(version: String, device: Device) -> String {
-        "deadwax for \(device == .mac ? "Mac" : "iPhone") \(version)"
+        "deadwax for \(device == .iPhone ? "iPhone" : device.noun) \(version)"
     }
 
     /// A test song's row, downloaded: "on the phone", "on the Mac".

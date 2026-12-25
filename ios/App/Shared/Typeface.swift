@@ -355,7 +355,7 @@ extension View {
     /// a line's height (test_ios_palette.py holds it). UIKit's own text - the bars' titles and buttons, a search field, a
     /// segmented control - keeps the face's own line.
     @ViewBuilder func heldLines() -> some View {
-        if #available(iOS 26.0, *) {
+        if #available(iOS 26.0, tvOS 26.0, *) {
             lineHeight(.multiple(factor: Typeface.lineHeight))
         } else {
             self
@@ -372,7 +372,7 @@ extension Typeface {
     /// sits 0.383 under (its ascender 1000 and descender 235), so the two centred side by side there would set the
     /// readout's baseline higher (test_ios_readout_rows.py measures both from the files).
     static var wordsBaselineUnderCentre: CGFloat {
-        if #available(iOS 26.0, *) {
+        if #available(iOS 26.0, tvOS 26.0, *) {
             return 1 - lineHeight / 2
         }
         return 0.436
@@ -387,7 +387,7 @@ extension Typeface {
     /// baseline at the ascender, 1.16. What PhoneGroup's heading is placed by (PhoneLegend.legendPlace).
     static func wordsLine(_ size: CGFloat) -> (height: CGFloat, baseline: CGFloat) {
         let height: CGFloat
-        if #available(iOS 26.0, *) {
+        if #available(iOS 26.0, tvOS 26.0, *) {
             height = size * lineHeight
         } else {
             height = size * wordsOwnLine

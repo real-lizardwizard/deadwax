@@ -443,7 +443,7 @@ def test_a_piece_without_words_is_centred_on_the_words_line():
     # in either face (measured on this Mac, 11 to 34 points): 1 - 1.35 / 2 = 0.325 of an em under the centre. Before
     # iOS 26 the line is M PLUS 1's own: its ascender and descender (tests/ios_fonts.py's), (1.160 - 0.288) / 2 = 0.436
     source = (APP / "Shared" / "Typeface.swift").read_text(encoding="utf-8")
-    assert ("    static var wordsBaselineUnderCentre: CGFloat {\n        if #available(iOS 26.0, *) {\n"
+    assert ("    static var wordsBaselineUnderCentre: CGFloat {\n        if #available(iOS 26.0, tvOS 26.0, *) {\n"
             "            return 1 - lineHeight / 2\n        }\n        return 0.436\n    }") in source
     assert "static let lineHeight: CGFloat = 1.35\n" in source and round(1 - 1.35 / 2, 3) == 0.325
     assert ("alignmentGuide(.firstTextBaseline) { (piece: ViewDimensions) -> CGFloat in\n"
