@@ -308,6 +308,24 @@ struct TVGrid<Tiles: View>: View {
     }
 }
 
+/// A row of tiles under a heading (`.t-shelf`), as wide as the screen so they go off its edges. Its own bounds cut nothing,
+/// the outline and ring among it.
+struct TVShelf<Tiles: View>: View {
+    @ViewBuilder let tiles: Tiles
+
+    var body: some View {
+        ScrollView(.horizontal) {
+            LazyHStack(alignment: .top, spacing: TVLook.shelfGap) { tiles }
+        }
+        .contentMargins(.horizontal, TVLook.side, for: .scrollContent)
+        // the page's own, which a scroll view inside it would take as well
+        .contentMargins(.vertical, 0, for: .scrollContent)
+        .scrollIndicators(.hidden)
+        .scrollClipDisabled()
+        .focusSection()
+    }
+}
+
 /// The heading over a part of a page (`.t-h`).
 struct TVHeading: View {
     let words: String

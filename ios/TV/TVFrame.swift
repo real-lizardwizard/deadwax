@@ -8,6 +8,7 @@ import SwiftUI
 /// the bar nothing here takes it, so it leaves the app, as tvOS has it.
 struct TVFrame: View {
     @Environment(AppNavigation.self) private var navigation
+    @Environment(TVHomeModel.self) private var home
     @FocusState private var bar: TVStop?
 
     var body: some View {
@@ -22,7 +23,12 @@ struct TVFrame: View {
                         if navigation.ordering { navigation.ordering = false } else { bar = .tab(navigation.tab) }
                     }
             }
-            .onChange(of: bar) { _, now in if now != nil { navigation.ordering = false } }
+            .onChange(of: bar) { _, now in
+                guard now != nil else { return }
+                navigation.ordering = false
+                // out of Home's rows, which may change now
+                home.held = nil
+            }
             .tvPage()
             .navigationDestination(for: AppRoute.self) { (route: AppRoute) in
                 page(route).tvPage()
@@ -32,6 +38,7 @@ struct TVFrame: View {
 
     @ViewBuilder private var tab: some View {
         switch navigation.tab {
+        case .home: TVHome()
         case .albums: TVAlbums()
         case .artists: TVArtists()
         case .settings: TVSettings()

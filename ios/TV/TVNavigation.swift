@@ -6,12 +6,14 @@ import SwiftUI
 /// TV - so that folder is one folder for all three, whole. That file names the phone's four tabs and every page of its
 /// four stacks; these are the TV's own (T1): a tab for each word on its bar, and one stack of pages over whichever is on.
 enum AppTab: Hashable, CaseIterable {
+    case home
     case albums
     case artists
     case settings
 
     var title: String {
         switch self {
+        case .home: return TVWords.home
         case .albums: return LibraryPage.albums.title
         case .artists: return LibraryPage.artists.title
         case .settings: return YouWords.title
@@ -32,8 +34,8 @@ enum AppRoute: Hashable {
 @MainActor
 @Observable
 final class AppNavigation {
-    /// The tab on - the app opens on Albums.
-    var tab: AppTab = .albums
+    /// The tab on - the app opens on Home.
+    var tab: AppTab = .home
     /// The pages over it. A page has no bar; the remote's Back takes one off.
     var pages: [AppRoute] = []
     /// Yours | All, with a library of your own (Core's LibrarySide): one choice for Albums and Artists, as the phone has it.
@@ -57,7 +59,7 @@ final class AppNavigation {
     /// Someone else: the pages and the choice of side were the last person's.
     func reset() {
         pages = []
-        tab = .albums
+        tab = .home
         side = .yours
         ordering = false
         session += 1

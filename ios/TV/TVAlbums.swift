@@ -11,13 +11,6 @@ struct TVAlbums: View {
     @Environment(Reachability.self) private var reachability
     /// The remote is on the order's word: put back there as its choices close, and they close as it comes back by itself.
     @FocusState private var onOrder: Bool
-    @State private var held = TVHeld<AlbumScope>()
-
-    /// Which list is wanted, and which ask of it.
-    private struct Look: Hashable {
-        let scope: AlbumScope
-        let generation: Int
-    }
 
     /// Which grid is drawn: another starts at its top.
     private struct Drawn: Hashable {
@@ -32,8 +25,12 @@ struct TVAlbums: View {
         VStack(alignment: .leading, spacing: 0) {
             line(drawn, side: shown.side)
                 .zIndex(1)
-            list(drawn, scope: scope)
-                .disabled(navigation.ordering)
+            TVAlbumList(scope: scope) {
+                if drawn?.truncated == true { TVSaid { Text(LibraryWords.truncated) } }
+                grid(drawn?.groups.flatMap(\.albums) ?? [])
+                    .id(Drawn(scope: scope, sort: library.sort))
+            }
+            .disabled(navigation.ordering)
         }
         .overlayPreferenceValue(TVOrderPlace.self, alignment: .topLeading) { (place: Anchor<CGRect>?) in
             if navigation.ordering, let place {
@@ -43,12 +40,6 @@ struct TVAlbums: View {
                 }
             }
         }
-        .task(id: Look(scope: scope, generation: library.generations[scope] ?? 0)) {
-            await held.through(scope, why: library.failures[scope]) { await library.load(scope) }
-        }
-        // as the phone's does as it comes into view: a list over a minute old is asked for again
-        .onAppear { library.refreshIfOld(scope) }
-        .onChange(of: scope) { _, now in library.refreshIfOld(now) }
         .onChange(of: onOrder) { _, now in if now { navigation.ordering = false } }
     }
 
@@ -86,64 +77,122 @@ struct TVAlbums: View {
         onOrder = true
     }
 
-    // MARK: the grid, or why there is none
-
-    @ViewBuilder private func list(_ drawn: DrawnShelf?, scope: AlbumScope) -> some View {
-        let failure: (any Error)? = library.failures[scope] ?? held.why[scope]
-        switch AlbumListBody.of(scope, list: drawn?.albums, failed: failure != nil, found: drawn?.albums.count ?? 0, typed: "") {
-        case .loading:
-            TVWaiting()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        case .failed:
-            if let failure { TVSaid { again(failure, scope: scope) } }
-        case .emptyLibrary:
-            TVSaid {
-                Text(LibraryWords.emptyLibrary)
-                tryAgain(scope)
-            }
-        case .noAlbums, .noMatch:
-            TVSaid {
-                Text(LibraryWords.noAlbums)
-                tryAgain(scope)
-            }
-        case .albums:
-            if let failure {
-                TVSaid {
-                    Text(LibraryWords.couldntRefresh)
-                    again(failure, scope: scope)
-                }
-            }
-            if drawn?.truncated == true { TVSaid { Text(LibraryWords.truncated) } }
-            grid(drawn?.groups.flatMap(\.albums) ?? [])
-                .id(Drawn(scope: scope, sort: library.sort))
-        }
-    }
-
     /// By each album's own id, its groups left out: a group is known by its place, so a new one ahead of the rest would make
     /// every tile after it anew - the one under the remote too.
     private func grid(_ albums: [IndexAlbum]) -> some View {
         TVGrid {
-            ForEach(albums) { (album: IndexAlbum) in
-                Button { navigation.open(.album(AlbumRoute(album))) } label: {
-                    TVTile(title: album.name ?? "", line: album.artist ?? "", cover: album.coverArt, side: TVLook.tile)
-                }
-                .buttonStyle(TVPlainStyle())
+            ForEach(albums) { (album: IndexAlbum) in TVAlbumTile(album: album, side: TVLook.tile) }
+        }
+    }
+}
+
+/// An album of a list: its tile, which opens its page.
+struct TVAlbumTile: View {
+    let album: IndexAlbum
+    let side: CGFloat
+    @Environment(AppNavigation.self) private var navigation
+
+    var body: some View {
+        Button { navigation.open(.album(AlbumRoute(album))) } label: {
+            TVTile(title: album.name ?? "", line: album.artist ?? "", cover: album.coverArt, side: side)
+        }
+        .buttonStyle(TVPlainStyle())
+    }
+}
+
+/// The library's albums of `scope`, asked for as they show and drawn as whoever holds this draws them - or why there are
+/// none, with Try Again. Albums' and Home's.
+struct TVAlbumList<Albums: View, Last: View>: View {
+    let scope: AlbumScope
+    let albums: Albums
+    /// What comes after them, on a page that has more. A list that couldn't be asked for again says so over the one in hand,
+    /// or on such a page under everything, where it moves nothing.
+    let last: Last?
+
+    init(scope: AlbumScope, @ViewBuilder albums: () -> Albums, @ViewBuilder last: () -> Last) {
+        self.scope = scope
+        self.albums = albums()
+        self.last = last()
+    }
+
+    init(scope: AlbumScope, @ViewBuilder albums: () -> Albums) where Last == EmptyView {
+        self.scope = scope
+        self.albums = albums()
+        last = nil
+    }
+
+    @Environment(ServerModel.self) private var server
+    @Environment(LibraryModel.self) private var library
+    @Environment(Reachability.self) private var reachability
+    @State private var held = TVHeld<AlbumScope>()
+
+    /// Which list is wanted, which ask of it, and whether deadwax can be reached: one that couldn't be is asked for again as
+    /// it comes back.
+    private struct Look: Hashable {
+        let scope: AlbumScope
+        let generation: Int
+        let online: Bool
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) { list }
+            .task(id: Look(scope: scope, generation: library.generations[scope] ?? 0, online: reachability.online)) {
+                await held.through(scope, why: library.failures[scope]) { await library.load(scope) }
             }
+            // as the phone's does as it comes into view: a list over a minute old is asked for again
+            .onAppear { library.refreshIfOld(scope) }
+            .onChange(of: scope) { _, now in library.refreshIfOld(now) }
+    }
+
+    @ViewBuilder private var list: some View {
+        let failure: (any Error)? = library.failures[scope] ?? held.why[scope]
+        let kept = library.shelves[scope]?.shelf.albums
+        switch AlbumListBody.of(scope, list: kept, failed: failure != nil, found: kept?.count ?? 0, typed: "") {
+        case .loading:
+            TVWaiting()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .failed:
+            if let failure { TVSaid { again(failure) } }
+        case .emptyLibrary:
+            TVSaid {
+                Text(LibraryWords.emptyLibrary)
+                tryAgain
+            }
+            last
+        case .noAlbums, .noMatch:
+            TVSaid {
+                Text(LibraryWords.noAlbums)
+                tryAgain
+            }
+            last
+        case .albums:
+            if last == nil, let failure { stale(failure) }
+            albums
+            last
+            if last != nil, let failure { stale(failure) }
+        }
+    }
+
+    /// The list in hand couldn't be asked for again.
+    private func stale(_ failure: any Error) -> some View {
+        TVSaid {
+            Text(LibraryWords.couldntRefresh)
+            again(failure)
         }
     }
 
     /// A list that couldn't be asked for: why, Try Again, and Change Address beside it - after the first sign-in the app
     /// opens from the /me it kept, so an address that moved shows here and never on the can't-reach screen.
-    @ViewBuilder private func again(_ failure: any Error, scope: AlbumScope) -> some View {
+    @ViewBuilder private func again(_ failure: any Error) -> some View {
         TVProblem(line: ErrorWords.of(failure, admin: server.access.seesDetail, service: .music, retry: true))
         HStack(spacing: TVLook.lineGap) {
-            tryAgain(scope)
+            tryAgain
             TVWord(words: UnreachedLines.changeAddress.titled) { server.changeAddress() }
         }
         .padding(.leading, -TVLook.wordSide)
     }
 
-    private func tryAgain(_ scope: AlbumScope) -> some View {
+    private var tryAgain: some View {
         TVWord(words: LibraryWords.tryAgain.titled) {
             Task { await held.through(scope, why: library.failures[scope]) { await library.refresh(scope) } }
         }

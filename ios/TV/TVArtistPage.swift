@@ -137,25 +137,17 @@ struct TVArtistPage: View {
 
     // MARK: their albums
 
-    /// The width of the screen, so the tiles go off its edges; its own bounds cut nothing, the outline and ring among it.
     private func shelf(_ rows: [ArtistPage.Row], albums: [Album]) -> some View {
-        ScrollView(.horizontal) {
-            LazyHStack(alignment: .top, spacing: TVLook.shelfGap) {
-                ForEach(rows) { (row: ArtistPage.Row) in
-                    Button { open(row, albums: albums) } label: {
-                        TVTile(title: row.title, line: row.year ?? "", cover: row.coverArt, side: TVLook.shelfTile)
-                    }
-                    .buttonStyle(TVPlainStyle())
+        TVShelf {
+            ForEach(rows) { (row: ArtistPage.Row) in
+                Button { open(row, albums: albums) } label: {
+                    TVTile(title: row.title, line: row.year ?? "", cover: row.coverArt, side: TVLook.shelfTile)
                 }
+                .buttonStyle(TVPlainStyle())
             }
         }
-        .contentMargins(.horizontal, TVLook.side, for: .scrollContent)
-        // the page's own, which a scroll view inside it would take as well
-        .contentMargins(.vertical, 0, for: .scrollContent)
-        .scrollIndicators(.hidden)
-        .scrollClipDisabled()
+        // out of the page's sides, which its own keep
         .padding(.horizontal, -TVLook.side)
-        .focusSection()
     }
 
     /// Its page, what their answer knew of it drawn at once - the artist's name on it their link, as from the phone's.

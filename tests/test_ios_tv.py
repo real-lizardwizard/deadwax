@@ -435,7 +435,7 @@ def tv_code() -> dict[str, str]:
 def test_the_tvs_own_code_is_the_tvs_alone():
     tv = tv_code()
     assert sorted(tv) == ["TVAlbumPage.swift", "TVAlbums.swift", "TVApp.swift", "TVArtistPage.swift", "TVArtists.swift",
-                          "TVFrame.swift", "TVLook.swift", "TVNavigation.swift", "TVPlatform.swift", "TVPlaying.swift",
+                          "TVFrame.swift", "TVHome.swift", "TVLook.swift", "TVNavigation.swift", "TVPlatform.swift", "TVPlaying.swift",
                           "TVScreen.swift", "TVSettings.swift", "TVSignIn.swift"]
     everything = "".join(tv.values())
     #? no switch by platform: the target is the switch
@@ -444,14 +444,17 @@ def test_the_tvs_own_code_is_the_tvs_alone():
     assert not re.search(r"\bPlaybackEngine\b|\bAVAudioEngine\b|\bAVPlayer\b", everything)
     #? nothing of the saved queue, and none of the models the TV leaves out yet. No New mark is cleared (LibraryModel.opened,
     #? a write): the TV draws none, and whoever is in the room browses it
-    for left_out in ("Resume", "Routes", "opened(", "HistoryModel(", "DownloadModel(", "PinsModel(", "EQModel(", "LyricsModel(",
+    for left_out in ("Resume", "Routes", "opened(", "HistoryModel(", "DownloadModel(", "EQModel(", "LyricsModel(",
                      "SearchModel(", "RequestsModel(", "DeckController("):
         assert left_out not in everything, left_out
     #? the port of DeadwaxApp's start: each of these once
     start = body(tv["TVApp.swift"], "init()")
     for line in ("FLACCut.sweep()", "transport.listen {", "CoverCache.shared.reach(online:", "reachability.start()",
-                 "server.whenPersonChanges {", "player.reset()", "navigation.reset()", "library.reset()", "artists.reset()"):
+                 "server.whenPersonChanges {", "player.reset()", "navigation.reset()", "library.reset()", "artists.reset()",
+                 "pins.reset()", "home.reset()"):
         assert start.count(line) == 1, line
+    #? the pins are read and drawn, never changed: a TV has no control for one
+    assert set(re.findall(r"\bpins\.(\w+)", everything)) == {"pins", "ask", "reset"}
 
 
 def _flat(code: str) -> str:
@@ -519,7 +522,8 @@ def test_back_goes_to_the_bar_and_from_the_bar_leaves_the_app():
     frame = struct("TVFrame")
     assert ("TVBar(stop: $bar) tab .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading) "
             ".onExitCommand { if navigation.ordering { navigation.ordering = false } else { bar = .tab(navigation.tab) } } } "
-            ".onChange(of: bar) { _, now in if now != nil { navigation.ordering = false } } .tvPage()") in frame, \
+            ".onChange(of: bar) { _, now in guard now != nil else { return } navigation.ordering = false home.held = nil } "
+            ".tvPage()") in frame, \
         "on the tab's content, never round the bar"
     assert ".focused(stop, equals: .tab(tab))" in struct("TVBar")
     order = struct("TVOrder")
@@ -550,9 +554,10 @@ def test_a_tab_is_chosen_by_select():
     #? the bar has the tabs there are, and the frame a page for each
     navigation = tv_code()["TVNavigation.swift"]
     tabs = re.findall(r"^    case (\w+)$", body(navigation, "enum AppTab: Hashable, CaseIterable"), re.M)
-    assert tabs == ["albums", "artists", "settings"] and "ForEach(AppTab.allCases" in bar
-    assert "case .albums: TVAlbums() case .artists: TVArtists() case .settings: TVSettings()" in struct("TVFrame")
-    assert "var tab: AppTab = .albums" in navigation
+    assert tabs == ["home", "albums", "artists", "settings"] and "ForEach(AppTab.allCases" in bar
+    assert "case .home: TVHome() case .albums: TVAlbums() case .artists: TVArtists() case .settings: TVSettings()" in struct("TVFrame")
+    #? and the app opens on Home, as does whoever signs in next
+    assert "var tab: AppTab = .home" in navigation and "tab = .home" in _flat(body(navigation, "func reset()"))
 
 
 def test_every_page_has_something_for_the_remote_to_be_on():
@@ -606,15 +611,24 @@ def test_every_list_that_isnt_there_can_be_asked_for_again():
     """Nothing to focus is a screen the remote can do nothing on. And Change Address is beside Try Again: after the first
     sign-in the app opens from the /me it kept, so the can't-reach screen isn't where an address that moved shows."""
     tv = tv_code()["TVAlbums.swift"]
-    cases = re.split(r"\bcase (?=\.)", _flat(body(tv, "private func list(_ drawn: DrawnShelf?, scope: AlbumScope) -> some View")))[1:]
+    #? one block, Albums' and Home's
+    assert "TVAlbumList(scope: scope) {" in struct("TVAlbums") and "TVAlbumList(scope: scope) {" in struct("TVHome")
+    cases = re.split(r"\bcase (?=\.)", _flat(body(tv, "private var list: some View")))[1:]
     drawn = {re.match(r"[.\w, ]+", case).group(0): case.split(":", 1)[1] for case in cases}
     assert set(drawn) == {".loading", ".failed", ".emptyLibrary", ".noAlbums, .noMatch", ".albums"}
-    for shown in (".failed", ".albums"):
-        assert "again(failure, scope: scope)" in drawn[shown], shown
+    assert "again(failure)" in drawn[".failed"]
+    #? over a list in hand where a grid fills the rest of the screen, and under everything where a page has more - always one
+    assert drawn[".albums"].startswith(" if last == nil, let failure { stale(failure) } albums last "
+                                       "if last != nil, let failure { stale(failure) }"), drawn[".albums"]
+    assert _flat(body(tv, "private func stale(_ failure: any Error) -> some View")).endswith(
+        "{ TVSaid { Text(LibraryWords.couldntRefresh) again(failure) } }")
+    assert "last: () -> Last" in _flat(tv) and "last: {" not in struct("TVAlbums") and "} last: {" in struct("TVHome")
+    #? and one that couldn't be had is asked for as deadwax is reached again, with nothing pressed
+    assert ("Look(scope: scope, generation: library.generations[scope] ?? 0, online: reachability.online)") in _flat(tv)
     for shown in (".emptyLibrary", ".noAlbums, .noMatch"):
-        assert drawn[shown].count("tryAgain(scope)") == 1, shown
-    again = _flat(body(tv, "private func again(_ failure: any Error, scope: AlbumScope) -> some View"))
-    assert "tryAgain(scope) TVWord(words: UnreachedLines.changeAddress.titled) { server.changeAddress() }" in again
+        assert drawn[shown].count("tryAgain") == 1, shown
+    again = _flat(body(tv, "private func again(_ failure: any Error) -> some View"))
+    assert "tryAgain TVWord(words: UnreachedLines.changeAddress.titled) { server.changeAddress() }" in again
     #? and stays while it asks, the words over it too: gone at the press, the remote would be on nothing. Whoever asks, and
     #? however many at once: every ask of either list goes through what keeps them, let go as the last one ends
     through = "func through(_ list: List, why now: (any Error)?, ask: @MainActor () async -> Void) async"
@@ -622,7 +636,7 @@ def test_every_list_that_isnt_there_can_be_asked_for_again():
         through + " { if let now { why[list] = now } asks[list, default: 0] += 1 await ask() asks[list, default: 1] -= 1 "
         "if asks[list] == 0 { why[list] = nil } }")
     assert ("TVWord(words: LibraryWords.tryAgain.titled) { Task { await held.through(scope, why: library.failures[scope]) "
-            "{ await library.refresh(scope) } } }" in _flat(body(tv, "private func tryAgain(_ scope: AlbumScope) -> some View")))
+            "{ await library.refresh(scope) } } }" in _flat(body(tv, "private var tryAgain: some View")))
     assert "await held.through(scope, why: library.failures[scope]) { await library.load(scope) }" in _flat(tv)
     assert "library.failures[scope] ?? held.why[scope]" in _flat(tv)
     for asks in ("library.load(", "library.refresh(", "artists.ask(", "artists.askIfOld("):
@@ -653,7 +667,7 @@ def test_whose_albums_and_their_order_are_the_phones():
     #? by each album's own id: a group's is its place in the list, and one more ahead of it would make every tile after anew
     assert "grid(drawn?.groups.flatMap(\\.albums) ?? [])" in albums and "ForEach(albums) { (album: IndexAlbum) in" in albums
     assert "LazyVGrid(" in struct("TVGrid") and "DrawnGroup" not in albums
-    assert "navigation.open(.album(AlbumRoute(album)))" in albums
+    assert "Button { navigation.open(.album(AlbumRoute(album))) } label:" in struct("TVAlbumTile")
 
 
 def test_an_albums_page_plays_in_the_press():
@@ -742,13 +756,63 @@ def test_an_artists_page_plays_in_the_press_and_lists_only_songs_you_have():
     assert "if short || said != nil { Text(said ?? away?.line ?? model.asks.line(" in buttons
     assert ("if short { TVWord(words: LibraryWords.tryAgain.titled) { asking = true if reachability.online { "
             "model.again(client: server.client, kept: kept) } else { reachability.tryNow() } } }") in buttons
-    #? the row of albums keeps the page's margins out of itself
-    assert ".contentMargins(.vertical, 0, for: .scrollContent)" in page
     assert ".onChange(of: model.asks.settled) { _, settled in if settled { asking = false } }" in page
     model = _flat(app_code()["Models/ArtistPageModel.swift"])
     assert "guard !online, answer == nil, let downloads else { return answer?.album ?? [] }" in model
     assert model.count("downloads: DownloadModel?") == 2 and "downloads: DownloadModel," not in model
     assert "downloads: DownloadModel)" not in model and model.count("downloads?.") == 1
+
+
+def test_home_is_three_shelves_and_a_shelf_with_nothing_in_it_isnt_there():
+    """App Design, 25 Dec: Pinned, Recently Added and Recently Played, in that order and by Core's rules (AppleTVTests runs
+    them); one that is empty is left out."""
+    home, model = struct("TVHome"), _flat(body(tv_code()["TVHome.swift"], "final class TVHomeModel"))
+    first = home.index("if !rows.pinned.isEmpty { shelf(PinWords.pinned) {")
+    second = home.index("if !rows.added.isEmpty { albums(LibraryWords.recentlyAdded, rows.added, row: .added) }")
+    third = home.index("if !rows.played.isEmpty { albums(TVWords.recentlyPlayed, rows.played, row: .played)")
+    assert first < second < third
+    assert "let scope = library.scope" in home and "scope: scope, list: library.shelves[scope])" in home
+    assert "HomeRows(pinned: HomeShelves.pinned(pins, artists: artists), added: list.map { added(scope, in: $0) } ?? []," in model
+    assert "let albums = HomeShelves.added(list.shelf, by: scope.addedBy)" in model
+    assert "TVHeading(words: words.titled)" in home and "TVShelf(tiles: tiles)" in home
+    #? Recently Added is made once for each list, not at each draw
+    assert "if let made, made.scope == scope, made.serial == list.serial { return made.albums }" in model
+    #? a pin opens its own page, an artist's picture round
+    assert "round: pin.kind == .artist)" in home and "guard let id = pin.navidromeId else { return }" in home
+    #? a row keeps the page's margins out of itself, Home's as an artist's
+    row = struct("TVShelf")
+    assert ".contentMargins(.vertical, 0, for: .scrollContent)" in row and ".scrollClipDisabled() .focusSection()" in row
+    assert "TVShelf {" in struct("TVArtistPage") and "LazyHStack(" in row
+
+
+def test_home_asks_each_time_it_comes_to_the_front_and_writes_nothing():
+    home, model = struct("TVHome"), _flat(body(tv_code()["TVHome.swift"], "final class TVHomeModel"))
+    assert ".task(id: Look(person: server.person, online: reachability.online)) { await ask() }" in home
+    assert "case .active: Task { await ask() if let on { home.held = on } }" in home
+    assert "pins.ask(fresh: true, online: reachability.online) if reachability.online { await home.ask() }" in home
+    assert model.count("await client.") == 1 and "try? await client.recentlyPlayed(), asked == asks else { return } played = albums" in model
+    #? the artists' list only for a pin that needs it
+    assert "guard looksForArtists else { return } await artists.askIfOld(writes:" in home
+    assert "let looksForArtists = reachability.online && HomeShelves.looksForArtists(pins.pins)" in home
+
+
+def test_no_tile_of_homes_goes_from_under_the_remote():
+    """Core's HomeRows.next (AppleTVTests runs it) with the row the remote is in: each row says its own, and only the bar, the
+    app being left with no page over Home, and somebody else let go of it - never a clock, nor the remote being nowhere for a
+    moment, as it is between two tiles and while Back brings it to one."""
+    home, model = struct("TVHome"), _flat(body(tv_code()["TVHome.swift"], "final class TVHomeModel"))
+    assert "drawn = drawn.next(now, held: held) return drawn" in model
+    assert "tile(pin).focused($on, equals: .pinned)" in home
+    assert "TVAlbumTile(album: album, side: TVLook.shelfTile).focused($on, equals: row)" in home
+    assert ".onChange(of: on) { _, now in if let now { home.held = now } }" in home
+    assert "case .background: if navigation.pages.isEmpty { home.held = nil }" in home
+    assert "guard now != nil else { return } navigation.ordering = false home.held = nil" in struct("TVFrame")
+    everything = "".join(tv_code().values())
+    assert len(re.findall(r"\bhome\.held = ", everything)) == 4 and "Task.sleep" not in home
+    assert not re.search(r"\bon = ", home), "read, never set: every tile of a row has the same"
+    #? someone else: what the last person played and had drawn is let go, and an answer on its way with it
+    reset = model.split("func reset() {", 1)[1]
+    assert reset.startswith(" asks += 1 played = [] drawn = HomeRows() made = nil held = nil }")
 
 
 def test_an_artists_picture_is_round_and_so_is_its_outline():
