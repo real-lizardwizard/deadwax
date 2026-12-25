@@ -177,7 +177,7 @@ def test_an_album_opened_again_draws_its_kept_answer_and_asks_behind_it():
     model = code(APP / "Models" / "AlbumModel.swift")
     load = flat(func(model, "load"))
     # the phone's kept answer first, then the session's - both drawn at once, online or not, and deadwax asked behind
-    phone = load.index("if album == nil, let kept = downloads.keptAlbum(route.id) {")
+    phone = load.index("if album == nil, let kept = downloads?.keptAlbum(route.id) {")
     session = load.index("if album == nil, let kept, let answer = KeptAlbumAnswers.shared.answer(route.id, stamp: kept) {"
                          " album = answer fromKept = true }")
     asked = load.index("guard let client, online else { return }")
@@ -247,9 +247,9 @@ def test_the_kept_answers_are_per_person_and_drop_on_every_write():
     # (after review) the model's load and refresh take the stamp with no default, so no caller can leave it out - and
     # each of the page's says `kept`
     model_sig = flat(model)
-    assert ("func load(key: String, client: DeadwaxClient?, personal: Bool, player: PlayerModel, downloads: DownloadModel,"
+    assert ("func load(key: String, client: DeadwaxClient?, personal: Bool, player: PlayerModel, downloads: DownloadModel?,"
             " kept: KeptAnswers<Album>.Stamp?) async {") in model_sig
-    assert ("func refresh(client: DeadwaxClient?, player: PlayerModel, downloads: DownloadModel,"
+    assert ("func refresh(client: DeadwaxClient?, player: PlayerModel, downloads: DownloadModel?,"
             " kept: KeptAnswers<Album>.Stamp?) async {") in model_sig
     loads = re.findall(r"await model\.(?:load|refresh)\([^)]*\)", view)
     assert loads and all(call.endswith("downloads: downloads, kept: kept)") for call in loads), loads

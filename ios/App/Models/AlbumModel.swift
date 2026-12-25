@@ -141,7 +141,8 @@ final class AlbumModel {
     /// the album's levels warmed as its songs come (PlayerModel.albumShown: AlbumPageLines.warms decides). `key` is
     /// who and which album (the task's id): another than the answers in hand are for drops them all first. `kept` is the
     /// stamp the session's kept answers are read and kept under (KeptAlbumAnswers.stamp) - nil keeps none.
-    func load(key: String, client: DeadwaxClient?, personal: Bool, player: PlayerModel, downloads: DownloadModel,
+    /// `downloads` is nil on the Apple TV, which keeps no songs: nothing is kept with them, and nothing is here.
+    func load(key: String, client: DeadwaxClient?, personal: Bool, player: PlayerModel, downloads: DownloadModel?,
               kept: KeptAnswers<Album>.Stamp?) async {
         if key != self.key {
             self.key = key
@@ -159,7 +160,7 @@ final class AlbumModel {
         }
         self.personal = personal
         // the answer kept with its downloads, drawn at once - online or not
-        if album == nil, let kept = downloads.keptAlbum(route.id) {
+        if album == nil, let kept = downloads?.keptAlbum(route.id) {
             album = kept
             fromPhone = true
         }
@@ -183,7 +184,7 @@ final class AlbumModel {
     /// The bar •••'s Refresh, or a failure's Try again (a pull to refresh until 2026-11-15): both asked afresh, drawn
     /// over what is on screen (what the page last did is told by deadwax's answer now); a failure keeps what is drawn -
     /// and with nothing drawn, says it.
-    func refresh(client: DeadwaxClient?, player: PlayerModel, downloads: DownloadModel,
+    func refresh(client: DeadwaxClient?, player: PlayerModel, downloads: DownloadModel?,
                  kept: KeptAnswers<Album>.Stamp?) async {
         guard let client, online else { return }
         changed = nil
@@ -195,7 +196,7 @@ final class AlbumModel {
         }
     }
 
-    private func askAlbum(_ client: DeadwaxClient, player: PlayerModel, downloads: DownloadModel, again: Bool,
+    private func askAlbum(_ client: DeadwaxClient, player: PlayerModel, downloads: DownloadModel?, again: Bool,
                           kept: KeptAnswers<Album>.Stamp?) async {
         albumAsks += 1
         let asked = albumAsks
@@ -212,7 +213,7 @@ final class AlbumModel {
                 // (Speed A) kept for the session under the stamp it was asked under - an answer asked before a write
                 // keeps nothing
                 if let kept { KeptAlbumAnswers.shared.keep(found, stamp: kept) }
-                downloads.albumAnswered(found, body: body)
+                downloads?.albumAnswered(found, body: body)
                 if warmed != found.id {
                     warmed = found.id
                     player.albumShown(found)
@@ -248,8 +249,8 @@ final class AlbumModel {
     }
 
     /// deadwax says the album is gone: the kept answer stays drawn while songs of it are on this phone.
-    private func keepsKept(_ downloads: DownloadModel) -> Bool {
-        guard let album, fromPhone || downloads.keptAlbum(album.id) != nil else { return false }
+    private func keepsKept(_ downloads: DownloadModel?) -> Bool {
+        guard let downloads, let album, fromPhone || downloads.keptAlbum(album.id) != nil else { return false }
         return downloads.here(album.song ?? []).count > 0
     }
 

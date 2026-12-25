@@ -3,10 +3,10 @@ import Testing
 @testable import DeadwaxCore
 
 /// The Apple TV (notes/ios.md "The Apple TV, T0: it signs in and plays"): what Core says and does with `Device.tv`. Only
-/// the words T0's one screen shows are the TV's own; every other word that names the device still says the phone's to it,
+/// the words its screens show are the TV's own; every other word that names the device still says the phone's to it,
 /// and the notes list each place.
 @Suite struct AppleTVTests {
-    /// T0's own words, by name: what its one screen shows that names the device, or could.
+    /// Its words, by name: what its screens show that names the device, or could.
     static func shown() throws -> [(String, String)] {
         let server = try ServerAddress.parse("http://192.168.1.20:8090").get()
         let none = APIFailure.NoAnswer(server: server, method: "GET", path: "/deadwax/me", reason: "Offline.", device: .tv)
@@ -25,6 +25,9 @@ import Testing
             ("DownloadWords.notHereUnreached", DownloadWords.notHereUnreached(.tv)),
             ("DebugWords.tvLine", DebugWords.tvLine(outputRate: 48000, buffer: 0.02, song: nil, version: "0.13 (13)")),
             ("Resume.label", Resume.label(for: .tv)),
+            // T1's (its Settings tab is the app's own page, as the phone's is)
+            ("YouWords.changeAddress", YouWords.changeAddress),
+            ("SignOutRow.footnote", SignOutRow.footnote(user: "sam")),
         ]
     }
 
@@ -96,6 +99,36 @@ import Testing
         let words = DeviceWords.all(.tv), phones = DeviceWords.all(.iPhone)
         #expect(words.map(\.0) == phones.map(\.0))
         for (word, phone) in zip(words, phones) { #expect(word.1.isEmpty == phone.1.isEmpty, "\(word.0)") }
+    }
+
+    /// (T1) An album's one line of facts: each part there is, the files' format and quality only where the songs share them.
+    @Test func anAlbumsFactsAreOneLine() {
+        func song(_ suffix: String = "flac", bits: Int? = 16, rate: Int? = 44_100, kbps: Int? = 900) -> Song {
+            Song(id: "s", duration: 252, suffix: suffix, bitRate: kbps, samplingRate: rate, bitDepth: bits)
+        }
+        let cd = Array(repeating: song(), count: 10)
+        #expect(TVWords.albumFacts(year: 1980, songs: cd) == "1980 \u{00B7} 10 songs \u{00B7} 42 min \u{00B7} FLAC 16/44.1")
+        #expect(TVWords.albumFacts(year: 1980, songs: []) == "1980", "before the album answers, what its opener knew")
+        #expect(TVWords.albumFacts(year: nil, songs: []).isEmpty)
+        #expect(TVWords.albumFacts(year: 0, songs: [song()]) == "1 song \u{00B7} 4 min \u{00B7} FLAC 16/44.1")
+        #expect(TVWords.albumFacts(year: nil, songs: [song(), song(bits: 24, rate: 96_000)]) == "2 songs \u{00B7} 8 min \u{00B7} FLAC")
+        #expect(TVWords.albumFacts(year: nil, songs: [song(), song("mp3", kbps: 320)]) == "2 songs \u{00B7} 8 min")
+        #expect(TVWords.albumFacts(year: nil, songs: [song("mp3", kbps: 320)]) == "1 song \u{00B7} 4 min \u{00B7} MP3 320 kbps")
+        #expect(TVWords.albumFacts(year: nil, songs: [song("mp3", kbps: 320), song("mp3", kbps: 256)])
+            == "2 songs \u{00B7} 8 min \u{00B7} MP3")
+    }
+
+    /// (T1) The pressing under an album's cover: the first of its folders that says one.
+    @Test func anAlbumsPressingIsItsFolders() throws {
+        func store(_ rows: String) throws -> StoreAlbum {
+            try JSONDecoder().decode(StoreAlbum.self, from: Data(#"{"present":[\#(rows)],"other_pressings":[]}"#.utf8))
+        }
+        let plain = #"{"id":1,"path":"A/B"}"#, blank = #"{"id":2,"path":"A/C","edition":" "}"#
+        let remaster = #"{"id":3,"path":"A/D","edition":"2003 remaster"}"#
+        #expect(TVWords.edition(nil) == nil)
+        #expect(TVWords.edition(try store("")) == nil)
+        #expect(TVWords.edition(try store("\(plain),\(blank)")) == nil)
+        #expect(TVWords.edition(try store("\(blank),\(remaster)")) == "2003 remaster")
     }
 
     /// It is drawn at the phone's sizes for what it shares of the look, and never as the Mac's desktop.
