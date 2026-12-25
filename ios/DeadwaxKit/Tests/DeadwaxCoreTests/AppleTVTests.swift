@@ -23,6 +23,7 @@ import Testing
             ("SettingsWords.kept", SettingsWords.kept(.tv)),
             ("DebugWords.footer", DebugWords.footer(version: "0.13 (13)", device: .tv)),
             ("DownloadWords.notHereUnreached", DownloadWords.notHereUnreached(.tv)),
+            ("DebugWords.tvLine", DebugWords.tvLine(outputRate: 48000, buffer: 0.02, song: nil, version: "0.13 (13)")),
             ("Resume.label", Resume.label(for: .tv)),
         ]
     }
@@ -41,6 +42,18 @@ import Testing
         #expect(DebugWords.footer(version: "0.13 (13)", device: .iPhone) == "deadwax for iPhone 0.13 (13)")
         #expect(DebugWords.footer(version: "0.13 (13)", device: .mac) == "deadwax for Mac 0.13 (13)")
         #expect(SettingsWords.kept(.tv) == "Your sign-in is kept in this Apple TV's Keychain - never your password.")
+    }
+
+    /// T0's Debug line: the output as tvOS gives it, the song's own rate, the app - and nothing made up before either is known.
+    @Test func theDebugLineSaysTheOutputTheSongAndTheApp() {
+        let hiRes = RateWords.readout(fileRate: 96000, bits: 24, codec: "flac", outputRate: 48000)
+        #expect(DebugWords.tvLine(outputRate: 48000, buffer: 1024.0 / 48000, song: hiRes, version: "0.13 (13)")
+            == "Output 48 kHz, buffer 21.3 ms (1024 frames) \u{00B7} 24-bit 96 kHz FLAC file \u{2192} 48 kHz output "
+            + "\u{00B7} deadwax for Apple TV 0.13 (13)")
+        #expect(DebugWords.tvLine(outputRate: 44100, buffer: 0, song: nil, version: "0.13 (13)")
+            == "Output 44.1 kHz \u{00B7} Nothing playing \u{00B7} deadwax for Apple TV 0.13 (13)")
+        #expect(DebugWords.tvLine(outputRate: 0, buffer: 0.02, song: nil, version: "0.13 (13)")
+            == "Output not known yet \u{00B7} Nothing playing \u{00B7} deadwax for Apple TV 0.13 (13)")
     }
 
     /// tvOS asks nobody about the local network and has no setting for it (Apple's TN3179), so its words never send

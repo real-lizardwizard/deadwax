@@ -8,13 +8,17 @@ read as Swift reads them (tests/test_ios_no_web_app.py's reading: comments and s
   - What tvOS answers another way is asked through Platform: where the app keeps its files (Application Support, and on
     the TV Caches, the one folder it may write), the battery, and the volume's free space.
   - The target itself, DeadwaxTV: ios/scripts/check_project.py holds the project, its settings and the files it is given,
-    and here each of its checks is shown to say so when that is broken.
+    and here each of its checks is shown to say so when that is broken - its layered icon and Top Shelf pictures too.
+  - T0's one screen: nothing in ios/TV reaches past the phone's models, and every word it shows is Core's.
 """
 
 import importlib.util
 import plistlib
 import re
 import shutil
+import struct
+import sys
+import zlib
 from pathlib import Path
 
 import pytest
@@ -300,3 +304,161 @@ def test_the_apps_target_is_as_it_was():
     assert [objects[g]["path"] for g in app["fileSystemSynchronizedGroups"]] == ["App"]
     ours = [obj for obj in objects.values() if "Exception" in obj["isa"]]
     assert [objects[held["target"]]["name"] for held in ours] == ["DeadwaxTV"]
+
+
+# ------------------------------------------------------------------------------------------ the icon and the Top Shelf
+
+@pytest.fixture
+def icon(tmp_path, monkeypatch):
+    """TV/TVIcon.xcassets copied, with check_project.py pointed at the copy: its folder, and what is found there."""
+    shutil.copytree(IOS / "TV" / "TVIcon.xcassets", tmp_path / "TV" / "TVIcon.xcassets", copy_function=shutil.copy)
+    monkeypatch.setattr(project, "IOS", tmp_path)
+
+    def problems() -> list:
+        found: list = []
+        project.check_tv_icon(found)
+        return found
+
+    return tmp_path / "TV" / "TVIcon.xcassets" / "TVIcon.brandassets", problems
+
+
+def _png(width: int, height: int, colour: int, extra: bytes = b"") -> bytes:
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+    rows = (b"\x00" + bytes(width * (3 if colour == 2 else 4))) * height
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, colour, 0, 0, 0)) + extra
+            + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
+
+
+def test_the_icon_is_layered_at_every_size_and_each_picture_is_its_canvas(icon):
+    brand, problems = icon
+    assert problems() == []
+    #? said here apart from check_project's own table: what tvOS asks for, picture by picture (width, height, colour type
+    #? - 2 is RGB, with no alpha channel to be anything but opaque)
+    size = {path.relative_to(brand).as_posix(): project.png_size(path) for path in sorted(brand.rglob("*.png"))}
+    layer = "{}.imagestack/{}.imagestacklayer/Content.imageset/{}-{}{}.png"
+    assert size == {
+        layer.format("IconStore", "Front", "IconStore", "Front", ""): (1280, 768, 6),
+        layer.format("IconStore", "Back", "IconStore", "Back", ""): (1280, 768, 2),
+        layer.format("Icon", "Front", "Icon", "Front", ""): (400, 240, 6),
+        layer.format("Icon", "Front", "Icon", "Front", "@2x"): (800, 480, 6),
+        layer.format("Icon", "Back", "Icon", "Back", ""): (400, 240, 2),
+        layer.format("Icon", "Back", "Icon", "Back", "@2x"): (800, 480, 2),
+        "Shelf.imageset/Shelf.png": (1920, 720, 2), "Shelf.imageset/Shelf@2x.png": (3840, 1440, 2),
+        "ShelfWide.imageset/ShelfWide.png": (2320, 720, 2), "ShelfWide.imageset/ShelfWide@2x.png": (4640, 1440, 2)}
+    #? the brand assets folder is the one TV.xcconfig names to actool
+    settings = (IOS / "Config" / "TV.xcconfig").read_text(encoding="utf-8")
+    assert re.search(r"^ASSETCATALOG_COMPILER_APPICON_NAME = (.+)$", settings, re.M).group(1) == brand.stem
+
+
+@pytest.mark.parametrize("name, data, words", [
+    #? an alpha channel on a back layer or a Top Shelf picture, or transparency by a chunk
+    ("Icon.imagestack/Back.imagestacklayer/Content.imageset/Icon-Back@2x.png", _png(800, 480, 6),
+     "isn't a 800x480 PNG of 8 bits a channel, opaque RGB, with no alpha channel: it is 800x480, colour type 6"),
+    ("Shelf.imageset/Shelf.png", _png(1920, 720, 6), "colour type 6"),
+    ("IconStore.imagestack/Back.imagestacklayer/Content.imageset/IconStore-Back.png",
+     _png(1280, 768, 2, struct.pack(">I", 6) + b"tRNS" + bytes(10)), "no alpha channel"),
+    #? a picture off its canvas's size, by one pixel; a front layer with nothing to see through; not a picture
+    ("Icon.imagestack/Front.imagestacklayer/Content.imageset/Icon-Front.png", _png(400, 239, 6), "it is 400x239"),
+    ("IconStore.imagestack/Front.imagestacklayer/Content.imageset/IconStore-Front.png", _png(1280, 768, 2), "PNG of 8 bits a channel, RGBA"),
+    ("ShelfWide.imageset/ShelfWide@2x.png", b"", "isn't a 4640x1440 PNG"),
+    #? a file that isn't the script's, one gone, a role or a size changed
+    ("Icon.imagestack/Middle.imagestacklayer/Contents.json", b"{}", "isn't one of make-tv-icon.py's files"),
+    ("Icon.imagestack/Front.imagestacklayer/Contents.json", None, "is missing"),
+    ("Contents.json", b'{"assets": [], "info": {"author": "xcode", "version": 1}}', "Contents.json is {'assets': []"),
+    ("Shelf.imageset/Contents.json", b"{", "can't be read"),
+])
+def test_an_icon_that_drifted_is_said(icon, name, data, words):
+    brand, problems = icon
+    path = brand / name
+    if data is None:
+        path.unlink()
+    else:
+        path.parent.mkdir(exist_ok=True)
+        path.write_bytes(data)
+    found = problems()
+    assert len(found) == 1 and words in found[0] and name in found[0], (words, found)
+
+
+def test_the_apps_one_catalog_is_still_its_only_one(monkeypatch, tmp_path):
+    #? check_catalog leaves the TV's catalog alone and nothing else: a second anywhere is still said
+    shutil.copytree(IOS / "App" / "Icon", tmp_path / "App" / "Icon", copy_function=shutil.copy)
+    (tmp_path / "TV" / "TVIcon.xcassets").mkdir(parents=True)
+    monkeypatch.setattr(project, "IOS", tmp_path)
+    found: list = []
+    project.check_catalog(found)
+    assert found == []
+    (tmp_path / "TV" / "Other.xcassets").mkdir()
+    project.check_catalog(found)
+    assert len(found) == 1 and "['App/Icon/Assets.xcassets', 'TV/Other.xcassets']" in found[0]
+
+
+def test_the_icon_is_make_tv_icons(tmp_path, monkeypatch):
+    """make-tv-icon.py's catalog is the one check_project.py holds, and run again it writes what is committed: byte for
+    byte on a Mac, where it is run; elsewhere the same files of the same sizes (another libm, another zlib)."""
+    pytest.importorskip("numpy")
+    script = _load(IOS / "scripts" / "make-tv-icon.py")
+    colour = {"Front": 6, "Back": 2, "Shelf": 2}
+    assert {name: value if isinstance(value, dict) else (*value[1:], colour[value[0]])
+            for name, value in script.files().items()} == project.tv_catalog()
+    monkeypatch.setattr(script, "CATALOG", tmp_path)
+    assert script.main() == 0
+    held = IOS / "TV" / "TVIcon.xcassets"
+    made = sorted(path.relative_to(tmp_path) for path in tmp_path.rglob("*") if path.is_file())
+    assert made == sorted(path.relative_to(held) for path in held.rglob("*") if path.is_file() and path.name != ".DS_Store")
+    for name in made:
+        mine, committed = (tmp_path / name).read_bytes(), (held / name).read_bytes()
+        if name.suffix == ".json" or sys.platform == "darwin":
+            assert mine == committed, name
+        else:
+            assert project.png_size(mine) == project.png_size(committed), name
+
+
+# ---------------------------------------------------------------------------------------------------- T0's one screen
+
+def tv_code() -> dict[str, str]:
+    return {path.name: bare(path.read_text(encoding="utf-8")) for path in sorted((IOS / "TV").glob("*.swift"))}
+
+
+def test_the_tvs_own_code_is_the_tvs_alone():
+    tv = tv_code()
+    assert sorted(tv) == ["TVAlbums.swift", "TVApp.swift", "TVNavigation.swift", "TVPlatform.swift", "TVScreen.swift", "TVSignIn.swift"]
+    everything = "".join(tv.values())
+    #? no switch by platform: the target is the switch
+    assert not re.search(r"^\s*#(?:if|elseif)\b", everything, re.M)
+    #? the engine is the phone's as it is: nothing here makes one, changes it or plays by it but PlayerModel
+    assert not re.search(r"\bPlaybackEngine\b|\bAVAudioEngine\b|\bAVPlayer\b", everything)
+    #? nothing of the saved queue, no New mark cleared, and none of the models T0 leaves out
+    for left_out in ("Resume", "Routes", "opened(", "HistoryModel(", "DownloadModel(", "PinsModel(", "EQModel(", "LyricsModel(",
+                     "SearchModel(", "RequestsModel(", "DeckController("):
+        assert left_out not in everything, left_out
+    #? the port of DeadwaxApp's start: each of these once
+    start = body(tv["TVApp.swift"], "init()")
+    for line in ("FLACCut.sweep()", "transport.listen {", "CoverCache.shared.reach(online:", "reachability.start()",
+                 "server.whenPersonChanges {", "player.reset()", "library.reset()"):
+        assert start.count(line) == 1, line
+
+
+def test_the_albums_answer_plays_only_for_the_newest_choice():
+    play = " ".join(body(tv_code()["TVAlbums.swift"], "private func play(_ album: IndexAlbum)").split())
+    assert "asks += 1 let mine = asks" in play
+    assert ("let answer = try await client.album(id: album.id) guard mine == asks, person == server.person else { return }"
+            in play), "asked for, then checked before anything plays or is said"
+    assert play.count("guard mine == asks") == 2 and play.count("player.play(songs: songs, album: answer, at: 0)") == 1
+
+
+def test_the_tv_says_its_words_from_core():
+    """Every word T0's screen shows is Core's - whose tests hold it to the TV (AppleTVTests) - but the punctuation between
+    two of them and the names of keys: no sentence of its own is written in ios/TV."""
+    said = []
+    for path in sorted((IOS / "TV").glob("*.swift")):
+        for literal in re.findall(r'"((?:[^"\\]|\\.)*)"', "\n".join(line.split("//", 1)[0] for line in
+                                                                   path.read_text(encoding="utf-8").splitlines())):
+            if re.search(r"[A-Za-z]{2}", re.sub(r"\\\([^)]*\)|\\u\{[0-9A-Fa-f]+\}", "", literal)):
+                said.append((path.name, literal))
+    assert said == [("TVScreen.swift", "CFBundleShortVersionString"), ("TVScreen.swift", "CFBundleVersion")]
+    #? a button's words in Title Case, as the phone's are
+    for name, code in tv_code().items():
+        for words in re.findall(r"Button\(((?:[^(){}]|\([^()]*\))*)\) \{", code):
+            assert ".titled" in words or "PlayerWords.playPause" in words, (name, words)

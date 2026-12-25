@@ -47,7 +47,9 @@ Checks the iPhone app's project files without Xcode - what can be checked on Lin
     TV.xcconfig line for line (TV_XCCONFIG); Info-TV.plist Info.plist with exactly the TV's differences (TV_PLIST); the
     package's own floor for tvOS; and in every Swift file the project gives the TV, no `#available(iOS ...)` or
     `@available(iOS ...)` that doesn't name tvOS in the same check: on tvOS the `*` answers for it, so the branch is
-    taken on a tvOS that hasn't what is in it.
+    taken on a tvOS that hasn't what is in it; and its asset catalog, TV/TVIcon.xcassets, as make-tv-icon.py writes it
+    (check_tv_icon): the layered icon at both its sizes and the two Top Shelf pictures, each its canvas's size to the
+    pixel, the back layers and the Top Shelf's with no alpha channel.
 
     python3 ios/scripts/check_project.py      # exit 0 and "ok", or every problem and exit 1
 """
@@ -155,6 +157,12 @@ TV_PLIST = {
         "UIBackgroundModes": ["audio"],                             # the music plays on behind another app; nothing else
     },
 }
+# its icon and Top Shelf pictures: TV.xcconfig's TVIcon, a brand assets set in the target's own catalog, as make-tv-icon.py
+# writes it - (the stack or picture, its role, its size in points, its scales); each stack's layers, the front first
+TV_CATALOG, TV_BRAND = "TV/TVIcon.xcassets", "TVIcon.brandassets"
+TV_ICONS = [("IconStore", "primary-app-icon", (1280, 768), (1,)), ("Icon", "primary-app-icon", (400, 240), (1, 2))]
+TV_SHELVES = [("ShelfWide", "top-shelf-image-wide", (2320, 720), (1, 2)), ("Shelf", "top-shelf-image", (1920, 720), (1, 2))]
+TV_LAYERS = {"Front": 6, "Back": 2}                                 # a PNG's colour types: RGBA, and RGB with no alpha
 # a Swift availability check, and what it names
 AVAILABLE = re.compile(r"[#@](?:un)?available\s*\(([^)]*)\)")
 
@@ -868,8 +876,10 @@ def check_catalog(problems: list) -> None:
     1024-pixel opaque RGB PNG, 8 bits a channel, with no transparency chunk - App Store Connect refuses an iPhone icon
     with an alpha channel (the Mac's are check_mac_icon's). Nothing else in it, no other catalog under ios/, no loose
     PNG in App/ of a name actool writes beside Assets.car, and (14 Dec) no loose icns in App/: actool writes the Mac's
-    AppIcon.icns from the catalog, and a loose one would land on it (8 Dec: actool's won, unwarned)."""
+    AppIcon.icns from the catalog, and a loose one would land on it (8 Dec: actool's won, unwarned). (T0) The Apple TV's
+    own catalog, in its own folder, is check_tv_icon's."""
     catalogs = sorted(found.relative_to(IOS).as_posix() for found in IOS.rglob("*.xcassets") if ".build" not in found.parts)
+    catalogs = [found for found in catalogs if found != TV_CATALOG]
     if catalogs != [CATALOG]:
         problems.append(f"the asset catalogs under ios/ are {catalogs}, not [{CATALOG!r}] alone - the app icon's, "
                         "which make-icon.py writes")
@@ -908,6 +918,69 @@ def check_catalog(problems: list) -> None:
     for path in (IOS / "App").rglob("*.icns"):
         problems.append(f"{path.relative_to(IOS)}: a loose icns - actool writes the Mac's AppIcon.icns from the catalog "
                         "(its one producer), and a loose one would land on it, one of the two lost without a word")
+
+
+def tv_catalog() -> dict:
+    """(T0) What the Apple TV's catalog holds, by each file's path in it: a Contents.json's value, or a picture as
+    (width, height, colour type)."""
+    held: dict = {"Contents.json": {"info": CATALOG_INFO}}
+    assets = []
+
+    def image_set(folder: str, stem: str, size: tuple, scales: tuple, colour: int) -> None:
+        images = []
+        for scale in scales:
+            name = f"{stem}{'' if scale == 1 else f'@{scale}x'}.png"
+            images.append({"filename": name, "idiom": "tv", "scale": f"{scale}x"})
+            held[f"{folder}/{name}"] = (size[0] * scale, size[1] * scale, colour)
+        held[f"{folder}/Contents.json"] = {"images": images, "info": CATALOG_INFO}
+
+    for name, role, size, scales in TV_ICONS:
+        stack = f"{TV_BRAND}/{name}.imagestack"
+        held[f"{stack}/Contents.json"] = {"info": CATALOG_INFO,
+                                          "layers": [{"filename": f"{layer}.imagestacklayer"} for layer in TV_LAYERS]}
+        for layer, colour in TV_LAYERS.items():
+            held[f"{stack}/{layer}.imagestacklayer/Contents.json"] = {"info": CATALOG_INFO}
+            image_set(f"{stack}/{layer}.imagestacklayer/Content.imageset", f"{name}-{layer}", size, scales, colour)
+        assets.append({"filename": f"{name}.imagestack", "idiom": "tv", "role": role, "size": f"{size[0]}x{size[1]}"})
+    for name, role, size, scales in TV_SHELVES:
+        image_set(f"{TV_BRAND}/{name}.imageset", name, size, scales, 2)
+        assets.append({"filename": f"{name}.imageset", "idiom": "tv", "role": role, "size": f"{size[0]}x{size[1]}"})
+    held[f"{TV_BRAND}/Contents.json"] = {"assets": assets, "info": CATALOG_INFO}
+    return held
+
+
+def check_tv_icon(problems: list) -> None:
+    """(T0) The Apple TV's catalog is tv_catalog()'s files and no others. A layered icon's every picture must be its
+    canvas's size, and its back layer and the Top Shelf's pictures opaque: held here as no alpha channel at all."""
+    catalog = IOS / TV_CATALOG
+    if not catalog.is_dir():
+        problems.append(f"there is no {TV_CATALOG}: the Apple TV's icon and Top Shelf pictures (make-tv-icon.py writes it)")
+        return
+    wanted = tv_catalog()
+    held = {path.relative_to(catalog).as_posix() for path in catalog.rglob("*") if path.is_file() and path.name != ".DS_Store"}
+    for name in sorted(held - set(wanted)):
+        problems.append(f"{TV_CATALOG}/{name} isn't one of make-tv-icon.py's files")
+    for name, value in wanted.items():
+        path = catalog / name
+        if name not in held:
+            problems.append(f"{TV_CATALOG}/{name} is missing (make-tv-icon.py writes it)")
+        elif isinstance(value, dict):
+            try:
+                read = json.loads(path.read_text(encoding="utf-8"))
+            except ValueError as error:
+                problems.append(f"{TV_CATALOG}/{name} can't be read: {error}")
+                continue
+            if read != value:
+                problems.append(f"{TV_CATALOG}/{name} is {read}, not {value}")
+        else:
+            data = path.read_bytes()
+            size = png_size(data)
+            if size != value or data[24] != 8 or png_chunk(data, b"tRNS"):
+                kind = "opaque RGB, with no alpha channel" if value[2] == 2 else "RGBA"
+                problems.append(f"{TV_CATALOG}/{name} isn't a {value[0]}x{value[1]} PNG of 8 bits a channel, {kind}"
+                                + (f": it is {size[0]}x{size[1]}, colour type {size[2]}" if size else ""))
+    if TV_XCCONFIG[-1] != ("ASSETCATALOG_COMPILER_APPICON_NAME", TV_BRAND.removesuffix(".brandassets")):
+        problems.append(f"TV_XCCONFIG's icon isn't {TV_BRAND}'s name")
 
 
 def png_chunk(data: bytes, kind: bytes) -> bool:
@@ -996,13 +1069,14 @@ def main() -> int:
     check_tv_plist(problems)
     check_mac_icon(problems)
     check_catalog(problems)
+    check_tv_icon(problems)
     check_privacy(problems)
     check_no_storyboards(problems)
     for problem in problems:
         print("PROBLEM:", problem)
     if problems:
         return 1
-    print("ok: the project, the schemes, the xcconfigs, Info.plist, Info-Mac.plist and Info-TV.plist, the icon catalog, "
+    print("ok: the project, the schemes, the xcconfigs, Info.plist, Info-Mac.plist and Info-TV.plist, the icon catalogs, "
           "the Mac's icon, the privacy manifest and the fonts check out")
     return 0
 

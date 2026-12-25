@@ -10,6 +10,21 @@ public enum DebugWords {
         "deadwax for \(device == .iPhone ? "iPhone" : device.noun) \(version)"
     }
 
+    /// (The Apple TV, T0) The Debug line under its one screen: the output as tvOS gives it to the app - its rate, and how
+    /// long a buffer (and in frames of that rate) - then the song's own rate as the phone's Hi-res readout says it
+    /// (`song`, PlayerModel.readout), then the app. A rate of 0 is tvOS not having said one yet.
+    public static func tvLine(outputRate: Double, buffer: Double, song: String?, version: String) -> String {
+        var output = "Output not known yet"
+        if outputRate > 0 {
+            output = "Output \(RateWords.kHz(outputRate))"
+            if buffer > 0 {
+                let frames = Int((buffer * outputRate).rounded())
+                output += ", buffer \(String(format: "%.1f", buffer * 1000)) ms (\(frames) frames)"
+            }
+        }
+        return [output, song ?? "Nothing playing", footer(version: version, device: .tv)].joined(separator: " \u{00B7} ")
+    }
+
     /// A test song's row, downloaded: "on the phone", "on the Mac".
     public static func onThe(_ device: Device) -> String { "on the \(device.noun)" }
 
