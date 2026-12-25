@@ -46347,3 +46347,193 @@ in Title Case.
   after SwiftUI's onAppear (0.551 and 0.525 s after the sheet was asked for). On a phone it is UIKit's documented order,
   and not seen: check 1378 says what it would look like.
 - What a double-click on the Mac's button does was read from the gesture's code, not tried.
+
+## The Apple TV, T0: it signs in and plays (24 Dec)
+
+James asked for an Apple TV app on 24 Dec: listening only, for an Apple TV HD on tvOS 26.6.1, sent by TestFlight. The plan
+is deadwax-plans/tvos-app.md, this slice's start note tvos-t0-start-note.md. T0 is the proof and nothing more: a second
+target that takes the phone's models and its engine as they are, one plain screen that signs in, lists the albums and plays
+one, and a placeholder icon. Its look, its pages and its downloads are T1's and T2's. The app floor is tvOS 17, as the
+package's; nothing may need 27.
+
+Built as six commits, each of which builds the iPhone: the moves, Platform and `Device.tv`, the target, the screen and the
+icon, the runner and these notes, and testflight.sh `--tv` (below, "The Apple TV by TestFlight"). Nothing under
+DeadwaxAudio or CAudioRing changed in any of them.
+
+### The target
+
+- **DeadwaxTV** (ids DA…20 on in the .pbxproj; scheme DeadwaxTV; product Deadwax.app, bundle id net.lizardlounge.deadwax,
+  the iPhone's and the Mac's: one app record). It takes `ios/TV` and three of App's folders whole - Models, Look, Fonts -
+  and 28 of App's files by name. The iPhone's target takes `ios/App` with no exceptions, as before.
+- **Why files by name.** A synchronized folder can be given to a second target only whole, or less an exception list
+  (`membershipExceptions`). **A folder's name in that list does nothing, without a word**: the trial's first list named
+  folders and the target took every file of them. So the list names files, and check_project.py holds it: each one there,
+  none a folder, and exactly the 28.
+- **Config/TV.xcconfig** has what differs from Base.xcconfig and nothing else; **Config/Info-TV.plist** is the phone's less
+  the orientation, background task, document, icon and frame-rate keys, `audio` its only background mode. It keeps
+  NSLocalNetworkUsageDescription, though Apple's TN3179 lists tvOS as having no local network permission: harmless, and
+  there if that changes.
+- **check_project.py** holds all of it, and one thing it found the hard way: a `#available(iOS 26.0, *)` in a file the TV
+  takes is **true on every tvOS**, `*` being any other platform at its floor, so what is in it is called on a tvOS 17 that
+  hasn't it. Every such check in the files the target takes (read from the project) must name tvOS too.
+- **One switch by platform.** No `#if os(tvOS)` anywhere: `ios/TV` has a Platform of its own (TVPlatform.swift) and its own
+  AppTab, AppRoute and AppNavigation (TVNavigation.swift), so the target is the switch. Shared/Platform.swift, which names the
+  Mac's menus and the phone's pages, isn't in it.
+
+### What moved, and what Platform answers
+
+- **Eight pieces moved word for word** out of files of pages into files of their own, so the target could take them
+  without the pages: Shared/Palette.swift, Shared/PageRoutes.swift, Shared/BackgroundHold.swift, Shared/FindHooks.swift,
+  Shared/ShownCover.swift, EQ/EQShortWords.swift, Player/DeckEngineReading.swift - and out of Typeface the faces UIKit draws,
+  Shared/TypefaceUIKit.swift, which tvOS has no controls for. A script read both sides from git: each block is byte for
+  byte the block its old file lost.
+- **Platform gained** `keptFiles` (Application Support on the iPhone and the Mac, the folder it always was; **Caches on the
+  TV**, the one folder tvOS lets an app write), `freeSpace(at:)`, `followBattery()` and `batteryChanges`: each on the iPhone
+  and the Mac exactly the line it replaced.
+- **`Device.tv`** in Core. What T0's screen can show has the TV's own words (AppleTVTests holds them to name no phone, no
+  tap and no setting it hasn't). Elsewhere the TV says the phone's until its pages are made; every place:
+
+  | Core file, line as of this slice | what the TV would be told |
+  | --- | --- |
+  | DWLook.swift:81 | no words: the phone's measures |
+  | DownloadWords.swift:374, 375 | the Wi-Fi rows' "mobile data" |
+  | DownloadWords.swift:461, 470 | "Closing deadwax from the app switcher…", "this phone" |
+  | DownloadWords.swift:150, 388, 389, 415, 422 | "Waiting for Wi-Fi", "On Wi-Fi now.", "closed from the app switcher" |
+  | EQWords.swift:339, 431, 757 | "kept on this phone", "can't play on this phone", the share sheet's two items |
+  | EQWords.swift:29, 202, 789 | "Import from Files…", "which a phone doesn't have", "iPhone speaker" |
+  | EQOutputs.swift:61 | the iPhone's symbol for its speaker |
+  | SettingsCards.swift:235 | the phone's note about a card's ✕ |
+  | DebugWords.swift:33, 42 | "tap", and where the phone's log is read |
+  | EditAlbumPage.swift:475, 514 | "tap" |
+  | GetSettings.swift:204 | "When I tap Get" |
+  | Info.swift:342 | "from the tap to sound" |
+  | InstallExpiry.swift:53, 56 | "wasn't signed for a phone", "Run install.sh on the Mac" |
+  | LibraryCare.swift:432, ServerSettings.swift:1343 | nothing said about quitting |
+  | LibraryFollowWords.swift:102, 120, 128 | "Not charging", "ended by iOS" |
+  | MacFrame.swift:107 | no words: the phone's frame, and with it Now Playing |
+  | People.swift:502 | "from their next tap" |
+  | PlaylistDownloads.swift:506 | "tap the download button" |
+  | PullShuffle.swift:222 | "Nothing on this iPhone to play" |
+  | Requests.swift:746, 773 | "tap Get", "tap to try again" |
+  | TagEdit.swift:194 | "Tap a track's name" |
+
+  None is reachable from T0's screen: it shows none of those pages. EQWords.swift is one of the files
+  tests/test_ios_visual_tap.py held unchanged since the visualizers' tap; it gains a Device case in three switches of words
+  and no arithmetic. That test compares them only while the visualizers' commits alone have touched them, so **it skips for
+  good from here**, as it says it will.
+
+### The saved queue is left alone
+
+One queue is kept for each person - Navidrome's play queue and deadwax's record beside it - so a save from the TV would
+replace what the phone and the Mac resume. **`Resume.follows(on:)`** (Core) is true for the iPhone and the Mac and false for
+the TV, a switch with no default, and PlayerModel.serverChanged asks it before it makes the player's side, the routes or the
+ResumeController - the one place any of them is made. So the TV neither saves the queue nor picks it up: it opens with
+nothing playing. tests/test_ios_tv.py holds the guard ahead of all three and that nothing else names the queue's routes.
+
+### The screen (ios/TV)
+
+- **TVApp** makes what the phone's DeadwaxApp makes for what T0 uses, in its order: the damaged songs' leftovers swept, the
+  transport's word to Reachability, the covers told when deadwax is out of reach, a new person starting from nothing. The
+  scene's phases do what RootView's do.
+- **TVScreen** is the launch's gates in the phone's order: sign in, can't reach, the albums. **TVSignIn** is the phone's
+  sign-in by the same Core rules (SignInForm, SignInGate) in the system's controls. **TVAlbums** is LibraryModel's list as the
+  phone draws it, in its order and under its headers; an album chosen is asked for and played from its first song, the newest
+  choice alone.
+- **The remote's play/pause comes two ways to one toggle.** In the app the press comes to its views (`onPlayPauseCommand`);
+  from the Home Screen, Control Center, Siri or an iPhone's Remote it comes through the phone's NowPlayingController
+  (MPRemoteCommandCenter). Apple's news post for tvOS players says to take both, and not whether one press can come both
+  ways. **If Play/Pause seems to do nothing, both came**: take `onPlayPauseCommand` out of TVScreen.
+- **The Debug line** (Core's `DebugWords.tvLine`): the output's rate and buffer as AVAudioSession gives them, read each second,
+  the song's own rate (the phone's Hi-res readout) and the version.
+- **The type** is M PLUS 1 at tvOS's own text sizes (TVType), Typeface's being the phone's points.
+
+**What T0 does not do.** The TV neither saves nor picks up the queue, so it opens with nothing playing; a play there moves
+Navidrome's counts and Recently Played, goes on to Last.fm if James's Navidrome sends there, and is missing from deadwax's own
+play history until T2 (the history is kept in the download store, which T0 doesn't make). A play that can't be reported -
+deadwax out of reach as the song passes half - is lost for the same reason, and the player believes itself online
+throughout, as it learns otherwise from the download model. There is no Sign Out (deleting the app, or Change Address on the
+can't-reach screen), no Search, no artist's page, no Up Next, no EQ and nothing that manages; none of the screen's words say
+there is.
+
+### Where its files are
+
+tvOS lets an app write one folder, Caches, and may empty it while the app isn't running.
+
+| what | where | after tvOS empties Caches |
+| --- | --- | --- |
+| the server's address | UserDefaults, `ServerModel.addressKey` | kept |
+| the session | the Keychain (SessionKeychain, this device only) | kept |
+| the last /me (`me.json`) | Caches/deadwax | gone: the launch asks /me before it shows the albums, not behind them |
+| the album list (AlbumIndexFiles) | Caches/deadwax | gone: the list is asked for again, whole |
+| covers, streamed songs | Caches, as on the phone | gone: asked for again |
+| the EQ's settings, downloads | Caches/deadwax | nothing there in T0 |
+
+So what the person sees is a slower first screen. ServerModel.init reads the address from UserDefaults and the session from
+the Keychain; with no kept /me the launch is `.checking`, `start()` asks /me with that session, and the albums come. Never a
+sign-out, and the address is never asked again. With deadwax also out of reach at that launch it is the can't-reach screen
+where the kept list would have been.
+
+**The entitlements it relies on: the application-identifier alone.** SessionKeychain names no access group, so the item is
+kept under the app's own identifier, which any provisioning profile gives; no capability is asked for. An app signed without
+one can't keep the session: `--tv --export-only` reads the .ipa's back for that.
+
+### The icon
+
+ios/TV/TVIcon.xcassets, written by ios/scripts/make-tv-icon.py from make-icon.py's record: one brand assets set with a
+layered icon for the Home Screen (400x240 points at 1x and 2x) and one for the App Store (1280x768), each the record in
+front of a plain ground, and the Top Shelf's two pictures (1920x720 and 2320x720, at 1x and 2x). Every picture is its
+canvas's size to the pixel; the back layers and the Top Shelf's have no alpha channel at all. check_project.py holds each
+file. A placeholder: enough for Apple to take an upload.
+
+In the app as built (its Info.plist, and `assetutil --info` over Assets.car): CFBundleIcons' CFBundlePrimaryIcon is the string
+`Icon` - on tvOS a name, not the phone's dictionary - and TVTopShelfImage names `Shelf` and `ShelfWide`. Assets.car lists both
+layered icons under the one name `Icon`: idiom universal, 400x240, its two layers each at 1x and 2x, and idiom marketing,
+1280x768, its two at 1x; the back layers and all four Top Shelf pictures opaque.
+
+### Sizes, and the first place to look
+
+Unsigned Release builds with Xcode 27.3, each clean, from the same path; the binary, then its code (`__text`), in bytes:
+
+| | iPhone | its code | Mac | its code |
+| --- | --- | --- | --- | --- |
+| before (4ec5f6e1) | 70,021,952 | 17,345,892 | 71,986,280 | 17,587,588 |
+| commit 1, the moves | 70,024,832 | 17,345,956 | 71,989,208 | 17,587,652 |
+| commit 2, Platform and `Device.tv` | 70,026,280 | 17,348,096 | 71,990,664 | 17,589,752 |
+| commit 3, the target | 70,026,280 | 17,348,096 | not built |  |
+| commit 4, the screen | 70,026,688 | 17,348,896 | 71,991,128 | 17,590,556 |
+
+Two builds of commit 2's very same sources gave the same binary byte for byte, and commit 3's differs from them in 543 bytes
+of the file - its UUID and the order of two import slots, which the trial saw two builds of one source differ by too. So the
+target changed nothing in the iPhone's app. Commit 1 moves text and nothing else, and its code is 64 bytes longer: likely the
+moved types landing in other files' object code, not looked into. The rest is the third device's words and Platform's members.
+
+The Apple TV's: 20,399,456 bytes, 6,508,584 of them code, in an app of 31 MB (its fonts are 11 of them). Its derived data is
+0.4 GB and a clean build two to three minutes on this Mac, beside the iPhone's 0.7 GB and four to five.
+
+**`_swift_coroFrameAlloc`.** Built with Xcode 27.3, the TV's binary imports it weakly from libswiftCore: a symbol newer than the
+app's floor, which an older system may not have, and which must not be called there. Which tvOS first has it wasn't found.
+The iPhone's binary and the Mac's have the very same weak import, before this slice and after, and run - but nobody has seen
+the TV's run. **If the app won't launch on 26.6.1, look there first.**
+
+### Pinned
+
+- tests/test_ios_tv.py: the folders and files (each broken once in a copy of the tree and seen to say so), Info-TV.plist and
+  TV.xcconfig, the tvOS floor in every #available, the queue's guard, the icon's pictures, that every word the screen shows is
+  Core's, the remote's two ways, and that the scene does what RootView's does. Core's AppleTVTests: the TV's words, `follows`,
+  `tvLine`; and the ten tests that loop over every device were read one by one, not only run.
+- **28 tests of other pages failed on the trial; none was loosened or deleted.** 15 read text that moved, and read the file it
+  is in now; 3 looked for the old `#available(iOS 26.0, *)`; 2 are check_project's; 1 pinned Device at two; 1 read the
+  battery's lines, which are Platform's now; 1 is the engine files' comparison above, which skips; and 5 count or read the
+  Look folder, and pass as they were with Palette in Shared/ and not there.
+- ios.yml's macos job builds DeadwaxTV unsigned for the device and looks at what it made. The runner's Xcode is 26.6, whose
+  tvOS SDK has not compiled this target yet: the first run to do it is the check.
+
+### Not verified
+
+- **Nothing here has run on an Apple TV, or in a Simulator**: the target compiles, links and passes its checks. That it signs
+  in, plays gaplessly, plays on behind the Home Screen, and what the Debug line reads are James's to say (docs/ios.md, checks
+  1384-1400).
+- How the focus moves through the sign-in and the albums, and whether a list of hundreds of albums scrolls well on an Apple
+  TV HD.
+- Whether one press of Play/Pause can reach the app twice (above).
+- That the system's Now Playing shows the cover and takes seeking there as on the phone: it is the phone's code, untouched.

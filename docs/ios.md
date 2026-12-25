@@ -83,6 +83,12 @@ panels in a window that resizes freely, with the Mac's menus and keys - installe
 and never running out. It has run on a Mac since 17 Nov; what is still to check there is in [The Mac
 app](#the-mac-app).
 
+**An Apple TV, begun (24 Dec).** An app of its own for the Apple TV, for listening alone: tvOS 17 or later, the same
+engine, the same account. So far it is a proof - sign in, your albums in a list, one played with no gap between its songs,
+the remote's Play/Pause, and a line at the bottom saying what the Apple TV plays at. It doesn't pick up or change what your
+phone was playing. **Nobody has seen it run yet**: it will come by TestFlight, and [the checks](#the-apple-tvs-first-build-1384-1400)
+say what to look for.
+
 The app talks only to deadwax, never to Navidrome, through deadwax's own routes, so the phone never
 needs the Navidrome account deadwax itself uses. With logins on, you sign in with your own Navidrome
 user name and password: the password goes to deadwax, and isn't kept on the phone.
@@ -13264,6 +13270,65 @@ didn't work, so it says so too. Every other one ends in **Cancel** or in closing
   press opened nothing stands under the row, the row reads it too. In the question, the title and each
   sentence are read, "There is no undo." the last, then Get and Replace. In the sources somebody left out reads why, and
   has no Get among its actions.
+
+#### The Apple TV's first build (1384-1400)
+
+deadwax for Apple TV, 0.13 (the first build TestFlight offers for tvOS), with any deadwax 3.0 or later. It is a proof: one
+plain screen to sign in, choose an album and hear it, in the system's own look, with a placeholder icon. No search, no Up
+Next, no Sign Out, nothing to manage. **Not verified anywhere yet, and nobody has seen any of it**: built and read in the
+code, never run on an Apple TV. All of these are on the Apple TV unless they say otherwise.
+
+- **1384 It opens.** **Not done yet - nobody has seen this.** Install it from TestFlight on the Apple TV and open it:
+  "deadwax", "Sign in with your music server (Navidrome) account.", an address, a name and a password. If it closes at once, or never shows a screen, that is the answer
+  that matters most: say so, with what tvOS or TestFlight says.
+- **1385 Its icon.** **Not done yet - nobody has seen this.** On the Home Screen, a record with a purple label on near
+  black; as you move onto it the record shifts in front of its ground. In the top row, the picture above the icons is the
+  same record. A placeholder: only say if either is blank, cut off or blurred.
+- **1386 Signing in.** **Not done yet - nobody has seen this.** Type the address you open deadwax at, with `http://`, and
+  press **Check**: it says deadwax answered, and to sign in. Then your name and password, and **Sign In**: your albums. Try
+  a wrong password first: it says so, and the password is empty again. Say how typing was, and whether an iPhone nearby
+  offered to do it.
+- **1387 Nothing asked about the network.** **Not done yet - nobody has seen this.** Between Check and your albums, tvOS
+  asks nothing about your local network. Say if it does, with its words.
+- **1388 Your albums.** **Not done yet - nobody has seen this.** The same albums as the phone's Library, in the order it
+  opens with and under the same headers. Swipe down through them, to the end if you can: say if it stutters, jumps, or
+  loses its place.
+- **1389 One plays.** **Not done yet - nobody has seen this.** Press an album: its name and "Loading…", then its first song
+  plays, with its title and artist under the list and **Pause** beside them. Press another while the first is loading: only
+  the second plays.
+- **1390 No gap.** **Not done yet - nobody has seen this.** The beep album, or one whose songs run into each other: let a
+  song end by itself. The next begins with no gap, click or lost moment - as on the phone.
+- **1391 Play/Pause on the remote.** **Not done yet - nobody has seen this.** With the app in front press Play/Pause once:
+  it pauses. Once more: it plays. Five times, slowly. **If a press seems to do nothing, or stops and starts at once, tell
+  me**: it was heard twice.
+- **1392 Behind the Home Screen.** **Not done yet - nobody has seen this.** While it plays go to the Home Screen: the music
+  goes on, into the next song too. Play/Pause works from there, and Control Center shows the song, its artist and its
+  cover, with next and previous. If you use the Remote on an iPhone, the same there.
+- **1393 The Debug line.** **Not done yet - nobody has seen this.** At the bottom of the screen. Read it to me while a CD
+  album plays, then while a 24-bit 96 kHz (or higher) one does: "Output … kHz, buffer … ms (… frames)", then the song's own
+  rate, then the version. Say what the Apple TV plays through (the TV, a receiver, headphones), and its Settings > Video and
+  Audio > Audio Format.
+- **1394 A long play.** **Not done yet - nobody has seen this.** Leave an album playing for an hour or more, the screen
+  saver coming on: it plays to its end. Then put the Apple TV to sleep while it plays, and wake it: say what it did.
+- **1395 The phone's queue is its own.** (The Apple TV and a phone.) **Not done yet - nobody has seen this.** Play something
+  on the phone, pause it part-way and close deadwax there. Play another album on the Apple TV for a few minutes. Open
+  deadwax on the phone: it has its own song back, where you left it - not the Apple TV's. Then close deadwax on the Apple TV
+  and open it: it opens with nothing playing.
+- **1396 What it counts.** (The Apple TV, then Navidrome.) **Not done yet - nobody has seen this.** An album played on the
+  Apple TV is in Navidrome's Recently Played (and on Last.fm, if your Navidrome sends there). It isn't in deadwax's play
+  history yet: that comes later.
+- **1397 It stays signed in.** **Not done yet - nobody has seen this.** Close it (press the TV button twice, swipe it away)
+  and open it: your albums, nothing asked. The same after the Apple TV has restarted, and in a week or two - when tvOS has
+  cleared its files the first screen may take longer, and that is all.
+- **1398 deadwax out of reach.** **Not done yet - nobody has seen this.** Stop the deadwax container, then open the app
+  afresh: "Can't reach deadwax…", with **Try Again** and **Change Address**. Start it again and press Try Again: your
+  albums. Nothing on that screen should tell you to do something with a phone.
+- **1399 VoiceOver.** **Not done yet - nobody has seen this.** With VoiceOver on: each field and button says its name, an
+  album its name and artist, and Play or Pause which it will do.
+- **1400 The phones and the Mac are as they were.** (All three.) **Not done yet - nobody has seen this.** Code they share
+  with the Apple TV was moved. After their next build: your downloads are all there, the EQ is as you set it, you're still
+  signed in, and deadwax's own type is everywhere it was. On Green Anole, then on Ethan's phone (or "not done yet"), then
+  the Mac.
 
 ## What it can't do yet
 

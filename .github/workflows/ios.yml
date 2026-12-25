@@ -3,7 +3,8 @@ name: iOS
 # The iPhone app (ios/, notes/ios.md): DeadwaxKit's tests on Linux and on macOS, and an UNSIGNED
 # device build of the app - the only place the Apple-only code (SwiftUI, AVFAudio, MediaPlayer) is
 # compiled before James builds it, since nothing on Linux can. Signing happens only on James's Mac
-# (ios/scripts/install.sh), which asks this workflow's result for the commit it builds.
+# (ios/scripts/install.sh), which asks this workflow's result for the commit it builds. (24 Dec) The Mac's and the
+# Apple TV's builds the same way, beside it.
 #
 # Only for commits that touch the app: the server's own checks are tests.yml's (which also runs
 # tests/test_ios_*.py - the app's contract with the server's routes and the install helper).
@@ -246,3 +247,41 @@ jobs:
           test "$(plutil -extract NSSupportsSuddenTermination raw "$plist")" = false
           test "$(plutil -extract UIBackgroundModes.0 raw "$plist")" = audio
           test -z "$(plutil -extract LSSupportsOpeningDocumentsInPlace raw "$plist" 2>/dev/null || true)"
+
+      # The Apple TV app (notes/ios.md "The Apple TV, T0: it signs in and plays"): a target of its own, DeadwaxTV, built
+      # unsigned for the device - so what only tvOS refuses (an API it hasn't, a file of the phone's its target takes) is
+      # seen before anyone sends it. No Simulator, and no Apple TV: what it does on one is James's to check (docs/ios.md).
+      - name: The Apple TV app, an unsigned device build
+        id: build-tv
+        if: ${{ !cancelled() }}
+        run: |
+          xcodebuild -project ios/Deadwax.xcodeproj -scheme DeadwaxTV -configuration Release \
+            -destination 'generic/platform=tvOS' -derivedDataPath build-tv \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+
+      - name: What the Apple TV build made
+        if: ${{ !cancelled() && steps.build-tv.outcome == 'success' }}
+        run: |
+          app=build-tv/Build/Products/Release-appletvos/Deadwax.app
+          plist="$app/Info.plist"
+          ls -la "$app"
+          plutil -p "$plist"
+          # one test a line, as above
+          test "$(lipo -archs "$app/Deadwax")" = arm64
+          test "$(plutil -extract CFBundleIdentifier raw "$plist")" = net.lizardlounge.deadwax
+          test "$(plutil -extract CFBundleShortVersionString raw "$plist")" = 0.13
+          test "$(plutil -extract DTPlatformName raw "$plist")" = appletvos
+          test "$(plutil -extract MinimumOSVersion raw "$plist")" = 17.0
+          test "$(plutil -extract UIDeviceFamily raw "$plist")" = 1
+          test "$(plutil -extract UIDeviceFamily.0 raw "$plist")" = 3
+          test "$(plutil -extract UIBackgroundModes raw "$plist")" = 1
+          test "$(plutil -extract UIBackgroundModes.0 raw "$plist")" = audio
+          test "$(plutil -extract ITSAppUsesNonExemptEncryption raw "$plist")" = false
+          test "$(plutil -extract NSAppTransportSecurity.NSAllowsArbitraryLoads raw "$plist")" = true
+          test -f "$app/PrivacyInfo.xcprivacy"
+          # the layered icon and the Top Shelf's pictures, compiled from its catalog and named in the built Info.plist
+          # (check_project.py holds the pictures themselves)
+          test -f "$app/Assets.car"
+          test "$(plutil -extract CFBundleIcons.CFBundlePrimaryIcon raw "$plist")" = Icon
+          test "$(plutil -extract TVTopShelfImage.TVTopShelfPrimaryImage raw "$plist")" = Shelf
+          test "$(plutil -extract TVTopShelfImage.TVTopShelfPrimaryImageWide raw "$plist")" = ShelfWide

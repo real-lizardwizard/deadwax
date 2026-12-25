@@ -462,3 +462,19 @@ def test_the_tv_says_its_words_from_core():
     for name, code in tv_code().items():
         for words in re.findall(r"Button\(((?:[^(){}]|\([^()]*\))*)\) \{", code):
             assert ".titled" in words or "PlayerWords.playPause" in words, (name, words)
+
+
+def test_githubs_runner_builds_the_tv_unsigned():
+    """ios.yml's macos job builds DeadwaxTV for the device beside the others, with signing off and no Simulator, and then looks
+    at the app it made - by the names check_project's catalog gives its pictures."""
+    text = (REPO / ".github" / "workflows" / "ios.yml").read_text(encoding="utf-8")
+    macos = text.split("runs-on: macos-latest", 1)[1]
+    build = macos.split("- name: The Apple TV app, an unsigned device build", 1)[1].split("- name:", 1)[0]
+    for wanted in ("-project ios/Deadwax.xcodeproj -scheme DeadwaxTV -configuration Release", "'generic/platform=tvOS'",
+                   "CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build"):
+        assert wanted in build, wanted
+    assert "imulator" not in build and "xcodebuild -download" not in text
+    made = macos.split("- name: What the Apple TV build made", 1)[1]
+    assert "steps.build-tv.outcome == 'success'" in made and "id: build-tv" in build
+    for wanted in ('UIDeviceFamily.0 raw "$plist")" = 3', 'MinimumOSVersion raw "$plist")" = 17.0', "= Icon\n", "= Shelf\n", "= ShelfWide\n"):
+        assert wanted in made, wanted
