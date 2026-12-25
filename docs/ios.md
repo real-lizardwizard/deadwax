@@ -489,8 +489,9 @@ The same run for the Apple TV's app, one platform a run (`--mac` and `--tv` toge
 - **After `--tv --export-only`** it opens the `.ipa` and lists its entitlements and its profile, your team's id shown as
   `<team>`. If the app wasn't given its own identifier it says so and stops - it couldn't keep a sign-in: don't send that one.
 - **Its names are its own** (`deadwax-tv-…` in `archives`, `tv-…` in `export`), and its lines in `sent.txt` end in `tvos`. Its
-  build numbers must rise across all its versions, as the Mac's; no platform's lines stop another's run. A `--tv` run never
-  prints the team's id.
+  build numbers must rise across all its versions, as the Mac's; no platform's lines stop another's run. What a `--tv` run
+  prints has `<team>`, `<email>` and `<name>` where Xcode's words hold your team's id, your Apple Account's address or the name
+  on a certificate; the log it names has them all.
 
 **Not tried against Apple yet**: no Apple TV build has been exported or sent.
 

@@ -36,8 +36,9 @@ network). Nothing here reaches Apple or GitHub:
   - (24 Dec) --tv, the Apple TV's app (notes/ios.md "The Apple TV by TestFlight"): never with --mac; its archive unsigned,
     checked before any question - its pictures by the names in its Info.plist; its questions, with what the first export
     and the first upload make; its own guard and names; what --export-only's .ipa was signed with, read back with the
-    team id shown as <team>, and a stop when its application-identifier isn't the team's own; and the iPhone's and the
-    Mac's dry runs line for line what the script before it printed.
+    team id shown as <team>, and a stop when its application-identifier isn't the team's own; nobody named in what it
+    prints of a failure; and the iPhone's and the Mac's dry runs, and their failures, line for line what the script
+    before it printed.
 """
 
 import json
@@ -188,7 +189,8 @@ while [ $# -gt 0 ]; do
     shift
 done
 if [ "$action" = archive ]; then
-    if [ -n "${{FAKE_ARCHIVE_FAILS:-}}" ]; then echo "error: No signing certificate \\"iOS Distribution\\" found"; exit 65; fi
+    if [ -n "${{FAKE_ARCHIVE_FAILS:-}}" ]; then echo "error: No signing certificate \\"iOS Distribution\\" found"
+        [ -z "${{FAKE_SAYS:-}}" ] || cat "$FAKE_SAYS"; exit 65; fi
     app="$archive/Products/Applications/Deadwax.app"
     case "$destination" in *"Mac Catalyst"*)
         {sys.executable} {tmp_path}/make_mac.py "$app" "${{version:-0.13}}" "$build" {PRIVACY}
@@ -219,6 +221,7 @@ if [ "$action" = export ]; then
         echo "error: exportArchive: Asset validation failed"
         echo "ITMS-90713: Missing Info.plist value - the test's own words"
         echo "error: No profiles for team {TEAM}"
+        [ -z "${{FAKE_SAYS:-}}" ] || cat "$FAKE_SAYS"
         exit 70
     fi
     mkdir -p "$exported"
@@ -1466,9 +1469,55 @@ def test_apples_refusal_of_the_tv_never_prints_the_team(mac):
     assert f"error: No profiles for team {TEAM}" in mac.run(answers="y\n", export_fails=1).stderr
 
 
-def test_the_iphones_and_the_macs_dry_runs_are_what_they_were(tmp_path):
-    """Every line of them, from the script and its helper before --tv (4ec5f6e1) and from today's, each in a tree of its own
-    made the same way; the commit and the temporary folder, which differ from tree to tree, put as words."""
+# (24 Dec) What Xcode's log says when it refuses, in the shapes it says it: (as it said it, as a --tv run shows it). The people,
+# the addresses and the teams are made up
+XCODE_SAYS = [
+    ('    Signing Identity:     "Apple Development: A Tester (ZZ99ZZ99ZZ)"', '    Signing Identity:     "Apple Development: <name>"'),
+    (f'error: "Apple Distribution: Test & Sons (Records) Ltd ({TEAM})" isn\'t in team {TEAM}',
+     'error: "Apple Distribution: <name>" isn\'t in team <team>'),
+    (f'error: Apple Distribution: A Tester ({TEAM}) has expired', "error: Apple Distribution: <name> has expired"),
+    ("error: Apple Development: A Tester has expired", "error: Apple Development: <name>"),
+    ("error: Apple Development: a.tester@example.com (ZZ99ZZ99ZZ)", "error: Apple Development: <name>"),
+    ('error: Your session for "a_tester+dev@mail.example.co.uk" has expired (a@b.example).',
+     'error: Your session for "<email>" has expired (<email>).'),
+    #? nothing a person is named in is as Xcode said it
+    ('error: No "Apple Distribution" signing certificate: invalid', 'error: No "Apple Distribution" signing certificate: invalid'),
+    ("error: Icon-Back@2x.png invalid, @rpath/libswiftCore.dylib", "error: Icon-Back@2x.png invalid, @rpath/libswiftCore.dylib"),
+]
+
+
+@pytest.mark.parametrize("fails", ["archive_fails", "export_fails"])
+def test_a_tv_run_that_fails_names_nobody(mac, fails):
+    """Xcode's own lines, quoted when the archive or the export fails, hold the certificate's owner and the Apple Account's
+    address. The log on this Mac keeps them; what is printed can be shown to anyone."""
+    says = mac.tmp / "says"
+    says.write_text("".join(line + "\n" for line, _ in XCODE_SAYS), encoding="utf-8")
+    ran = mac.run("--tv", answers="y\n", says=says, **{fails: 1})
+    assert ran.returncode == 1
+    for line, shown in XCODE_SAYS:
+        assert shown + "\n" in ran.stderr, (line, shown)
+    for word in ("A Tester", "a.tester", "a_tester", "Records", "ZZ99ZZ99ZZ", "example.co", "b.example", TEAM):
+        assert word not in said(ran), word
+    log = mac.sent.parent / ("last-tv-archive.log" if fails == "archive_fails" else "last-tv-export.log")
+    assert all(line in log.read_text(encoding="utf-8") for line, _ in XCODE_SAYS)
+    #? the iPhone's and the Mac's: every line as Xcode said it
+    for platform in ((), ("--mac",)):
+        ran = mac.run(*platform, answers="y\n", says=says, **{fails: 1})
+        assert ran.returncode == 1 and all(line + "\n" in ran.stderr for line, _ in XCODE_SAYS), said(ran)
+
+
+def test_a_byte_that_isnt_text_stops_nothing():
+    #? this Mac's sed, in a UTF-8 locale, stops at one with "illegal byte sequence" and the words after it are lost
+    function = re.search(r"^shown\(\) \{\n.*?^\}\n", (SCRIPTS / "testflight.sh").read_text(encoding="utf-8"), re.S | re.M).group(0)
+    said_by_it = b"error: b\xffd\nerror: Apple Distribution: \xc3\x89 T\xffster (ZZ99ZZ99ZZ)\nteam " + TEAM.encode() + b"\n"
+    for tv, shown in ((1, b"error: b\xffd\nerror: Apple Distribution: <name>\nteam <team>\n"), (0, said_by_it)):
+        ran = subprocess.run(["bash", "-c", f"tv={tv}; team={TEAM}; shown_team='<team>'\n{function}shown"], input=said_by_it,
+                             capture_output=True, env=dict(os.environ, LC_ALL="en_US.UTF-8"), check=True)
+        assert ran.stdout == shown
+
+
+def _before_and_now(tmp_path) -> dict[str, FakeMac]:
+    """The script and its helper before --tv (4ec5f6e1), and today's, each in a tree of its own made the same way."""
     before = {}
     for name in ("testflight.sh", "install_helper.py"):
         shown = subprocess.run(["git", "-C", str(REPO_ROOT), "show", f"4ec5f6e189d694c65c0c9624ee8be47e6c8ac528:ios/scripts/{name}"],
@@ -1476,7 +1525,7 @@ def test_the_iphones_and_the_macs_dry_runs_are_what_they_were(tmp_path):
         if shown.returncode != 0:
             pytest.skip("this checkout hasn't the commit before --tv (a shallow clone, or an export)")
         before[name] = shown.stdout
-    printed = []
+    trees = {}
     for folder, scripts in (("before", before), ("now", {})):
         (tmp_path / folder).mkdir()
         tree = FakeMac(tmp_path / folder)
@@ -1486,17 +1535,41 @@ def test_the_iphones_and_the_macs_dry_runs_are_what_they_were(tmp_path):
         tree.git("add", ".")
         tree.git("commit", "-qm", "second")
         tree.git("push", "-q", "origin", "ios")
+        trees[folder] = tree
+    return trees
+
+
+def _as_words(tree: FakeMac, text: str) -> str:
+    """The commit and the temporary folders, which differ from tree to tree, put as words."""
+    text = text.replace(str(tree.tmp), "<tmp>").replace(tree.git("rev-parse", "HEAD")[:7], "<commit>")
+    return re.sub(r"deadwax-testflight\.\w{6}", "<scratch>", text)
+
+
+def test_the_iphones_and_the_macs_dry_runs_are_what_they_were(tmp_path):
+    """Every line of them, from the script before --tv and from today's."""
+    printed = []
+    for tree in _before_and_now(tmp_path).values():
         said_by_it = []
         for rows in ((), ("0.13.1\t13.1\tabc\t2026-12-24 10:00 UTC\tmacos",), ("0.13.1\t13.999\tabc\t2026-12-24 10:00 UTC",)):
             mac_sent(tree, *rows)
             for platform in ((), ("--mac",)):
                 for mode in ((), ("--archive-only",), ("--export-only",)):
                     ran = tree.run(*platform, *mode, "--dry-run")
-                    text = f"{platform} {mode} {ran.returncode}\n{ran.stdout}\n-- stderr\n{ran.stderr}"
-                    text = text.replace(str(tree.tmp), "<tmp>").replace(tree.git("rev-parse", "HEAD")[:7], "<commit>")
-                    said_by_it.append(re.sub(r"deadwax-testflight\.\w{6}", "<scratch>", text))
+                    said_by_it.append(_as_words(tree, f"{platform} {mode} {ran.returncode}\n{ran.stdout}\n-- stderr\n{ran.stderr}"))
         printed.append(said_by_it)
     assert len(printed[0]) == 18 and all("would archive: " in text or "isn't above" in text for text in printed[0])
+    assert printed[0] == printed[1]
+
+
+def test_the_iphones_and_the_macs_failures_are_what_they_were(tmp_path):
+    """What they say when the archive or the export fails, word for word as the script before --tv said it."""
+    says = tmp_path / "says"
+    says.write_text("".join(line + "\n" for line, _ in XCODE_SAYS), encoding="utf-8")
+    printed = []
+    for tree in _before_and_now(tmp_path).values():
+        printed.append([_as_words(tree, tree.run(*platform, answers="y\n", says=says, **{fails: 1}).stderr)
+                        for platform in ((), ("--mac",)) for fails in ("archive_fails", "export_fails")])
+    assert len(printed[0]) == 4 and all("Stopped: " in text and XCODE_SAYS[0][0] in text for text in printed[0])
     assert printed[0] == printed[1]
 
 

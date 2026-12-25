@@ -46375,7 +46375,8 @@ DeadwaxAudio or CAudioRing changed in any of them.
   there if that changes.
 - **check_project.py** holds all of it, and one thing it found the hard way: a `#available(iOS 26.0, *)` in a file the TV
   takes is **true on every tvOS**, `*` being any other platform at its floor, so what is in it is called on a tvOS 17 that
-  hasn't it. Every such check in the files the target takes (read from the project) must name tvOS too.
+  hasn't it. Every such check in the files the target takes (read from the project) and in DeadwaxKit/Sources, which it
+  links, must name tvOS too, whether it is written on one line or over several. The package has none today.
 - **One switch by platform.** No `#if os(tvOS)` anywhere: `ios/TV` has a Platform of its own (TVPlatform.swift) and its own
   AppTab, AppRoute and AppNavigation (TVNavigation.swift), so the target is the switch. Shared/Platform.swift, which names the
   Mac's menus and the phone's pages, isn't in it.
@@ -46596,8 +46597,11 @@ and build from the commit's count, the questions' machinery, the export's option
   first, "(none)" for one it hasn't - and the profile's name, platform, kind and end. It stops with a sentence when the
   application-identifier is missing or isn't `<team>.net.lizardlounge.deadwax`: the sign-in is kept under it. A full send
   leaves no .ipa to read, so the first `--tv` run should be this one.
-- **A `--tv` run never prints the team id**: `<team>` in its place, in the options, in Xcode's and Apple's own words and in
-  the .ipa's.
+- **What a `--tv` run prints can be shown to anyone**: `<team>` for the team id, `<email>` for an address and `Apple
+  Distribution: <name>` (or Development) for whom a certificate is made out to, in the options, in Xcode's and Apple's own
+  words when the archive or the export fails and, for the team, in the .ipa's. Those are the shapes Xcode's log is known to
+  hold; a name anywhere else in it, or in a path, is printed as it is. The log on the Mac keeps everything. The iPhone's and
+  the Mac's words go through `cat`: a failed run of each says what it said before `--tv`, word for word.
 
 The iPhone's and the Mac's dry runs are what they were, line for line (eighteen runs of the script at 4ec5f6e1 and of this
 one, compared in the test). That test needs 4ec5f6e1, so it is skipped on GitHub's shallow checkout.

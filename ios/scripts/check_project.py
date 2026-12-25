@@ -45,9 +45,10 @@ Checks the iPhone app's project files without Xcode - what can be checked on Lin
     ignores a folder's name in that list without a word, so what is in it is just not built); the iPhone's target with
     no exceptions at all, so all of App/ and nothing else is its; no two resources of one name in the TV's bundle;
     TV.xcconfig line for line (TV_XCCONFIG); Info-TV.plist Info.plist with exactly the TV's differences (TV_PLIST); the
-    package's own floor for tvOS; and in every Swift file the project gives the TV, no `#available(iOS ...)` or
-    `@available(iOS ...)` that doesn't name tvOS in the same check: on tvOS the `*` answers for it, so the branch is
-    taken on a tvOS that hasn't what is in it; and its asset catalog, TV/TVIcon.xcassets, as make-tv-icon.py writes it
+    package's own floor for tvOS; and in every Swift file the project gives the TV, and the package's own (its app links
+    the same Core and engine), no `#available(iOS ...)` or `@available(iOS ...)` - on one line or split over several -
+    that doesn't name tvOS in the same check: on tvOS the `*` answers for it, so the branch is taken on a tvOS that
+    hasn't what is in it; and its asset catalog, TV/TVIcon.xcassets, as make-tv-icon.py writes it
     (check_tv_icon): the layered icon at both its sizes and the two Top Shelf pictures, each its canvas's size to the
     pixel, the back layers and the Top Shelf's with no alpha channel.
 
@@ -163,7 +164,7 @@ TV_CATALOG, TV_BRAND = "TV/TVIcon.xcassets", "TVIcon.brandassets"
 TV_ICONS = [("IconStore", "primary-app-icon", (1280, 768), (1,)), ("Icon", "primary-app-icon", (400, 240), (1, 2))]
 TV_SHELVES = [("ShelfWide", "top-shelf-image-wide", (2320, 720), (1, 2)), ("Shelf", "top-shelf-image", (1920, 720), (1, 2))]
 TV_LAYERS = {"Front": 6, "Back": 2}                                 # a PNG's colour types: RGBA, and RGB with no alpha
-# a Swift availability check, and what it names
+# a Swift availability check, and what it names - which may be over several lines
 AVAILABLE = re.compile(r"[#@](?:un)?available\s*\(([^)]*)\)")
 
 # (TestFlight, step 2) The phone's icon: the one asset catalog, its one icon set, and that set's one image - as
@@ -449,20 +450,25 @@ def target_files(objects: dict, target: tuple) -> list:
 
 
 def check_tv_files(problems: list, files: list) -> None:
-    """(T0) What the files the project gives the TV must hold: no availability check that names iOS and not tvOS (the `*`
-    answers for tvOS: `#available(iOS 26.0, *)` is true on tvOS 17, whose lines after it then aren't there), and no two
-    resources of one name, which would both land at the bundle's root."""
+    """(T0) What the files the project gives the TV must hold, and the package's, which it links: no availability check that
+    names iOS and not tvOS (the `*` answers for tvOS: `#available(iOS 26.0, *)` is true on tvOS 17, whose lines after it
+    then aren't there); and no two resources of one name, which would both land at the bundle's root."""
     if not any(path.suffix == ".swift" for path in files):
         problems.append(f"the {TV_TARGET} target has no Swift files")
+    package = sorted((IOS / "DeadwaxKit" / "Sources").rglob("*.swift"))
+    if not package:
+        problems.append("there are no Swift files in DeadwaxKit/Sources to look through")
     seen: dict = {}
-    for path in files:
+    for path in files + package:
         where = path.relative_to(IOS).as_posix()
         if path.suffix == ".swift":
-            for number, line in enumerate(swift_code(path).splitlines(), 1):
-                for named in AVAILABLE.findall(line):
-                    if re.search(r"\biOS\b", named) and not re.search(r"\btvOS\b", named):
-                        problems.append(f"{where}:{number} asks for ({named.strip()}) and names no tvOS: the Apple TV "
-                                        "takes this file, and there the * says yes whatever tvOS it is")
+            code = swift_code(path)
+            for check in AVAILABLE.finditer(code):
+                named = " ".join(check.group(1).split())
+                if re.search(r"\biOS\b", named) and not re.search(r"\btvOS\b", named):
+                    number = code.count("\n", 0, check.start()) + 1
+                    problems.append(f"{where}:{number} asks for ({named}) and names no tvOS: the Apple TV "
+                                    "takes this file, and there the * says yes whatever tvOS it is")
         elif path.name in seen:
             problems.append(f"{path.name} twice in the TV's app ({seen[path.name]} and {where}) - both land at the "
                             "bundle's root")

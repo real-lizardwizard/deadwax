@@ -113,8 +113,16 @@ asks() {
     read -r answer || { answer=n; printf '\n' >&2; }
     case "$answer" in [yY]*) return 0 ;; *) return 1 ;; esac
 }
-# what a tool said, the team id in it shown as this run shows it (the iPhone's and the Mac's: as it is)
-shown() { sed "s/$team/$shown_team/g"; }
+# what a tool said, as this run shows it. The iPhone's and the Mac's: as it is. (24 Dec) The Apple TV's, whose words can be
+# shown to anyone: less the name a certificate is made out to, the email addresses (the Apple Account's is one) and the team
+# id. A picture's @2x isn't an address. LC_ALL=C: a byte that is no letter of the locale's stops sed, and the rest with it
+shown() {
+    [ "$tv" = 1 ] || { cat; return; }
+    LC_ALL=C sed -E -e 's/(Apple (Distribution|Development):) *[^"]*\([A-Z0-9]{10}\)/\1 <name>/g' \
+        -e 's/(Apple (Distribution|Development):) *[^ <"][^"]*/\1 <name>/g' \
+        -e 's/@([123]x\.)/@@\1/g' -e 's/[^][:space:]"<>(){}[,;:=@]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+/<email>/g' -e 's/@@([123]x\.)/@\1/g' \
+        -e "s/$team/$shown_team/g"
+}
 free_space() { df -h "$HOME" | awk 'NR==2 {print $4 " free of " $2}'; }
 free_kb() { df -k "$HOME" | awk 'NR==2 {print $4}'; }
 
@@ -166,7 +174,7 @@ case "$team" in
     [A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9]) ;;
     *) stop "ios/Config/Local.xcconfig's DEVELOPMENT_TEAM isn't a team id (ten capital letters and digits)." ;;
 esac
-# (24 Dec) the Apple TV's run never prints the team id: its words can be shown to anyone
+# (24 Dec) the Apple TV's run never prints the team id: its words can be shown to anyone (shown, above)
 shown_team="$team"; [ "$tv" = 0 ] || shown_team="<team>"
 say "Signing with team $shown_team (for TestFlight, the team of your paid Apple Developer Program membership)."
 

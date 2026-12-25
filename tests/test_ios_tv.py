@@ -122,9 +122,9 @@ PBXPROJ, SCHEMES = "Deadwax.xcodeproj/project.pbxproj", "Deadwax.xcodeproj/xcsha
 
 @pytest.fixture
 def tree(tmp_path, monkeypatch):
-    """ios/ copied - its project, its settings, the files the TV may take and its own, the package's manifest - with
-    check_project.py pointed at the copy: a function that says what it finds there. The fonts and pictures by name alone
-    (10 MB of them, once a case)."""
+    """ios/ copied - its project, its settings, the files the TV may take and its own, the package's manifest and one folder
+    of its code - with check_project.py pointed at the copy: a function that says what it finds there. The fonts and
+    pictures by name alone (10 MB of them, once a case)."""
     def copied(source: str, to: str) -> None:
         if source.endswith((".ttf", ".png")):
             Path(to).touch()
@@ -134,7 +134,8 @@ def tree(tmp_path, monkeypatch):
     for folder in ("App", "Config", "TV", "Deadwax.xcodeproj"):
         shutil.copytree(IOS / folder, tmp_path / folder, copy_function=copied, ignore=shutil.ignore_patterns(
             "Local.xcconfig", "device", "xcuserdata", ".DS_Store", "Mac", "Root", "Icon", "Turntable"))
-    (tmp_path / "DeadwaxKit").mkdir()
+    (tmp_path / "DeadwaxKit" / "Sources" / "DeadwaxCore").mkdir(parents=True)
+    shutil.copy(IOS / "DeadwaxKit" / "Sources" / "DeadwaxCore" / "Resume.swift", tmp_path / "DeadwaxKit" / "Sources" / "DeadwaxCore")
     shutil.copy(IOS / "DeadwaxKit" / "Package.swift", tmp_path / "DeadwaxKit")
     monkeypatch.setattr(project, "IOS", tmp_path)
     monkeypatch.setattr(project, "PROJECT", tmp_path / "Deadwax.xcodeproj")
@@ -278,6 +279,13 @@ _LAST = "				URLSessionTransport.swift,\n"
      "App/Look/New.swift:2 asks for (iOS 18.0) and names no tvOS"),
     (_write("App/Models/New.swift", "@available(iOS 18.0, macCatalyst 18.0, *)\nstruct S {}\n"), "App/Models/New.swift:1 asks for"),
     (_write("TV/New.swift", "let a = if #available(iOS 26, *) { 1 } else { 0 }\n"), "TV/New.swift:1 asks for (iOS 26, *)"),
+    #? split over lines, a comment among them, and said once at the line it starts on; and in the package, which the TV links
+    (_write("App/Look/New.swift", "func f() {\n    if #available(\n        iOS 26.0, // the glass (its own)\n        *\n    ) { }\n}\n"),
+     "App/Look/New.swift:2 asks for (iOS 26.0, *) and names no tvOS"),
+    (_write("TV/New.swift", "@available\n(iOS 18.0,\n *)\nstruct S {}\n"), "TV/New.swift:1 asks for (iOS 18.0, *)"),
+    (_write("DeadwaxKit/Sources/DeadwaxCore/New.swift", "\nfunc f() { if #available(iOS 18.0, *) { } }\n"),
+     "DeadwaxKit/Sources/DeadwaxCore/New.swift:2 asks for (iOS 18.0, *)"),
+    (lambda root: shutil.rmtree(root / "DeadwaxKit" / "Sources"), "there are no Swift files in DeadwaxKit/Sources"),
     #? two resources of one name at the bundle's root
     (_write("TV/PrivacyInfo.xcprivacy", ""), "PrivacyInfo.xcprivacy twice in the TV's app (TV/PrivacyInfo.xcprivacy and App/PrivacyInfo.xcprivacy)"),
 ])
@@ -289,11 +297,11 @@ def test_a_target_that_drifted_is_said(tree, change, words):
 
 
 def test_a_check_that_names_both_or_only_a_comment_is_let_be(tree):
-    #? tvOS beside iOS, in either order; no iOS at all; a comment's; and a file the TV doesn't take
+    #? tvOS beside iOS, in either order, on another line; no iOS at all; a comment's; and a file the TV doesn't take
     root, problems = tree
     (root / "TV" / "New.swift").write_text(
         "// #available(iOS 26.0, *) is a trap here\nfunc f() {\n    if #available(tvOS 18.0, iOS 18.0, *) { }\n"
-        "    if #available(tvOS 26.0, *) { }\n}\n", encoding="utf-8")
+        "    if #available(tvOS 26.0, *) { }\n    if #available(\n        iOS 26.0,\n        tvOS 26.0, *) { }\n}\n", encoding="utf-8")
     (root / "App" / "Phone").mkdir(exist_ok=True)
     (root / "App" / "Phone" / "New.swift").write_text("func g() { if #available(iOS 26.0, *) { } }\n", encoding="utf-8")
     assert problems() == []
