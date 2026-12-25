@@ -10,6 +10,9 @@
 		DA0000000000000000000018 /* DeadwaxCore in Frameworks */ = {isa = PBXBuildFile; productRef = DA0000000000000000000016 /* DeadwaxCore */; };
 		DA0000000000000000000019 /* DeadwaxAudio in Frameworks */ = {isa = PBXBuildFile; productRef = DA0000000000000000000017 /* DeadwaxAudio */; };
 		DA000000000000000000001B /* DeadwaxTurntable in Frameworks */ = {isa = PBXBuildFile; productRef = DA000000000000000000001A /* DeadwaxTurntable */; };
+		DA000000000000000000002A /* DeadwaxCore in Frameworks */ = {isa = PBXBuildFile; productRef = DA0000000000000000000027 /* DeadwaxCore */; };
+		DA000000000000000000002B /* DeadwaxAudio in Frameworks */ = {isa = PBXBuildFile; productRef = DA0000000000000000000028 /* DeadwaxAudio */; };
+		DA000000000000000000002C /* DeadwaxTurntable in Frameworks */ = {isa = PBXBuildFile; productRef = DA0000000000000000000029 /* DeadwaxTurntable */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -18,12 +21,75 @@
 		DA0000000000000000000008 /* Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
 		DA0000000000000000000009 /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
 		DA000000000000000000000A /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		DA000000000000000000001C /* Deadwax.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Deadwax.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		DA000000000000000000001D /* TV.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = TV.xcconfig; sourceTree = "<group>"; };
+		DA000000000000000000001E /* Info-TV.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Info-TV.plist"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		DA000000000000000000002E /* Exceptions for "App" folder in "DeadwaxTV" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				AudioSessionController.swift,
+				Downloads/DownloadModel.swift,
+				Downloads/DownloadSession.swift,
+				Downloads/DownloadStore.swift,
+				Downloads/LibraryFollower.swift,
+				Downloads/PlaylistKeeper.swift,
+				EQ/EQModel.swift,
+				EQ/EQRouteReader.swift,
+				EQ/EQShortWords.swift,
+				EQ/EQStore.swift,
+				Manage/ScreenAwake.swift,
+				NowPlayingController.swift,
+				Player/DeckEngineReading.swift,
+				PrivacyInfo.xcprivacy,
+				SessionKeychain.swift,
+				SessionStore.swift,
+				Shared/BackgroundHold.swift,
+				Shared/Corners.swift,
+				Shared/CoverImage.swift,
+				Shared/FindHooks.swift,
+				Shared/Notice.swift,
+				Shared/PageRoutes.swift,
+				Shared/Palette.swift,
+				Shared/PictureFill.swift,
+				Shared/ShownCover.swift,
+				Shared/Typeface.swift,
+				SongFiles.swift,
+				URLSessionTransport.swift,
+			);
+			target = DA0000000000000000000020 /* DeadwaxTV */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		DA0000000000000000000006 /* App */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				DA000000000000000000002E /* Exceptions for "App" folder in "DeadwaxTV" target */,
+			);
 			path = App;
+			sourceTree = "<group>";
+		};
+		DA000000000000000000002F /* TV */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = TV;
+			sourceTree = "<group>";
+		};
+		DA0000000000000000000030 /* Models */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = App/Models;
+			sourceTree = "<group>";
+		};
+		DA0000000000000000000031 /* Look */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = App/Look;
+			sourceTree = "<group>";
+		};
+		DA0000000000000000000032 /* Fonts */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = App/Fonts;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -39,6 +105,16 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		DA0000000000000000000022 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DA000000000000000000002A /* DeadwaxCore in Frameworks */,
+				DA000000000000000000002B /* DeadwaxAudio in Frameworks */,
+				DA000000000000000000002C /* DeadwaxTurntable in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -46,6 +122,10 @@
 			isa = PBXGroup;
 			children = (
 				DA0000000000000000000006 /* App */,
+				DA000000000000000000002F /* TV */,
+				DA0000000000000000000030 /* Models */,
+				DA0000000000000000000031 /* Look */,
+				DA0000000000000000000032 /* Fonts */,
 				DA0000000000000000000004 /* Config */,
 				DA0000000000000000000003 /* Products */,
 			);
@@ -55,6 +135,7 @@
 			isa = PBXGroup;
 			children = (
 				DA0000000000000000000005 /* Deadwax.app */,
+				DA000000000000000000001C /* Deadwax.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -66,6 +147,8 @@
 				DA0000000000000000000008 /* Debug.xcconfig */,
 				DA0000000000000000000009 /* Release.xcconfig */,
 				DA000000000000000000000A /* Info.plist */,
+				DA000000000000000000001D /* TV.xcconfig */,
+				DA000000000000000000001E /* Info-TV.plist */,
 			);
 			path = Config;
 			sourceTree = "<group>";
@@ -98,6 +181,34 @@
 			productReference = DA0000000000000000000005 /* Deadwax.app */;
 			productType = "com.apple.product-type.application";
 		};
+		DA0000000000000000000020 /* DeadwaxTV */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = DA0000000000000000000024 /* Build configuration list for PBXNativeTarget "DeadwaxTV" */;
+			buildPhases = (
+				DA0000000000000000000021 /* Sources */,
+				DA0000000000000000000022 /* Frameworks */,
+				DA0000000000000000000023 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				DA000000000000000000002F /* TV */,
+				DA0000000000000000000030 /* Models */,
+				DA0000000000000000000031 /* Look */,
+				DA0000000000000000000032 /* Fonts */,
+			);
+			name = DeadwaxTV;
+			packageProductDependencies = (
+				DA0000000000000000000027 /* DeadwaxCore */,
+				DA0000000000000000000028 /* DeadwaxAudio */,
+				DA0000000000000000000029 /* DeadwaxTurntable */,
+			);
+			productName = DeadwaxTV;
+			productReference = DA000000000000000000001C /* Deadwax.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -110,6 +221,9 @@
 				TargetAttributes = {
 					DA000000000000000000000B = {
 						CreatedOnToolsVersion = 27.1;
+					};
+					DA0000000000000000000020 = {
+						CreatedOnToolsVersion = 27.3;
 					};
 				};
 			};
@@ -131,6 +245,7 @@
 			projectRoot = "";
 			targets = (
 				DA000000000000000000000B /* Deadwax */,
+				DA0000000000000000000020 /* DeadwaxTV */,
 			);
 		};
 /* End PBXProject section */
@@ -143,10 +258,24 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		DA0000000000000000000023 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		DA000000000000000000000C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DA0000000000000000000021 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -182,6 +311,20 @@
 			};
 			name = Release;
 		};
+		DA0000000000000000000025 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = DA000000000000000000001D /* TV.xcconfig */;
+			buildSettings = {
+			};
+			name = Debug;
+		};
+		DA0000000000000000000026 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = DA000000000000000000001D /* TV.xcconfig */;
+			buildSettings = {
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -199,6 +342,15 @@
 			buildConfigurations = (
 				DA0000000000000000000013 /* Debug */,
 				DA0000000000000000000014 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		DA0000000000000000000024 /* Build configuration list for PBXNativeTarget "DeadwaxTV" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DA0000000000000000000025 /* Debug */,
+				DA0000000000000000000026 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -224,6 +376,21 @@
 			productName = DeadwaxAudio;
 		};
 		DA000000000000000000001A /* DeadwaxTurntable */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = DA0000000000000000000015 /* XCLocalSwiftPackageReference "DeadwaxKit" */;
+			productName = DeadwaxTurntable;
+		};
+		DA0000000000000000000027 /* DeadwaxCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = DA0000000000000000000015 /* XCLocalSwiftPackageReference "DeadwaxKit" */;
+			productName = DeadwaxCore;
+		};
+		DA0000000000000000000028 /* DeadwaxAudio */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = DA0000000000000000000015 /* XCLocalSwiftPackageReference "DeadwaxKit" */;
+			productName = DeadwaxAudio;
+		};
+		DA0000000000000000000029 /* DeadwaxTurntable */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = DA0000000000000000000015 /* XCLocalSwiftPackageReference "DeadwaxKit" */;
 			productName = DeadwaxTurntable;

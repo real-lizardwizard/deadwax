@@ -1,0 +1,16 @@
+// deadwax for Apple TV - the DeadwaxTV target's own settings, over the project's (Base.xcconfig, through Debug or
+// Release.xcconfig), so what isn't here is the iPhone's: the bundle id, the version and the build, Swift's mode, and
+// the team (Local.xcconfig). check_project.py holds every line. See notes/ios.md, "The Apple TV, T0".
+
+SDKROOT = appletvos
+SUPPORTED_PLATFORMS = appletvos
+SUPPORTS_MACCATALYST = NO
+TARGETED_DEVICE_FAMILY = 3
+// the package's own floor for tvOS too (DeadwaxKit/Package.swift)
+TVOS_DEPLOYMENT_TARGET = 17.0
+
+// Info.plist with the TV's differences, which check_project.py names (TV_PLIST)
+INFOPLIST_FILE = Config/Info-TV.plist
+
+// the layered icon and the Top Shelf pictures: ios/TV/TVIcon.xcassets, TVIcon.brandassets
+ASSETCATALOG_COMPILER_APPICON_NAME = TVIcon
