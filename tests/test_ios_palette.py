@@ -155,9 +155,9 @@ def test_the_secondary_pill_turns_its_gradient_over_when_pressed():
     assert token(PLAYER_CSS, "pl-secondary-bg-active") == "var(--dw-secondary-bg-active)"
     assert ".pl-pill:active:not(:disabled) { background: var(--pl-secondary-bg-active); }" in PLAYER_CSS.read_text(
         encoding="utf-8")
-    palette = (REPO / "ios" / "App" / "DeadwaxApp.swift").read_text(encoding="utf-8")
+    palette = (REPO / "ios" / "App" / "Shared" / "Palette.swift").read_text(encoding="utf-8")
     pressed = re.search(r"static let secondaryFillPressed = LinearGradient\(colors: \[([^\]]*)\]", palette)
-    assert pressed, "DeadwaxApp.swift has no secondaryFillPressed"
+    assert pressed, "Palette.swift has no secondaryFillPressed"
     stops = re.findall(r"TurntablePalette\.(\w+)", pressed.group(1))
     assert stops == ["secondaryFillBottom", "secondaryFillTop"], stops
     # (R17's review) SecondaryPill is gone: the look button over the turntable turns the same gradient over
@@ -269,7 +269,7 @@ def test_every_system_bordered_button_is_squared():
 
 
 def palette_rgb(name: str) -> tuple[int, int, int]:
-    palette = (APP / "DeadwaxApp.swift").read_text(encoding="utf-8")
+    palette = (APP / "Shared" / "Palette.swift").read_text(encoding="utf-8")
     found = re.search(rf"static let {name} = Color\(red: 0x([0-9A-F]{{2}}) / 255, green: 0x([0-9A-F]{{2}}) / 255, "
                       rf"blue: 0x([0-9A-F]{{2}}) / 255\)\n", palette)
     assert found, f"Palette has no {name}"
@@ -291,7 +291,7 @@ def test_the_apps_own_bars_are_the_webs():
     assert palette_rgb("border") == hex_colour(token(THEME_CSS, "dw-border"))[:3]
     assert palette_rgb("text2") == hex_colour(token(THEME_CSS, "dw-text-2"))[:3]
     assert token(THEME_CSS, "dw-well") == "rgba(0, 0, 0, 0.2)"
-    palette = (APP / "DeadwaxApp.swift").read_text(encoding="utf-8")
+    palette = (APP / "Shared" / "Palette.swift").read_text(encoding="utf-8")
     assert "static let well = Color.black.opacity(0.2)\n" in palette
     #? (R4, after its review) the old bars' fills and grey, read by nothing once DWPalette's tabBarFace and tabItemText
     #? and MacPalette's playerFace drew the bars, are gone rather than kept for this test alone
@@ -382,7 +382,7 @@ def test_the_sources_sheet_is_drawn_in_the_webs_colours():
     assert palette_rgb("card") == hex_colour(token(THEME_CSS, "dw-card"))[:3]
     assert palette_rgb("best") == hex_colour(token(THEME_CSS, "dw-best"))[:3]
     assert palette_rgb("label") == hex_colour(token(THEME_CSS, "dw-text-label-color"))[:3]
-    palette = (APP / "DeadwaxApp.swift").read_text(encoding="utf-8")
+    palette = (APP / "Shared" / "Palette.swift").read_text(encoding="utf-8")
     for name, css in (("barGreen", "dw-bar-green"), ("barGrey", "dw-bar-grey")):
         top, bottom = gradient(token(THEME_CSS, css))
         declared = palette[palette.index(f"static let {name} = LinearGradient("):]
@@ -1044,6 +1044,7 @@ def test_the_transport_and_the_librarys_icon_have_actual_corners():
 # monospace (Typeface.mono).
 
 TYPEFACE = APP / "Shared" / "Typeface.swift"
+TYPEFACE_UIKIT = APP / "Shared" / "TypefaceUIKit.swift"
 FONTS = APP / "Fonts"
 SOURCES = REPO / "ios" / "scripts" / "fonts"
 MAKE_FONTS = REPO / "ios" / "scripts" / "make-fonts.py"
@@ -1513,9 +1514,10 @@ def test_each_face_is_named_for_its_own_weight():
         assert font_names(path)[6] == postscript, case
         assert os2_weight(path) == weights[case], case
     # and UIKit asks by case: the bars' titles and a chosen segment SemiBold, the large title Bold, the rest Regular
-    assert "uiFont(.bold, size: 34, style: .largeTitle, capped: false)" in source
-    assert "uiFont(.semibold, size: 17, style: .headline)" in source
-    assert "uiFont(.semibold, size: 13, style: .footnote)" in source
+    asked = TYPEFACE_UIKIT.read_text(encoding="utf-8")
+    assert "uiFont(.bold, size: 34, style: .largeTitle, capped: false)" in asked
+    assert "uiFont(.semibold, size: 17, style: .headline)" in asked
+    assert "uiFont(.semibold, size: 13, style: .footnote)" in asked
 
 
 def test_every_text_style_is_m_plus_1_scaled_as_ios_scales_it():
@@ -1531,14 +1533,15 @@ def test_every_text_style_is_m_plus_1_scaled_as_ios_scales_it():
     # the app's words default to it, under every Text and control that sets none, and UIKit's bars and fields are
     # given the faces before any is made
     assert ".font(Typeface.body)" in app and "Typeface.configureUIKit()" in app
+    uikit = TYPEFACE_UIKIT.read_text(encoding="utf-8")
     for face in ("largeTitleTextAttributes", "titleTextAttributes", "UISearchTextField.appearance().font",
                  "UIBarButtonItem.appearance().setTitleTextAttributes", "UISegmentedControl.appearance()"):
-        assert face in source, face
+        assert face in uikit, face
     # after review: UIKit's fonts stop growing at xxxLarge, the tab bar's cap - all but the large title, as iOS's grows
     assert "scaledFont(for: font, maximumPointSize: cap(size, style))" in source
     assert "UITraitCollection(preferredContentSizeCategory: .extraExtraExtraLarge)" in source
-    assert source.count("capped: false)") == 1
-    assert "uiFont(.bold, size: 34, style: .largeTitle, capped: false)" in source
+    assert source.count("capped: false)") == 0 and uikit.count("capped: false)") == 1
+    assert "uiFont(.bold, size: 34, style: .largeTitle, capped: false)" in uikit
     tabs = (APP / "Root" / "MainTabs.swift").read_text(encoding="utf-8")
     assert ".dynamicTypeSize(...DynamicTypeSize.xxxLarge)" in tabs
 

@@ -140,8 +140,6 @@ EQ/EQPagePieces.swift | legend | component
 EQ/EQPagePieces.swift | legend | component
 EQ/EQPagePieces.swift | legend | component
 EQ/EQPagePieces.swift | legend | component
-EQ/EQPagePieces.swift | tone) { String(words.dropLast(tone.count)) + $0 } | table: EQWords.shortSetting
-EQ/EQPagePieces.swift | words | table: EQWords.Correction.value, EQWords.shortSetting
 EQ/EQPagePieces.swift | words | table: EQWords.Correction.value, EQWords.shortSetting
 EQ/EQPresetsScreen.swift | EQWords.Presets.custom | table: EQWords.Presets.custom
 EQ/EQPresetsScreen.swift | EQWords.Presets.delete | table: EQWords.Presets.delete
@@ -197,6 +195,8 @@ EQ/EQScreen.swift | title: EQWords.Outputs.renameTitle, placeholder: kept?.name 
 EQ/EQScreen.swift | title: EQWords.Presets.saveTitle, placeholder: EQWords.Presets.name, save: EQWords.Presets.save, cancel: EQWords.Presets.cancel, done: { (name: String) -> String? in model.savePreset(name, from: output).map(EQWords.Presets.problem) } | table: EQWords.Presets.saveTitle
 EQ/EQScreen.swift | type | table: EQWords.Advanced.type
 EQ/EQScreen.swift | words | component
+EQ/EQShortWords.swift | tone) { String(words.dropLast(tone.count)) + $0 } | table: EQWords.shortSetting
+EQ/EQShortWords.swift | words | table: EQWords.Correction.value, EQWords.shortSetting
 Edit/ArtworkLyricsPages.swift | EditAlbumPage.Words.openRelease | table: EditAlbumPage.Words.openRelease
 Edit/ArtworkLyricsPages.swift | EditWords.compareCovers | table: EditWords.compareCovers
 Edit/ArtworkLyricsPages.swift | GetResults.cover | table: GetResults.cover

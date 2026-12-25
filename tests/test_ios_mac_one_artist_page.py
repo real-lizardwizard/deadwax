@@ -20,6 +20,7 @@ MAC = APP / "Mac"
 CORE = REPO / "ios" / "DeadwaxKit" / "Sources" / "DeadwaxCore"
 ARTIST = MAC / "Artist" / "MacArtist.swift"
 ROUTES = APP / "Shared" / "Routes.swift"
+PAGE_ROUTES = APP / "Shared" / "PageRoutes.swift"
 #? The phone's page for an artist you don't have, and its model: no diff in this slice (the coordinator's ruling - the
 #? phone's pages must not change). A later slice that changes either on purpose (the phone's own step 1) puts its new
 #? hash here, saying why.
@@ -183,7 +184,7 @@ def test_an_artist_you_dont_have_is_the_macs_artist_page_too():
 
 
 def test_the_musicbrainz_route_is_the_macs_alone():
-    route = flat(member(code(ROUTES), "struct ArtistRoute: Hashable {"))
+    route = flat(member(code(PAGE_ROUTES), "struct ArtistRoute: Hashable {"))
     assert "init(id: String, preview: Artist? = nil) { self.id = id self.preview = preview musicBrainz = nil }" in route
     assert ('init(musicBrainz route: MBArtistRoute) { id = "mb:\\(route.mbid)" preview = Artist(id: id, name: '
             "route.name) musicBrainz = route.mbid }") in route

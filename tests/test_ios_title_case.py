@@ -170,8 +170,8 @@ def test_a_name_reaches_a_template_byte_for_byte():
         "Manage/ServerSettingsGroupScreen.swift": ["let drawn = ServerSettings.revertTitled(revert)",
                                                    "ManageWrapButton(size: .small, words: drawn, asIs: true, action:",
                                                    "ManageButtonWords(words: drawn, across: across, asIs: true)"],
-        "EQ/EQPagePieces.swift": ["TitleCase.named(tone) { String(words.dropLast(tone.count)) + $0 }",
-                                  "guard let c, c.kind != .built, !(c.kind == .file && c.name.isEmpty) else "
+        "EQ/EQShortWords.swift": ["TitleCase.named(tone) { String(words.dropLast(tone.count)) + $0 }"],
+        "EQ/EQPagePieces.swift": ["guard let c, c.kind != .built, !(c.kind == .file && c.name.isEmpty) else "
                                   "{ return words.titled }"],
     }
     for rel, wanted in sites.items():

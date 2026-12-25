@@ -180,7 +180,7 @@ def test_the_viewer_is_the_pages_black_with_the_status_bar_hidden():
     # the ground fades with a drag down, by Core's rule
     assert "CoverZoom.groundOpacity(dragged:" in body
     # Palette.page is the web's page on a phone, #000
-    palette = (APP / "DeadwaxApp.swift").read_text(encoding="utf-8")
+    palette = (APP / "Shared" / "Palette.swift").read_text(encoding="utf-8")
     assert "static let page = Color(red: 0x00 / 255, green: 0x00 / 255, blue: 0x00 / 255)\n" in palette
     found = re.search(r"--dw-bg:\s*([^;]+);", THEME_CSS.read_text(encoding="utf-8"))
     assert found and found.group(1).strip().lower() in ("#000", "#000000")

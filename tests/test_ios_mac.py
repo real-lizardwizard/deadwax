@@ -1827,7 +1827,7 @@ def test_a_care_run_holds_the_display_on_and_work_keeps_app_nap_off():
     assert "WorkAwake.keep(retime.running, for: .retime)" in _body(app["Manage/ServerSettingsModel.swift"], "private func screen()")
     assert re.search(r"private var live: \[String: Int\] = \[:\] \{\s*didSet \{ WorkAwake\.keep\(!live\.isEmpty, for: \.downloads\) \}",
                      app["Downloads/DownloadModel.swift"])
-    hold = _body(app["Edit/EditAlbumModel.swift"], "final class BackgroundHold")
+    hold = _body(app["Shared/BackgroundHold.swift"], "final class BackgroundHold")
     init = _body(hold, "init(named name: String)")
     assert init.index("WorkAwake.hold(true)") < init.index("UIApplication.shared.beginBackgroundTask(withName: name)")
     end = _body(hold, "func end()")
@@ -1836,7 +1836,7 @@ def test_a_care_run_holds_the_display_on_and_work_keeps_app_nap_off():
     assert "MainActor.assumeIsolated { self?.endTask() }" in init
     # beginBackgroundTask stays as it is everywhere
     began = {name: code.count("beginBackgroundTask(") for name, code in app.items() if "beginBackgroundTask(" in code}
-    assert began == {"Edit/EditAlbumModel.swift": 1, "Downloads/DownloadModel.swift": 1, "Models/PlayerModel+Resume.swift": 1}, began
+    assert began == {"Shared/BackgroundHold.swift": 1, "Downloads/DownloadModel.swift": 1, "Models/PlayerModel+Resume.swift": 1}, began
 
 
 # ----------------------------------------------------------------------------- EQ files (slice 6)

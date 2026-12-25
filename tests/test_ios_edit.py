@@ -21,6 +21,7 @@ APP = REPO / "ios" / "App"
 EDIT = APP / "Edit"
 SHEET = EDIT / "EditAlbumSheet.swift"
 MODEL = EDIT / "EditAlbumModel.swift"
+HOLD = APP / "Shared" / "BackgroundHold.swift"
 RETAG = EDIT / "RetagModel.swift"
 RELEASE = EDIT / "ReleasePage.swift"
 FOLDERS = EDIT / "ChooseFolderView.swift"
@@ -132,8 +133,9 @@ def test_the_sheet_keeps_typed_work_and_a_running_apply():
 
 def test_an_apply_holds_a_background_task_and_says_an_answer_that_never_came():
     model = code(MODEL)
-    assert "UIApplication.shared.beginBackgroundTask(withName:" in model
-    assert "UIApplication.shared.endBackgroundTask(task)" in model
+    hold = code(HOLD)
+    assert "UIApplication.shared.beginBackgroundTask(withName:" in hold
+    assert "UIApplication.shared.endBackgroundTask(task)" in hold
     apply = block(model, model.index("{", model.index("func apply()")))
     assert "BackgroundHold(" in apply
     # VoiceOver hears it, and the folder is read again

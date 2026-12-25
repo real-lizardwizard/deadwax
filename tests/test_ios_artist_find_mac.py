@@ -16,6 +16,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 APP = REPO / "ios" / "App"
 STORES = APP / "Shared" / "MacKeyStores.swift"
+HOOKS = APP / "Shared" / "FindHooks.swift"
 MAC = APP / "Mac" / "Artist" / "MacArtistPage.swift"
 FIND = APP / "Mac" / "Artist" / "MacArtistFind.swift"
 VIEW = APP / "Artist" / "ArtistView.swift"
@@ -58,7 +59,7 @@ def flat(text: str) -> str:
 
 def test_a_finds_hooks_gain_a_searchs_return_and_escape_and_the_seven_pass_neither():
     stores = code(STORES)
-    hooks = flat(member(stores, "struct FindHooks {"))
+    hooks = flat(member(code(HOOKS), "struct FindHooks {"))
     assert hooks == ("let enter: @MainActor () -> Bool var submit: (@MainActor () -> Void)? = nil "
                      "var escape: (@MainActor () -> Bool)? = nil")
     keys = flat(member(stores, "struct FindKeys: ViewModifier {"))

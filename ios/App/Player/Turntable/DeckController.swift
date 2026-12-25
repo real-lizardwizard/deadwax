@@ -17,15 +17,6 @@ import os
 // let go when the look switches to the cover (the web's Turntable unmounting); its engine is kept, stopped and its
 // voice reset, so the EQ's host stays the one EQModel was given.
 
-/// The song's engine as the turntable reads it (3.4, 2.6): its position and its last start, read off the main thread
-/// by the `deck.position` queue - nothing that changes it.
-protocol DeckEngineReading: AnyObject {
-    func position() -> EnginePosition?
-    func debug() -> EngineDebug
-}
-
-extension PlaybackEngine: DeckEngineReading {}
-
 /// The `deck.position` queue (2.6): from a resume the deck asked for, the song's engine read at 120 Hz on a queue of
 /// its own, its newest reading kept behind an unfair lock for the frame - which never waits on the engine's queue,
 /// busiest exactly then (the resume opening the file, decoding, starting the output). A reading older than 50 ms

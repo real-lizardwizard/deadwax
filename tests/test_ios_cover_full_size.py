@@ -35,6 +35,7 @@ CORE = REPO / "ios" / "DeadwaxKit" / "Sources" / "DeadwaxCore"
 PLATFORM = APP / "Shared" / "Platform.swift"
 CLICK = APP / "Mac" / "Components" / "MacCoverClick.swift"
 SHOWN = APP / "Shared" / "CoverFullSize.swift"
+SHOWN_COVER = APP / "Shared" / "ShownCover.swift"
 VIEWER = APP / "Player" / "CoverViewer.swift"
 
 
@@ -144,7 +145,7 @@ def test_every_cover_view_says_what_it_shows():
                         # (U7a-3) the square in an artist's folder, the artist page's
                         (APP / "Artist" / "ArtistToolsModel.swift", "shown")):
         assert code(path).count(f".preference(key: ShownCover.self, value: {value})") == 1, path.name
-    shown = body(code(SHOWN), "struct ShownCover: PreferenceKey {")
+    shown = body(code(SHOWN_COVER), "struct ShownCover: PreferenceKey {")
     assert "static let defaultValue: UIImage? = nil" in shown
     assert "value = value ?? nextValue()" in shown
 

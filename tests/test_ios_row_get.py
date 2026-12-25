@@ -42,6 +42,7 @@ MODEL = "Models/SearchModel.swift"
 DOORS = "Models/SongDoors.swift"
 GROUP = "Search/GroupView.swift"
 ROUTES = "Shared/Routes.swift"
+PAGE_ROUTES = "Shared/PageRoutes.swift"
 MAC_SEARCH = "Mac/Search/MacSearchPage.swift"
 
 
@@ -89,7 +90,7 @@ def test_the_wish_is_a_one_shot_on_navigation_never_a_field_of_the_route():
     routes = code(ROUTES)
     assert "private(set) var getWanted: GroupRoute?" in routes
     # the route is the page's identity: nothing of a Get in it
-    route = body(routes, "struct GroupRoute: Hashable {")
+    route = body(code(PAGE_ROUTES), "struct GroupRoute: Hashable {")
     assert "get" not in route.lower() and "wish" not in route.lower(), route
     # set where SearchModel opens the page, spent as Sources starts on it (GetWish.spent), written only on a change
     assert body(routes, "func wantGet(_ page: GroupRoute) {") == "func wantGet(_ page: GroupRoute) { getWanted = page }"
