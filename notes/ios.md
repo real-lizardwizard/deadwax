@@ -46475,10 +46475,16 @@ nothing playing. tests/test_ios_tv.py holds the guard ahead of all three and tha
 **What T0 does not do.** The TV neither saves nor picks up the queue, so it opens with nothing playing; a play there moves
 Navidrome's counts and Recently Played, goes on to Last.fm if James's Navidrome sends there, and is missing from deadwax's own
 play history until T2 (the history is kept in the download store, which T0 doesn't make). A play that can't be reported -
-deadwax out of reach as the song passes half - is lost for the same reason, and the player believes itself online
-throughout, as it learns otherwise from the download model. There is no Sign Out (deleting the app, or Change Address on the
-can't-reach screen), no Search, no artist's page, no Up Next, no EQ and nothing that manages; none of the screen's words say
-there is.
+deadwax out of reach as the song passes half - is lost for the same reason. There is no Sign Out (Change Address leaves the
+session in the Keychain, and deleting the app may), no Search, no artist's page, no Up Next, no EQ and nothing that manages;
+none of the screen's words say there is.
+
+**When deadwax goes away mid-album the place is lost.** The player learns that deadwax is out of reach from the download model
+(PlayerModel's `reachability`), which T0 doesn't make, so it believes itself online throughout. The song it holds plays on;
+then each song not yet fetched is asked for, once more after 1.5 s, and passed over, and it ends stopped at the album's last
+song with the error under it. The phone, which knows, goes on to a song it has or stops where it is, and Play carries on from
+there. **It is T2's to settle, with the download store**: wiring Reachability now would bring the phone's words for a song that
+isn't downloaded ("isn't on this phone", which here would say "this Apple TV") to an app that keeps none.
 
 ### Where its files are
 
@@ -46495,12 +46501,16 @@ tvOS lets an app write one folder, Caches, and may empty it while the app isn't 
 
 So what the person sees is a slower first screen. ServerModel.init reads the address from UserDefaults and the session from
 the Keychain; with no kept /me the launch is `.checking`, `start()` asks /me with that session, and the albums come. Never a
-sign-out, and the address is never asked again. With deadwax also out of reach at that launch it is the can't-reach screen
-where the kept list would have been.
+sign-out, and the address is never asked again.
+
+**Out of reach, the can't-reach screen is the rare one.** With a kept /me - every launch after the first sign-in but those
+after an emptied Caches - the app opens on the albums whether deadwax answers or not: the kept list, and over it "Couldn't
+update this list - showing it as it was.", why, Try Again and Change Address. TVUnreachable shows only when Caches was emptied
+and deadwax is out of reach too.
 
 **The entitlements it relies on: the application-identifier alone.** SessionKeychain names no access group, so the item is
 kept under the app's own identifier, which any provisioning profile gives; no capability is asked for. An app signed without
-one can't keep the session: `--tv --export-only` reads the .ipa's back for that.
+one can't keep the session: `--tv --export-only`, and it alone, reads the .ipa's back for that.
 
 ### The icon
 
@@ -46532,8 +46542,9 @@ of the file - its UUID and the order of two import slots, which the trial saw tw
 target changed nothing in the iPhone's app. Commit 1 moves text and nothing else, and its code is 64 bytes longer: likely the
 moved types landing in other files' object code, not looked into. The rest is the third device's words and Platform's members.
 
-The Apple TV's: 20,399,456 bytes, 6,508,584 of them code, in an app of 31 MB (its fonts are 11 of them). Its derived data is
-0.4 GB and a clean build two to three minutes on this Mac, beside the iPhone's 0.7 GB and four to five.
+The Apple TV's, with the review's fixes in: 20,437,264 bytes, 6,514,772 of them code, in an app of 31 MB (its fonts are 11 of
+them). Its derived data is 0.4 GB and a clean build two to three minutes on this Mac, beside the iPhone's 0.7 GB and four to
+five.
 
 **`_swift_coroFrameAlloc`.** Built with Xcode 27.3, the TV's binary imports it weakly from libswiftCore: a symbol newer than the
 app's floor, which an older system may not have, and which must not be called there. Which tvOS first has it wasn't found.
@@ -46562,6 +46573,8 @@ the TV's run. **If the app won't launch on 26.6.1, look there first.**
 - How the focus moves through the sign-in and the albums, and whether a list of hundreds of albums scrolls well on an Apple
   TV HD.
 - Whether one press of Play/Pause can reach the app twice (above).
+- Whether an Apple TV just woken has its network back by the time the list is asked again: if not, "Couldn't update this list"
+  shows over it until Try Again, or the app next comes to the front.
 - That the system's Now Playing shows the cover and takes seeking there as on the phone: it is the phone's code, untouched.
 
 ## The Apple TV by TestFlight: testflight.sh --tv (24 Dec)
@@ -46595,8 +46608,9 @@ and build from the commit's count, the questions' machinery, the export's option
 - **After `--tv --export-only`** the script opens the .ipa and says what it was signed with (`install_helper.py signed`):
   every entitlement by its key - application-identifier, keychain-access-groups, get-task-allow and beta-reports-active
   first, "(none)" for one it hasn't - and the profile's name, platform, kind and end. It stops with a sentence when the
-  application-identifier is missing or isn't `<team>.net.lizardlounge.deadwax`: the sign-in is kept under it. A full send
-  leaves no .ipa to read, so the first `--tv` run should be this one.
+  application-identifier is missing or isn't `<team>.net.lizardlounge.deadwax`: the sign-in is kept under it. **That stop is
+  `--export-only`'s alone**: a full send leaves no .ipa to read, so nothing would say it. A first send always follows an
+  `--export-only` that passed.
 - **What a `--tv` run prints can be shown to anyone**: `<team>` for the team id, `<email>` for an address and `Apple
   Distribution: <name>` (or Development) for whom a certificate is made out to, in the options, in Xcode's and Apple's own
   words when the archive or the export fails and, for the team, in the .ipa's. Those are the shapes Xcode's log is known to

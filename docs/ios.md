@@ -13327,21 +13327,24 @@ code, never run on an Apple TV. All of these are on the Apple TV unless they say
   asks nothing about your local network. Say if it does, with its words.
 - **1388 Your albums.** **Not done yet - nobody has seen this.** The same albums as the phone's Library, in the order it
   opens with and under the same headers. Swipe down through them, to the end if you can: say if it stutters, jumps, or
-  loses its place.
-- **1389 One plays.** **Not done yet - nobody has seen this.** Press an album: its name and "Loading…", then its first song
-  plays, with its title and artist under the list and **Pause** beside them. Press another while the first is loading: only
-  the second plays.
+  loses its place. Then add an album to your library on the phone, and leave the app for the Home Screen: a minute or more
+  later, open it again, and the album is in the list.
+- **1389 One plays.** **Not done yet - nobody has seen this.** Press an album: its name and "Loading…" over the list, then its
+  first song plays: on the right of the list, **Pause**, and under it the title and the artist. From any album, one move
+  right is Pause and one move left is the list again. Press another album while the first is loading: only the second plays.
+  If nothing plays, read me the words on the right and the whole Debug line.
 - **1390 No gap.** **Not done yet - nobody has seen this.** The beep album, or one whose songs run into each other: let a
   song end by itself. The next begins with no gap, click or lost moment - as on the phone.
 - **1391 Play/Pause on the remote.** **Not done yet - nobody has seen this.** With the app in front press Play/Pause once:
   it pauses. Once more: it plays. Five times, slowly. **If a press seems to do nothing, or stops and starts at once, tell
-  me**: it was heard twice.
+  me**: it may have been heard twice.
 - **1392 Behind the Home Screen.** **Not done yet - nobody has seen this.** While it plays go to the Home Screen: the music
   goes on, into the next song too. Play/Pause works from there, and Control Center shows the song, its artist and its
   cover, with next and previous. If you use the Remote on an iPhone, the same there.
 - **1393 The Debug line.** **Not done yet - nobody has seen this.** At the bottom of the screen. Read it to me while a CD
   album plays, then while a 24-bit 96 kHz (or higher) one does: "Output … kHz, buffer … ms (… frames)", then the song's own
-  rate, then the version. Say what the Apple TV plays through (the TV, a receiver, headphones), and its Settings > Video and
+  rate, then the version. If a song ever wouldn't play, the line ends with why, and goes on saying it while others play: read
+  me that too. Say what the Apple TV plays through (the TV, a receiver, headphones), and its Settings > Video and
   Audio > Audio Format.
 - **1394 A long play.** **Not done yet - nobody has seen this.** Leave an album playing for an hour or more, the screen
   saver coming on: it plays to its end. Then put the Apple TV to sleep while it plays, and wake it: say what it did.
@@ -13355,9 +13358,12 @@ code, never run on an Apple TV. All of these are on the Apple TV unless they say
 - **1397 It stays signed in.** **Not done yet - nobody has seen this.** Close it (press the TV button twice, swipe it away)
   and open it: your albums, nothing asked. The same after the Apple TV has restarted, and in a week or two - when tvOS has
   cleared its files the first screen may take longer, and that is all.
-- **1398 deadwax out of reach.** **Not done yet - nobody has seen this.** Stop the deadwax container, then open the app
-  afresh: "Can't reach deadwax…", with **Try Again** and **Change Address**. Start it again and press Try Again: your
-  albums. Nothing on that screen should tell you to do something with a phone.
+- **1398 deadwax out of reach.** **Not done yet - nobody has seen this.** Take the Apple TV off its network (the cable
+  out, or off its Wi-Fi in Settings > Network), close the app as in 1397 and open it. Your albums are still there, and over
+  them "Couldn't update this list - showing it as it was." and "Can't connect to deadwax. Check your connection.", with
+  **Try Again** and **Change Address**. (Only if tvOS had cleared the app's files is it "Can't reach deadwax…" with those two
+  and no albums.) Press Change Address: the sign-in, your address in it. Put the Apple TV back on its network and press
+  **Check**: your albums, the words gone. Nothing on either screen should tell you to do something with a phone.
 - **1399 VoiceOver.** **Not done yet - nobody has seen this.** With VoiceOver on: each field and button says its name, an
   album its name and artist, and Play or Pause which it will do.
 - **1400 The phones and the Mac are as they were.** (All three.) **Not done yet - nobody has seen this.** Code they share
