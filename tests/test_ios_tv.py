@@ -452,7 +452,7 @@ def tv_code() -> dict[str, str]:
 def test_the_tvs_own_code_is_the_tvs_alone():
     tv = tv_code()
     assert sorted(tv) == ["TVAlbumPage.swift", "TVAlbums.swift", "TVApp.swift", "TVArtistPage.swift", "TVArtists.swift",
-                          "TVFrame.swift", "TVHome.swift", "TVKeeper.swift", "TVLetters.swift", "TVLook.swift", "TVLyrics.swift", "TVNavigation.swift",
+                          "TVFrame.swift", "TVHome.swift", "TVInfo.swift", "TVKeeper.swift", "TVLetters.swift", "TVLook.swift", "TVLyrics.swift", "TVNavigation.swift",
                           "TVNowPlaying.swift",
                           "TVPlatform.swift", "TVPlaying.swift", "TVPlaylistPage.swift", "TVPlaylists.swift", "TVQueue.swift", "TVScreen.swift",
                           "TVSearch.swift", "TVSearchModel.swift", "TVSettings.swift", "TVSignIn.swift"]
@@ -463,9 +463,11 @@ def test_the_tvs_own_code_is_the_tvs_alone():
     assert not re.search(r"\bPlaybackEngine\b|\bAVAudioEngine\b|\bAVPlayer\b", everything)
     #? nothing of the saved queue's own (PlayerModel has it whole), and none of the models the TV leaves out yet. No New mark is
     #? cleared (LibraryModel.opened, a write): the TV draws none, and whoever is in the room browses it
-    for left_out in ("Resume", "Routes", "DownloadModel(", "EQModel(", " SearchModel(", "RequestsModel(",
+    for left_out in ("Resume", "DownloadModel(", "EQModel(", " SearchModel(", "RequestsModel(",
                      "DeckController("):
         assert left_out not in everything, left_out
+    #? all else is asked by the phone's models: only Info reads a song's own answer itself, as the phone's page of it does
+    assert re.findall(r"\bRoutes\b[\w.]*", everything) == ["Routes.song"]
     assert re.findall(r"[\w.]+\bopened\(", everything) == ["history.opened(", "lyrics.opened("]
     #? the port of DeadwaxApp's start: each of these once
     start = body(tv["TVApp.swift"], "init()")
@@ -799,7 +801,7 @@ def test_the_queue_plays_a_song_pressed_and_drops_nothing():
     assert ("for ask in 0 ..< 5 { try? await Task.sleep(for: .milliseconds(50)) if ask > 0, stop == .playing { return } "
             "list.scrollTo(TVNowStop.playing, anchor: .top) stop = .playing }") in pane
     #? every press and every move of the remote in it begins the quiet's wait again: each stop is one of the screen's
-    assert pane.count(".focused($stop, equals:") == 2 and panes.count(".focused($stop, equals:") == 4 and "Button { pressed() press() } label:" in pane
+    assert pane.count(".focused($stop, equals:") == 2 and panes.count(".focused($stop, equals:") == 5 and "Button { pressed() press() } label:" in pane
 
 
 def test_history_goes_on_back_through_everything_played():
@@ -839,15 +841,19 @@ def test_the_lyrics_are_the_phones_model_made_without_downloads():
     assert ".onAppear { lyrics.opened() }" in struct("TVNowPlaying")
 
 
-def test_now_playing_has_lyrics_and_the_queue_and_changes_neither_by_itself():
+def test_now_playing_has_lyrics_the_queue_and_info_and_changes_none_by_itself():
     """Rulings 1 and 2: the words in that order; the pane last on is the model's own `showing`, on the first time, and set by the
-    two words alone; "synced" where the Queue has History and Clear."""
+    two words alone; "synced" where the Queue has History and Clear. Info is the page's own, over that one (26 Dec): Now Playing
+    never opens on it, and either word puts it away."""
     panes = struct("TVPanes")
     everything = "".join(_flat(code) for code in tv_code().values())
-    assert panes.index("words: LyricsWords.lyrics.titled,") < panes.index("words: UpNextWords.title.titled,") < panes.index("Spacer(minLength: 0)")
+    assert panes.index("words: LyricsWords.lyrics.titled,") < panes.index("words: UpNextWords.title.titled,") < panes.index(
+        "words: InfoWords.title.titled,") < panes.index("Spacer(minLength: 0)")
     assert re.findall(r"lyrics\.showing = (\w+)", everything) == ["true", "true", "false"]
-    assert "pressed() behind = false lyrics.showing = false }" in panes
-    assert "} else if lyrics.face == .synced { HStack(" in panes and "Text(MacDock.Words.synced)" in panes
+    assert "pressed() info = false behind = false lyrics.showing = false }" in panes
+    assert "pressed() info = false lyrics.showing = true }" in panes and "@State private var info = false" in struct("TVNowPlaying")
+    assert re.findall(r"\binfo = (\w+)", everything.replace("var info = false", "")).count("true") == 1
+    assert "} else if !info, lyrics.face == .synced { HStack(" in panes and "Text(MacDock.Words.synced)" in panes
     #? why there are none, in the phone's words; and out of reach with none in hand it is said, never a spinner nor a Try Again
     pane = struct("TVLyricsPane")
     assert ("if lyrics.shown != nil { Text(LyricsWords.noLyrics) } else if !reachability.online { Text(LyricsWords.failed) } "
@@ -871,8 +877,9 @@ def test_synced_lyrics_follow_the_song_and_never_move_under_the_remote():
     #? it enters on the line being sung (Core's), and at a song's end is put on the word over them
     assert ("if case .line(let line) = now, !onLine, let sung = Lyrics.entered(lines, lit), sung != line { stop = .line(sung) return }"
             in page)
-    assert "private func leaveLines() { guard onLine else { return } last = .lyrics if !quiet.on { stop = .lyrics } }" in page
-    assert (".onChange(of: player.current?.track.id) { leaveLines() } .onChange(of: lyrics.shown) { leaveLines() }") in page
+    assert "private func leaveLines() { if onLine { leave(to: .lyrics) } }" in page
+    assert "private func leave(to word: TVNowStop) { last = word if !quiet.on { stop = word } }" in page
+    assert (".onChange(of: player.current?.track.id) { leaveLines() if case .fact = last { leave(to: .info) } } .onChange(of: lyrics.shown) { leaveLines() }") in page
     #? opened, it goes to the line lit now: in the async itself `lit` is what it was as the view was made
     assert (".onAppear { DispatchQueue.main.async { placed = true } } .onChange(of: placed) { follow(list, smooth: false) }") in lines
     #? a long line wraps, whatever the screen's own words do, and being lit never makes it wider
@@ -885,19 +892,46 @@ def test_back_in_a_panes_list_goes_to_its_word_and_the_next_one_leaves():
     """App Design, 26 Dec: the walk back through forty lines is one press. Both panes alike; History's rows go to the Queue's word,
     from which Back leaves, as from every stop not named here."""
     page = struct("TVNowPlaying")
-    assert ("switch stop { case .line?: word = .lyrics case .playing?, .row?, .past?: word = .queue "
+    assert ("switch stop { case .line?: word = .lyrics case .fact?: word = .info case .playing?, .row?, .past?: word = .queue "
             "case .again? where !lyrics.showing: word = .queue default: return nil } return { stop = word } }") in page
     #? every other stop there is leaves: a new one has to be decided here
     stops = set(re.findall(r"\b(\w+)(?:\([^)]*\))?(?=,|$)", ", ".join(
         re.findall(r"^    case (.+)$", body(tv_code()["TVNowPlaying.swift"], "enum TVNowStop: Hashable"), re.M))))
-    assert stops == {"line", "playing", "row", "past", "again", "meter", "shuffle", "previous", "play", "next", "repeats", "lyrics",
-                     "queue", "history", "clear", "quiet"}
+    assert stops == {"line", "fact", "playing", "row", "past", "again", "meter", "shuffle", "previous", "play", "next", "repeats",
+                     "lyrics", "queue", "info", "history", "clear", "quiet"}
+
+
+def test_info_is_read_and_asked_for_only_while_it_is_the_pane_on():
+    """(26 Dec, App Design's rulings) Core's TVInfo says which facts, in the phone's words. The pane is drawn only while Info is on, and
+    its two asks - the song as Navidrome has it now, and its credits, the phone's own model - are its own: none for another pane."""
+    pane, page, panes = struct("TVInfoPane"), struct("TVNowPlaying"), struct("TVPanes")
+    everything = "".join(_flat(code) for code in tv_code().values())
+    assert "if info { TVInfoPane(" in panes and everything.count("TVInfoPane(") == 1
+    for asks in ("CreditsModel()", "credits.show(", "Routes.song,"):
+        assert everything.count(asks) == pane.count(asks) == 1, asks
+    assert ".task(id: Ask(song: player.current?.track.id, person: server.person, online: online)) { await ask() }" in pane
+    assert "async let details: Void = askDetails(track.id) await credits.show(songID: track.id," in pane
+    #? the newest answer alone: another song's is Core's to refuse (AboutCard.facts), and a cancelled one never lands
+    assert "if !Task.isCancelled, let song { said = song }" in pane
+    #? a press on any of it only keeps the screen from going quiet, and nothing leads out of the app
+    assert pane.count("Button") == 1 + pane.count("isButton") and "Button { pressed() } label: { face() }" in pane
+    assert "Link" not in pane and "openURL" not in pane
+    face = struct("TVFactFace")
+    assert ".lineLimit(3)" in face and ".fixedSize(horizontal: false, vertical: true)" in face
+    #? a row gone from under the remote, or moved away from it: where Core says - by the page, which knows when it is quiet
+    assert ("guard case .fact(let id) = last, was.song == now.song else { return } let stays = info?.stays(id, was: was.ids) "
+            "if stays != id { leave(stays.map(TVNowStop.fact) ?? .info) }") in pane
+    assert "stop =" not in pane and "leave: leave(to:)," in page and "pressed: pressed, leave: leave)" in panes
+    #? another song's start at their top
+    assert "} .id(player.current?.track.id) .focusSection()" in pane
+    #? the phone's model as it was, in the folder both apps' targets take
+    assert not (IOS / "App" / "Info" / "CreditsModel.swift").exists()
 
 
 def test_quiet_draws_the_line_being_sung_whichever_pane_was_on():
     """Ruling 7: with synced lyrics alone, Core's own account of them (TVNowTests), the line being sung always in one place."""
     page, quiet, lines = struct("TVNowPlaying"), struct("TVQuietNow"), struct("TVQuietLines")
-    assert "Lyrics.clockRuns(shows: lyrics.showing || quiet.on," in page, "lit by the clock with the Queue on too"
+    assert "Lyrics.clockRuns(shows: lyrics.showing && !info || quiet.on," in page, "lit by the clock with the Queue on too"
     assert "if let said { TVQuietLines(said: said) }" in quiet
     assert "alignment: .bottomLeading)" in lines and ".lineLimit(nil)" in lines
     assert lines.count(".fixedSize(horizontal: false, vertical: true)") == 2, "a long line before it is whole too"
@@ -1435,7 +1469,7 @@ UNDRAWN = {"across", "choices", "pageTop", "foot", "hero", "heroWords", "column"
            "paneBelow", "wordGap", "lyricWrap", "lyricBreak", "lyricAnchor", "quietColumn",
            "quietWidth", "quietSung", "quietGap", "quietDot", "quietFoot", "fieldAbove", "searchTiles", "searchAcross",
            "searchGap", "settings", "settingsGap", "settingsAbove", "saysAbove", "saysGap", "said", "sign", "signIn", "signAbove",
-           "signTitle", "signLede", "signFirst", "signNext", "signButton", "signNote"}
+           "signTitle", "signLede", "signFirst", "signNext", "signButton", "signNote", "factGroup", "factWrap"}
 
 
 def test_every_size_is_the_drawings():
@@ -1454,7 +1488,7 @@ def test_every_size_is_the_drawings():
         assert which or len(lengths) == 1, f"{line.strip()}: which of {lengths}?"
         assert lengths[int(which or 1) - 1] == float(size[3]), f"{line.strip()}: {drawn[selector][name]}"
         held += 1
-    assert bare_sizes == UNDRAWN and held >= 66, (bare_sizes ^ UNDRAWN, held)
+    assert bare_sizes == UNDRAWN and held >= 70, (bare_sizes ^ UNDRAWN, held)
     #? the one colour of its own
     edge = re.search(r"coverEdge = Color\(\.sRGB, red: (\d+) / 255, green: (\d+) / 255, blue: (\d+) / 255\)", look)
     assert "#%02x%02x%02x" % tuple(map(int, edge.groups())) == drawn[".cover"]["border-color"]
@@ -1486,7 +1520,8 @@ def test_the_tv_says_its_words_from_core():
                                                                    path.read_text(encoding="utf-8").splitlines())):
             if re.search(r"[A-Za-z]{2}", re.sub(r"\\\([^)]*\)|\\u\{[0-9A-Fa-f]+\}", "", literal)):
                 said.append((path.name, literal))
-    assert said == [("TVAlbumPage.swift", "play.fill"), ("TVArtistPage.swift", "play.fill"), ("TVLook.swift", "person.fill"),
+    assert said == [("TVAlbumPage.swift", "play.fill"), ("TVArtistPage.swift", "play.fill"), ("TVInfo.swift", "song_id"),
+                    ("TVLook.swift", "person.fill"),
                     ("TVNowPlaying.swift", "shuffle"), ("TVNowPlaying.swift", "repeat.1"), ("TVNowPlaying.swift", "repeat"),
                     ("TVPlaylistPage.swift", "music.note.list"), ("TVPlaylistPage.swift", "play.fill"), ("TVSearch.swift", "magnifyingglass"),
                     ("TVSettings.swift", "CFBundleShortVersionString"), ("TVSettings.swift", "CFBundleVersion")]

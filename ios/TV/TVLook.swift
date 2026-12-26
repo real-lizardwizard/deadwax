@@ -166,6 +166,14 @@ enum TVLook {
     static let lyricBreak: CGFloat = 31
     /// Where the line being sung is held, down the pane: the third of the six lines drawn there (Core's share is the phone's).
     static let lyricAnchor: CGFloat = 0.39
+    static let fact: CGFloat = 58               // tv: .t-fact height
+    static let factGap: CGFloat = 20            // tv: .t-fact gap
+    static let factSide: CGFloat = 20           // tv: .t-fact padding 2
+    static let factLabel: CGFloat = 260         // tv: .t-fact .k width
+    /// The two headings among them: that drawing's own.
+    static let factGroup: CGFloat = 44
+    /// Over and under a fact that wraps: ours, the drawing's being one line high.
+    static let factWrap: CGFloat = 10
     static let meterTop: CGFloat = 760
     static let timesAbove: CGFloat = 10
     static let keysTop: CGFloat = 850
@@ -523,6 +531,7 @@ struct TVDot: View {
 /// The heading over rows (`.t-grp`): a disc's songs, a part of Settings.
 struct TVGroup: View {
     let words: String
+    var height = TVLook.group
 
     var body: some View {
         Text(words)
@@ -530,7 +539,7 @@ struct TVGroup: View {
             .foregroundStyle(DWPalette.t2)
             .padding(.horizontal, TVLook.rowSide)
             .padding(.bottom, TVLook.groupFoot)
-            .frame(height: TVLook.group, alignment: .bottom)
+            .frame(height: height, alignment: .bottom)
             .accessibilityAddTraits(.isHeader)
     }
 }

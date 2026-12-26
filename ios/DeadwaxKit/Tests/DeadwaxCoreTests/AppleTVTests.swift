@@ -43,6 +43,9 @@ import Testing
                         SearchWords.nothing(.all, "wil"), SearchWords.checkSpelling, SearchWords.offline,
                         SearchWords.searching(personal: true), SearchWords.searching(personal: false),
                         SearchWords.tryAgain].joined(separator: " ")),
+            ("Info", ([InfoWords.title, AboutFactWords.theSong, AboutFactWords.format, AboutFactWords.size] + TVInfo.facts
+                + CreditsAsk.State.told.compactMap { CreditsBlock.phone($0, canEdit: false, opened: true) }
+                    .flatMap { [$0.legend, $0.note] }).joined(separator: " ")),
             ("Settings", settings()),
             ("The sign-in", [SignInWords.title, SignInWords.lede, SettingsWords.addressExample, TVWords.address, TVWords.name,
                              SignInWords.password, SignInWords.signIn, SettingsWords.checking,
@@ -310,5 +313,14 @@ import Testing
     @Test func itTakesNothingOfTheMacs() {
         #expect(DWLook.of(.tv) == DWLook.of(.iPhone))
         #expect(!MacFrame.drawsDesktop(.tv))
+    }
+}
+
+private extension CreditsAsk.State {
+    /// Each case there is something to say of.
+    static let told: [CreditsAsk.State] = [.asking, .failed] + SongCredits.Level.allCases.flatMap { (level: SongCredits.Level) in
+        [true, false].flatMap { (dated: Bool) in
+            [true, false].map { .answered(SongCredits(level: level, year: 1980, dated: dated, othersCredited: $0)) }
+        }
     }
 }

@@ -1,7 +1,7 @@
 import DeadwaxCore
 import SwiftUI
 
-/// Now Playing (T2, tvNowPlaying.dc.html): the cover, the song and its facts, and Lyrics or the Queue under them (TVPanes);
+/// Now Playing (T2, tvNowPlaying.dc.html): the cover, the song and its facts, and Lyrics, the Queue or Info under them (TVPanes);
 /// the meter, a stop of its own; the five keys under it, by the phone's rules and in the press. It opens on Play or Pause,
 /// over the page a play was pressed on - Back is there again - and left alone while a song plays it goes quiet (Core's TVQuiet).
 struct TVNowPlaying: View {
@@ -16,6 +16,8 @@ struct TVNowPlaying: View {
     @State private var move = TVMove()
     /// The Queue shows the songs behind the one playing.
     @State private var behind = false
+    /// The pane is Info, over the one LyricsModel has on: never as Now Playing opens.
+    @State private var info = false
     /// What is lit now of the song's synced lyrics (TVLitClock).
     @State private var lit = Lit.unlit
 
@@ -50,7 +52,7 @@ struct TVNowPlaying: View {
             if quiet.on { TVQuietNow(said: Lyrics.quiet(lines, lit)) { quiet.pressed() }.focused($stop, equals: .quiet) }
         }
         .background {
-            TVLitClock(lines: lines, runs: !lines.isEmpty && Lyrics.clockRuns(shows: lyrics.showing || quiet.on, playing: player.isPlaying,
+            TVLitClock(lines: lines, runs: !lines.isEmpty && Lyrics.clockRuns(shows: lyrics.showing && !info || quiet.on, playing: player.isPlaying,
                                                                               covered: false, visible: scenePhase == .active)) {
                 lit = $0
             }
@@ -62,8 +64,11 @@ struct TVNowPlaying: View {
         // a song's end takes a row from the list and moves the rest up: what the remote was on may not be drawn
         .onChange(of: player.current?.key) { if quiet.on, !last.stays { last = .play } }
         // another song's lines are not these: the remote goes to the word over them, from where the new song's are followed
-        // - nor are the same song's, where its answer has changed since it was last asked for
-        .onChange(of: player.current?.track.id) { leaveLines() }
+        // - nor are the same song's, where its answer has changed since it was last asked for. Its facts are not these either
+        .onChange(of: player.current?.track.id) {
+            leaveLines()
+            if case .fact = last { leave(to: .info) }
+        }
         .onChange(of: lyrics.shown) { leaveLines() }
         // another queue put back while presses wait on the meter: they were for the song before (an entry's key starts again at
         // each queue)
@@ -145,8 +150,8 @@ struct TVNowPlaying: View {
                     .accessibilityLabel(BarDisplay.readoutSpoken(player.queue) ?? facts)
             }
             if track != nil {
-                TVPanes(stop: $stop, behind: $behind, lines: lines, lit: lit, held: onLine, pressed: { quiet.pressed() },
-                        playFrom: play(from:))
+                TVPanes(stop: $stop, behind: $behind, info: $info, last: last, leave: leave(to:), lines: lines, lit: lit,
+                        held: onLine, pressed: { quiet.pressed() }, playFrom: play(from:))
             }
         }
         .lineLimit(1)
@@ -159,6 +164,7 @@ struct TVNowPlaying: View {
         let word: TVNowStop
         switch stop {
         case .line?: word = .lyrics
+        case .fact?: word = .info
         case .playing?, .row?, .past?: word = .queue
         // under History's rows; the lyrics' own has no list over it
         case .again? where !lyrics.showing: word = .queue
@@ -167,10 +173,11 @@ struct TVNowPlaying: View {
         return { stop = word }
     }
 
-    private func leaveLines() {
-        guard onLine else { return }
-        last = .lyrics
-        if !quiet.on { stop = .lyrics }
+    private func leaveLines() { if onLine { leave(to: .lyrics) } }
+
+    private func leave(to word: TVNowStop) {
+        last = word
+        if !quiet.on { stop = word }
     }
 
     /// A line pressed: from there, playing, in the press - the phone's tap. Presses waiting on the meter are let go, or they
@@ -256,10 +263,12 @@ struct TVNowPlaying: View {
 enum TVNowStop: Hashable {
     case meter
     case shuffle, previous, play, next, repeats
-    case lyrics, queue, history, clear
+    case lyrics, queue, info, history, clear
     /// A line of the lyrics, by its place among those drawn. Repeat One's next time through has the same ones, so it stays;
     /// another song's are the page's to answer.
     case line(Int)
+    /// One of Info's facts, by Core's id for it; another song's are the page's to answer, as a line is.
+    case fact(String)
     /// The song playing, first in the Queue; and any other song there, by its key.
     case playing, row(Int)
     /// In History: a song played before this queue, by its row's latest start; and Try Again, under them or for the lyrics.

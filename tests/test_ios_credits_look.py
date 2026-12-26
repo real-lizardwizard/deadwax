@@ -27,7 +27,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 APP = REPO / "ios" / "App"
 GROUP = "Info/CreditsGroup.swift"
-MODEL = "Info/CreditsModel.swift"
+MODEL = "Models/CreditsModel.swift"
 SONG_INFO = "Info/SongInfo.swift"
 INFO = "Info/InfoView.swift"
 QUEUE_MENU = "Player/QueueMenu.swift"

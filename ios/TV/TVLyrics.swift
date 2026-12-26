@@ -8,6 +8,10 @@ import SwiftUI
 struct TVPanes: View {
     @FocusState.Binding var stop: TVNowStop?
     @Binding var behind: Bool
+    /// Info is on, over whichever of the other two was: its own, so Now Playing opens on that one again.
+    @Binding var info: Bool
+    let last: TVNowStop
+    let leave: (TVNowStop) -> Void
     /// The song's synced lines as they are drawn, and what is lit of them now.
     let lines: [LyricLine]
     let lit: Lit
@@ -23,7 +27,9 @@ struct TVPanes: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             words
-            if lyrics.showing {
+            if info {
+                TVInfoPane(stop: $stop, last: last, pressed: pressed, leave: leave)
+            } else if lyrics.showing {
                 TVLyricsPane(stop: $stop, lines: lines, lit: lit, held: held, pressed: pressed, playFrom: playFrom)
             } else {
                 TVQueuePane(stop: $stop, behind: $behind, pressed: pressed)
@@ -32,19 +38,26 @@ struct TVPanes: View {
     }
 
     private var words: some View {
-        let queue = !lyrics.showing
+        let queue = !info && !lyrics.showing
         return HStack(spacing: TVLook.wordGap) {
-            TVWord(words: LyricsWords.lyrics.titled, kind: queue ? .opens : .on) {
+            TVWord(words: LyricsWords.lyrics.titled, kind: info || queue ? .opens : .on) {
                 pressed()
+                info = false
                 lyrics.showing = true
             }
             .focused($stop, equals: .lyrics)
             TVWord(words: UpNextWords.title.titled, kind: queue ? .on : .opens) {
                 pressed()
+                info = false
                 behind = false
                 lyrics.showing = false
             }
             .focused($stop, equals: .queue)
+            TVWord(words: InfoWords.title.titled, kind: info ? .on : .opens) {
+                pressed()
+                info = true
+            }
+            .focused($stop, equals: .info)
             Spacer(minLength: 0)
             if queue {
                 TVWord(words: UpNextWords.history.titled, kind: behind ? .on : .opens) {
@@ -63,7 +76,7 @@ struct TVPanes: View {
                     }
                     .focused($stop, equals: .clear)
                 }
-            } else if lyrics.face == .synced {
+            } else if !info, lyrics.face == .synced {
                 HStack(spacing: TVLook.dotGap) {
                     Circle().frame(width: TVLook.dot, height: TVLook.dot)
                     Text(MacDock.Words.synced)
