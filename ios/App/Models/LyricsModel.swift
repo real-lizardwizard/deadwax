@@ -15,6 +15,7 @@ import UIKit
 /// - KEPT: the last `Lyrics.kept` answers in memory, and a downloaded song's with the download (DownloadModel - so they
 ///   show offline, and an answer got online replaces the kept one when it differs). What is kept draws at once, while the
 ///   ask is on its way; a failed ask keeps nothing, and the answer in hand is drawn over it.
+///   The Apple TV has no downloads (`downloads` nil): there it is memory alone.
 /// - ONLY THE NEWEST ANSWER DRAWS: a song changing mid-ask never draws the last one's words - an ask counts only while it
 ///   is the latest (`generation`), and `shown` is never another song's.
 /// - `showing` - Lyrics on - lasts the app's life (Open question 1): kept here, not in Now Playing's own state, which
@@ -47,7 +48,7 @@ final class LyricsModel {
 
     @ObservationIgnored private let server: ServerModel
     @ObservationIgnored private let player: PlayerModel
-    @ObservationIgnored private let downloads: DownloadModel
+    @ObservationIgnored private let downloads: DownloadModel?
     @ObservationIgnored private let reachability: Reachability
     @ObservationIgnored private var memory = LyricsKept<Kept>()
     /// The answer in hand's ETag, sent with the next ask of the song.
@@ -63,7 +64,7 @@ final class LyricsModel {
     @ObservationIgnored private var askedAhead: String?
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
 
-    init(server: ServerModel, player: PlayerModel, downloads: DownloadModel, reachability: Reachability) {
+    init(server: ServerModel, player: PlayerModel, downloads: DownloadModel?, reachability: Reachability) {
         self.server = server
         self.player = player
         self.downloads = downloads
@@ -92,7 +93,7 @@ final class LyricsModel {
     var shown: SongLyrics? {
         guard let id = player.current?.track.id else { return nil }
         if id == song { return lyrics }
-        return memory.peek(id)?.lyrics ?? downloads.keptLyrics(id)?.lyrics
+        return memory.peek(id)?.lyrics ?? downloads?.keptLyrics(id)?.lyrics
     }
 
     /// What is known of the song playing's lyrics (2.7) - offline with none kept, "not on this phone".
@@ -126,7 +127,7 @@ final class LyricsModel {
         let queue = player.queue
         guard queue.tracks.indices.contains(queue.index + 1) else { return }
         let next = queue.tracks[queue.index + 1].id
-        guard next != askedAhead, next != song, memory.peek(next) == nil, downloads.keptLyrics(next) == nil else { return }
+        guard next != askedAhead, next != song, memory.peek(next) == nil, downloads?.keptLyrics(next) == nil else { return }
         askedAhead = next
         let asker = person
         Task {
@@ -134,7 +135,7 @@ final class LyricsModel {
             guard case .fresh(let answer, let etag)? = try? await client.lyrics(songID: next, ifNoneMatch: nil),
                   asker == person else { return }
             memory.keep(next, Kept(lyrics: answer.lyrics, etag: etag))
-            downloads.lyricsAnswered(next, body: answer.body, etag: etag)
+            downloads?.lyricsAnswered(next, body: answer.body, etag: etag)
         }
     }
 
@@ -199,7 +200,7 @@ final class LyricsModel {
     /// The song's answer kept: in memory (made the most recently used), else with its download.
     private func kept(_ id: String) -> Kept? {
         if let mine = memory.take(id) { return mine }
-        guard let stored = downloads.keptLyrics(id) else { return nil }
+        guard let stored = downloads?.keptLyrics(id) else { return nil }
         return Kept(lyrics: stored.lyrics, etag: stored.etag)
     }
 
@@ -220,7 +221,7 @@ final class LyricsModel {
                     let fresh = Kept(lyrics: answer.lyrics, etag: etag)
                     memory.keep(id, fresh)
                     // a downloaded song's answer kept fresh by playing (4.7)
-                    downloads.lyricsAnswered(id, body: answer.body, etag: etag)
+                    downloads?.lyricsAnswered(id, body: answer.body, etag: etag)
                     guard mine == generation else { return }
                     lyrics = fresh.lyrics
                     self.etag = fresh.etag
