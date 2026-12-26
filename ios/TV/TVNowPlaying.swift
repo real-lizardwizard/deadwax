@@ -1,0 +1,429 @@
+import DeadwaxCore
+import SwiftUI
+
+/// Now Playing (T2, tvNowPlaying.dc.html): the cover, the song and its facts; the meter, a stop of its own; the five keys
+/// under it, by the phone's rules and in the press. It opens on Play or Pause, over the page a play was pressed on - Back
+/// is there again - and left alone while a song plays it goes quiet (Core's TVQuiet).
+struct TVNowPlaying: View {
+    @Environment(PlayerModel.self) private var player
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @FocusState private var stop: TVNowStop?
+    /// Where the remote was, for the screen to come back on.
+    @State private var last = TVNowStop.play
+    @State private var quiet = TVQuiet()
+    @State private var move = TVMove()
+
+    private struct Wait: Hashable {
+        let presses: Int
+        let playing: Bool
+    }
+
+    private struct Landing: Hashable {
+        let presses: Int
+        let held: Bool?
+    }
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            (quiet.on ? TVLook.quietGround : TVLook.nowGround)
+            // there under it all the while, so it comes back as it was - and nothing of it can hold the remote meanwhile
+            screen
+                .opacity(quiet.on ? 0 : 1)
+                .disabled(quiet.on)
+                .accessibilityHidden(quiet.on)
+                .defaultFocus($stop, last)
+            if quiet.on { TVQuietNow { quiet.pressed() }.focused($stop, equals: .quiet) }
+        }
+        // Back, while quiet, is a press as any other; otherwise it is the pages' own
+        .onExitCommand(perform: quiet.on ? { quiet.pressed() } : nil)
+        .onChange(of: quiet.on) { _, on in stop = on ? .quiet : last }
+        // the remote moving from one stop to another is a press as any other
+        .onChange(of: stop) { _, now in
+            if now != .meter { move.holding(nil) }
+            guard let now, now != .quiet else { return }
+            last = now
+            quiet.pressed()
+        }
+        // a pause or a play begins the wait again too, wherever it was asked
+        .task(id: Wait(presses: quiet.presses, playing: player.isPlaying && !voiceOver)) {
+            guard player.isPlaying, !voiceOver else { return quiet.stopped() }
+            try? await Task.sleep(for: .seconds(TVQuiet.after))
+            if !Task.isCancelled { quiet.waited(playing: player.isPlaying) }
+        }
+        // the sound follows the last press, never one still held - or the screen going, by Back
+        .task(id: Landing(presses: move.presses, held: move.held)) {
+            guard move.target != nil, move.held == nil else { return }
+            try? await Task.sleep(for: .seconds(TVMove.settle))
+            if !Task.isCancelled { land() }
+        }
+        .onDisappear { land() }
+    }
+
+    private var screen: some View {
+        ZStack(alignment: .topLeading) {
+            TVWholeCover(id: player.current?.track.coverArt, side: TVLook.playCover)
+                .padding(.leading, TVLook.side)
+                .padding(.top, TVLook.pageTop)
+            words
+                .frame(width: TVLook.playWidth, height: TVLook.playCover, alignment: .topLeading)
+                .padding(.leading, TVLook.playColumn)
+                .padding(.top, TVLook.pageTop)
+            meter
+                .padding(.leading, TVLook.side)
+                .padding(.top, TVLook.meterTop)
+            keys
+                .padding(.leading, TVLook.side)
+                .padding(.top, TVLook.keysTop)
+        }
+    }
+
+    /// The song, whose it is and its facts - or, in their place, why it isn't playing.
+    private var words: some View {
+        let track = player.current?.track
+        let said = player.errorLine ?? player.notice
+        return VStack(alignment: .leading, spacing: 0) {
+            if let track {
+                Text(track.title)
+                    .font(TVType.text(.title, .bold))
+                    .foregroundStyle(DWPalette.text)
+                    .frame(height: TVLook.titleLine)
+                    .accessibilityAddTraits(.isHeader)
+                Text(PlayerWords.byline(artist: track.artist, album: track.album))
+                    .font(TVType.text(.byline))
+                    .foregroundStyle(DWPalette.acc)
+                    .frame(height: TVLook.byLine)
+            }
+            if let said {
+                Text(said)
+                    .font(TVType.text(.line))
+                    .foregroundStyle(DWPalette.amberText)
+                    .lineLimit(2)
+            } else if let facts = BarDisplay.readout(player.queue) {
+                Text(facts)
+                    .font(TVType.mono(.line))
+                    .foregroundStyle(DWPalette.t3)
+                    .frame(height: TVLook.timeLine)
+                    .accessibilityLabel(BarDisplay.readoutSpoken(player.queue) ?? facts)
+            }
+        }
+        .lineLimit(1)
+    }
+
+    // MARK: moving through the song
+
+    private var meter: some View {
+        // Select there: the sound follows now
+        Button {
+            quiet.pressed()
+            land()
+        } label: {
+            TVMeter(target: move.shown(entry: player.current?.key), still: quiet.on)
+        }
+        .buttonStyle(TVPlainStyle())
+        .focused($stop, equals: .meter)
+        .onMoveCommand { (way: MoveCommandDirection) in
+            switch way {
+            case .left, .right: moved { $0.pressed(forward: way == .right, entry: $1, position: $2, length: $3) }
+            case .down: stop = .play
+            default: quiet.pressed()
+            }
+        }
+        .background { TVArrowHold(on: stop == .meter) { move.holding($0) } }
+        .task(id: move.held) {
+            while move.held != nil, !Task.isCancelled {
+                moved { $0.heldOn(entry: $1, position: $2, length: $3) }
+                try? await Task.sleep(for: .seconds(TVMove.again))
+            }
+        }
+    }
+
+    private func moved(_ how: (inout TVMove, Int?, Double, Double) -> Void) {
+        quiet.pressed()
+        how(&move, player.current?.key, player.barPosition(at: Monotonic.seconds()), player.duration)
+    }
+
+    /// The one seek for the presses made, if any wait.
+    private func land() {
+        if let seconds = move.landed(entry: player.current?.key) { player.seek(to: seconds) }
+    }
+
+    // MARK: the keys
+
+    private var keys: some View {
+        let held = player.hasQueue
+        let shuffles = held && player.paged == nil && !player.stationHoldsShuffle
+        let mode = player.repeatMode
+        return HStack(spacing: TVLook.keyGap) {
+            key(.shuffle, shuffleLabel(player.paged?.scope), on: player.shuffle, ready: shuffles) { player.toggleShuffle() }
+            key(.previous, NowPlayingWords.previous, ready: held) { player.previous() }
+            key(.play, PlayerWords.playPause(playing: player.isPlaying), ready: held) { player.toggle() }
+            key(.next, PlayerWords.next, ready: held && player.hasSongAfter) { player.next() }
+            key(.repeats, repeatLabel(mode), on: mode != .off, ready: held) { player.setRepeat(nextRepeat(mode)) }
+        }
+        .frame(width: TVLook.whole, height: TVLook.keyMain)
+        .focusSection()
+    }
+
+    /// One that can do nothing now is dimmed and stays under the remote, as TVButton.
+    private func key(_ which: TVNowStop, _ words: String, on: Bool = false, ready: Bool, press: @escaping () -> Void) -> some View {
+        Button {
+            quiet.pressed()
+            if ready { press() }
+        } label: {
+            TVKeyFace(which: which, on: on, playing: player.isPlaying, loading: player.isLoading, one: player.repeatMode == .one)
+                .opacity(ready ? 1 : DWPalette.off)
+        }
+        .buttonStyle(TVPlainStyle())
+        .focused($stop, equals: which)
+        .accessibilityLabel(words)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+/// What the remote can be on.
+enum TVNowStop: Hashable {
+    case meter
+    case shuffle, previous, play, next, repeats
+    /// The whole screen, while it is quiet.
+    case quiet
+}
+
+/// Left alone (tvNowPlayingQuiet.dc.html): the cover, the song, whose it is, and a thin line of its progress along the foot.
+/// The whole screen is one stop: any press is `wake` and nothing else - but Play/Pause, whose toggle is the page's (tvPage):
+/// it pauses, and paused the screen is back.
+private struct TVQuietNow: View {
+    let wake: () -> Void
+
+    @Environment(PlayerModel.self) private var player
+
+    var body: some View {
+        let track = player.current?.track
+        Button(action: wake) {
+            ZStack(alignment: .topLeading) {
+                Color.clear
+                TVWholeCover(id: track?.coverArt, side: TVLook.quietCover)
+                    .padding(.leading, TVLook.quietSide)
+                    .padding(.top, TVLook.quietTop)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(track?.title ?? "")
+                        .font(TVType.text(.brand, .semibold))
+                        .foregroundStyle(DWPalette.text)
+                        .frame(height: TVLook.byLine)
+                    Text(PlayerWords.byline(artist: track?.artist, album: track?.album))
+                        .font(TVType.text(.tile))
+                        .foregroundStyle(DWPalette.t2)
+                        .frame(height: TVLook.timeLine)
+                }
+                .lineLimit(1)
+                .frame(width: TVLook.quietCover, alignment: .leading)
+                .padding(.leading, TVLook.quietSide)
+                .padding(.top, TVLook.quietWords)
+            }
+            .overlay(alignment: .bottom) {
+                TVProgress { (part: CGFloat, _: Double) in
+                    Rectangle().fill(DWPalette.stripRule)
+                        .overlay { Rectangle().fill(DWPalette.acc).scaleEffect(x: part, anchor: .leading) }
+                }
+                .frame(height: TVLook.quietLine)
+            }
+        }
+        .buttonStyle(TVPlainStyle())
+        .onMoveCommand { _ in wake() }
+    }
+}
+
+/// The meter and its two times (`.t-meter`, `.t-time`): where the presses waiting have got to, else where the song is.
+private struct TVMeter: View {
+    let target: Double?
+    /// Not drawn just now: quiet's own line runs instead.
+    let still: Bool
+
+    @Environment(PlayerModel.self) private var player
+
+    var body: some View {
+        let shown = target ?? player.shownPosition
+        TVProgress(target: target, still: still) { (part: CGFloat, seconds: Double) in
+            VStack(spacing: TVLook.timesAbove) {
+                Rectangle().fill(DWPalette.well)
+                    .overlay {
+                        Rectangle().fill(TVLook.meterFill)
+                            .scaleEffect(x: part, anchor: .leading)
+                            .padding(1)
+                    }
+                    .overlay { Rectangle().strokeBorder(DWPalette.line, lineWidth: 1) }
+                    .frame(height: TVLook.meter)
+                    .tvFocus(.box)
+                HStack(spacing: 0) {
+                    Text(PlayerWords.elapsed(shown: seconds))
+                    Spacer()
+                    Text(PlayerWords.remaining(shown: seconds, length: player.duration))
+                }
+                .font(TVType.mono(.line))
+                .foregroundStyle(DWPalette.t2)
+                .frame(height: TVLook.timeLine)
+            }
+        }
+        .frame(width: TVLook.whole)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(PlayerWords.scrubberName)
+        .accessibilityValue(PlayerWords.scrubberValue(shown: shown, length: player.duration))
+    }
+}
+
+/// How far through the song it is, 0 to 1, and its seconds - drawn again as the phone's bars are (PlayClock) while a song
+/// plays, and held at `target` while presses wait.
+private struct TVProgress<Face: View>: View {
+    var target: Double?
+    var still = false
+    @ViewBuilder let face: (CGFloat, Double) -> Face
+
+    @Environment(PlayerModel.self) private var player
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: PlayClock.frame, paused: !player.barsRun || still || target != nil)) {
+            (_: TimelineViewDefaultContext) in
+            let length = player.duration
+            let seconds = Scrub.shownTime(nil, position: target ?? player.barPosition(at: Monotonic.seconds()), length: length)
+            face(CGFloat(min(max(PlayerWords.progress(position: seconds, duration: length), 0), 1)), seconds)
+        }
+    }
+}
+
+/// A key (`.t-key`): Play or Pause the largest, Shuffle and Repeat quiet until they are on.
+private struct TVKeyFace: View {
+    let which: TVNowStop
+    let on: Bool
+    let playing: Bool
+    let loading: Bool
+    let one: Bool
+
+    @Environment(\.isFocused) private var focused
+
+    var body: some View {
+        let side = which == .play ? TVLook.keyMain : TVLook.key
+        ZStack {
+            switch which {
+            case .shuffle: soft("shuffle")
+            case .repeats: soft(one ? "repeat.1" : "repeat")
+            case .previous: glyph(.previous, TVLook.keyGlyph)
+            case .next: glyph(.next, TVLook.keyGlyph)
+            default:
+                glyph(playing ? .pause : .play, TVLook.keyMainGlyph)
+                    .opacity(loading ? 0.35 : 1)
+                if loading { ProgressView() }
+            }
+        }
+        .foregroundStyle(on ? DWPalette.acc : DWPalette.text)
+        .frame(width: side, height: side)
+        .tvFocus(.box)
+    }
+
+    private func soft(_ symbol: String) -> some View {
+        Image(systemName: symbol)
+            .font(Typeface.symbol(size: TVLook.keySoft, weight: .semibold))
+            .opacity(on || focused ? 1 : 0.7)
+    }
+
+    private func glyph(_ shape: TVGlyph, _ side: CGFloat) -> some View {
+        shape.frame(width: side, height: side)
+    }
+}
+
+/// The drawings' own keys, in their box of 24.
+enum TVGlyph: Shape {
+    case play, pause, previous, next
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        for corners in outlines {
+            path.addLines(corners.map { (x: CGFloat, y: CGFloat) -> CGPoint in
+                CGPoint(x: rect.minX + x / 24 * rect.width, y: rect.minY + y / 24 * rect.height)
+            })
+            path.closeSubpath()
+        }
+        return path
+    }
+
+    private var outlines: [[(CGFloat, CGFloat)]] {
+        switch self {
+        case .play: return [[(5, 3), (5, 21), (21.5, 12)]]
+        case .pause: return [[(5, 3), (10, 3), (10, 21), (5, 21)], [(14, 3), (19, 3), (19, 21), (14, 21)]]
+        case .previous: return [[(12, 4.5), (12, 19.5), (2, 12)], [(22, 4.5), (22, 19.5), (12, 12)]]
+        case .next: return [[(2, 4.5), (2, 19.5), (12, 12)], [(12, 4.5), (12, 19.5), (22, 12)]]
+        }
+    }
+}
+
+/// The song's cover whole, whatever its shape, inside the square: every other cover here fills its square and is cut off at
+/// the edges (CoverImage). It is that one, asked for at the album page's size and read back, so one copy serves both.
+private struct TVWholeCover: View {
+    let id: String?
+    let side: CGFloat
+
+    var body: some View {
+        TVCover(id: id, side: side, pixels: CoverSize.hero)
+            .opacity(0)
+            .overlayPreferenceValue(ShownCover.self) { (image: UIImage?) in
+                if let image {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFit()
+                        .overlay { Rectangle().strokeBorder(TVLook.coverEdge, lineWidth: 1) }
+                } else {
+                    Rectangle().fill(Palette.coverEmpty)
+                }
+            }
+            .accessibilityHidden(true)
+    }
+}
+
+/// Whether left or right is held down, which SwiftUI doesn't say: it hands over a press's move and never its end. The
+/// window hears the remote's arrows for it while the meter has the remote, and takes nothing from anyone else.
+private struct TVArrowHold: UIViewRepresentable {
+    let on: Bool
+    /// True for right, nil for let go.
+    let changed: (Bool?) -> Void
+
+    func makeUIView(context: Context) -> Ear { Ear() }
+
+    func updateUIView(_ ear: Ear, context: Context) {
+        ear.changed = changed
+        ear.arrows.forEach { $0.isEnabled = on }
+    }
+
+    final class Ear: UIView, UIGestureRecognizerDelegate {
+        var changed: ((Bool?) -> Void)?
+        private(set) lazy var arrows: [UILongPressGestureRecognizer] = [arrow(.leftArrow), arrow(.rightArrow)]
+
+        private func arrow(_ press: UIPress.PressType) -> UILongPressGestureRecognizer {
+            let made = UILongPressGestureRecognizer(target: self, action: #selector(heard))
+            made.allowedPressTypes = [NSNumber(value: press.rawValue)]
+            // a thumb resting on the remote's touch surface is no press
+            made.allowedTouchTypes = []
+            made.minimumPressDuration = TVMove.hold
+            made.cancelsTouchesInView = false
+            made.delegate = self
+            made.isEnabled = false
+            return made
+        }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            for arrow in arrows {
+                arrow.view?.removeGestureRecognizer(arrow)
+                window?.addGestureRecognizer(arrow)
+            }
+        }
+
+        @objc private func heard(_ arrow: UILongPressGestureRecognizer) {
+            switch arrow.state {
+            case .began: changed?(arrow === arrows[1])
+            case .ended, .cancelled, .failed: changed?(nil)
+            default: break
+            }
+        }
+
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                               shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
+    }
+}

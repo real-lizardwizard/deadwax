@@ -99,6 +99,40 @@ enum TVLook {
     static let faceGap: CGFloat = 48
     static let nameAbove: CGFloat = 14
     static let playUnder: CGFloat = 28
+
+    // MARK: Now Playing: its parts, and tvNowPlaying.dc.html's own places
+
+    static let meter: CGFloat = 10              // tv: .t-meter height
+    static let timeLine: CGFloat = 36           // tv: .t-time line-height
+    static let titleLine: CGFloat = 70          // tv: .t-big line-height
+    static let key: CGFloat = 96                // tv: .t-key height
+    static let keyGlyph: CGFloat = 48           // tv: .t-key svg width
+    static let keyMain: CGFloat = 120           // tv: .t-key.main height
+    static let keyMainGlyph: CGFloat = 68       // tv: .t-key.main svg width
+    static let keySoft: CGFloat = 40            // tv: .t-key.soft svg width
+    static let keyGap: CGFloat = 44             // tv: .t-keys gap
+    static let playCover: CGFloat = 620
+    static let playColumn: CGFloat = 780
+    static let playWidth: CGFloat = 1060
+    static let byLine: CGFloat = 46
+    static let meterTop: CGFloat = 760
+    static let timesAbove: CGFloat = 10
+    static let keysTop: CGFloat = 850
+    static let whole: CGFloat = 1760
+    static let nowGround = Color(.sRGB, red: 18 / 255, green: 16 / 255, blue: 22 / 255)
+
+    /// --acc to a deeper purple, 147, 51, 234 (tv: .t-meter > i background).
+    static let meterFill = LinearGradient(colors: [DWPalette.acc, Color(.sRGB, red: 147 / 255, green: 51 / 255, blue: 234 / 255)],
+                                          startPoint: .top, endPoint: .bottom)
+
+    // MARK: Now Playing left alone (tvNowPlayingQuiet.dc.html's own places)
+
+    static let quietSide: CGFloat = 120
+    static let quietTop: CGFloat = 140
+    static let quietCover: CGFloat = 720
+    static let quietWords: CGFloat = 890
+    static let quietLine: CGFloat = 4
+    static let quietGround = Color(.sRGB, red: 8 / 255, green: 7 / 255, blue: 12 / 255)
 }
 
 /// The Apple TV's type, M PLUS 1 and its fixed-width face at tv.css's sizes: whole points, as tvOS gives an app no text
@@ -107,6 +141,8 @@ enum TVType {
     enum Size: CGFloat {
         case title = 57                         // tv: .t-big font-size
         case brand = 36                         // tv: .t-brand font-size
+        /// Under the song's name on Now Playing: that drawing's own.
+        case byline = 34
         case head = 31                          // tv: .t-h font-size
         case body = 29                          // tv: .t-row font-size
         case tile = 27                          // tv: .t-tile .t font-size

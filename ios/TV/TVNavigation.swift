@@ -24,7 +24,7 @@ enum AppTab: Hashable, CaseIterable {
 enum AppRoute: Hashable {
     case album(AlbumRoute)
     case artist(ArtistRoute)
-    /// The song playing, from the bar's right end - the TV's own.
+    /// Now Playing, from the bar's right end or a play begun by Select - the TV's own.
     case playing
     // the shared models' own ways to a page the TV hasn't: nothing here opens one
     case mbArtist(MBArtistRoute)
@@ -52,6 +52,9 @@ final class AppNavigation {
     var managingWrites = 0
 
     func open(_ route: AppRoute) { pages.append(route) }
+    /// A play begun by Select opens the song playing over the page it was pressed on (App Design, 25 Dec) - once it has: an
+    /// engine that couldn't be made keeps no queue, and the page itself says so. The remote's Play/Pause opens nothing.
+    func played(_ player: PlayerModel) { if player.hasQueue { open(.playing) } }
     /// Sources asked to start on the album you don't have's page: a TV gets no albums.
     func wantGet(_ page: GroupRoute) {}
     func wantGetAgain(_ page: GroupRoute) {}

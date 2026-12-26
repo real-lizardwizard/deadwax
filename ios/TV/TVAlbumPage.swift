@@ -168,6 +168,7 @@ struct TVAlbumPage: View {
     private func play(at index: Int?) {
         guard let album = model.album, !songs.isEmpty else { return }
         player.play(songs: songs, album: album, at: index, shuffle: index == nil)
+        navigation.played(player)
     }
 }
 

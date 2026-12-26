@@ -435,8 +435,8 @@ def tv_code() -> dict[str, str]:
 def test_the_tvs_own_code_is_the_tvs_alone():
     tv = tv_code()
     assert sorted(tv) == ["TVAlbumPage.swift", "TVAlbums.swift", "TVApp.swift", "TVArtistPage.swift", "TVArtists.swift",
-                          "TVFrame.swift", "TVHome.swift", "TVLook.swift", "TVNavigation.swift", "TVPlatform.swift", "TVPlaying.swift",
-                          "TVScreen.swift", "TVSettings.swift", "TVSignIn.swift"]
+                          "TVFrame.swift", "TVHome.swift", "TVLook.swift", "TVNavigation.swift", "TVNowPlaying.swift",
+                          "TVPlatform.swift", "TVPlaying.swift", "TVScreen.swift", "TVSettings.swift", "TVSignIn.swift"]
     everything = "".join(tv.values())
     #? no switch by platform: the target is the switch
     assert not re.search(r"^\s*#(?:if|elseif)\b", everything, re.M)
@@ -450,7 +450,7 @@ def test_the_tvs_own_code_is_the_tvs_alone():
     #? the port of DeadwaxApp's start: each of these once
     start = body(tv["TVApp.swift"], "init()")
     for line in ("FLACCut.sweep()", "transport.listen {", "CoverCache.shared.reach(online:", "reachability.start()",
-                 "server.whenPersonChanges {", "player.reset()", "navigation.reset()", "library.reset()", "artists.reset()",
+                 "player.connect(downloads: nil, reachability: reachability)", "server.whenPersonChanges {", "player.reset()", "navigation.reset()", "library.reset()", "artists.reset()",
                  "pins.reset()", "home.reset()"):
         assert start.count(line) == 1, line
     #? the pins are read and drawn, never changed: a TV has no control for one
@@ -516,9 +516,10 @@ def test_the_scene_does_what_the_phones_does_and_asks_the_list_again():
 
 def test_back_goes_to_the_bar_and_from_the_bar_leaves_the_app():
     """The remote's Back (App Design, 25 Dec): a page goes, by the system; in a tab it goes to the bar, on the tab that is on;
-    from the bar nothing here takes it, so tvOS does. And in the order's choices it closes them."""
+    from the bar nothing here takes it, so tvOS does. In the order's choices it closes them, and with Now Playing gone quiet it
+    brings the screen back."""
     everything = "".join(tv_code().values())
-    assert everything.count("onExitCommand") == 2
+    assert everything.count("onExitCommand") == 3 and struct("TVNowPlaying").count("onExitCommand") == 1
     frame = struct("TVFrame")
     assert ("TVBar(stop: $bar) tab .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading) "
             ".onExitCommand { if navigation.ordering { navigation.ordering = false } else { bar = .tab(navigation.tab) } } } "
@@ -568,11 +569,12 @@ def test_every_page_has_something_for_the_remote_to_be_on():
     page, artist = struct("TVAlbumPage"), struct("TVArtistPage")
     assert page.count("ready: !songs.isEmpty") == 2 and ".disabled(" not in page
     assert artist.count("ready: model.asks.playable") == 2 and ".disabled(" not in artist
-    playing = struct("TVPlayingPage")
-    assert "ready: player.hasQueue) { player.toggle() }" in playing and ".disabled(" not in playing
+    playing = struct("TVNowPlaying")
+    assert "quiet.pressed() if ready { press() } } label:" in playing
+    assert playing.count(".disabled(") == playing.count(".disabled(quiet.on)") == 1, "under quiet, which is a stop itself"
     #? the one place anything is: the grid and Yours | All behind the order's choices, whose own word stays
     albums = struct("TVAlbums")
-    assert "".join(tv_code().values()).count(".disabled(") - "".join(tv_code()["TVSignIn.swift"]).count(".disabled(") == 2
+    assert "".join(tv_code().values()).count(".disabled(") - "".join(tv_code()["TVSignIn.swift"]).count(".disabled(") == 3
     assert albums.count(".disabled(navigation.ordering)") == 2
     #? a route the TV has no page for is one of the shared models' own, and nothing here opens one
     assert "case .mbArtist, .group: EmptyView()" in struct("TVFrame")
@@ -582,7 +584,7 @@ def test_every_page_has_something_for_the_remote_to_be_on():
 def test_the_song_playing_is_at_the_bars_end_and_opens_its_page():
     bar = struct("TVBar")
     assert "Button { navigation.open(.playing) } label:" in bar and ".focused(stop, equals: .playing)" in bar
-    assert "case .playing: TVPlayingPage()" in struct("TVFrame")
+    assert "case .playing: TVNowPlaying()" in struct("TVFrame")
     #? beside a sign-in come over the app it is T0's column: one move right is Play or Pause, its section the screen's height
     assert ("HStack(alignment: .top, spacing: 60) { gate .frame(maxWidth: .infinity, maxHeight: .infinity) .focusSection() "
             "if server.launch == .ready { TVPlaying() } } TVDebugLine()") in struct("TVScreen")
@@ -601,10 +603,110 @@ def test_a_play_that_failed_says_so_and_why():
         assert said in view and "if track != nil || said != nil {" in view, name
         assert "PlayerWords.secondLine(error: said, artist:" in view, name
     assert 'title: track?.title ?? said ?? ""' in struct("TVBar")
-    for name, drawn in (("TVPlayingPage", "Text(said)"), ("TVAlbumPage", "Text(said)"), ("TVArtistPage", "Text(said ?? ")):
+    for name, drawn in (("TVNowPlaying", "Text(said)"), ("TVAlbumPage", "Text(said)"), ("TVArtistPage", "Text(said ?? ")):
         assert said in struct(name) and drawn in struct(name), name
     #? and the engine's own words are on the Debug line, where the phone's are on Debug
     assert "Text([line, player.lastFailure].compactMap { $0 }.joined(" in struct("TVDebugLine")
+
+
+def test_a_play_begun_by_select_opens_now_playing_and_the_remotes_play_pause_opens_nothing():
+    """App Design's ruling 1 (25 Dec): in the press, the play first; then the page, once there is a queue - an engine that
+    couldn't be made keeps none, and the page pressed on says why."""
+    everything = "".join(tv_code().values())
+    assert everything.count("navigation.played(player)") == 4 == len(re.findall(r"player\.play\((?:songs|artist|playlist):", everything))
+    assert "func played(_ player: PlayerModel) { if player.hasQueue { open(.playing) } }" in _flat(tv_code()["TVNavigation.swift"])
+    assert "open" not in struct("TVPlayPause") and "navigation" not in struct("TVNowPlaying")
+
+
+def test_now_playings_keys_are_the_phones_by_the_phones_rules():
+    """Each in the press, by the same calls, words and dimming as the phone's row; a key that can do nothing keeps the remote."""
+    page, phone = struct("TVNowPlaying"), _flat(app_code()["Player/NowPlayingView.swift"])
+    keys = [("shuffle", "shuffleLabel(player.paged?.scope), on: player.shuffle, ready: shuffles", "player.toggleShuffle()"),
+            ("previous", "NowPlayingWords.previous, ready: held", "player.previous()"),
+            ("play", "PlayerWords.playPause(playing: player.isPlaying), ready: held", "player.toggle()"),
+            ("next", "PlayerWords.next, ready: held && player.hasSongAfter", "player.next()"),
+            ("repeats", "repeatLabel(mode), on: mode != .off, ready: held", "player.setRepeat(nextRepeat(mode))")]
+    assert " ".join(f"key(.{key}, {says}) {{ {does} }}" for key, says, does in keys) in page
+    for _, says, does in keys:
+        assert does in phone and says.split(",", 1)[0] in phone, does
+    assert "let paged = player.paged != nil || player.stationHoldsShuffle" in phone
+    assert "let shuffles = held && player.paged == nil && !player.stationHoldsShuffle" in page
+    #? it opens on Play or Pause, and comes back from quiet on whatever the remote was on
+    assert "@State private var last = TVNowStop.play" in page and ".defaultFocus($stop, last)" in page
+
+
+def test_with_deadwax_out_of_reach_the_tv_stops_and_play_asks_first():
+    """Ruling 9. Which device waits is Core's one rule (AppleTVTests); here, that the player asks it in its three places, and
+    that with the downloads a phone gives it, connect does what it did."""
+    player = _flat(app_code()["Models/PlayerModel.swift"])
+    assert "".join(app_code().values()).count("OfflinePlay.waits(on: Platform.device)") == 2
+    assert "PlayerWords.afterEngineFailure(failure, intendsToPlay: controller.intendsToPlay, retried: retried, device: Platform.device)" in player
+    assert "chosen: chosen, device: Platform.device)" in player
+    assert ("func resume() { guard OfflinePlay.waits(on: Platform.device), !isPlaying, let reachability, !reachability.online, "
+            "let track = current?.track, !playsHere(track) else { return playOn() } askFirst(reachability) }") in player
+    #? asked once, by the probe there is; the song plays only if it answered and nothing was pressed meanwhile
+    ask = _flat(body(app_code()["Models/PlayerModel.swift"], "private func askFirst(_ reachability: Reachability)"))
+    assert ask.endswith("reachability.tryNow() await reachability.settled() guard let self, !Task.isCancelled else { return } "
+                        "self.cancelRetry() if reachability.online { return self.playOn() } "
+                        "self.errorLine = DownloadWords.stoppedNotHere(Platform.device) } }")
+    assert "asking?.cancel() asking = nil retrying = false" in _flat(body(app_code()["Models/PlayerModel.swift"], "private func cancelRetry()"))
+    assert player.count("playOn()") == 3, "from Play alone"
+    #? why it stopped goes as the song is played, though a seek since has left the engine paused; and leaving the app calls the ask
+    #? off, or the answer could start the music over another app, or hours later
+    assert "default: if OfflinePlay.waits(on: Platform.device) { errorLine = nil } } if refusalSaid {" in player
+    assert ("func movedToBackground() { if asking != nil { cancelRetry() errorLine = DownloadWords.stoppedNotHere(Platform.device) } "
+            "tick() ") in player
+    assert player.count("asking = Task") == 1, "so nothing of the phone's or the Mac's is ever called off there"
+    assert "player.movedToBackground()" in struct("TVScreen")
+    phone = _flat(app_code()["DeadwaxApp.swift"])
+    assert "player.connect(downloads: downloads, reachability: reachability)" in phone
+
+
+def test_the_meter_makes_one_seek_when_the_presses_stop():
+    """Ruling 3: the times follow each press (Core's TVMove), the sound once - and never by a way round PlayerModel's own seek."""
+    page = struct("TVNowPlaying")
+    everything = "".join(tv_code().values())
+    assert everything.count(".seek(to:") == 1
+    assert "private func land() { if let seconds = move.landed(entry: player.current?.key) { player.seek(to: seconds) } }" in page
+    assert (".task(id: Landing(presses: move.presses, held: move.held)) { guard move.target != nil, move.held == nil else { return } "
+            "try? await Task.sleep(for: .seconds(TVMove.settle)) if !Task.isCancelled { land() } } .onDisappear { land() }") in page
+    assert "case .left, .right: moved { $0.pressed(forward: way == .right," in page and "case .down: stop = .play" in page
+    #? held: heard by the window while the meter has the remote alone, and over when it hasn't
+    assert "TVArrowHold(on: stop == .meter) { move.holding($0) }" in page and "if now != .meter { move.holding(nil) }" in page
+    ear = struct("TVArrowHold")
+    assert "arrow(.leftArrow), arrow(.rightArrow)" in ear and "cancelsTouchesInView = false" in ear
+    assert "made.allowedTouchTypes = []" in ear, "a thumb resting on the remote's touch surface is no press"
+    assert "TVMeter(target: move.shown(entry: player.current?.key)," in page
+
+
+def test_left_alone_now_playing_goes_quiet_and_any_press_only_brings_it_back():
+    """Ruling 5: Core's ten seconds, while a song plays and never with VoiceOver on; the whole screen is then one stop whose
+    press, move and Back are each the way back and nothing more. Play/Pause is the page's own, on every page."""
+    page, quiet = struct("TVNowPlaying"), struct("TVQuietNow")
+    assert ("guard player.isPlaying, !voiceOver else { return quiet.stopped() } try? await Task.sleep(for: .seconds(TVQuiet.after)) "
+            "if !Task.isCancelled { quiet.waited(playing: player.isPlaying) }") in page
+    #? the screen stays under it, out of the remote's reach, and comes back as it was
+    assert "screen .opacity(quiet.on ? 0 : 1) .disabled(quiet.on)" in page and "still: quiet.on)" in page
+    #? the remote is put on the quiet screen and back, never left for tvOS to place; and where it was isn't forgotten meanwhile
+    assert "if quiet.on { TVQuietNow { quiet.pressed() }.focused($stop, equals: .quiet) }" in page
+    assert ".onChange(of: quiet.on) { _, on in stop = on ? .quiet : last }" in page
+    assert "guard let now, now != .quiet else { return } last = now quiet.pressed()" in page
+    #? Back is heard by the page, so it is the way back even with the remote on nothing; not quiet, it is the pages' own
+    assert ".onExitCommand(perform: quiet.on ? { quiet.pressed() } : nil)" in page and "onExitCommand" not in quiet
+    assert "Button { quiet.pressed() land() } label: { TVMeter(" in page, "Select on the meter is a press too"
+    assert quiet.count("Button(") == 1 and "Button(action: wake)" in quiet
+    assert ".onMoveCommand { _ in wake() }" in quiet
+    assert "player.toggle" not in quiet and "seek" not in quiet
+    #? the idle timer is left as T0 had it (ruling 6)
+    assert "isIdleTimerDisabled" not in tv_code()["TVNowPlaying.swift"]
+
+
+def test_now_playings_cover_is_whole():
+    """Ruling: fitted, never stretched and never cut - every other cover here fills its square."""
+    cover = struct("TVWholeCover")
+    assert "pixels: CoverSize.hero" in cover and ".scaledToFit()" in cover and "scaledToFill" not in cover
+    assert "TVWholeCover(id:" in struct("TVNowPlaying") and "TVWholeCover(id:" in struct("TVQuietNow")
+    assert " TVCover(" not in struct("TVNowPlaying") + struct("TVQuietNow")
 
 
 def test_every_list_that_isnt_there_can_be_asked_for_again():
@@ -676,7 +778,7 @@ def test_an_albums_page_plays_in_the_press():
     page = struct("TVAlbumPage")
     assert "AlbumModel(route: route)" in page and page.count("downloads: nil") == 2
     assert ("private func play(at index: Int?) { guard let album = model.album, !songs.isEmpty else { return } "
-            "player.play(songs: songs, album: album, at: index, shuffle: index == nil) }") in page
+            "player.play(songs: songs, album: album, at: index, shuffle: index == nil) navigation.played(player) }") in page
     assert "{ play(at: 0) }" in page and "{ play(at: nil) }" in page and "play: play(at:)" in page
     assert "Button { play(index) } label:" in struct("TVAlbumSongs")
     #? the album's levels asked for as it shows and let go as it leaves, as the phone's page has it
@@ -728,12 +830,13 @@ def test_an_artists_page_plays_in_the_press_and_lists_only_songs_you_have():
     page = struct("TVArtistPage")
     assert "ArtistPageModel(route: route)" in page and page.count("downloads: nil") == 2
     for shuffle in ("false", "true"):
-        assert f"ready: model.asks.playable) {{ player.play(artist: model.asks.answers, shuffle: {shuffle}) }}" in page
+        assert (f"ready: model.asks.playable) {{ player.play(artist: model.asks.answers, shuffle: {shuffle}) "
+                "navigation.played(player) }") in page
     #? Last.fm's order, each song here (App Design, 25 Dec); whether there is a part at all is Core's
     assert "LastfmPage.shown(state: state, online: reachability.online, answer: model.lastfm, seesDetail: false).topSongs" in page
     assert "return model.topRows(rows, online: reachability.online, downloads: nil).filter { $0.song != nil }" in page
     assert "guard let plan = TopSongs.play(top, from: rank, playable: { _ in true }) else { return } " \
-           "player.play(playlist: plan.songs, at: plan.at)" in page
+           "player.play(playlist: plan.songs, at: plan.at) navigation.played(player) }" in page
     assert "Text(LastfmWords.credit)" in page and "openURL" not in page and "Link(" not in page
     #? while albums of theirs are asked for again none has its song: the rows last drawn stay, the remote on one of them
     assert "let top = found.isEmpty && !model.asks.settled ? topKept : found" in page
@@ -858,7 +961,8 @@ def _points(value: str) -> list[float]:
 
 #? sizes no rule of the drawings has, each said where it is written
 UNDRAWN = {"across", "choices", "pageTop", "foot", "hero", "heroWords", "column", "columnWidth", "playAbove", "playBelow",
-           "face", "faceGap", "nameAbove", "playUnder"}
+           "face", "faceGap", "nameAbove", "playUnder", "byline", "playCover", "playColumn", "playWidth", "byLine", "meterTop",
+           "timesAbove", "keysTop", "whole", "quietSide", "quietTop", "quietCover", "quietWords", "quietLine"}
 
 
 def test_every_size_is_the_drawings():
@@ -877,7 +981,7 @@ def test_every_size_is_the_drawings():
         assert which or len(lengths) == 1, f"{line.strip()}: which of {lengths}?"
         assert lengths[int(which or 1) - 1] == float(size[3]), f"{line.strip()}: {drawn[selector][name]}"
         held += 1
-    assert bare_sizes == UNDRAWN and held >= 53, (bare_sizes ^ UNDRAWN, held)
+    assert bare_sizes == UNDRAWN and held >= 62, (bare_sizes ^ UNDRAWN, held)
     #? the one colour of its own
     edge = re.search(r"coverEdge = Color\(\.sRGB, red: (\d+) / 255, green: (\d+) / 255, blue: (\d+) / 255\)", look)
     assert "#%02x%02x%02x" % tuple(map(int, edge.groups())) == drawn[".cover"]["border-color"]
@@ -886,7 +990,7 @@ def test_every_size_is_the_drawings():
 def test_no_words_are_under_23_points():
     """Read from a sofa (the drawings' own floor). tvOS's caption is 25 and its caption2, 23, the smallest it has."""
     sizes = re.findall(r"^\s+case \w+ = (\d+)", body(tv_code()["TVLook.swift"], "enum TVType"), re.M)
-    assert len(sizes) == 7 and min(map(int, sizes)) == 23
+    assert len(sizes) == 8 and min(map(int, sizes)) == 23
     fonts = re.findall(r"\.font\(([^\n]*)\)", "".join(tv_code().values()))
     assert fonts and all(font.startswith(("TVType.", "Typeface.symbol(")) for font in fonts), fonts
 
@@ -913,12 +1017,12 @@ def test_the_tv_says_its_words_from_core():
             if re.search(r"[A-Za-z]{2}", re.sub(r"\\\([^)]*\)|\\u\{[0-9A-Fa-f]+\}", "", literal)):
                 said.append((path.name, literal))
     assert said == [("TVAlbumPage.swift", "play.fill"), ("TVArtistPage.swift", "play.fill"), ("TVLook.swift", "person.fill"),
-                    ("TVPlaying.swift", "pause.fill"), ("TVPlaying.swift", "play.fill"),
+                    ("TVNowPlaying.swift", "shuffle"), ("TVNowPlaying.swift", "repeat.1"), ("TVNowPlaying.swift", "repeat"),
                     ("TVSettings.swift", "CFBundleShortVersionString"), ("TVSettings.swift", "CFBundleVersion")]
     #? a button's words in Title Case, as the phone's are
     for name, code in tv_code().items():
         for words in re.findall(r"Button\(((?:[^(){}]|\([^()]*\))*)\) \{", code):
-            assert ".titled" in words or "PlayerWords.playPause" in words or words == "action: press", (name, words)
+            assert ".titled" in words or "PlayerWords.playPause" in words or words in ("action: press", "action: wake"), (name, words)
         for words in re.findall(r"\bTV(?:Word|Button|SettingsButton)\(words: ([^,()]*(?:\([^()]*\))?[^,()]*)[,)]", code):
             assert re.search(r"\.titled$|^PlayerWords\.playPause\(|^one\.title$|^words$", words), (name, words)
 

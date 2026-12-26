@@ -115,9 +115,11 @@ struct TVArtistPage: View {
         return HStack(spacing: TVLook.rowGap) {
             TVButton(words: PlayerWords.playPause(playing: false), symbol: "play.fill", filled: true, ready: model.asks.playable) {
                 player.play(artist: model.asks.answers, shuffle: false)
+                navigation.played(player)
             }
             TVButton(words: ShuffleWords.shuffle.titled, ready: model.asks.playable) {
                 player.play(artist: model.asks.answers, shuffle: true)
+                navigation.played(player)
             }
             if short || said != nil {
                 Text(said ?? away?.line ?? model.asks.line(library: model.library, personal: server.access.hasLibrary))
@@ -198,6 +200,7 @@ struct TVArtistPage: View {
     private func play(_ top: [TopSongs.Row], from rank: Int) {
         guard let plan = TopSongs.play(top, from: rank, playable: { _ in true }) else { return }
         player.play(playlist: plan.songs, at: plan.at)
+        navigation.played(player)
     }
 
     // MARK: why there is nothing

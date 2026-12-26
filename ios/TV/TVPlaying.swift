@@ -16,46 +16,6 @@ struct TVPlayPause: ViewModifier {
     }
 }
 
-/// The song playing's page, from the bar's right end - plain until T2 draws Now Playing: its cover, the song, its artist,
-/// Play or Pause, and in full why a play failed. With no song (an engine that couldn't be made keeps no queue), why alone,
-/// over a Play that does nothing: something for the remote to be on, so its Back is this page's.
-struct TVPlayingPage: View {
-    @Environment(PlayerModel.self) private var player
-
-    var body: some View {
-        let track = player.current?.track
-        let said = player.errorLine ?? player.notice
-        HStack(alignment: .top, spacing: TVLook.column - TVLook.side - TVLook.hero) {
-            TVCover(id: track?.coverArt, side: TVLook.hero, pixels: CoverSize.hero)
-            VStack(alignment: .leading, spacing: 0) {
-                if let track {
-                    Text(track.title)
-                        .font(TVType.text(.title, .bold))
-                        .foregroundStyle(DWPalette.text)
-                        .lineLimit(2)
-                        .accessibilityAddTraits(.isHeader)
-                    Text(PlayerWords.byline(artist: track.artist, album: track.album))
-                        .font(TVType.text(.brand))
-                        .foregroundStyle(DWPalette.t2)
-                        .lineLimit(2)
-                }
-                if let said {
-                    Text(said)
-                        .font(TVType.text(.body))
-                        .foregroundStyle(DWPalette.amberText)
-                        .padding(.top, TVLook.rowSide)
-                }
-                TVButton(words: PlayerWords.playPause(playing: player.isPlaying), symbol: player.isPlaying ? "pause.fill" : "play.fill",
-                         filled: true, ready: player.hasQueue) { player.toggle() }
-                    .padding(.top, TVLook.playAbove)
-            }
-            .frame(width: TVLook.columnWidth, alignment: .leading)
-        }
-        .padding(.leading, TVLook.side)
-        .padding(.top, TVLook.pageTop)
-    }
-}
-
 /// The column beside a sign-in come over the app (T0): Play or Pause, the song playing, and its error or the player's notice
 /// under it - or, with no song, the error alone. Nothing to say, no column.
 struct TVPlaying: View {

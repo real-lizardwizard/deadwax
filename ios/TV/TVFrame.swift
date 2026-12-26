@@ -49,7 +49,7 @@ struct TVFrame: View {
         switch route {
         case .album(let album): TVAlbumPage(route: album)
         case .artist(let artist): TVArtistPage(route: artist)
-        case .playing: TVPlayingPage()
+        case .playing: TVNowPlaying()
         case .mbArtist, .group: EmptyView()
         }
     }
