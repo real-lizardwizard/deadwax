@@ -115,6 +115,9 @@ enum TVLook {
     static let playColumn: CGFloat = 780
     static let playWidth: CGFloat = 1060
     static let byLine: CGFloat = 46
+    static let paneAbove: CGFloat = 22
+    static let paneBelow: CGFloat = 14
+    static let wordGap: CGFloat = 4
     static let meterTop: CGFloat = 760
     static let timesAbove: CGFloat = 10
     static let keysTop: CGFloat = 850

@@ -12,6 +12,8 @@ struct TVNowPlaying: View {
     @State private var last = TVNowStop.play
     @State private var quiet = TVQuiet()
     @State private var move = TVMove()
+    /// The Queue shows the songs behind the one playing.
+    @State private var behind = false
 
     private struct Wait: Hashable {
         let presses: Int
@@ -105,6 +107,7 @@ struct TVNowPlaying: View {
                     .frame(height: TVLook.timeLine)
                     .accessibilityLabel(BarDisplay.readoutSpoken(player.queue) ?? facts)
             }
+            if track != nil { TVQueuePane(stop: $stop, behind: $behind) { quiet.pressed() } }
         }
         .lineLimit(1)
     }
@@ -184,6 +187,9 @@ struct TVNowPlaying: View {
 enum TVNowStop: Hashable {
     case meter
     case shuffle, previous, play, next, repeats
+    case queue, history, clear
+    /// The song playing, first in the Queue; and any other song there, by its key.
+    case playing, row(Int)
     /// The whole screen, while it is quiet.
     case quiet
 }

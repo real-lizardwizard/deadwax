@@ -436,7 +436,7 @@ def test_the_tvs_own_code_is_the_tvs_alone():
     tv = tv_code()
     assert sorted(tv) == ["TVAlbumPage.swift", "TVAlbums.swift", "TVApp.swift", "TVArtistPage.swift", "TVArtists.swift",
                           "TVFrame.swift", "TVHome.swift", "TVLook.swift", "TVNavigation.swift", "TVNowPlaying.swift",
-                          "TVPlatform.swift", "TVPlaying.swift", "TVScreen.swift", "TVSettings.swift", "TVSignIn.swift"]
+                          "TVPlatform.swift", "TVPlaying.swift", "TVQueue.swift", "TVScreen.swift", "TVSettings.swift", "TVSignIn.swift"]
     everything = "".join(tv.values())
     #? no switch by platform: the target is the switch
     assert not re.search(r"^\s*#(?:if|elseif)\b", everything, re.M)
@@ -701,6 +701,21 @@ def test_left_alone_now_playing_goes_quiet_and_any_press_only_brings_it_back():
     assert "isIdleTimerDisabled" not in tv_code()["TVNowPlaying.swift"]
 
 
+def test_the_queue_plays_a_song_pressed_and_drops_nothing():
+    """Ruling 4: the song playing first, lit, then what follows, as Core draws it; History is the songs behind, the last heard
+    first. A press is the phone's own jump, which drops nothing. Clear is the phone's own (App Design, 25 Dec): the songs added
+    to play next, and there only while there are any."""
+    pane = struct("TVQueuePane")
+    assert "let next = player.upNext" in pane and "TVQueuePane(stop: $stop, behind: $behind) { quiet.pressed() }" in struct("TVNowPlaying")
+    assert pane.index("song(playing, .playing, says: nil) {}") < pane.index("ForEach(next.added + (next.list?.rows ?? [])")
+    assert "ForEach(next.history.reversed()" in pane and "playing: place == .playing)" in pane
+    assert set(re.findall(r"\bplayer\.(\w+)", pane)) == {"upNext", "jump", "clearPlayingNext"}
+    assert "words(clears: !behind && !next.added.isEmpty)" in pane and "if clears { TVWord(words: UpNextWords.clear.titled) {" in pane
+    assert "guard player.jump(to: row.key) else { return } behind = false" in pane
+    #? every press and every move of the remote in it begins the quiet's wait again: each stop is one of the screen's
+    assert pane.count(".focused($stop, equals:") == 4 and "Button { pressed() press() } label:" in pane
+
+
 def test_now_playings_cover_is_whole():
     """Ruling: fitted, never stretched and never cut - every other cover here fills its square."""
     cover = struct("TVWholeCover")
@@ -962,7 +977,8 @@ def _points(value: str) -> list[float]:
 #? sizes no rule of the drawings has, each said where it is written
 UNDRAWN = {"across", "choices", "pageTop", "foot", "hero", "heroWords", "column", "columnWidth", "playAbove", "playBelow",
            "face", "faceGap", "nameAbove", "playUnder", "byline", "playCover", "playColumn", "playWidth", "byLine", "meterTop",
-           "timesAbove", "keysTop", "whole", "quietSide", "quietTop", "quietCover", "quietWords", "quietLine"}
+           "timesAbove", "keysTop", "whole", "quietSide", "quietTop", "quietCover", "quietWords", "quietLine", "paneAbove",
+           "paneBelow", "wordGap"}
 
 
 def test_every_size_is_the_drawings():
