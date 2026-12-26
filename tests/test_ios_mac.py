@@ -1745,7 +1745,9 @@ def test_interrupted_is_cleared_at_sleep_and_none_armed_until_the_next_play():
     # set at will-sleep alone; let go at the listener's next play - Play, or a new queue
     assert "@ObservationIgnored private var sleptSincePlay = false" in player
     assert len(re.findall(r"(?<!var )\bsleptSincePlay = ", player)) == 3
-    assert "sleptSincePlay = false" in _body(player, "func resume()")
+    # (T2) Play is resume(), which goes to playOn() - at once but on an Apple TV with deadwax out of reach (test_ios_tv.py)
+    assert "return playOn() }" in _body(player, "func resume()")
+    assert "sleptSincePlay = false" in _body(player, "private func playOn()")
     assert "sleptSincePlay = false" in _body(player, "private func startQueue(")
 
 

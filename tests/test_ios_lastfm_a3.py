@@ -387,7 +387,7 @@ def test_the_keepers_every_definition_is_as_written():
     assert inner(station, "func radioStarted(_ song: Song) {") == (
         "drop() guard let player, let made = Station.radio(player.queue), made.seed.id == song.id else { return } "
         "station = made ask()")
-    assert inner(station, "func connect(downloads: DownloadModel, reachability: Reachability) {") == (
+    assert inner(station, "func connect(downloads: DownloadModel?, reachability: Reachability) {") == (
         "self.downloads = downloads self.reachability = reachability guard !watching else { return } watching = true "
         "watch() check()")
     # the player's half: each the keeper's own call, nothing more

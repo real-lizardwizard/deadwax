@@ -229,10 +229,17 @@ extension NavidromeGate {
 /// Not a `PlayerWords.Failure`: those are the audio engine's own kinds, by their raw values; this is the app's knowing
 /// that the song isn't on the phone and deadwax can't be reached, whatever the engine called the failed open.
 public enum OfflinePlay {
+    /// (the Apple TV, T2 - App Design's ruling, 25 Dec) Whether the queue waits at the song deadwax was lost on. The Apple TV
+    /// keeps no songs, only what it has streamed: to go on to a later one of those would skip through the album for no reason
+    /// anyone in the room could see. So there, and there alone, the song it is lost on is where it stops - the next one not to
+    /// be had (`after`), or one whose loading dropped twice (PlayerWords.afterEngineFailure) - and Play then asks whether
+    /// deadwax is back before it plays (PlayerModel.resume). Nothing starts but by a press.
+    public static func waits(on device: Device) -> Bool { device == .tv }
+
     /// What to do about a song not on this phone, met while deadwax can't be reached. `hereAfter`: a song still to come
     /// is on the phone; `chosen`: the listener tapped this one in Up Next (they meant it, not the next).
-    public static func after(intendsToPlay: Bool, hereAfter: Bool, chosen: Bool) -> PlayerWords.AfterFailure {
-        guard intendsToPlay, hereAfter, !chosen else { return .stop }
+    public static func after(intendsToPlay: Bool, hereAfter: Bool, chosen: Bool, device: Device) -> PlayerWords.AfterFailure {
+        guard intendsToPlay, hereAfter, !chosen, !waits(on: device) else { return .stop }
         return .skip
     }
 

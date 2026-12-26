@@ -200,7 +200,8 @@ final class PlayerModel {
     /// wait (PlayClock.held); nil else.
     @ObservationIgnored private var smooth: PlayClock.Reading?
     private var normalizationSetting = Normalization.read(UserDefaults.standard.string(forKey: Normalization.storageKey))
-    /// A song that failed to load is being asked for again (PlayerWords.retryDelaySeconds).
+    /// A song that failed to load is being asked for again (PlayerWords.retryDelaySeconds) - or, on the Apple TV, deadwax
+    /// is, before a song plays (`askFirst`).
     private var retrying = false
     /// The song's line says iOS refused to play (sayRefusal): words for a play that didn't happen, gone at the next.
     @ObservationIgnored private var refusalSaid = false
@@ -233,6 +234,7 @@ final class PlayerModel {
     /// The song heard was asked for again already (afterFailure's `retried`) - false at every song change.
     @ObservationIgnored private var retried = false
     @ObservationIgnored private var retryWork: DispatchWorkItem?
+    @ObservationIgnored private var asking: Task<Void, Never>?
     /// A failure asks who is signed in once per song, not at each of its re-publishes.
     @ObservationIgnored private var askedAfterFailure = false
     /// iOS refused the session in the action just made: said once the action's song change is drawn.
@@ -450,8 +452,32 @@ final class PlayerModel {
     }
 
     /// Play: the song from where it paused (a queue put back: from where it was left); after the queue ended, the
-    /// entry shown again from its start; after a failure, from where it stopped.
+    /// entry shown again from its start; after a failure, from where it stopped. On the Apple TV, with deadwax out of
+    /// reach and the song not whole in hand, deadwax is asked for first (`askFirst`).
     func resume() {
+        guard OfflinePlay.waits(on: Platform.device), !isPlaying, let reachability, !reachability.online,
+              let track = current?.track, !playsHere(track) else { return playOn() }
+        askFirst(reachability)
+    }
+
+    /// (the Apple TV, T2) Whether deadwax is back, asked now - its probe's 3 s at most, where the next of its own may be 30 s
+    /// off - and then the song plays, or its line says why it doesn't. Play shows, busy, as while a retry waits; and any
+    /// other action calls it off (`cancelRetry`), Play itself to ask again.
+    private func askFirst(_ reachability: Reachability) {
+        cancelRetry()
+        errorLine = nil
+        retrying = true
+        asking = Task { [weak self] in
+            reachability.tryNow()
+            await reachability.settled()
+            guard let self, !Task.isCancelled else { return }
+            self.cancelRetry()
+            if reachability.online { return self.playOn() }
+            self.errorLine = DownloadWords.stoppedNotHere(Platform.device)
+        }
+    }
+
+    private func playOn() {
         guard let controller, let link, hasQueue else { return }
         follow()
         cancelRetry()
@@ -465,7 +491,8 @@ final class PlayerModel {
             askedAfterFailure = false
             errorLine = nil
         default:
-            break
+            // a seek since it stopped has the engine paused, and why it stopped still said
+            if OfflinePlay.waits(on: Platform.device) { errorLine = nil }
         }
         if refusalSaid {
             refusalSaid = false
@@ -695,7 +722,8 @@ final class PlayerModel {
     ///
     /// And the player offline (7.3): a song not on this phone isn't streamed while deadwax can't be reached - its open
     /// fails at once - and is passed over to the next song here, or stopped on (OfflinePlay); nothing is prefetched.
-    func connect(downloads: DownloadModel, reachability: Reachability) {
+    /// The Apple TV has no downloads and wires in deadwax's reach alone.
+    func connect(downloads: DownloadModel?, reachability: Reachability) {
         self.downloads = downloads
         self.reachability = reachability
         reachability.whenChanged { [weak self, weak reachability] in
@@ -718,8 +746,13 @@ final class PlayerModel {
         resuming?.foreground()
     }
 
-    /// The app went to the back: what resume has due is saved at once.
+    /// The app went to the back: what resume has due is saved at once - and a Play still asking for deadwax (the Apple TV) is
+    /// called off, since the answer may come hours later, or over another app.
     func movedToBackground() {
+        if asking != nil {
+            cancelRetry()
+            errorLine = DownloadWords.stoppedNotHere(Platform.device)
+        }
         tick()
         resuming?.background()
     }
@@ -1098,7 +1131,8 @@ final class PlayerModel {
             Task { await server.refreshMe() }
         }
         let failure = PlayerWords.Failure(rawValue: state.failure?.kind.rawValue ?? "") ?? .other
-        switch PlayerWords.afterEngineFailure(failure, intendsToPlay: controller.intendsToPlay, retried: retried) {
+        switch PlayerWords.afterEngineFailure(failure, intendsToPlay: controller.intendsToPlay, retried: retried,
+                                              device: Platform.device) {
         case .retry:
             retried = true
             errorLine = PlayerWords.words(failure)
@@ -1128,7 +1162,7 @@ final class PlayerModel {
         let here = entries.map { playsHere($0.track) }
         let after = OfflinePlay.after(intendsToPlay: controller.intendsToPlay,
                                       hereAfter: OfflinePlay.hereAfter(here, index: queue.index, repeatAll: repeatMode == .all),
-                                      chosen: chosen)
+                                      chosen: chosen, device: Platform.device)
         if after == .skip {
             let title = current?.track.title
             var skippedTo: Int?
@@ -1174,6 +1208,8 @@ final class PlayerModel {
     private func cancelRetry() {
         retryWork?.cancel()
         retryWork = nil
+        asking?.cancel()
+        asking = nil
         retrying = false
     }
 

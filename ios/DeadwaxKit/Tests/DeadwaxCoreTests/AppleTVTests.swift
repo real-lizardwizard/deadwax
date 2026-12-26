@@ -23,6 +23,8 @@ import Testing
             ("SettingsWords.kept", SettingsWords.kept(.tv)),
             ("DebugWords.footer", DebugWords.footer(version: "0.13 (13)", device: .tv)),
             ("DownloadWords.notHereUnreached", DownloadWords.notHereUnreached(.tv)),
+            ("DownloadWords.stoppedNotHere", DownloadWords.stoppedNotHere(.tv)),
+            ("PlayerWords.words", PlayerWords.Failure.allCases.map(PlayerWords.words).joined(separator: " ")),
             ("DebugWords.tvLine", DebugWords.tvLine(outputRate: 48000, buffer: 0.02, song: nil, version: "0.13 (13)")),
             ("Resume.label", Resume.label(for: .tv)),
             // T1's (its Settings tab is the app's own page, as the phone's is)
@@ -75,6 +77,34 @@ import Testing
         for device in [Device.iPhone, .mac] {
             #expect(AddressWords.footer(device).hasPrefix(AddressWords.footer(.tv) + " The first time, "))
         }
+    }
+
+    /// T2's rule for losing deadwax: the queue waits at the song it was lost on. The phone's and the Mac's answers are what
+    /// they were, one for one, in every case there is.
+    @Test func aQueueWaitsForDeadwaxOnTheAppleTVAlone() {
+        #expect(Device.allCases.filter(OfflinePlay.waits(on:)) == [.tv])
+        for intends in [true, false] {
+            for flag in [true, false] {
+                for chosen in [true, false] {
+                    let today: PlayerWords.AfterFailure = intends && flag && !chosen ? .skip : .stop
+                    for device in [Device.iPhone, .mac] {
+                        #expect(OfflinePlay.after(intendsToPlay: intends, hereAfter: flag, chosen: chosen, device: device) == today)
+                    }
+                    #expect(OfflinePlay.after(intendsToPlay: intends, hereAfter: flag, chosen: chosen, device: .tv) == .stop)
+                }
+                for failure in PlayerWords.Failure.allCases {
+                    let after = { (device: Device) -> PlayerWords.AfterFailure in
+                        PlayerWords.afterEngineFailure(failure, intendsToPlay: intends, retried: flag, device: device)
+                    }
+                    let today = failure == .signedOut || failure == .other
+                        ? .stop : PlayerWords.afterFailure(failure, intendsToPlay: intends, retried: flag)
+                    #expect(after(.iPhone) == today && after(.mac) == today)
+                    //? a connection dropped twice is all that differs: a song that can't be read is still passed over
+                    #expect(after(.tv) == (failure == .network && flag ? .stop : today), "\(failure) \(intends) \(flag)")
+                }
+            }
+        }
+        #expect(DownloadWords.stoppedNotHere(.tv) == "Not on this Apple TV - it plays once deadwax is back.")
     }
 
     /// It keeps no songs of its own yet, so out of reach it never says it shows what it has.

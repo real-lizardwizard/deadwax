@@ -37,7 +37,7 @@ final class StationKeeper {
 
     /// The downloads and deadwax's reach wired in (PlayerModel.connect, once): offline, a top-up takes only songs on
     /// this device, and nothing is asked. The watch starts here, with everything it reads in hand.
-    func connect(downloads: DownloadModel, reachability: Reachability) {
+    func connect(downloads: DownloadModel?, reachability: Reachability) {
         self.downloads = downloads
         self.reachability = reachability
         guard !watching else { return }

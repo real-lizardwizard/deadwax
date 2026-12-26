@@ -8,21 +8,21 @@ import Testing
     // MARK: a song not on this phone
 
     @Test func aSongNotHereIsPassedOverToOneThatIs() {
-        #expect(OfflinePlay.after(intendsToPlay: true, hereAfter: true, chosen: false) == .skip)
+        #expect(OfflinePlay.after(intendsToPlay: true, hereAfter: true, chosen: false, device: .iPhone) == .skip)
     }
 
     @Test func withNothingHereStillToComeThePlayerStopsOnIt() {
-        #expect(OfflinePlay.after(intendsToPlay: true, hereAfter: false, chosen: false) == .stop)
+        #expect(OfflinePlay.after(intendsToPlay: true, hereAfter: false, chosen: false, device: .iPhone) == .stop)
     }
 
     @Test func theOneTappedInUpNextStopsOnItself() {
         //? the listener chose it: passing over it would play something they didn't ask for
-        #expect(OfflinePlay.after(intendsToPlay: true, hereAfter: true, chosen: true) == .stop)
+        #expect(OfflinePlay.after(intendsToPlay: true, hereAfter: true, chosen: true, device: .iPhone) == .stop)
     }
 
     @Test func pausedItStops() {
         for here in [true, false] {
-            #expect(OfflinePlay.after(intendsToPlay: false, hereAfter: here, chosen: false) == .stop)
+            #expect(OfflinePlay.after(intendsToPlay: false, hereAfter: here, chosen: false, device: .iPhone) == .stop)
         }
     }
 
@@ -31,7 +31,7 @@ import Testing
         for intends in [true, false] {
             for here in [true, false] {
                 for chosen in [true, false] {
-                    #expect(OfflinePlay.after(intendsToPlay: intends, hereAfter: here, chosen: chosen) != .retry)
+                    #expect(OfflinePlay.after(intendsToPlay: intends, hereAfter: here, chosen: chosen, device: .iPhone) != .retry)
                 }
             }
         }

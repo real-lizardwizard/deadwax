@@ -8,7 +8,7 @@ import SwiftUI
 /// What DeadwaxApp makes and wires for the phone, made here for what these screens use, in the same order and for the same
 /// reasons (there): the damaged songs' leftovers swept first, the transport's word to Reachability, the covers told when
 /// deadwax is out of reach, a new person starting from nothing. Not made, so nothing of theirs is asked or written: the
-/// downloads (and with them play history, kept in their store), the EQ, the lyrics, the turntable's deck,
+/// downloads (and with them play history, kept in their store - the player is told of deadwax's reach alone), the EQ, the lyrics, the turntable's deck,
 /// playlists, Search, Requests and everything that manages. The saved play queue is left alone by
 /// PlayerModel.serverChanged (Core's Resume.follows).
 @main
@@ -30,6 +30,7 @@ struct DeadwaxTVApp: App {
         transport.listen { [weak reachability] answered in reachability?.heard(answered: answered) }
         reachability.whenChanged { [weak reachability] in CoverCache.shared.reach(online: reachability?.online ?? true) }
         let player = PlayerModel(server: server, files: SongFiles())
+        player.connect(downloads: nil, reachability: reachability)
         let library = LibraryModel(server: server)
         let artists = ArtistsModel(server: server)
         let pins = PinsModel(server: server)

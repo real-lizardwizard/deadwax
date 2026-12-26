@@ -166,8 +166,8 @@ import Testing
     @Test func aSignedOutOrThePhonesOwnFailureStopsTheQueue() {
         for intends in [true, false] {
             for retried in [true, false] {
-                #expect(PlayerWords.afterEngineFailure(.signedOut, intendsToPlay: intends, retried: retried) == .stop)
-                #expect(PlayerWords.afterEngineFailure(.other, intendsToPlay: intends, retried: retried) == .stop)
+                #expect(PlayerWords.afterEngineFailure(.signedOut, intendsToPlay: intends, retried: retried, device: .iPhone) == .stop)
+                #expect(PlayerWords.afterEngineFailure(.other, intendsToPlay: intends, retried: retried, device: .iPhone) == .stop)
             }
         }
     }
@@ -176,16 +176,16 @@ import Testing
         for failure in [PlayerWords.Failure.network, .decode, .unsupported] {
             for intends in [true, false] {
                 for retried in [true, false] {
-                    #expect(PlayerWords.afterEngineFailure(failure, intendsToPlay: intends, retried: retried)
+                    #expect(PlayerWords.afterEngineFailure(failure, intendsToPlay: intends, retried: retried, device: .iPhone)
                             == PlayerWords.afterFailure(failure, intendsToPlay: intends, retried: retried))
                 }
             }
         }
         //? which is: a load failure asked again once, then passed over; a decode passed over; paused, stopped
-        #expect(PlayerWords.afterEngineFailure(.network, intendsToPlay: true, retried: false) == .retry)
-        #expect(PlayerWords.afterEngineFailure(.network, intendsToPlay: true, retried: true) == .skip)
-        #expect(PlayerWords.afterEngineFailure(.decode, intendsToPlay: true, retried: false) == .skip)
-        #expect(PlayerWords.afterEngineFailure(.unsupported, intendsToPlay: false, retried: false) == .stop)
+        #expect(PlayerWords.afterEngineFailure(.network, intendsToPlay: true, retried: false, device: .iPhone) == .retry)
+        #expect(PlayerWords.afterEngineFailure(.network, intendsToPlay: true, retried: true, device: .iPhone) == .skip)
+        #expect(PlayerWords.afterEngineFailure(.decode, intendsToPlay: true, retried: false, device: .iPhone) == .skip)
+        #expect(PlayerWords.afterEngineFailure(.unsupported, intendsToPlay: false, retried: false, device: .iPhone) == .stop)
     }
 
     // MARK: a decision carried to a new key

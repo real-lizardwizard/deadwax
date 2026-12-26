@@ -110,10 +110,12 @@ extension PlayerWords {
     /// ask again and then skip: a stream deadwax refused with a 401 (`signedOut`, D7 - the app asks /me, and the
     /// sign-in comes up over the app from its answer), and a failure of the phone's own (`other`: its disk or memory,
     /// iOS refusing to start the audio), which every next song would only meet again, skipping through the queue in
-    /// moments. Every other kind is afterFailure's.
-    public static func afterEngineFailure(_ failure: Failure, intendsToPlay: Bool, retried: Bool) -> AfterFailure {
+    /// moments. Every other kind is afterFailure's - but on the Apple TV a connection dropped twice stops the queue there
+    /// too, where the phone passes the song over (OfflinePlay.waits).
+    public static func afterEngineFailure(_ failure: Failure, intendsToPlay: Bool, retried: Bool, device: Device) -> AfterFailure {
         switch failure {
         case .signedOut, .other: return .stop
+        case .network where retried && OfflinePlay.waits(on: device): return .stop
         case .network, .decode, .unsupported: return afterFailure(failure, intendsToPlay: intendsToPlay, retried: retried)
         }
     }
