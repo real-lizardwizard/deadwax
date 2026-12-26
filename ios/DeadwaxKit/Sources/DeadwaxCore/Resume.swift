@@ -57,15 +57,14 @@ public enum Resume {
         case .tv: return "Apple TV"
         }
     }
-    /// (The Apple TV, T0 - notes/ios.md "The Apple TV, T0: it signs in and plays") Whether resume works on `device` at
-    /// all. Navidrome and deadwax keep ONE queue for each person: a save replaces it, whichever device it comes from. So
-    /// an Apple TV that saved would leave the phone and the Mac to pick up whatever last played in the living room. It
-    /// neither saves nor picks up until it is decided what it should do (T2). The App makes a ResumeController only past
-    /// this (PlayerModel.serverChanged) - and no other code of the App's reaches the queue's three routes.
+    /// (The Apple TV, T0 and T2 - notes/ios.md "The Apple TV, T2: the saved queue") Whether resume works on `device` at all.
+    /// Navidrome and deadwax keep ONE queue for each person: a save replaces it, whichever device it comes from. The Apple TV
+    /// had no part in it until T2, when James's plan had it pick up what the phone left, and leave its own for the phone. The
+    /// App makes a ResumeController only past this (PlayerModel.serverChanged) - and no other code of the App's reaches the
+    /// queue's three routes.
     public static func follows(on device: Device) -> Bool {
         switch device {
-        case .iPhone, .mac: return true
-        case .tv: return false
+        case .iPhone, .mac, .tv: return true
         }
     }
 

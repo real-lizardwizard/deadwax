@@ -2,9 +2,9 @@
 The Apple TV (notes/ios.md "The Apple TV, T0: it signs in and plays"): what the App's sources must hold for its target,
 read as Swift reads them (tests/test_ios_no_web_app.py's reading: comments and string literals blanked).
 
-  - The saved play queue is the phone's and the Mac's. Navidrome and deadwax keep one for each person, so a save from the
-    TV would replace what the other two resume: a ResumeController, and the routes it asks through, are made in one place,
-    past Core's Resume.follows(on:), which is false for the TV - and nothing else in the App names the queue's routes.
+  - The saved play queue is one for each person, which each device picks up and replaces: a ResumeController, and the routes it
+    asks through, are made in one place, past Core's Resume.follows(on:), true for the TV too since T2 - and nothing else in
+    the App names the queue's routes.
   - What tvOS answers another way is asked through Platform: where the app keeps its files (Application Support, and on
     the TV Caches, the one folder it may write), the battery, and the volume's free space.
   - The target itself, DeadwaxTV: ios/scripts/check_project.py holds the project, its settings and the files it is given,
@@ -48,7 +48,7 @@ def app_code() -> dict[str, str]:
 
 # ---------------------------------------------------------------------------------------------- the saved play queue
 
-def test_resume_is_made_in_one_place_past_the_rule_that_leaves_the_tv_out():
+def test_resume_is_made_in_one_place_past_the_rule_of_which_devices_have_it():
     app = app_code()
     for made in ("ResumeController(", "ResumeRoutes(", "ResumePlayerLink("):
         where = {name: len(re.findall(rf"(?<![\w.]){re.escape(made)}", code)) for name, code in app.items()}
@@ -67,7 +67,7 @@ def test_resume_is_made_in_one_place_past_the_rule_that_leaves_the_tv_out():
     #? the rule itself, one answer for each device (AppleTVTests runs it)
     rule = body(bare((IOS / "DeadwaxKit/Sources/DeadwaxCore/Resume.swift").read_text(encoding="utf-8")),
                 "public static func follows(on device: Device) -> Bool")
-    assert " ".join(rule.split()).endswith("switch device { case .iPhone, .mac: return true case .tv: return false } }")
+    assert " ".join(rule.split()).endswith("switch device { case .iPhone, .mac, .tv: return true } }")
 
 
 def test_the_saved_queue_is_never_taken_from_under_a_press_or_a_person():
@@ -459,8 +459,8 @@ def test_the_tvs_own_code_is_the_tvs_alone():
     assert not re.search(r"^\s*#(?:if|elseif)\b", everything, re.M)
     #? the engine is the phone's as it is: nothing here makes one, changes it or plays by it but PlayerModel
     assert not re.search(r"\bPlaybackEngine\b|\bAVAudioEngine\b|\bAVPlayer\b", everything)
-    #? nothing of the saved queue, and none of the models the TV leaves out yet. No New mark is cleared (LibraryModel.opened,
-    #? a write): the TV draws none, and whoever is in the room browses it
+    #? nothing of the saved queue's own (PlayerModel has it whole), and none of the models the TV leaves out yet. No New mark is
+    #? cleared (LibraryModel.opened, a write): the TV draws none, and whoever is in the room browses it
     for left_out in ("Resume", "Routes", "DownloadModel(", "EQModel(", "LyricsModel(", "SearchModel(", "RequestsModel(",
                      "DeckController("):
         assert left_out not in everything, left_out

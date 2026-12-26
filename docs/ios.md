@@ -93,13 +93,14 @@ of theirs you have. The remote's Play/Pause works on every page, and its Back go
 app. A play opens **Now Playing**: the cover, the song, a bar to move along it and five keys - and with nothing pressed for
 ten seconds, only the cover and the song's name. Beside the cover is the **Queue**, and its **History**: press a song there and
 it plays, with nothing dropped. What you play there joins your play history, and History goes on back through everything you
-have played, on any of your devices. Lyrics, playlists and search are still to come. It doesn't pick
-up or change what your phone was playing, and opening an album on it leaves the album's New mark as it was. It comes by TestFlight: its first build, on
-25 Dec, was one plain screen that signs in and plays. **Nobody has
-said it runs yet**: the checks of [that build](#the-apple-tvs-first-build-1384-1400), of [its own
+have played, on any of your devices. Lyrics, playlists and search are still to come. It opens with
+what you last played on your phone, your Mac or the web, paused where you left it, and they pick up what you played on it.
+Opening an album on it leaves the album's New mark as it was. It comes by TestFlight: its first build, on 25 Dec, was one plain
+screen that signs in and plays. **Nobody has said it runs yet**: the checks of [that build](#the-apple-tvs-first-build-1384-1400), of [its own
 screens](#the-apple-tvs-own-screens-1401-1418), of [its artists](#the-apple-tvs-artists-1419-1427), of [its
 Home](#the-apple-tvs-home-1428-1435), of [its Now Playing](#the-apple-tvs-now-playing-1436-1450), of [its
-Queue](#the-apple-tvs-queue-1451-1457) and of [its play history](#the-apple-tvs-play-history-1458-1463) say what to look for.
+Queue](#the-apple-tvs-queue-1451-1457), of [its play history](#the-apple-tvs-play-history-1458-1463) and of [picking up where
+you were](#the-apple-tv-picks-up-where-you-were-1464-1469) say what to look for.
 
 The app talks only to deadwax, never to Navidrome, through deadwax's own routes, so the phone never
 needs the Navidrome account deadwax itself uses. With logins on, you sign in with your own Navidrome
@@ -13360,7 +13361,8 @@ code, never run on an Apple TV. All of these are on the Apple TV unless they say
   Audio > Audio Format.
 - **1394 A long play.** **Not done yet - nobody has seen this.** Leave an album playing for an hour or more, the screen
   saver coming on: it plays to its end. Then put the Apple TV to sleep while it plays, and wake it: say what it did.
-- **1395 The phone's queue is its own.** (The Apple TV and a phone.) **Not done yet - nobody has seen this.** Play something
+- **1395 The phone's queue is its own.** (The Apple TV and a phone. Only for a build before the one that [picks up where you
+  were](#the-apple-tv-picks-up-where-you-were-1464-1469).) **Not done yet - nobody has seen this.** Play something
   on the phone, pause it part-way and close deadwax there. Play another album on the Apple TV for a few minutes. Open
   deadwax on the phone: it has its own song back, where you left it - not the Apple TV's. Then close deadwax on the Apple TV
   and open it: it opens with nothing playing.
@@ -13640,6 +13642,28 @@ verified anywhere yet, and nobody has seen any of it, nor any Apple TV screen be
 - **1463 The phones and the Mac record as they did.** (All three.) **Not done yet - nobody has seen this.** After their next
   build: play a song on each, and one with the phone in airplane mode; back on the network, all of them are in the Queue's
   history, once each. On Green Anole, then on Ethan's phone (or "not done yet"), then the Mac.
+
+#### The Apple TV picks up where you were (1464-1469)
+
+deadwax for Apple TV from the build that opens with your last song at the end of its bar, with any deadwax 3.0 or later. **Not
+verified anywhere yet, and nobody has seen any of it, nor any Apple TV screen before it.** There is one queue for each person:
+whichever device played last has it.
+
+- **1464 From the phone.** (The Apple TV and a phone.) **Not done yet - nobody has seen this.** On the phone play an album to
+  the middle of its third song, and pause. Open deadwax on the Apple TV: that song is at the end of the bar, paused, and "Picked
+  up from your iPhone" is said once. Press the remote's Play/Pause: it plays from there, and its Queue is the phone's.
+- **1465 Back to the phone.** (The Apple TV and a phone.) **Not done yet - nobody has seen this.** On the Apple TV go on to the
+  next song, wait half a minute and pause. Open deadwax on the phone: that song, paused there, "Picked up from your Apple TV".
+- **1466 It never starts by itself.** **Not done yet - nobody has seen this.** Open the Apple TV's deadwax several times with
+  something left on the phone: it is always paused until you press Play.
+- **1467 A playing TV keeps its own.** (The Apple TV and a phone.) **Not done yet - nobody has seen this.** With the Apple TV
+  playing, play something else on the phone. Leave deadwax on the Apple TV for the Home Screen and come back: it goes on with
+  its own. Pause it, play something on the phone again, leave and come back: now it has the phone's.
+- **1468 Clear.** (The Apple TV and a phone.) **Not done yet - nobody has seen this.** On the phone add a song with Add to
+  Queue, then open the Apple TV: its Queue has it after the song playing, and **Clear** beside History. Press Clear: that song is gone,
+  the rest stays, and Clear with it.
+- **1469 Somebody else's.** **Not done yet - nobody has seen this.** Sign out on the Apple TV and in as another person: what
+  they last played is there, or nothing - never yours.
 
 ## What it can't do yet
 

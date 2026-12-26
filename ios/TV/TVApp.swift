@@ -9,8 +9,7 @@ import SwiftUI
 /// reasons (there): the damaged songs' leftovers swept first, the transport's word to Reachability, the covers told when
 /// deadwax is out of reach, a new person starting from nothing. Not made, so nothing of theirs is asked or written: the
 /// downloads (what of them play history needs is TVKeeper's), the EQ, the lyrics, the turntable's deck, playlists, Search,
-/// Requests and everything that manages. The saved play queue is left alone by
-/// PlayerModel.serverChanged (Core's Resume.follows).
+/// Requests and everything that manages. The saved play queue is picked up and saved as the phone's is, by PlayerModel.
 @main
 struct DeadwaxTVApp: App {
     @State private var server: ServerModel

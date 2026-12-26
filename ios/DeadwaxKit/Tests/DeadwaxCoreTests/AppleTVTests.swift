@@ -121,14 +121,11 @@ import Testing
         #expect(DownloadWords.banner(.unreachable, device: .mac)?.line == "Can't reach deadwax - showing what's on this Mac")
     }
 
-    /// One queue is kept for each person, whichever device saves it, so a play on the TV must not replace what the phone
-    /// and the Mac resume: resume works on those two alone. PlayerModel makes a ResumeController only past this
-    /// (tests/test_ios_tv.py holds that).
-    @Test func theTVNeitherSavesTheQueueNorPicksItUp() {
-        #expect(Resume.follows(on: .iPhone))
-        #expect(Resume.follows(on: .mac))
-        #expect(!Resume.follows(on: .tv))
-        #expect(Device.allCases.filter { Resume.follows(on: $0) } == [.iPhone, .mac], "a new device is decided on purpose")
+    /// One queue is kept for each person, whichever device saves it: since T2 the TV picks up what the phone left and leaves its
+    /// own. PlayerModel makes a ResumeController only past this (tests/test_ios_tv.py holds that).
+    @Test func theTVSavesTheQueueAndPicksItUp() {
+        #expect(Device.allCases.filter { Resume.follows(on: $0) } == [.iPhone, .mac, .tv], "a new device is decided on purpose")
+        #expect(Resume.label(for: .tv) == "Apple TV", "what the phone says it picked up from")
         #expect(Device.allCases.filter { Resume.asksAgain(on: $0) } == [.tv], "the others open with the queue they keep")
     }
 

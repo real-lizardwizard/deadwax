@@ -1488,8 +1488,8 @@ final class PlayerModel {
         // (the queue's covers come sooner, after review) another session or server: the covers out ahead under the old
         // one called off, and the queue's asked again under this one (CoverCache.askAhead)
         queueCoversAhead()
-        // (the Apple TV, T0) one queue is kept for each person, so a save from the TV would replace what the phone and
-        // the Mac pick up: nothing of resume is made there, and the queue's three routes are never asked
+        // one queue is kept for each person, whichever device saves it: a device that has no part in it makes nothing of
+        // resume, and never asks the queue's three routes. Since T2 there is none
         guard Resume.follows(on: Platform.device) else { return }
         guard server.launch == .ready, server.me != nil, resumeFor != server.person else { return }
         resuming?.stop()

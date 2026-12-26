@@ -46425,6 +46425,8 @@ DeadwaxAudio or CAudioRing changed in any of them.
 
 ### The saved queue is left alone
 
+(Until T2's slice D: "The Apple TV, T2: the saved queue", below.)
+
 One queue is kept for each person - Navidrome's play queue and deadwax's record beside it - so a save from the TV would
 replace what the phone and the Mac resume. **`Resume.follows(on:)`** (Core) is true for the iPhone and the Mac and false for
 the TV, a switch with no default, and PlayerModel.serverChanged asks it before it makes the player's side, the routes or the
@@ -46915,3 +46917,30 @@ nothing.
 
 - **None of it has run on an Apple TV** (docs/ios.md, checks 1458-1463), nor against a real deadwax from the TV's own code. Least
   sure: that the line under the oldest song asks as it comes near rather than all at once (1459).
+
+## The Apple TV, T2: the saved queue, slice D (25 Dec)
+
+**The Apple TV opens with what the person last played, paused, and leaves its own for the phone, the Mac and the web** (App
+Design's ruling 7). One line of Core: `Resume.follows(on: .tv)` is true, and so the ResumeController the phone and the Mac have
+is made there too. In a commit of its own, last, so that it can be left out or taken back alone.
+
+- **All of it is theirs**: asked for as the app opens and as it comes to the front, a paused TV taking a newer queue and a playing
+  one never; put back paused, nothing fetched until Play; saved two seconds after a change, every half minute while it plays, at a
+  pause and as the app is left. "Picked up from your iPhone" is said on the TV's bar, and the phone says "your Apple TV".
+- **One queue for each person**, so a play in the living room is what the phone picks up next. T0 left the TV out of it for
+  that; it is now what is wanted.
+- **Not kept on the TV itself**: the phone keeps the queue in its download store as well, for opening out of reach; the TV asks
+  deadwax alone, and opens with nothing while it can't be reached. It asks again as deadwax comes back (`Resume.asksAgain`,
+  `ResumeController.reached`), there alone, until it has an answer or something is played: it would have stayed empty until
+  the app was left and opened again.
+- **Never from under a press or a person** (the review): a Play still asking for deadwax keeps the song it was pressed for
+  (`putBack` declines); presses waiting on the meter go with the queue they were for; and whoever signs in is always held
+  against whose app is in hand (`ServerModel`'s `before`). The Apple TV reaches Change Address from the app itself, so its
+  Check could meet an ended session with the person's queue still there, and the next one's first save would have been of it.
+  On the iPhone and the Mac nobody's is in hand at those three places - but for a sign-in answered just after the sign-in over
+  the app had gone by itself, which now starts again for someone else there too.
+
+### Not verified
+
+- **None of it has run on an Apple TV** (docs/ios.md, checks 1464-1469). Least sure: that the save as the app is left gets away
+  before tvOS stops it - the half-minute one is at most that much behind.
