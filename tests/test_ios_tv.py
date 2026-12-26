@@ -657,6 +657,10 @@ def test_with_deadwax_out_of_reach_the_tv_stops_and_play_asks_first():
     assert ("func movedToBackground() { if asking != nil { cancelRetry() errorLine = DownloadWords.stoppedNotHere(Platform.device) } "
             "tick() ") in player
     assert player.count("asking = Task") == 1, "so nothing of the phone's or the Mac's is ever called off there"
+    #? Next and Previous meanwhile: the Play is the song's gone to, never lost without a word
+    for way in ("next", "previous"):
+        code = _flat(body(app_code()["Models/PlayerModel.swift"], f"func {way}()"))
+        assert code.index("let asked = asking != nil cancelRetry()") < code.index(f"controller.{way}()") < code.index("if asked { resume() }")
     assert "player.movedToBackground()" in struct("TVScreen")
     phone = _flat(app_code()["DeadwaxApp.swift"])
     assert "player.connect(downloads: downloads, reachability: reachability)" in phone
@@ -691,6 +695,9 @@ def test_left_alone_now_playing_goes_quiet_and_any_press_only_brings_it_back():
     assert "if quiet.on { TVQuietNow { quiet.pressed() }.focused($stop, equals: .quiet) }" in page
     assert ".onChange(of: quiet.on) { _, on in stop = on ? .quiet : last }" in page
     assert "guard let now, now != .quiet else { return } last = now quiet.pressed()" in page
+    #? a song's end takes a row away: the remote comes back on Play, never on one that isn't there
+    assert ".onChange(of: player.current?.key) { if quiet.on, !last.stays { last = .play } }" in page
+    assert "case .row, .clear: false default: true" in _flat(tv_code()["TVNowPlaying.swift"])
     #? Back is heard by the page, so it is the way back even with the remote on nothing; not quiet, it is the pages' own
     assert ".onExitCommand(perform: quiet.on ? { quiet.pressed() } : nil)" in page and "onExitCommand" not in quiet
     assert "Button { quiet.pressed() land() } label: { TVMeter(" in page, "Select on the meter is a press too"
@@ -712,6 +719,9 @@ def test_the_queue_plays_a_song_pressed_and_drops_nothing():
     assert set(re.findall(r"\bplayer\.(\w+)", pane)) == {"upNext", "jump", "clearPlayingNext"}
     assert "words(clears: !behind && !next.added.isEmpty)" in pane and "if clears { TVWord(words: UpNextWords.clear.titled) {" in pane
     assert "guard player.jump(to: row.key) else { return } behind = false" in pane
+    #? the remote goes to it once it is drawn, asked again until then, and a few times at most
+    assert ("for ask in 0 ..< 5 { try? await Task.sleep(for: .milliseconds(50)) if ask > 0, stop == .playing { return } "
+            "list.scrollTo(TVNowStop.playing, anchor: .top) stop = .playing }") in pane
     #? every press and every move of the remote in it begins the quiet's wait again: each stop is one of the screen's
     assert pane.count(".focused($stop, equals:") == 4 and "Button { pressed() press() } label:" in pane
 

@@ -13561,7 +13561,8 @@ Apple TV unless they say otherwise.
 - **1442 It goes quiet.** **Not done yet - nobody has seen this.** With a song playing, put the remote down. After ten seconds
   there is only the cover, larger, the title, the artist and album, and a thin purple line along the foot. Press anything -
   a key's middle, a direction, Back: the screen is back as it was, the remote where it was, and nothing else happened: no
-  pause, no skip, not the page before. It stays quiet from one song into the next.
+  pause, no skip, not the page before. It stays quiet from one song into the next. Say if it goes quiet while you are still
+  pressing a direction that leads nowhere.
 - **1443 Play/Pause while it is quiet.** **Not done yet - nobody has seen this.** Press the remote's Play/Pause: the music
   pauses and the screen is back. Paused, it never goes quiet, however long you leave it.
 - **1444 The screen saver.** **Not done yet - nobody has seen this.** Leave it playing until the Apple TV's own screen saver
@@ -13576,10 +13577,10 @@ Apple TV unless they say otherwise.
 - **1448 deadwax goes away while it plays.** **Not done yet - nobody has seen this.** Play an album, and in its second song
   take the Apple TV off its network. The song goes on for as much of it as had come, perhaps to its end; then the music stops
   **on that song or one of the next two** (the song after is fetched ahead, so it may play too) **and goes no further**: no run
-  of songs skipped. In place of the line under the artist it says why ("Not on this Apple TV - it plays once deadwax is back.", or "The connection dropped while this song was loading."),
-  and the screen isn't quiet.
+  of songs skipped. In place of the line under the artist it says why ("deadwax can't be reached - press Play to
+  try again.", or "The connection dropped while this song was loading."), and the screen isn't quiet.
 - **1449 And comes back.** **Not done yet - nobody has seen this.** Still off the network, press Play: a moment at most, and it
-  says the same. Put the network back, wait until the Apple TV says it is connected, and press Play once: within three
+  says "deadwax can't be reached - press Play to try again." Put the network back, wait until the Apple TV says it is connected, and press Play once: within three
   seconds or so the song plays, from where it stopped, and the line under the artist is its own again. It never starts by
   itself before you press - nor if you leave for the Home Screen straight after pressing Play.
 - **1450 The phones and the Mac skip as they did.** (All three.) **Not done yet - nobody has seen this.** What happens when a
@@ -13606,11 +13607,13 @@ deadwax for Apple TV from the build whose Now Playing has the word **Queue** bes
   last song is the one playing: "Nothing after this song." A long list says how many more there are than it shows.
 - **1455 Clear isn't there.** **Not done yet - nobody has seen this.** There is no **Clear** beside History: it takes out songs
   added with Play Next, and nothing on the Apple TV adds any.
-- **1456 It goes on by itself.** **Not done yet - nobody has seen this.** Leave the remote on the song playing until the song
-  changes: the next one takes its place at the top, the remote still on it. Then with the remote on **History** and its list
-  showing: the song that ended joins it at the top.
+- **1456 It goes on by itself.** **Not done yet - nobody has seen this.** Put the remote on the song playing and leave it, the
+  screen going quiet, until the song has changed; press anything: the next one is at the top, the remote on it. The same with
+  **History** open and the remote on that word: the song that ended is at its top. Then, a few seconds before a song ends, put
+  the remote on the song after it and watch: that song goes to the top, and the remote is on a song near it, never nowhere.
 - **1457 Quiet, and Back.** **Not done yet - nobody has seen this.** With the remote on a song some way down the list, put it down
   for ten seconds, then press anything: the list is where it was, the remote on the same song, and nothing else has played.
+  (If the song changed meanwhile, the remote is on **Pause**.)
   Back from anywhere in the list leaves Now Playing, as from the keys.
 
 ## What it can't do yet

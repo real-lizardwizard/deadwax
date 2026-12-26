@@ -508,7 +508,13 @@ public enum DownloadWords {
         count == 1 ? "Skipped 1 song that isn't on this \(device.noun)" : "Skipped \(count) songs that aren't on this \(device.noun)"
     }
     /// The player stopped on the first song not here, nothing after it here either.
-    public static func stoppedNotHere(_ device: Device) -> String { "Not on this \(device.noun) - it plays once deadwax is back." }
+    /// The Apple TV keeps no songs, and never starts one by itself (OfflinePlay.waits), so it says what is so there.
+    public static func stoppedNotHere(_ device: Device) -> String {
+        switch device {
+        case .iPhone, .mac: return "Not on this \(device.noun) - it plays once deadwax is back."
+        case .tv: return "deadwax can't be reached - press Play to try again."
+        }
+    }
     /// The player's own failure for a song not here with deadwax out of reach, and no copy kept from streaming.
     public static func notHereUnreached(_ device: Device) -> String { "Not on this \(device.noun), and deadwax can't be reached." }
 

@@ -46850,7 +46850,6 @@ T1's plain page. PlayerModel, the engine and the words are the phone's.
 - A press that moves nothing (left on Shuffle, down from a key) isn't heard, so it doesn't begin quiet's ten seconds again: the
   next press brings the screen back. Hearing it takes a move command on every key, which may hold the remote on that key - worse,
   and not to be settled without an Apple TV.
-- "Not on this Apple TV - it plays once deadwax is back." is the phone's sentence; there as here it takes a press.
 
 ## The Apple TV, T2: the Queue, slice B (25 Dec)
 
@@ -46859,22 +46858,29 @@ playing, lit, and what follows it; at the right **History**, the songs behind it
 PlayerModel's own Up Next (Core's `UpNextView`), as the phone's page does, and has nothing in Core of its own.
 
 - **A song pressed plays** by the phone's own `jump(to:)`, in the press, dropping nothing: the songs passed over are behind it. The
-  list is then the queue again from its top with the remote on the song playing - put there once the list has been scrolled
-  to its top, since a lazy list has no top row to go to from far down it.
+  list is then the queue again from its top with the remote on the song playing - put there once that row is drawn, asked again
+  every 50 ms, five times at most: a lazy list has no top row to go to from far down it.
 - **The song playing has one place** (`TVNowStop.playing`), whichever song that is, so the remote stays on it from song to song;
-  every other row is its entry's key.
+  every other row is its entry's key. Quiet when a song ends, the screen comes back on Play or Pause instead of on such a row
+  (`TVNowStop.stays`): it has moved up the list, or gone from it.
+- **Next or Previous while Play still asks for deadwax** (slice A's three seconds) asks again for the song gone to. Before this
+  it called the Play off with nothing said, the new song paused.
 - **History runs the other way from the phone's**, the last heard first. There it is what is above the song playing, scrolled up
   to; here it is a list opened from its top, so the nearest in time is nearest the remote. It holds this queue's own songs;
   the older plays, from deadwax's play history, come with the Apple TV's own (slice C).
 - **Clear is the phone's** (`clearPlayingNext`: the songs added with Play Next, and those alone) and is drawn only while there are
-  any - on an Apple TV alone, never; with a queue a phone left (slice D), when it has some. Pressed, it goes with what it
-  took out, so the remote is put on History.
+  any. Nothing in this slice adds one: they come with slice C, whose older songs come back into the queue as added ones, and with
+  a queue a phone left (slice D). Pressed, it goes with what it took out, so the remote is put on History.
 - **Under the last song** one small line, in the words the phone's page has for the same: Repeat One's, how many more there are
   than are drawn, what comes after the last.
 - No moving or removing a row, no Play Next, no long press.
+- **Its own words where it stopped** (App Design, on slice A's note): "deadwax can't be reached - press Play to try again."
+  (`DownloadWords.stoppedNotHere(.tv)`). The phone's, "Not on this phone - it plays once deadwax is back.", said two things
+  that aren't so there: the TV keeps no songs, and it never starts one by itself. The phone's and the Mac's are as they were.
 
 ### Not verified
 
 - **None of it has run on an Apple TV** (docs/ios.md, checks 1451-1457). Least sure: that a list far down goes to its top before
   the remote is put there (1452); where tvOS puts the remote when the row it is on leaves the list, as a song ends (1456);
+  that Back is the pages' own while Now Playing isn't quiet, the page's command then being none (1457, and 1436);
   and that a lazy list keeps its place under the quiet screen (1457).

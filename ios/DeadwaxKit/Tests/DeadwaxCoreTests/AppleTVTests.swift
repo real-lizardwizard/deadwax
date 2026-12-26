@@ -104,7 +104,9 @@ import Testing
                 }
             }
         }
-        #expect(DownloadWords.stoppedNotHere(.tv) == "Not on this Apple TV - it plays once deadwax is back.")
+        #expect(DownloadWords.stoppedNotHere(.tv) == "deadwax can't be reached - press Play to try again.")
+        #expect(DownloadWords.stoppedNotHere(.iPhone) == "Not on this phone - it plays once deadwax is back.")
+        #expect(DownloadWords.stoppedNotHere(.mac) == "Not on this Mac - it plays once deadwax is back.")
     }
 
     /// It keeps no songs of its own yet, so out of reach it never says it shows what it has.

@@ -516,12 +516,15 @@ final class PlayerModel {
         observeResume()
     }
 
-    /// Next: past Repeat One's copies to the next song (a held edit made first). Playing or paused as it was.
+    /// Next: past Repeat One's copies to the next song (a held edit made first). Playing or paused as it was - and with a Play
+    /// still asking for deadwax (the Apple TV), the Play is the next song's, asked again for it.
     func next() {
         guard let controller else { return }
+        let asked = asking != nil
         cancelRetry()
         act { controller.next() }
         startTicking()
+        if asked { resume() }
     }
 
     /// (The play bar's swipe right, 15 Nov) The song before, however far into this one - never the song again, which is
@@ -539,9 +542,10 @@ final class PlayerModel {
     var hasSongAfter: Bool { onward(queue) != nil || (repeatMode == .all && hasQueue) }
 
     /// Previous: the song again from its start after `UpNext.restartAfterSeconds`, else the entry before the run of
-    /// Repeat One's copies it is part of. Playing or paused as it was.
+    /// Repeat One's copies it is part of. Playing or paused as it was, a Play still asking for deadwax asked again as Next's.
     func previous() {
         guard let controller, let link else { return }
+        let asked = asking != nil
         cancelRetry()
         follow()
         if case .restart = backward(queue, position: link.heard()?.seconds ?? 0) {
@@ -555,6 +559,7 @@ final class PlayerModel {
         // paused, no tick follows: the clock read back now, so it shows the restart once the hold lets go
         tick()
         showNowPlaying()
+        if asked { resume() }
     }
 
     /// The scrubber let go, or the lock screen's: `seconds` into the entry heard. The thumb holds there until the

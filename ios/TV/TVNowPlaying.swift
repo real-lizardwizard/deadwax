@@ -39,6 +39,8 @@ struct TVNowPlaying: View {
         // Back, while quiet, is a press as any other; otherwise it is the pages' own
         .onExitCommand(perform: quiet.on ? { quiet.pressed() } : nil)
         .onChange(of: quiet.on) { _, on in stop = on ? .quiet : last }
+        // a song's end takes a row from the list and moves the rest up: what the remote was on may not be drawn
+        .onChange(of: player.current?.key) { if quiet.on, !last.stays { last = .play } }
         // the remote moving from one stop to another is a press as any other
         .onChange(of: stop) { _, now in
             if now != .meter { move.holding(nil) }
@@ -192,6 +194,14 @@ enum TVNowStop: Hashable {
     case playing, row(Int)
     /// The whole screen, while it is quiet.
     case quiet
+
+    /// It is on the screen whichever song plays.
+    var stays: Bool {
+        switch self {
+        case .row, .clear: false
+        default: true
+        }
+    }
 }
 
 /// Left alone (tvNowPlayingQuiet.dc.html): the cover, the song, whose it is, and a thin line of its progress along the foot.

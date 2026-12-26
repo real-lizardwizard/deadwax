@@ -63,15 +63,19 @@ struct TVQueuePane: View {
         .focusSection()
     }
 
-    /// The song pressed plays, in the press, and the list is the queue again from it, the remote on it: once the list has
-    /// been drawn from its top, since a row far down it has no top row to go to until then.
+    /// The song pressed plays, in the press, and the list is the queue again from it, the remote on it. The list has to be
+    /// drawn again first, and from its top: a row far down it has no top row to go to until then, and a stop named before it
+    /// is drawn puts the remote nowhere. So it is asked again until the remote is there, a quarter of a second at most.
     private func play(_ row: UpNextRow, _ list: ScrollViewProxy) {
         guard player.jump(to: row.key) else { return }
         behind = false
         Task {
-            list.scrollTo(TVNowStop.playing, anchor: .top)
-            await Task.yield()
-            stop = .playing
+            for ask in 0 ..< 5 {
+                try? await Task.sleep(for: .milliseconds(50))
+                if ask > 0, stop == .playing { return }
+                list.scrollTo(TVNowStop.playing, anchor: .top)
+                stop = .playing
+            }
         }
     }
 
@@ -101,6 +105,7 @@ struct TVQueuePane: View {
         let said = [next.repeatOne ? UpNextWords.repeatingOne : nil, more, next.then].compactMap { $0 }
         if !said.isEmpty {
             Text(said.joined(separator: " "))
+                .lineLimit(nil)
                 .font(TVType.text(.small))
                 .foregroundStyle(DWPalette.t2)
                 .padding(.horizontal, TVLook.rowSide)
