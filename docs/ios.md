@@ -97,7 +97,8 @@ app. A play opens **Now Playing**: the cover, the song, a bar to move along it a
 ten seconds, only the cover, the song's name and, with synced lyrics, the line being sung. Beside the cover are the song's
 **Lyrics**, following it line by line where they are synced (press a line and it plays from there), and the **Queue**, with its
 **History**: press a song there and
-it plays, with nothing dropped. What you play there joins your play history, and History goes on back through everything you
+it plays, with nothing dropped. **Info**, beside them, says what the file is, who wrote the song and who played on it, for you
+to go down and read. What you play there joins your play history, and History goes on back through everything you
 have played, on any of your devices. **Search** looks through what **Albums** shows: your library, or everyone's on **All**; it
 finds nothing you'd still have to get. **Settings** says who is signed in and where, has **Change Address**, **Sign Out** and
 **Normalization**, and says what each row is beside it. It opens with
@@ -109,8 +110,8 @@ Home](#the-apple-tvs-home-1428-1435), of [its Now Playing](#the-apple-tvs-now-pl
 Queue](#the-apple-tvs-queue-1451-1457), of [its play history](#the-apple-tvs-play-history-1458-1463), of [picking up where
 you were](#the-apple-tv-picks-up-where-you-were-1464-1469), of [its lyrics](#the-apple-tvs-lyrics-1470-1485), of [its
 playlists](#the-apple-tvs-playlists-1486-1496), of [its Search](#the-apple-tvs-search-1497-1509), of [its Settings and
-sign-in](#the-apple-tvs-settings-and-sign-in-1510-1527) and of [the letters over a long
-list](#the-apple-tvs-letters-1528-1535) say what to look for.
+sign-in](#the-apple-tvs-settings-and-sign-in-1510-1527), of [the letters over a long
+list](#the-apple-tvs-letters-1528-1535) and of [its Info](#the-apple-tvs-info-1536-1544) say what to look for.
 
 The app talks only to deadwax, never to Navidrome, through deadwax's own routes, so the phone never
 needs the Navidrome account deadwax itself uses. With logins on, you sign in with your own Navidrome
@@ -13882,6 +13883,36 @@ isn't what you want. With fifty albums or more, in the order **Artist** or **Tit
 - **1534 Artists too.** **Not done yet - nobody has seen this.** With fifty artists or more, look at 1528 to 1532 there.
 - **1535 VoiceOver on the letters.** **Not done yet - nobody has seen this.** With VoiceOver on, a letter says "Jump to M", # "Jump to
   numbers and symbols", and a dim one is never spoken.
+
+#### The Apple TV's Info (1536-1544)
+
+deadwax for Apple TV from the build whose Now Playing has a third word, **Info**, with any deadwax 3.0 or later. **Not verified
+anywhere yet, and nobody has seen any of it, nor any Apple TV screen before it.** Built from a drawing you haven't approved yet:
+say if it isn't what you want.
+
+- **1536 The third word.** **Not done yet - nobody has seen this.** Play an album. Beside the cover are **Lyrics**, **Queue** and
+  **Info**. Press Info: it is underlined, and under it "The song", then whose the credits are ("Credits · on this song").
+- **1537 The song.** **Not done yet - nobody has seen this.** Format, Size, Track, Disc (on an album of more than one), Released and
+  Written by, with what your phone's Info says for each. No length, no plays, no label.
+- **1538 The credits.** **Not done yet - nobody has seen this.** On an album MusicBrainz has credits for: each player and what they
+  played, then Written by, Produced by and the rest, all of it, with nothing to press for more. The writers are said once: up in
+  The song, or down here. A moment of "Loading credits" first, the first time.
+- **1539 Reading it.** **Not done yet - nobody has seen this.** Go up from the keys into it, or down from the word, and go down to the
+  end: what the remote is on is outlined, the list moves with it, and the last is the line saying where the credits are from, or
+  why there are none. A long one is up to three lines high, not cut off at the first. Pressing any of them does nothing. On a song
+  whose credits you haven't seen, go down to "Loading credits" at once and wait: as they come, the remote is on the first of them.
+- **1540 Back.** **Not done yet - nobody has seen this.** From a fact press Back: the word **Info**. Again: the page you came from.
+- **1541 The next song.** **Not done yet - nobody has seen this.** With the remote on a fact, let the song end: Info is the next
+  song's from its top, and the remote is on the word **Info**.
+- **1542 It opens on the other two.** **Not done yet - nobody has seen this.** With Info on, press Back out of Now Playing and open it
+  again: it is Lyrics or the Queue, whichever you had last, never Info.
+- **1543 Left alone, and off the network.** **Not done yet - nobody has seen this.** On a fact, press nothing for ten seconds: the
+  screen goes quiet, and a press brings it back with the remote on that fact. Take the Apple TV off its network for a minute and
+  play on: a song whose Info you've read still has its credits, and another has the song's facts and no credits at all, as on
+  your phone.
+- **1544 The phones and the Mac are as they were.** (All three.) **Not done yet - nobody has seen this.** The file that asks for the
+  credits moved to another folder, and not a word of it changed. After their next build, a song's Info has its credits as it did.
+  On Green Anole, then on Ethan's phone (or "not done yet"), then the Mac.
 
 ## What it can't do yet
 

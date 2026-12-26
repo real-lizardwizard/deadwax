@@ -26696,7 +26696,7 @@ LibraryTop is touched.
 - MacDock.Selected gains `.song` and Info's heading "Selected song".
 
 **The app.**
-- `Info/CreditsModel.swift`: one Info's credits. `show(songID:person:client:online:rests:)` - the session's answer
+- `Info/CreditsModel.swift` (`Models/` since 26 Dec, for the Apple TV's Info): one Info's credits. `show(songID:person:client:online:rests:)` - the session's answer
   drawn at once, nothing asked; out of reach with nothing kept, no group; else asked, one ask per song shared by every
   Info and never called off (an Info closed before its answer finds it kept next time), its answer landing only
   through `Showing.land`. The session is one person's: another's begins it again. `state(for:)` is never nil: what was
@@ -47124,3 +47124,30 @@ ios/TV/TVLetters.swift (TVGrid and the strip) over Core's TVLetters. App Design'
 **NOT verified**: nothing here has been seen on an Apple TV (docs/ios.md, checks 1528-1535). Least sure: that the remote passing
 from the nearest letter or tile to the right one isn't seen; whether tvOS moves the list of its own as the first tile takes the
 remote; and how fast a list of thousands goes to a letter far down it.
+
+## The Apple TV, Now Playing's Info (26 Dec)
+
+ios/TV/TVInfo.swift over Core's TVInfo. App Design's rulings of 26 Dec (deadwax-plans/tvos-info-letters-rulings.md); the drawing is
+tvNowPlayingInfo.dc.html, **which James has not approved**: built on his "keep building everything".
+
+- **The phone's facts in the phone's words** (AboutCard.facts, LevelWords.formatWords, CreditsBlock.phone), not the drawing's: Format,
+  Size, Track, Disc, Released, Written by. Left out: Length (the meter says it), Played, Label, Songs. The drawing's order otherwise,
+  the song first and the credits under it, where the phone has them the other way round.
+- **The writers once**, by the phone's rule: in The song only while the credits give none. So that row can go as the credits come,
+  from under the remote: it is sent to the word then, as for another song's facts.
+- **Waiting on "Loading credits"** (the review): the credits come in over the note, a row for each, and would carry the remote down past
+  the foot of the pane. It is put on the first of them instead, about where it was (`TVInfo.stays`).
+- **Each song's list is made afresh**, from its top, as the lyrics' is (the review).
+- **Everything is there.** What the phone folds away under "N more credits" is drawn with the rest, and its ways on (MusicBrainz's page,
+  Edit album) aren't: nothing is pressed here and nothing leads out. The note is the last stop, so a sentence about why there are
+  none can be reached.
+- **Asked only while it is the pane on**: the pane is made as the word is pressed, and its two asks are its own - the song as Navidrome
+  has it now (a playlist's or a search's was queued without its writers) and its credits, the phone's CreditsModel. Out of reach with
+  nothing kept there is no credits block, as on the phone, and no Try Again, as the phone's has none.
+- **CreditsModel moved** to App/Models, not a letter changed: both apps' targets take that folder, and App/Info is the phone's and
+  the Mac's.
+- **Info is the page's own flag** over LyricsModel.showing, so Lyrics or the Queue is as it was left and Now Playing never opens on it.
+- **It goes quiet** in ten seconds from a fact too, unlike a line of lyrics that isn't synced.
+
+**NOT verified**: nothing here has been seen on an Apple TV (docs/ios.md, checks 1536-1544). Least sure: that the heading over the
+first fact is in view when the remote comes back up to it, and that ten seconds is long enough to read a long one.
