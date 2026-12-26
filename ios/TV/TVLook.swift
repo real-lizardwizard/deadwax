@@ -118,6 +118,13 @@ enum TVLook {
     static let paneAbove: CGFloat = 22
     static let paneBelow: CGFloat = 14
     static let wordGap: CGFloat = 4
+    static let lyric: CGFloat = 62              // tv: .t-ly height
+    /// Over and under the words of a line that wraps: ours, the drawing's lines being one line high.
+    static let lyricWrap: CGFloat = 10
+    /// A break between verses, half a line, its dots in it: ours.
+    static let lyricBreak: CGFloat = 31
+    /// Where the line being sung is held, down the pane: the third of the six lines drawn there (Core's share is the phone's).
+    static let lyricAnchor: CGFloat = 0.39
     static let meterTop: CGFloat = 760
     static let timesAbove: CGFloat = 10
     static let keysTop: CGFloat = 850

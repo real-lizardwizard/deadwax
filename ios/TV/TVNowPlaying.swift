@@ -1,12 +1,14 @@
 import DeadwaxCore
 import SwiftUI
 
-/// Now Playing (T2, tvNowPlaying.dc.html): the cover, the song and its facts; the meter, a stop of its own; the five keys
-/// under it, by the phone's rules and in the press. It opens on Play or Pause, over the page a play was pressed on - Back
-/// is there again - and left alone while a song plays it goes quiet (Core's TVQuiet).
+/// Now Playing (T2, tvNowPlaying.dc.html): the cover, the song and its facts, and Lyrics or the Queue under them (TVPanes);
+/// the meter, a stop of its own; the five keys under it, by the phone's rules and in the press. It opens on Play or Pause,
+/// over the page a play was pressed on - Back is there again - and left alone while a song plays it goes quiet (Core's TVQuiet).
 struct TVNowPlaying: View {
     @Environment(PlayerModel.self) private var player
+    @Environment(LyricsModel.self) private var lyrics
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.scenePhase) private var scenePhase
     @FocusState private var stop: TVNowStop?
     /// Where the remote was, for the screen to come back on.
     @State private var last = TVNowStop.play
@@ -14,6 +16,16 @@ struct TVNowPlaying: View {
     @State private var move = TVMove()
     /// The Queue shows the songs behind the one playing.
     @State private var behind = false
+    /// What is lit now of the song's synced lyrics (TVLitClock).
+    @State private var lit = Lit.unlit
+
+    /// The song's synced lines as they are drawn, an intro's break with them (Core's `withIntro`); none for any other lyrics.
+    private var lines: [LyricLine] { lyrics.shown.map { $0.synced ? Lyrics.withIntro($0.lines) : [] } ?? [] }
+    /// The remote is on a line, or was as the screen went quiet.
+    private var onLine: Bool { if case .line = last { true } else { false } }
+    /// Ten seconds more and it goes quiet: while a song plays, never with VoiceOver on - nor with the remote on a line of lyrics
+    /// that don't follow the song, where somebody is reading (T3's ruling 8).
+    private var mayQuiet: Bool { player.isPlaying && !voiceOver && !(onLine && lyrics.face == .plain) }
 
     private struct Wait: Hashable {
         let presses: Int
@@ -26,35 +38,54 @@ struct TVNowPlaying: View {
     }
 
     var body: some View {
+        let lines = lines
         ZStack(alignment: .topLeading) {
             (quiet.on ? TVLook.quietGround : TVLook.nowGround)
             // there under it all the while, so it comes back as it was - and nothing of it can hold the remote meanwhile
-            screen
+            screen(lines)
                 .opacity(quiet.on ? 0 : 1)
                 .disabled(quiet.on)
                 .accessibilityHidden(quiet.on)
                 .defaultFocus($stop, last)
             if quiet.on { TVQuietNow { quiet.pressed() }.focused($stop, equals: .quiet) }
         }
-        // Back, while quiet, is a press as any other; otherwise it is the pages' own
-        .onExitCommand(perform: quiet.on ? { quiet.pressed() } : nil)
+        .background {
+            TVLitClock(lines: lines, runs: !lines.isEmpty && Lyrics.clockRuns(shows: lyrics.showing, playing: player.isPlaying,
+                                                                              covered: false, visible: scenePhase == .active)) {
+                lit = $0
+            }
+        }
+        // lyrics that couldn't be had are asked for again, as the phone's Now Playing does as it opens
+        .onAppear { lyrics.opened() }
+        .onExitCommand(perform: back)
         .onChange(of: quiet.on) { _, on in stop = on ? .quiet : last }
         // a song's end takes a row from the list and moves the rest up: what the remote was on may not be drawn
         .onChange(of: player.current?.key) { if quiet.on, !last.stays { last = .play } }
+        // another song's lines are not these: the remote goes to the word over them, from where the new song's are followed
+        // - nor are the same song's, where its answer has changed since it was last asked for
+        .onChange(of: player.current?.track.id) { leaveLines() }
+        .onChange(of: lyrics.shown) { leaveLines() }
         // another queue put back while presses wait on the meter: they were for the song before (an entry's key starts again at
         // each queue)
         .onChange(of: player.queue.upNext?.id) { move = TVMove() }
         // the remote moving from one stop to another is a press as any other
-        .onChange(of: stop) { _, now in
+        .onChange(of: stop) { was, now in
             if now != .meter { move.holding(nil) }
+            // Try Again gone with nobody pressing it, deadwax having come back or gone, or the song ended
+            if was == .again, now == nil { stop = last }
             guard let now, now != .quiet else { return }
-            // Try Again may go while it is quiet, a page having come: History is over it
-            last = now == .again ? .history : now
+            // into the lines from outside, the remote goes to the one being sung, not to whichever is nearest
+            if case .line(let line) = now, !onLine, let sung = Lyrics.entered(lines, lit), sung != line {
+                stop = .line(sung)
+                return
+            }
+            // Try Again may go while it is quiet, a page or an answer having come: the word over it stays
+            last = now == .again ? (lyrics.showing ? .lyrics : .history) : now
             quiet.pressed()
         }
         // a pause or a play begins the wait again too, wherever it was asked
-        .task(id: Wait(presses: quiet.presses, playing: player.isPlaying && !voiceOver)) {
-            guard player.isPlaying, !voiceOver else { return quiet.stopped() }
+        .task(id: Wait(presses: quiet.presses, playing: mayQuiet)) {
+            guard mayQuiet else { return quiet.stopped() }
             try? await Task.sleep(for: .seconds(TVQuiet.after))
             if !Task.isCancelled { quiet.waited(playing: player.isPlaying) }
         }
@@ -67,12 +98,12 @@ struct TVNowPlaying: View {
         .onDisappear { land() }
     }
 
-    private var screen: some View {
+    private func screen(_ lines: [LyricLine]) -> some View {
         ZStack(alignment: .topLeading) {
             TVWholeCover(id: player.current?.track.coverArt, side: TVLook.playCover)
                 .padding(.leading, TVLook.side)
                 .padding(.top, TVLook.pageTop)
-            words
+            words(lines)
                 .frame(width: TVLook.playWidth, height: TVLook.playCover, alignment: .topLeading)
                 .padding(.leading, TVLook.playColumn)
                 .padding(.top, TVLook.pageTop)
@@ -86,7 +117,7 @@ struct TVNowPlaying: View {
     }
 
     /// The song, whose it is and its facts - or, in their place, why it isn't playing.
-    private var words: some View {
+    private func words(_ lines: [LyricLine]) -> some View {
         let track = player.current?.track
         let said = player.errorLine ?? player.notice
         return VStack(alignment: .leading, spacing: 0) {
@@ -113,9 +144,41 @@ struct TVNowPlaying: View {
                     .frame(height: TVLook.timeLine)
                     .accessibilityLabel(BarDisplay.readoutSpoken(player.queue) ?? facts)
             }
-            if track != nil { TVQueuePane(stop: $stop, behind: $behind) { quiet.pressed() } }
+            if track != nil {
+                TVPanes(stop: $stop, behind: $behind, lines: lines, lit: lit, held: onLine, pressed: { quiet.pressed() },
+                        playFrom: play(from:))
+            }
         }
         .lineLimit(1)
+    }
+
+    /// Back, while quiet, is a press as any other. In a pane's list, however far down it, it goes to the pane's word (App
+    /// Design, 26 Dec) - History's rows to the Queue's, so that one more always leaves. Anywhere else it is the pages' own.
+    private var back: (() -> Void)? {
+        if quiet.on { return { quiet.pressed() } }
+        let word: TVNowStop
+        switch stop {
+        case .line?: word = .lyrics
+        case .playing?, .row?, .past?: word = .queue
+        // under History's rows; the lyrics' own has no list over it
+        case .again? where !lyrics.showing: word = .queue
+        default: return nil
+        }
+        return { stop = word }
+    }
+
+    private func leaveLines() {
+        guard onLine else { return }
+        last = .lyrics
+        if !quiet.on { stop = .lyrics }
+    }
+
+    /// A line pressed: from there, playing, in the press - the phone's tap. Presses waiting on the meter are let go, or they
+    /// would seek away from it.
+    private func play(from seconds: Double) {
+        move = TVMove()
+        player.seek(to: seconds)
+        if !player.isPlaying { player.toggle() }
     }
 
     // MARK: moving through the song
@@ -193,10 +256,13 @@ struct TVNowPlaying: View {
 enum TVNowStop: Hashable {
     case meter
     case shuffle, previous, play, next, repeats
-    case queue, history, clear
+    case lyrics, queue, history, clear
+    /// A line of the lyrics, by its place among those drawn. Repeat One's next time through has the same ones, so it stays;
+    /// another song's are the page's to answer.
+    case line(Int)
     /// The song playing, first in the Queue; and any other song there, by its key.
     case playing, row(Int)
-    /// In History: a song played before this queue, by its row's latest start; and Try Again, under them.
+    /// In History: a song played before this queue, by its row's latest start; and Try Again, under them or for the lyrics.
     case past(song: String, at: Int64), again
     /// The whole screen, while it is quiet.
     case quiet

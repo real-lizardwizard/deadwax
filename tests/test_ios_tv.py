@@ -452,7 +452,8 @@ def tv_code() -> dict[str, str]:
 def test_the_tvs_own_code_is_the_tvs_alone():
     tv = tv_code()
     assert sorted(tv) == ["TVAlbumPage.swift", "TVAlbums.swift", "TVApp.swift", "TVArtistPage.swift", "TVArtists.swift",
-                          "TVFrame.swift", "TVHome.swift", "TVKeeper.swift", "TVLook.swift", "TVNavigation.swift", "TVNowPlaying.swift",
+                          "TVFrame.swift", "TVHome.swift", "TVKeeper.swift", "TVLook.swift", "TVLyrics.swift", "TVNavigation.swift",
+                          "TVNowPlaying.swift",
                           "TVPlatform.swift", "TVPlaying.swift", "TVQueue.swift", "TVScreen.swift", "TVSettings.swift", "TVSignIn.swift"]
     everything = "".join(tv.values())
     #? no switch by platform: the target is the switch
@@ -461,16 +462,17 @@ def test_the_tvs_own_code_is_the_tvs_alone():
     assert not re.search(r"\bPlaybackEngine\b|\bAVAudioEngine\b|\bAVPlayer\b", everything)
     #? nothing of the saved queue's own (PlayerModel has it whole), and none of the models the TV leaves out yet. No New mark is
     #? cleared (LibraryModel.opened, a write): the TV draws none, and whoever is in the room browses it
-    for left_out in ("Resume", "Routes", "DownloadModel(", "EQModel(", "LyricsModel(", "SearchModel(", "RequestsModel(",
+    for left_out in ("Resume", "Routes", "DownloadModel(", "EQModel(", "SearchModel(", "RequestsModel(",
                      "DeckController("):
         assert left_out not in everything, left_out
-    assert re.findall(r"[\w.]+\bopened\(", everything) == ["history.opened("]
+    assert re.findall(r"[\w.]+\bopened\(", everything) == ["history.opened(", "lyrics.opened("]
     #? the port of DeadwaxApp's start: each of these once
     start = body(tv["TVApp.swift"], "init()")
     for line in ("FLACCut.sweep()", "transport.listen {", "CoverCache.shared.reach(online:", "reachability.start()",
                  "player.connect(downloads: nil, plays: keeper, reachability: reachability)", "history.downloads = keeper",
                  "player.history = history", "server.whenPersonChanges {", "player.reset()", "navigation.reset()",
-                 "library.reset()", "artists.reset()", "pins.reset()", "home.reset()", "history.reset()"):
+                 "lyrics.reset()", "LyricsModel(server: server, player: player, downloads: nil, reachability: reachability)",
+                 "lyrics.showing = true", "library.reset()", "artists.reset()", "pins.reset()", "home.reset()", "history.reset()"):
         assert start.count(line) == 1, line
     #? the pins are read and drawn, never changed: a TV has no control for one
     assert set(re.findall(r"\bpins\.(\w+)", everything)) == {"pins", "ask", "reset"}
@@ -730,7 +732,7 @@ def test_the_meter_makes_one_seek_when_the_presses_stop():
     """Ruling 3: the times follow each press (Core's TVMove), the sound once - and never by a way round PlayerModel's own seek."""
     page = struct("TVNowPlaying")
     everything = "".join(tv_code().values())
-    assert everything.count(".seek(to:") == 1
+    assert everything.count(".seek(to:") == 2, "the meter's, and a line of the lyrics pressed"
     assert "private func land() { if let seconds = move.landed(entry: player.current?.key) { player.seek(to: seconds) } }" in page
     assert (".task(id: Landing(presses: move.presses, held: move.held)) { guard move.target != nil, move.held == nil else { return } "
             "try? await Task.sleep(for: .seconds(TVMove.settle)) if !Task.isCancelled { land() } } .onDisappear { land() }") in page
@@ -747,19 +749,22 @@ def test_left_alone_now_playing_goes_quiet_and_any_press_only_brings_it_back():
     """Ruling 5: Core's ten seconds, while a song plays and never with VoiceOver on; the whole screen is then one stop whose
     press, move and Back are each the way back and nothing more. Play/Pause is the page's own, on every page."""
     page, quiet = struct("TVNowPlaying"), struct("TVQuietNow")
-    assert ("guard player.isPlaying, !voiceOver else { return quiet.stopped() } try? await Task.sleep(for: .seconds(TVQuiet.after)) "
+    assert "private var mayQuiet: Bool { player.isPlaying && !voiceOver && !(onLine && lyrics.face == .plain) }" in page
+    assert (".task(id: Wait(presses: quiet.presses, playing: mayQuiet)) { guard mayQuiet else { return quiet.stopped() } try? await Task.sleep(for: .seconds(TVQuiet.after)) "
             "if !Task.isCancelled { quiet.waited(playing: player.isPlaying) }") in page
     #? the screen stays under it, out of the remote's reach, and comes back as it was
-    assert "screen .opacity(quiet.on ? 0 : 1) .disabled(quiet.on)" in page and "still: quiet.on)" in page
+    assert "screen(lines) .opacity(quiet.on ? 0 : 1) .disabled(quiet.on)" in page and "still: quiet.on)" in page
     #? the remote is put on the quiet screen and back, never left for tvOS to place; and where it was isn't forgotten meanwhile
     assert "if quiet.on { TVQuietNow { quiet.pressed() }.focused($stop, equals: .quiet) }" in page
     assert ".onChange(of: quiet.on) { _, on in stop = on ? .quiet : last }" in page
-    assert "guard let now, now != .quiet else { return } last = now == .again ? .history : now quiet.pressed()" in page
+    assert "guard let now, now != .quiet else { return }" in page
+    assert "last = now == .again ? (lyrics.showing ? .lyrics : .history) : now quiet.pressed()" in page
     #? a song's end takes a row away: the remote comes back on Play, never on one that isn't there
     assert ".onChange(of: player.current?.key) { if quiet.on, !last.stays { last = .play } }" in page
     assert "case .row, .clear, .past, .again: false default: true" in _flat(tv_code()["TVNowPlaying.swift"])
     #? Back is heard by the page, so it is the way back even with the remote on nothing; not quiet, it is the pages' own
-    assert ".onExitCommand(perform: quiet.on ? { quiet.pressed() } : nil)" in page and "onExitCommand" not in quiet
+    assert ".onExitCommand(perform: back)" in page and "onExitCommand" not in quiet
+    assert "private var back: (() -> Void)? { if quiet.on { return { quiet.pressed() } }" in page
     assert "Button { quiet.pressed() land() } label: { TVMeter(" in page, "Select on the meter is a press too"
     assert quiet.count("Button(") == 1 and "Button(action: wake)" in quiet
     assert ".onMoveCommand { _ in wake() }" in quiet
@@ -772,18 +777,19 @@ def test_the_queue_plays_a_song_pressed_and_drops_nothing():
     """Ruling 4: the song playing first, lit, then what follows, as Core draws it; History is the songs behind, the last heard
     first. A press is the phone's own jump, which drops nothing. Clear is the phone's own (App Design, 25 Dec): the songs added
     to play next, and there only while there are any."""
-    pane = struct("TVQueuePane")
-    assert "let next = player.upNext" in pane and "TVQueuePane(stop: $stop, behind: $behind) { quiet.pressed() }" in struct("TVNowPlaying")
+    pane, panes = struct("TVQueuePane"), struct("TVPanes")
+    assert "let next = player.upNext" in pane and "TVQueuePane(stop: $stop, behind: $behind, pressed: pressed)" in panes
     assert pane.index("song(playing, .playing, says: nil) {}") < pane.index("ForEach(next.added + (next.list?.rows ?? [])")
     assert "ForEach(next.history.reversed()" in pane and "playing: place == .playing)" in pane
-    assert set(re.findall(r"\bplayer\.(\w+)", pane)) == {"upNext", "jump", "clearPlayingNext", "queue", "normalization", "rollBack"}
-    assert "words(clears: !behind && !next.added.isEmpty)" in pane and "if clears { TVWord(words: UpNextWords.clear.titled) {" in pane
+    assert set(re.findall(r"\bplayer\.(\w+)", pane)) == {"upNext", "jump", "queue", "normalization", "rollBack"}
+    assert "if !behind, !player.upNext.added.isEmpty { TVWord(words: UpNextWords.clear.titled) { pressed() player.clearPlayingNext()" in panes
+    assert set(re.findall(r"\bplayer\.(\w+)", panes)) == {"upNext", "clearPlayingNext"}
     assert "if player.jump(to: row.key) { played(list) }" in pane and "func played(_ list: ScrollViewProxy) { behind = false" in pane
     #? the remote goes to it once it is drawn, asked again until then, and a few times at most
     assert ("for ask in 0 ..< 5 { try? await Task.sleep(for: .milliseconds(50)) if ask > 0, stop == .playing { return } "
             "list.scrollTo(TVNowStop.playing, anchor: .top) stop = .playing }") in pane
     #? every press and every move of the remote in it begins the quiet's wait again: each stop is one of the screen's
-    assert pane.count(".focused($stop, equals:") == 5 and "Button { pressed() press() } label:" in pane
+    assert pane.count(".focused($stop, equals:") == 2 and panes.count(".focused($stop, equals:") == 4 and "Button { pressed() press() } label:" in pane
 
 
 def test_history_goes_on_back_through_everything_played():
@@ -792,11 +798,11 @@ def test_history_goes_on_back_through_everything_played():
     pane, phone = struct("TVQueuePane"), _flat(app_code()["UpNext/UpNextScreen.swift"])
     #? read again as the plays or the queue change, never at a move of the remote
     assert pane.count("PlayHistory.pastRows(") == 1 and "func read() { past = PlayHistory.pastRows(history.plays, queue: player.queue) }" in pane
-    assert ".onChange(of: Read(plays: history.plays, queue: player.queue), initial: true) { if behind { read() } }" in pane
+    assert ".onChange(of: Read(plays: history.plays, queue: player.queue), initial: true) { read() }" in pane
     assert pane.index("ForEach(next.history.reversed()") < pane.index("ForEach(past.reversed()") < pane.index("earlier(under: past.first")
     rolls = "let handed = PlayHistory.brought(history.plays, queue: player.queue, key: row.key, setting: player.normalization)"
     assert rolls + " if player.rollBack(handed.rows, floor: handed.floor) { played(list) }" in pane and rolls in phone
-    assert "pressed() if behind { history.opened() read() } self.behind = behind" in pane
+    assert "pressed() if !behind { history.opened() } behind.toggle()" in struct("TVPanes")
     #? the oldest rows ask as they come into view, as the phone's do, and the line under them - beside a failure of the newest page
     assert "if near.contains(.row(row.key)) { history.older() }" in pane and "if near.contains(row.place) { history.older() }" in pane
     assert ".onChange(of: history.landed) { if let stop, near.contains(stop) { history.older() } }" in pane
@@ -804,6 +810,78 @@ def test_history_goes_on_back_through_everything_played():
             ".task(id: history.landed) { history.older() } }") in pane
     assert "pressed() history.retry() stop = above" in pane, "Try Again goes as it is pressed, from under the remote"
     assert "if behind, phase == .active { history.refresh() }" in pane and "if behind, online { history.refresh() }" in pane
+
+
+def test_the_lyrics_are_the_phones_model_made_without_downloads():
+    """T3: LyricsModel on the TV keeps its answers in memory alone. The phone and the Mac give it the DownloadModel they gave it, so
+    each of the five things it asks of one is asked as it was."""
+    app = app_code()
+    model = app["Models/LyricsModel.swift"]
+    assert "init(server: ServerModel, player: PlayerModel, downloads: DownloadModel?, reachability: Reachability) {" in model
+    assert re.findall(r"\bdownloads\b(\??\.\w+)", model) == ["?.keptLyrics", "?.keptLyrics", "?.lyricsAnswered", "?.keptLyrics",
+                                                              "?.lyricsAnswered"]
+    phone = _flat(app["DeadwaxApp.swift"])
+    assert "LyricsModel(server: server, player: player, downloads: downloads, reachability: reachability)" in phone
+    assert phone.count("LyricsModel(") == 1 and "let downloads = DownloadModel(" in phone
+    #? read alone: nothing of the web's getting, editing or saving is named
+    assert set(re.findall(r"(?<![.\w])lyrics\.(\w+)", "".join(tv_code().values()))) == {
+        "showing", "reset", "face", "shown", "failure", "retry", "ahead", "opened"}
+    assert ".onAppear { lyrics.opened() }" in struct("TVNowPlaying")
+
+
+def test_now_playing_has_lyrics_and_the_queue_and_changes_neither_by_itself():
+    """Rulings 1 and 2: the words in that order; the pane last on is the model's own `showing`, on the first time, and set by the
+    two words alone; "synced" where the Queue has History and Clear."""
+    panes = struct("TVPanes")
+    everything = "".join(_flat(code) for code in tv_code().values())
+    assert panes.index("words: LyricsWords.lyrics.titled,") < panes.index("words: UpNextWords.title.titled,") < panes.index("Spacer(minLength: 0)")
+    assert re.findall(r"lyrics\.showing = (\w+)", everything) == ["true", "true", "false"]
+    assert "pressed() behind = false lyrics.showing = false }" in panes
+    assert "} else if lyrics.face == .synced { HStack(" in panes and "Text(MacDock.Words.synced)" in panes
+    #? why there are none, in the phone's words; and out of reach with none in hand it is said, never a spinner nor a Try Again
+    pane = struct("TVLyricsPane")
+    assert ("if lyrics.shown != nil { Text(LyricsWords.noLyrics) } else if !reachability.online { Text(LyricsWords.failed) } "
+            "else if case .failed(let again) = lyrics.face, let failure = lyrics.failure { failed(failure, again: again) }") in pane
+    assert "gone: LyricsWords.songGone, failed: LyricsWords.failed, retry: true)" in pane
+    assert "lyrics.retry() stop = .lyrics }" in pane, "Try Again goes as it is pressed, from under the remote"
+    assert "if was == .again, now == nil { stop = last }" in struct("TVNowPlaying"), "and when nobody pressed it"
+
+
+def test_synced_lyrics_follow_the_song_and_never_move_under_the_remote():
+    """Rulings 3 to 5: what is lit is Core's by the phone's clock, never the meter's waiting presses; following is Core's rule with
+    the remote for the finger; a line pressed plays from there, in the press, and those presses go."""
+    lines, page = struct("TVLyricsLines"), struct("TVNowPlaying")
+    assert "Lyrics.litAt(lines, at: player.clock())" in struct("TVLitNow") and "move" not in struct("TVLitNow")
+    assert "guard synced, Lyrics.follows(now: 0, heldAt: nil, playing: player.isPlaying, focused: held) else { return }" in lines
+    assert lines.count("scrollTo(") == 1 and "held: onLine," in page
+    assert ".onChange(of: held) { follow(list, smooth: true) }" in lines
+    assert ("private func play(from seconds: Double) { move = TVMove() player.seek(to: seconds) "
+            "if !player.isPlaying { player.toggle() } }") in page
+    assert "pressed() if let time = line.time { playFrom(time) }" in lines, "a press on an unsynced line does nothing"
+    #? it enters on the line being sung (Core's), and at a song's end is put on the word over them
+    assert ("if case .line(let line) = now, !onLine, let sung = Lyrics.entered(lines, lit), sung != line { stop = .line(sung) return }"
+            in page)
+    assert "private func leaveLines() { guard onLine else { return } last = .lyrics if !quiet.on { stop = .lyrics } }" in page
+    assert (".onChange(of: player.current?.track.id) { leaveLines() } .onChange(of: lyrics.shown) { leaveLines() }") in page
+    #? opened, it goes to the line lit now: in the async itself `lit` is what it was as the view was made
+    assert (".onAppear { DispatchQueue.main.async { placed = true } } .onChange(of: placed) { follow(list, smooth: false) }") in lines
+    #? a long line wraps, whatever the screen's own words do, and being lit never makes it wider
+    face = struct("TVLineFace")
+    assert ".lineLimit(nil)" in face and ".fixedSize(horizontal: false, vertical: true)" in face
+    assert face.count(".font(") == 1 and "TVType.text(.body, .medium)" in face
+
+
+def test_back_in_a_panes_list_goes_to_its_word_and_the_next_one_leaves():
+    """App Design, 26 Dec: the walk back through forty lines is one press. Both panes alike; History's rows go to the Queue's word,
+    from which Back leaves, as from every stop not named here."""
+    page = struct("TVNowPlaying")
+    assert ("switch stop { case .line?: word = .lyrics case .playing?, .row?, .past?: word = .queue "
+            "case .again? where !lyrics.showing: word = .queue default: return nil } return { stop = word } }") in page
+    #? every other stop there is leaves: a new one has to be decided here
+    stops = set(re.findall(r"\b(\w+)(?:\([^)]*\))?(?=,|$)", ", ".join(
+        re.findall(r"^    case (.+)$", body(tv_code()["TVNowPlaying.swift"], "enum TVNowStop: Hashable"), re.M))))
+    assert stops == {"line", "playing", "row", "past", "again", "meter", "shuffle", "previous", "play", "next", "repeats", "lyrics",
+                     "queue", "history", "clear", "quiet"}
 
 
 def test_now_playings_cover_is_whole():
@@ -1068,7 +1146,7 @@ def _points(value: str) -> list[float]:
 UNDRAWN = {"across", "choices", "pageTop", "foot", "hero", "heroWords", "column", "columnWidth", "playAbove", "playBelow",
            "face", "faceGap", "nameAbove", "playUnder", "byline", "playCover", "playColumn", "playWidth", "byLine", "meterTop",
            "timesAbove", "keysTop", "whole", "quietSide", "quietTop", "quietCover", "quietWords", "quietLine", "paneAbove",
-           "paneBelow", "wordGap"}
+           "paneBelow", "wordGap", "lyricWrap", "lyricBreak", "lyricAnchor"}
 
 
 def test_every_size_is_the_drawings():

@@ -485,3 +485,14 @@ public struct LyricsHold: Sendable, Equatable {
         return JSNumber.max(0, Lyrics.followAgainMs - (now - heldAt))
     }
 }
+
+// MARK: - the Apple TV's own (T3 - notes/ios.md "The Apple TV, T3: lyrics on Now Playing")
+
+extension Lyrics {
+    /// The line the remote goes to as it enters synced lyrics (App Design, 26 Dec): the one being sung; the next one sung, in
+    /// a break or before any is; after the last, the last. Nil with no line to be on.
+    public static func entered(_ lines: [LyricLine], _ lit: Lit) -> Int? {
+        let from = lit.range?.first ?? 0
+        return lines.indices.first { $0 >= from && sung(lines[$0]) } ?? lines.lastIndex { sung($0) }
+    }
+}

@@ -4,8 +4,7 @@ import SwiftUI
 /// Now Playing's Queue (T2's slice B, tvNowPlayingQueue.dc.html): the song playing first, lit, and what plays after it, a
 /// song pressed playing at once with nothing dropped. History, at the right, is the songs behind it instead, the last heard
 /// first, then every song the person has played, here and on their other devices, older and older as it is gone down
-/// (HistoryModel). Clear is the phone's: it takes out the songs added to play next, and is there only while there are any. Nothing
-/// else here moves or removes a song.
+/// (HistoryModel). Nothing here moves or removes a song; its words, and Clear with them, are TVPanes'.
 struct TVQueuePane: View {
     @FocusState.Binding var stop: TVNowStop?
     @Binding var behind: Bool
@@ -29,65 +28,40 @@ struct TVQueuePane: View {
         // the oldest drawn, whichever list they are in: one of them coming into view asks for the page before
         let near = Set((past.prefix(HistoryAsking.near).map(\.place)
                         + next.history.prefix(HistoryAsking.near).map { .row($0.key) }).prefix(HistoryAsking.near))
-        VStack(alignment: .leading, spacing: 0) {
-            words(clears: !behind && !next.added.isEmpty)
-            ScrollViewReader { (list: ScrollViewProxy) in
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 0) {
-                        if behind {
-                            ForEach(next.history.reversed(), id: \.key) { (row: UpNextRow) in
-                                song(row.track, .row(row.key), says: UpNextWords.playAgain(row.track.title)) { play(row, list) }
-                                    .onAppear { if near.contains(.row(row.key)) { history.older() } }
-                            }
-                            ForEach(past.reversed(), id: \.place) { (row: PastRow) in
-                                song(row.track, row.place, says: UpNextWords.playAgain(row.track.title)) { play(row, list) }
-                                    .onAppear { if near.contains(row.place) { history.older() } }
-                            }
-                            earlier(under: past.first?.place ?? next.history.first.map { .row($0.key) } ?? .history)
-                        } else {
-                            if let playing = next.playing {
-                                // its place is the song playing's, whichever that is: the remote stays on it from song to song
-                                song(playing, .playing, says: nil) {}
-                                    .id(TVNowStop.playing)
-                            }
-                            ForEach(next.added + (next.list?.rows ?? []), id: \.key) { (row: UpNextRow) in
-                                song(row.track, .row(row.key), says: UpNextWords.playNow(row.track.title)) { play(row, list) }
-                            }
-                            foot(next)
+        ScrollViewReader { (list: ScrollViewProxy) in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    if behind {
+                        ForEach(next.history.reversed(), id: \.key) { (row: UpNextRow) in
+                            song(row.track, .row(row.key), says: UpNextWords.playAgain(row.track.title)) { play(row, list) }
+                                .onAppear { if near.contains(.row(row.key)) { history.older() } }
                         }
+                        ForEach(past.reversed(), id: \.place) { (row: PastRow) in
+                            song(row.track, row.place, says: UpNextWords.playAgain(row.track.title)) { play(row, list) }
+                                .onAppear { if near.contains(row.place) { history.older() } }
+                        }
+                        earlier(under: past.first?.place ?? next.history.first.map { .row($0.key) } ?? .history)
+                    } else {
+                        if let playing = next.playing {
+                            // its place is the song playing's, whichever that is: the remote stays on it from song to song
+                            song(playing, .playing, says: nil) {}
+                                .id(TVNowStop.playing)
+                        }
+                        ForEach(next.added + (next.list?.rows ?? []), id: \.key) { (row: UpNextRow) in
+                            song(row.track, .row(row.key), says: UpNextWords.playNow(row.track.title)) { play(row, list) }
+                        }
+                        foot(next)
                     }
                 }
-                .focusSection()
             }
+            .focusSection()
         }
-        .onChange(of: Read(plays: history.plays, queue: player.queue), initial: true) { if behind { read() } }
+        .onChange(of: Read(plays: history.plays, queue: player.queue), initial: true) { read() }
         // a page that added no row brings none into view to ask for the next
         .onChange(of: history.landed) { if let stop, near.contains(stop) { history.older() } }
         // what was played elsewhere meanwhile
         .onChange(of: scenePhase) { _, phase in if behind, phase == .active { history.refresh() } }
         .onChange(of: reachability.online) { _, online in if behind, online { history.refresh() } }
-    }
-
-    private func words(clears: Bool) -> some View {
-        HStack(spacing: TVLook.wordGap) {
-            TVWord(words: UpNextWords.title.titled, kind: .on) { show(behind: false) }
-                .focused($stop, equals: .queue)
-            Spacer(minLength: 0)
-            TVWord(words: UpNextWords.history.titled, kind: behind ? .on : .opens) { show(behind: !behind) }
-                .focused($stop, equals: .history)
-            if clears {
-                TVWord(words: UpNextWords.clear.titled) {
-                    pressed()
-                    player.clearPlayingNext()
-                    // it goes with what it took out, from under the remote
-                    stop = .history
-                }
-                .focused($stop, equals: .clear)
-            }
-        }
-        .padding(.top, TVLook.paneAbove)
-        .padding(.bottom, TVLook.paneBelow)
-        .focusSection()
     }
 
     /// The song pressed plays, in the press.
@@ -114,15 +88,6 @@ struct TVQueuePane: View {
                 stop = .playing
             }
         }
-    }
-
-    private func show(behind: Bool) {
-        pressed()
-        if behind {
-            history.opened()
-            read()
-        }
-        self.behind = behind
     }
 
     private func read() { past = PlayHistory.pastRows(history.plays, queue: player.queue) }

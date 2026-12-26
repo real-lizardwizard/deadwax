@@ -116,4 +116,23 @@ import Testing
         quiet.stopped()
         #expect(!quiet.on && quiet.presses == before + 1)
     }
+
+    // MARK: lyrics (T3)
+
+    /// Two verses, a break of 8 s between them, one of 2 s after a line, and a break at the end.
+    private static let song = [LyricLine(time: 0, text: ""), LyricLine(time: 6, text: "one"), LyricLine(time: 9, text: "two"),
+                               LyricLine(time: 12, text: ""), LyricLine(time: 20, text: "three"), LyricLine(time: 20, text: "three too"),
+                               LyricLine(time: 24, text: ""), LyricLine(time: 26, text: "four"), LyricLine(time: 30, text: "")]
+
+    private func lit(_ at: Double) -> Lit { Lyrics.litAt(Self.song, at: at) }
+
+    @Test func theRemoteEntersTheLinesOnTheOneBeingSung() {
+        #expect(Lyrics.entered(Self.song, .unlit) == 1, "before any is lit, the first")
+        #expect(Lyrics.entered(Self.song, lit(1)) == 1, "in the intro, the first")
+        #expect(Lyrics.entered(Self.song, lit(10)) == 2)
+        #expect(Lyrics.entered(Self.song, lit(13)) == 4, "in a break, the next one sung")
+        #expect(Lyrics.entered(Self.song, lit(21)) == 4, "of two sung at once, the first")
+        #expect(Lyrics.entered(Self.song, lit(99)) == 7, "after the last, the last")
+        #expect(Lyrics.entered([], .unlit) == nil && Lyrics.entered([LyricLine(time: 0, text: "")], .unlit) == nil)
+    }
 }
