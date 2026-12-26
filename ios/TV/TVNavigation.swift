@@ -47,6 +47,8 @@ final class AppNavigation {
     var side: LibrarySide = .yours
     /// The order's choices are open, under their word on Albums. Here for the bar to close them (TVFrame).
     var ordering = false
+    /// Sign Out's question is open, beside its row on Settings. Here for the same.
+    var signingOut = false
     /// Playlists' list as it was drawn when the remote went in among its tiles, until it is on the bar (TVFrame) or the app is
     /// left; nil while it is out of them.
     var heldPlaylists: [Playlist]?
@@ -73,6 +75,7 @@ final class AppNavigation {
         tab = .home
         side = .yours
         ordering = false
+        signingOut = false
         heldPlaylists = nil
         session += 1
     }

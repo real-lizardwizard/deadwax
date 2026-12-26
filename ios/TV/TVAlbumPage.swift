@@ -159,13 +159,13 @@ private struct TVWhose: View {
     let yours: Bool
 
     var body: some View {
-        HStack(spacing: TVLook.dotGap) {
-            if yours { Circle().fill(DWPalette.greenText).frame(width: TVLook.dot, height: TVLook.dot) }
+        if yours {
+            TVDot(words: words)
+        } else {
             Text(words)
+                .font(TVType.text(.small, .semibold))
+                .foregroundStyle(DWPalette.t2)
         }
-        .font(TVType.text(.small, .semibold))
-        .foregroundStyle(yours ? DWPalette.greenText : DWPalette.t2)
-        .accessibilityElement(children: .combine)
     }
 }
 
@@ -184,13 +184,7 @@ private struct TVAlbumSongs: View {
         LazyVStack(alignment: .leading, spacing: 0) {
             ForEach(Array(songs.enumerated()), id: \.offset) { (index: Int, song: Song) in
                 if headings.indices.contains(index), let heading = headings[index] {
-                    Text(heading)
-                        .font(TVType.text(.small, .semibold))
-                        .foregroundStyle(DWPalette.t2)
-                        .padding(.horizontal, TVLook.rowSide)
-                        .padding(.bottom, TVLook.groupFoot)
-                        .frame(height: TVLook.group, alignment: .bottom)
-                        .accessibilityAddTraits(.isHeader)
+                    TVGroup(words: heading)
                 }
                 Button { play(index) } label: {
                     TVSongFace(title: song.title ?? "", line: AlbumPageLines.artistShown(song, albumArtist: artist),

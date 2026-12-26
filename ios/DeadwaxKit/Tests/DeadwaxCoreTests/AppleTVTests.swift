@@ -25,7 +25,6 @@ import Testing
             ("DownloadWords.notHereUnreached", DownloadWords.notHereUnreached(.tv)),
             ("DownloadWords.stoppedNotHere", DownloadWords.stoppedNotHere(.tv)),
             ("PlayerWords.words", PlayerWords.Failure.allCases.map(PlayerWords.words).joined(separator: " ")),
-            ("DebugWords.tvLine", DebugWords.tvLine(outputRate: 48000, buffer: 0.02, song: nil, version: "0.13 (13)")),
             ("Resume.label", Resume.label(for: .tv)),
             // T1's (its Settings tab is the app's own page, as the phone's is)
             ("YouWords.changeAddress", YouWords.changeAddress),
@@ -44,7 +43,27 @@ import Testing
                         SearchWords.nothing(.all, "wil"), SearchWords.checkSpelling, SearchWords.offline,
                         SearchWords.searching(personal: true), SearchWords.searching(personal: false),
                         SearchWords.tryAgain].joined(separator: " ")),
+            ("Settings", settings()),
+            ("The sign-in", [SignInWords.title, SignInWords.lede, SettingsWords.addressExample, TVWords.address, TVWords.name,
+                             SignInWords.password, SignInWords.signIn, SettingsWords.checking,
+                             TVWords.answered("3.0.19")].joined(separator: " ")),
         ]
+    }
+
+    /// Every row's words, signed in and with logins off, for each choice of Normalization.
+    static func settings() -> String {
+        var said = [TVWords.signOutAsks, TVWords.cancel, SignOutRow.unreached] + TVSettingsLines.Group.allCases.map(\.title)
+            + TVWords.outputFacts(rate: 48000, buffer: 0.02, song: nil, failure: "none")
+        for me in [Me(user: "sam", admin: false, auth: "on", version: "3.0.19"), Me(user: "local", admin: true, auth: "off")] {
+            for choice in Normalization.allCases {
+                let lines = TVSettingsLines(me: me, you: YouLines(me: me, failed: false, access: Access(me: me)), signOut: SignOutRow(),
+                                            normalization: choice, app: "0.13 (13)")
+                for line in TVSettingsLines.Group.allCases.flatMap(lines.rows).map(lines.line) {
+                    said += [line.label, line.value] + line.says
+                }
+            }
+        }
+        return said.joined(separator: " ")
     }
 
     @Test func nothingItsScreenShowsSaysThePhonesWords() throws {
@@ -61,18 +80,6 @@ import Testing
         #expect(DebugWords.footer(version: "0.13 (13)", device: .iPhone) == "deadwax for iPhone 0.13 (13)")
         #expect(DebugWords.footer(version: "0.13 (13)", device: .mac) == "deadwax for Mac 0.13 (13)")
         #expect(SettingsWords.kept(.tv) == "Your sign-in is kept in this Apple TV's Keychain - never your password.")
-    }
-
-    /// T0's Debug line: the output as tvOS gives it, the song's own rate, the app - and nothing made up before either is known.
-    @Test func theDebugLineSaysTheOutputTheSongAndTheApp() {
-        let hiRes = RateWords.readout(fileRate: 96000, bits: 24, codec: "flac", outputRate: 48000)
-        #expect(DebugWords.tvLine(outputRate: 48000, buffer: 1024.0 / 48000, song: hiRes, version: "0.13 (13)")
-            == "Output 48 kHz, buffer 21.3 ms (1024 frames) \u{00B7} 24-bit 96 kHz FLAC file \u{2192} 48 kHz output "
-            + "\u{00B7} deadwax for Apple TV 0.13 (13)")
-        #expect(DebugWords.tvLine(outputRate: 44100, buffer: 0, song: nil, version: "0.13 (13)")
-            == "Output 44.1 kHz \u{00B7} Nothing playing \u{00B7} deadwax for Apple TV 0.13 (13)")
-        #expect(DebugWords.tvLine(outputRate: 0, buffer: 0.02, song: nil, version: "0.13 (13)")
-            == "Output not known yet \u{00B7} Nothing playing \u{00B7} deadwax for Apple TV 0.13 (13)")
     }
 
     /// tvOS asks nobody about the local network and has no setting for it (Apple's TN3179), so its words never send

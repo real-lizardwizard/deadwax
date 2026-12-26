@@ -82,6 +82,9 @@ final class ServerModel {
     private(set) var meFailure: APIFailure?
     /// The Server address screen's Check is asking.
     private(set) var checkingAddress = false
+    /// The version deadwax said as that Check found it at the address in use; nil until one has, and where it said none.
+    /// (T5) The Apple TV's sign-in alone says it.
+    private(set) var answeredVersion: String?
     /// What that Check found when it couldn't go on (Phase 0's words: CheckReport.lines); nil otherwise.
     private(set) var addressReport: CheckReport?
     /// You's Sign out row (Core's SignOutRow): its label, busy and problem.
@@ -215,7 +218,8 @@ final class ServerModel {
         checkingAddress = true
         defer { checkingAddress = false }
         do {
-            _ = try await makeClient(parsed, session: nil).health()
+            let health = try await makeClient(parsed, session: nil).health()
+            answeredVersion = health.version
         } catch {
             if APIFailure.isCancellation(error) { return false }
             addressReport = CheckReport(health: .failure(error as? APIFailure ?? .other(String(describing: error))), who: nil)

@@ -25,20 +25,26 @@ struct TVPlaying: View {
         let track = player.current?.track
         let said = player.errorLine ?? player.notice
         if track != nil || said != nil {
-            VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: TVLook.heroWords) {
                 if let track {
-                    Button(PlayerWords.playPause(playing: player.isPlaying)) { player.toggle() }
-                    VStack(alignment: .leading, spacing: 4) {
+                    TVButton(words: PlayerWords.playPause(playing: player.isPlaying)) { player.toggle() }
+                    VStack(alignment: .leading, spacing: TVLook.wordGap) {
                         Text(track.title)
+                            .foregroundStyle(DWPalette.text)
                         Text(PlayerWords.secondLine(error: said, artist: track.artist) ?? "")
-                            .font(TVType.words(.caption1))
-                            .foregroundStyle(.secondary)
+                            .font(TVType.text(.line))
+                            .foregroundStyle(DWPalette.t2)
                     }
+                    .padding(.leading, TVLook.buttonSide)
                     .accessibilityElement(children: .combine)
                 } else if let said {
                     Text(said)
                 }
             }
+            .font(TVType.text(.body))
+            .foregroundStyle(DWPalette.t2)
+            .padding(.top, TVLook.signAbove)
+            .padding(.trailing, TVLook.side)
             .frame(width: TVMeasure.side, alignment: .leading)
             .frame(maxHeight: .infinity, alignment: .top)
             .focusSection()

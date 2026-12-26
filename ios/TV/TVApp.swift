@@ -96,7 +96,7 @@ struct DeadwaxTVApp: App {
                 .environment(reachability)
                 .preferredColorScheme(.dark)
                 .tint(Palette.accent)
-                .font(TVType.words(.body))
+                .font(TVType.text(.body))
                 .heldLines()
         }
     }

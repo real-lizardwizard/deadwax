@@ -26,6 +26,7 @@ struct TVFrame: View {
             .onChange(of: bar) { _, now in
                 guard now != nil else { return }
                 navigation.ordering = false
+                navigation.signingOut = false
                 // out of Home's rows and Playlists' tiles, which may change now
                 home.held = nil
                 navigation.heldPlaylists = nil

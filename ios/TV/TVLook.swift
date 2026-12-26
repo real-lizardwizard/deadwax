@@ -113,6 +113,27 @@ enum TVLook {
     static let searchAcross = 4
     static let searchGap: CGFloat = 80
 
+    // MARK: Settings (tvSettings.dc.html's own places)
+
+    static let settings: CGFloat = 1000
+    static let settingsGap: CGFloat = 80
+    static let settingsAbove: CGFloat = 12
+    static let saysAbove: CGFloat = 68
+    static let saysGap: CGFloat = 18
+
+    // MARK: the sign-in: a field's label, and tvSignIn.dc.html's own places
+
+    static let label: CGFloat = 40              // tv: .t-lab height
+    static let labelBelow: CGFloat = 8          // tv: .t-lab margin-bottom
+    static let signIn: CGFloat = 880
+    static let signAbove: CGFloat = 130
+    static let signTitle: CGFloat = 90
+    static let signLede: CGFloat = 44
+    static let signFirst: CGFloat = 38
+    static let signNext: CGFloat = 18
+    static let signButton: CGFloat = 34
+    static let signNote: CGFloat = 22
+
     // MARK: Now Playing: its parts, and tvNowPlaying.dc.html's own places
 
     static let meter: CGFloat = 10              // tv: .t-meter height
@@ -171,7 +192,11 @@ enum TVLook {
 /// size of the person's to follow at these.
 enum TVType {
     enum Size: CGFloat {
+        /// The name over the sign-in: that drawing's own.
+        case sign = 72
         case title = 57                         // tv: .t-big font-size
+        /// What a row of Settings is, beside it: that drawing's own.
+        case said = 38
         case brand = 36                         // tv: .t-brand font-size
         /// Under the song's name on Now Playing: that drawing's own.
         case byline = 34
@@ -188,12 +213,6 @@ enum TVType {
 
     static func mono(_ size: Size) -> Font {
         .custom(Typeface.Mac.monoFamily, fixedSize: size.rawValue)
-    }
-
-    /// (T0) A text style at tvOS's own size - body 29, where Typeface's are the phone's points - for the sign-in and the
-    /// can't-reach screen, which are T0's until T5.
-    static func words(_ style: UIFont.TextStyle) -> Font {
-        .custom(Typeface.family, fixedSize: UIFont.preferredFont(forTextStyle: style).pointSize)
     }
 }
 
@@ -470,6 +489,55 @@ struct TVHeading: View {
     }
 }
 
+/// A field's own look (`.t-in`), round whatever is in it: its well, and the outline and ring while the remote is on it.
+struct TVField: ViewModifier {
+    let on: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .font(TVType.text(.body))
+            .foregroundStyle(DWPalette.text)
+            .padding(.horizontal, TVLook.fieldSide)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(height: TVLook.field)
+            .background {
+                Rectangle().fill(DWPalette.well.shadow(.inner(color: DWPalette.wellShade, radius: 1, x: 0, y: 1)))
+                    .overlay { Rectangle().strokeBorder(DWPalette.line, lineWidth: 1) }
+            }
+            .modifier(TVFocus(kind: .field, on: on))
+    }
+}
+
+/// Something that is so (`.t-dot`): a green point and what it is.
+struct TVDot: View {
+    let words: String
+
+    var body: some View {
+        HStack(spacing: TVLook.dotGap) {
+            Circle().fill(DWPalette.greenText).frame(width: TVLook.dot, height: TVLook.dot)
+            Text(words)
+        }
+        .font(TVType.text(.small, .semibold))
+        .foregroundStyle(DWPalette.greenText)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The heading over rows (`.t-grp`): a disc's songs, a part of Settings.
+struct TVGroup: View {
+    let words: String
+
+    var body: some View {
+        Text(words)
+            .font(TVType.text(.small, .semibold))
+            .foregroundStyle(DWPalette.t2)
+            .padding(.horizontal, TVLook.rowSide)
+            .padding(.bottom, TVLook.groupFoot)
+            .frame(height: TVLook.group, alignment: .bottom)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
 /// A word that is a button (`.t-word`): purple for one that opens something, white over the lit line for a choice that is
 /// on, quiet for one that isn't.
 struct TVWord: View {
@@ -514,12 +582,14 @@ struct TVButton: View {
     let words: String
     var symbol: String?
     var filled = false
+    /// As wide as what it is in.
+    var wide = false
     var ready = true
     let press: () -> Void
 
     var body: some View {
         Button { if ready { press() } } label: {
-            TVButtonFace(words: words, symbol: symbol, filled: filled)
+            TVButtonFace(words: words, symbol: symbol, filled: filled, wide: wide)
                 .opacity(ready ? 1 : DWPalette.off)
         }
         .buttonStyle(TVPlainStyle())
@@ -530,6 +600,7 @@ private struct TVButtonFace: View {
     let words: String
     let symbol: String?
     let filled: Bool
+    let wide: Bool
     @Environment(\.isFocused) private var focused
 
     var body: some View {
@@ -542,7 +613,7 @@ private struct TVButtonFace: View {
         }
         .foregroundStyle(filled || focused ? DWPalette.text : DWPalette.acc)
         .padding(.horizontal, TVLook.buttonSide)
-        .frame(minWidth: filled ? TVLook.primary : nil)
+        .frame(minWidth: filled ? TVLook.primary : nil, maxWidth: wide ? .infinity : nil)
         .frame(height: TVLook.button)
         .background {
             if filled {

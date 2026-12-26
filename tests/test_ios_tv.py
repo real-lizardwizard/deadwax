@@ -543,12 +543,12 @@ def test_play_pause_comes_by_both_roads_to_the_one_toggle():
     assert everything.count("onPlayPauseCommand") == 1
     assert "content.onPlayPauseCommand { if player.hasQueue { player.toggle() } }" in struct("TVPlayPause")
     #? on every page - the frame's own and each pushed over it, a screen of its own to tvOS - and on the gates' whole screen
-    assert everything.count(".modifier(TVPlayPause())") == 2
-    assert "TVDebugLine() } .modifier(TVPlayPause())" in struct("TVScreen")
+    assert everything.count(".modifier(TVPlayPause())") == 1
+    assert "if server.launch == .ready { TVPlaying() } } .tvPage()" in struct("TVScreen")
     page = _flat(body(tv_code()["TVLook.swift"], "func tvPage() -> some View"))
     assert page.endswith(".modifier(TVPlayPause()) }")
     frame = struct("TVFrame")
-    assert everything.count(".tvPage()") == frame.count(".tvPage()") == 2
+    assert everything.count(".tvPage()") == 3 and frame.count(".tvPage()") == 2
     assert "} .tvPage() .navigationDestination(for: AppRoute.self) { (route: AppRoute) in page(route).tvPage() }" in frame
     assert "NowPlayingController.swift" in project.TV_FILES
     controls = _flat(app_code()["NowPlayingController.swift"])
@@ -587,11 +587,12 @@ def test_back_goes_to_the_bar_and_from_the_bar_leaves_the_app():
     from the bar nothing here takes it, so tvOS does. In the order's choices it closes them, and with Now Playing gone quiet it
     brings the screen back."""
     everything = "".join(tv_code().values())
-    assert everything.count("onExitCommand") == 3 and struct("TVNowPlaying").count("onExitCommand") == 1
+    assert everything.count("onExitCommand") == 4 and struct("TVNowPlaying").count("onExitCommand") == 1
+    assert ".onExitCommand(perform: no)" in struct("TVSignOutAsk")
     frame = struct("TVFrame")
     assert ("TVBar(stop: $bar) tab .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading) "
             ".onExitCommand { if navigation.ordering { navigation.ordering = false } else { bar = .tab(navigation.tab) } } } "
-            ".onChange(of: bar) { _, now in guard now != nil else { return } navigation.ordering = false home.held = nil navigation.heldPlaylists = nil } "
+            ".onChange(of: bar) { _, now in guard now != nil else { return } navigation.ordering = false navigation.signingOut = false home.held = nil navigation.heldPlaylists = nil } "
             ".tvPage()") in frame, \
         "on the tab's content, never round the bar"
     assert ".focused(stop, equals: .tab(tab))" in struct("TVBar")
@@ -656,8 +657,8 @@ def test_the_song_playing_is_at_the_bars_end_and_opens_its_page():
     assert "Button { navigation.open(.playing) } label:" in bar and ".focused(stop, equals: .playing)" in bar
     assert "case .playing: TVNowPlaying()" in struct("TVFrame")
     #? beside a sign-in come over the app it is T0's column: one move right is Play or Pause, its section the screen's height
-    assert ("HStack(alignment: .top, spacing: 60) { gate .frame(maxWidth: .infinity, maxHeight: .infinity) .focusSection() "
-            "if server.launch == .ready { TVPlaying() } } TVDebugLine()") in struct("TVScreen")
+    assert ("HStack(alignment: .top, spacing: 0) { gate .frame(maxWidth: .infinity, maxHeight: .infinity) .focusSection() "
+            "if server.launch == .ready { TVPlaying() } } .tvPage()") in struct("TVScreen")
     assert struct("TVPlaying").endswith(
         ".frame(width: TVMeasure.side, alignment: .leading) .frame(maxHeight: .infinity, alignment: .top) .focusSection() } } }")
 
@@ -676,8 +677,8 @@ def test_a_play_that_failed_says_so_and_why():
     for name, drawn in (("TVNowPlaying", "Text(said)"), ("TVAlbumPage", "Text(said)"),
                         ("TVPlaylistPage", "Text(said)"), ("TVArtistPage", "Text(said ?? ")):
         assert said in struct(name) and drawn in struct(name), name
-    #? and the engine's own words are on the Debug line, where the phone's are on Debug
-    assert "Text([line, player.lastFailure].compactMap { $0 }.joined(" in struct("TVDebugLine")
+    #? and the engine's own words are beside Settings' Sound Out, where the phone's are on Debug
+    assert "failure: player.lastFailure)" in struct("TVSettingsSays") and everything.count("player.lastFailure") == 1
 
 
 def test_a_play_begun_by_select_opens_now_playing_and_the_remotes_play_pause_opens_nothing():
@@ -1115,7 +1116,7 @@ def test_no_tile_of_homes_goes_from_under_the_remote():
     assert "TVAlbumTile(album: album, side: TVLook.shelfTile).focused($on, equals: row)" in home
     assert ".onChange(of: on) { _, now in if let now { home.held = now } }" in home
     assert "case .background: if navigation.pages.isEmpty { home.held = nil }" in home
-    assert "guard now != nil else { return } navigation.ordering = false home.held = nil" in struct("TVFrame")
+    assert "guard now != nil else { return } navigation.ordering = false navigation.signingOut = false home.held = nil" in struct("TVFrame")
     everything = "".join(tv_code().values())
     assert len(re.findall(r"\bhome\.held = ", everything)) == 4 and "Task.sleep" not in home
     assert not re.search(r"\bon = ", home), "read, never set: every tile of a row has the same"
@@ -1255,7 +1256,8 @@ def test_a_song_found_plays_its_album_in_the_press_or_opens_it():
 def test_searchs_field_is_a_plain_one_with_the_tvs_own_outline():
     page = struct("TVSearch")
     assert page.count("TextField(") == 1 and ".textFieldStyle(.plain)" in page and ".searchable" not in page
-    assert ".focused($typing)" in page and ".modifier(TVFocus(kind: .field, on: typing))" in page
+    assert ".focused($typing)" in page and ".modifier(TVField(on: typing))" in page
+    assert ".modifier(TVFocus(kind: .field, on: on))" in struct("TVField")
     assert "private var focused: Bool { on ?? inside }" in struct("TVFocus")
     #? four across, the artists ahead of the albums, the songs in a column of their own beside them
     assert "count: TVLook.searchAcross)" in page and page.index("ForEach(found.artists)") < page.index("ForEach(found.albums)")
@@ -1274,12 +1276,79 @@ def test_an_artists_picture_is_round_and_so_is_its_outline():
     assert "round: true)" in struct("TVArtists") and "round: true)" in struct("TVArtistPage")
 
 
-def test_settings_loses_nothing_t0_had():
-    settings = struct("TVSettings")
-    for held in ("lines.name", "server.address?.description", "server.changeAddress()", "server.signOut()", "row.problem", "TVDebugLine()"):
-        assert held in settings, held
-    #? Sign Out only where somebody is signed in, as the phone's Settings has it
-    assert settings.index("if lines.account { TVSettingsButton(words: row.label.titled, red: true)") > 0
+def test_settings_says_what_the_row_under_the_remote_is_and_asks_for_nothing():
+    """(T5, tvSettings) Its rows and their words are Core's (TVSettingsLines, tested there): every one a stop, the facts too, and
+    beside them the words of the one the remote is on."""
+    settings, face = struct("TVSettings"), struct("TVSettingsFace")
+    assert r"ForEach(TVSettingsLines.Group.allCases, id: \.self)" in settings and r"ForEach(lines.rows(group), id: \.self)" in settings
+    assert "if row.presses { Button { press(row) } label: { face } .buttonStyle(TVPlainStyle()) } else { face.focusable() }" in settings
+    assert "} else if let on { TVSettingsSays(row: on, line: lines.line(on)" in settings
+    #? nothing is asked just to fill a row: signing out is the one thing here deadwax is asked
+    assert settings.count("await ") == 1 and "Task { await server.signOut() }" in settings and "server.client" not in settings
+    #? what is changed is the phone's own setting, by the phone's one way: nothing of the song playing
+    assert "player.normalization = TVSettingsLines.after(player.normalization)" in settings
+    assert set(re.findall(r"\bplayer\.(\w+)", settings + face)) == {"normalization"}
+    #? T0's Debug line is a row and the words beside it, the rate and the buffer read again each second
+    says, output = struct("TVSettingsSays"), struct("TVOutput")
+    assert "TVWords.outputFacts(rate: rate, buffer: buffer, song: player.readout, failure: player.lastFailure)" in says
+    assert "TimelineView(.periodic(from: .now, by: 1))" in output and "session.sampleRate, session.ioBufferDuration" in output
+    assert "TVWords.output(rate)" in face and "TVDebugLine" not in "".join(tv_code().values())
+
+
+def test_sign_out_asks_first_with_the_remote_on_cancel():
+    """(App Design, 25 Dec) Typing an address and a password back with a remote is slow. The question is in the words' place; Back,
+    the bar and a move back among the rows each let go of it unanswered."""
+    settings, ask = struct("TVSettings"), struct("TVSignOutAsk")
+    assert "case .signOut: if !server.signOutRow.busy { navigation.signingOut = true }" in settings
+    assert "if navigation.signingOut { TVSignOutAsk(user: you.name, yes: signOut, no: backToRow) }" in settings
+    assert "".join(tv_code().values()).count("server.signOut()") == 1
+    assert "private func signOut() { backToRow() Task { await server.signOut() } }" in settings
+    assert "private func backToRow() { navigation.signingOut = false on = .signOut }" in settings
+    assert ".onChange(of: on) { _, now in if now != nil { navigation.signingOut = false } }" in settings
+    #? Cancel first: the rows are at the left, and a move that way must not land on what signs you out
+    assert ("TVButton(words: TVWords.cancel.titled, press: no) .focused($cancel) "
+            "TVButton(words: SignOutRow().label.titled, press: yes)") in ask and ".task { cancel = true }" in ask
+    assert "signingOut = false" in _flat(body(tv_code()["TVNavigation.swift"], "func reset()"))
+
+
+def test_the_password_goes_only_where_this_presss_own_check_was_asked_for_one():
+    """(T5, App Design's rule) Core's TVSignInPress holds the order, tested there: checked, asked for a sign-in, sent. Here: the
+    one way the TV signs in is through it, the check is this press's own, and nothing of what is typed is said or logged."""
+    page, everything, source = struct("TVSignIn"), "".join(tv_code().values()), tv_code()["TVSignIn.swift"]
+    assert everything.count("server.signIn(") == everything.count("form.submit()") == everything.count("TVSignInPress.run(") == 1
+    press = _flat(body(source, "private func press()"))
+    assert ("await TVSignInPress.run(check: { over ? await askOver() : await askAddress() }, asks: { asksSignIn }, send: send)"
+            in press) and "guard !busy else { return } pressing = true" in press
+    #? an ask of the address still out is called off and over first: two at once each drop the other's answer (ServerModel's
+    #? `asks`), and the press would say nothing
+    assert press.index("before?.cancel()") < press.index("await before?.value") < press.index("TVSignInPress.run(")
+    left = _flat(body(source, "private func left()"))
+    assert "before?.cancel() asking = Task { await before?.value _ = await askAddress() }" in left
+    send = _flat(body(source, "private func send() async"))
+    assert send.index("form.submit()") < send.index("server.signIn(name: body.username, password: body.password)")
+    assert send.count("await ") == 1 and len(re.findall(r"\bsend\b", page)) == 3, "its name, and the press's"
+    #? the address's own ask is the phone's Check, whose answer is what `launch` says; over the app it is a 401 or nothing
+    ask = _flat(body(source, "private func askAddress() async -> Bool"))
+    assert "server.addressText = sent let answered = await server.checkAddress()" in ask and "return answered" in ask
+    over = _flat(body(source, "private func askOver() async -> Bool"))
+    assert over.count("return true") == 1 and "where failure.answer?.status == 401 { return true }" in over
+    assert "if case .signedOut = server.launch { return true }" in page and "if over { return server.signInOver != nil }" in page
+    #? "answered" is never green over red words: a check that failed leaves the launch as the one before it had it
+    assert "} else if addressSaid == nil, SignInGate.answered(" in page
+    #? the address waits for a press it went out with
+    assert ".disabled(busy)" in page and "private var busy: Bool { pressing || form.busy }" in page
+    assert not re.search(r"\b(?:print|NSLog|os_log|Logger|debugPrint|dump)\b", everything)
+    assert page.count("form.password") == page.count("$form.password") == 1, "the field's alone"
+
+
+def test_the_version_a_check_found_is_the_apple_tvs_to_say():
+    """(T5) The one thing added to the phone's ServerModel, kept from the answer its Check always had: neither the phone nor the
+    Mac reads it."""
+    app = {name: code for name, code in app_code().items() if "answeredVersion" in code}
+    assert list(app) == ["Models/ServerModel.swift"]
+    assert [line.strip() for line in app["Models/ServerModel.swift"].splitlines() if "answeredVersion" in line] == [
+        "private(set) var answeredVersion: String?", "answeredVersion = health.version"]
+    assert "TVDot(words: TVWords.answered(server.answeredVersion))" in struct("TVSignIn")
 
 
 # --------------------------------------------------------------------------------------------------------- the drawings
@@ -1309,7 +1378,8 @@ UNDRAWN = {"across", "choices", "pageTop", "foot", "hero", "heroWords", "column"
            "timesAbove", "keysTop", "whole", "quietSide", "quietTop", "quietCover", "quietWords", "quietLine", "paneAbove",
            "paneBelow", "wordGap", "lyricWrap", "lyricBreak", "lyricAnchor", "quietColumn",
            "quietWidth", "quietSung", "quietGap", "quietDot", "quietFoot", "fieldAbove", "searchTiles", "searchAcross",
-           "searchGap"}
+           "searchGap", "settings", "settingsGap", "settingsAbove", "saysAbove", "saysGap", "said", "sign", "signIn", "signAbove",
+           "signTitle", "signLede", "signFirst", "signNext", "signButton", "signNote"}
 
 
 def test_every_size_is_the_drawings():
@@ -1337,19 +1407,16 @@ def test_every_size_is_the_drawings():
 def test_no_words_are_under_23_points():
     """Read from a sofa (the drawings' own floor). tvOS's caption is 25 and its caption2, 23, the smallest it has."""
     sizes = re.findall(r"^\s+case \w+ = (\d+)", body(tv_code()["TVLook.swift"], "enum TVType"), re.M)
-    assert len(sizes) == 8 and min(map(int, sizes)) == 23
+    assert len(sizes) == 10 and min(map(int, sizes)) == 23
     fonts = re.findall(r"\.font\(([^\n]*)\)", "".join(tv_code().values()))
     assert fonts and all(font.startswith(("TVType.", "Typeface.symbol(")) for font in fonts), fonts
 
 
 def test_nothing_of_the_systems_focus_is_drawn():
-    """No tilt, no lift and no card (App Design, 25 Dec): in the frame's pages every button is in the TV's own style."""
+    """No tilt, no lift and no card (App Design, 25 Dec): every button is in the TV's own style, the gates' too since T5."""
     for name, code in tv_code().items():
-        if name in ("TVSignIn.swift", "TVScreen.swift"):
-            continue
         for used in re.split(r"\bButton\b(?=[ (])", _flat(code))[1:]:
-            words = used.startswith("(PlayerWords.playPause(playing: player.isPlaying))")  # T0's column, beside a sign-in
-            assert words or ".buttonStyle(TVPlainStyle())" in used, (name, used[:80])
+            assert ".buttonStyle(TVPlainStyle())" in used, (name, used[:80])
         assert not re.search(r"\.card\b|\.borderedProminent\b|hoverEffect|\bMenu\b", code), name
     assert ".focusEffectDisabled()" in body(tv_code()["TVLook.swift"], "func tvPage() -> some View")
 

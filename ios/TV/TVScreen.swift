@@ -3,8 +3,7 @@ import Observation
 import SwiftUI
 
 /// The Apple TV's root: the launch's gates in the phone's order (RootView) - the sign-in, can't-reach, then the app
-/// (TVFrame). The gates are T0's plain screens until T5, with the Debug line under them; in the app it is Settings'. A
-/// session ended mid-use brings the sign-in in place of the app, the song playing beside it, and the music plays on.
+/// (TVFrame). A session ended mid-use brings the sign-in in place of the app, the song playing beside it, and the music plays on.
 struct TVScreen: View {
     @Environment(ServerModel.self) private var server
     @Environment(PlayerModel.self) private var player
@@ -23,17 +22,14 @@ struct TVScreen: View {
             if server.launch == .ready, server.signInOver == nil {
                 TVFrame()
             } else {
-                VStack(alignment: .leading, spacing: 30) {
-                    // two columns, each a focus section the height of the screen: one move right is Play or Pause
-                    HStack(alignment: .top, spacing: 60) {
-                        gate
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .focusSection()
-                        if server.launch == .ready { TVPlaying() }
-                    }
-                    TVDebugLine()
+                // two columns, each a focus section the height of the screen: one move right is Play or Pause
+                HStack(alignment: .top, spacing: 0) {
+                    gate
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .focusSection()
+                    if server.launch == .ready { TVPlaying() }
                 }
-                .modifier(TVPlayPause())
+                .tvPage()
             }
         }
         .task { await server.start() }
@@ -118,12 +114,13 @@ struct TVUnreachable: View {
 
     var body: some View {
         let lines = UnreachedLines(failure, access: server.me == nil ? nil : server.access)
-        VStack(spacing: 30) {
+        VStack(spacing: TVLook.signButton) {
             Text(lines.text)
-                .font(TVType.words(.headline))
-            HStack(spacing: 30) {
-                Button(UnreachedLines.tryAgain.titled) { Task { await server.check() } }
-                Button(UnreachedLines.changeAddress.titled) { server.changeAddress() }
+                .font(TVType.text(.head, .semibold))
+                .foregroundStyle(DWPalette.text)
+            HStack(spacing: TVLook.signButton) {
+                TVButton(words: UnreachedLines.tryAgain.titled, filled: true) { Task { await server.check() } }
+                TVButton(words: UnreachedLines.changeAddress.titled) { server.changeAddress() }
             }
             if let detail = lines.detail {
                 TVWhoever(words: detail)
@@ -144,8 +141,8 @@ struct TVWhoever: View {
             Text(ErrorWords.forWhoever.titled)
             Text(words)
         }
-        .font(TVType.words(.caption1))
-        .foregroundStyle(.secondary)
+        .font(TVType.text(.small))
+        .foregroundStyle(DWPalette.t3)
         .multilineTextAlignment(.leading)
     }
 }

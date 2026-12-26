@@ -70,4 +70,53 @@ public enum TVWords {
                 PlaylistRules.lengthText(songs.map(PlaylistRules.total) ?? playlist.duration)]
             .filter { !$0.isEmpty }.joined(separator: DiscHeadings.dot)
     }
+
+    // MARK: Settings (T5, tvSettings) - TVSettingsLines' own, where the phone has no words for it
+
+    public static let you = "You"
+    public static let signedIn = "Signed in"
+    /// Beside Change Address: a sign-in still good opens the app as whose it is, whatever name is typed there.
+    public static let addressKeeps = "You stay signed in. To sign in as somebody else, sign out first."
+    /// What Sign Out asks first: typing an address and a password back with a remote is slow.
+    public static let signOutAsks = "Sign out?"
+    public static let cancel = "Cancel"
+    public static let eqOff = "Off on the Apple TV"
+    public static let eqNone = "There is no EQ on the Apple TV. What you set on your other devices doesn't change what it plays."
+    public static let app = "deadwax for Apple TV"
+    public static let appSays = "This app's own version, and its build after it."
+    public static let serverSays = "The deadwax this Apple TV plays from."
+    public static let outputLabel = "Sound out"
+    public static let outputSays = "The rate this Apple TV plays at. A song at another rate is changed to it as it plays."
+
+    /// What a choice of Normalization does: the phone's words, but for adding a song with Add to Queue, which a TV has no
+    /// button for.
+    public static func levels(_ choice: Normalization) -> String {
+        choice.note.replacingOccurrences(of: ", a song you add with \(Normalization.addedWith)", with: "")
+    }
+
+    /// The rate tvOS gives the app. 0 is tvOS not having said one yet.
+    public static func output(_ rate: Double) -> String { rate > 0 ? RateWords.kHz(rate) : YouWords.notKnown }
+
+    /// Under Sound Out: the buffer tvOS gives the app, and in frames of that rate; the song's own rate, as the phone's Hi-res
+    /// readout says it (`song`, PlayerModel.readout); and why a play last failed, in the engine's words.
+    public static func outputFacts(rate: Double, buffer: Double, song: String?, failure: String?) -> [String] {
+        var facts: [String] = []
+        if rate > 0, buffer > 0 {
+            facts.append("Buffer \(String(format: "%.1f", buffer * 1000)) ms (\(Int((buffer * rate).rounded())) frames)")
+        }
+        facts.append(song ?? "Nothing playing")
+        if let failure { facts.append("Last failure: \(failure)") }
+        return facts
+    }
+
+    // MARK: the sign-in (T5, tvSignIn)
+
+    public static let address = "Address"
+    public static let name = "Name"
+
+    /// Beside the address once deadwax has answered there, with the version it said, where it has been asked for one.
+    public static func answered(_ version: String?) -> String {
+        guard let version, !version.isEmpty else { return SettingsWords.answered }
+        return "\(brand) \(version) answered"
+    }
 }

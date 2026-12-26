@@ -44,6 +44,9 @@ public struct CheckReport: Sendable, Equatable {
 
     public var needsSignIn: Bool { who == .needsSignIn }
 
+    /// With logins off: who everyone is.
+    static func shared(_ me: Me) -> String { "Logins are off: everyone uses the shared account (\(me.user))." }
+
     /// The lines shown under Check, first to last, as `device` says them.
     public func lines(_ device: Device) -> [String] {
         var lines: [String] = []
@@ -60,7 +63,7 @@ public struct CheckReport: Sendable, Equatable {
         }
         switch who {
         case .shared(let me)?:
-            lines.append("Logins are off: everyone uses the shared account (\(me.user)).")
+            lines.append(Self.shared(me))
         case .signedIn(let me)?:
             lines.append("Logins are on: signed in as \(me.user)\(me.admin ? ", an admin" : "").")
         case .needsSignIn?:

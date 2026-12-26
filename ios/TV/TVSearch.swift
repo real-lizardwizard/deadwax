@@ -48,8 +48,6 @@ struct TVSearch: View {
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .focused($typing)
-                .font(TVType.text(.body))
-                .foregroundStyle(DWPalette.text)
             if !search.text.isEmpty {
                 Text(says)
                     .font(TVType.text(.line))
@@ -58,13 +56,7 @@ struct TVSearch: View {
                     .accessibilityHidden(true)
             }
         }
-        .padding(.horizontal, TVLook.fieldSide)
-        .frame(height: TVLook.field)
-        .background {
-            Rectangle().fill(DWPalette.well.shadow(.inner(color: DWPalette.wellShade, radius: 1, x: 0, y: 1)))
-                .overlay { Rectangle().strokeBorder(DWPalette.line, lineWidth: 1) }
-        }
-        .modifier(TVFocus(kind: .field, on: typing))
+        .modifier(TVField(on: typing))
     }
 
     // MARK: what was found
