@@ -45,7 +45,8 @@ struct TVNowPlaying: View {
         .onChange(of: stop) { _, now in
             if now != .meter { move.holding(nil) }
             guard let now, now != .quiet else { return }
-            last = now
+            // Try Again may go while it is quiet, a page having come: History is over it
+            last = now == .again ? .history : now
             quiet.pressed()
         }
         // a pause or a play begins the wait again too, wherever it was asked
@@ -192,13 +193,15 @@ enum TVNowStop: Hashable {
     case queue, history, clear
     /// The song playing, first in the Queue; and any other song there, by its key.
     case playing, row(Int)
+    /// In History: a song played before this queue, by its row's latest start; and Try Again, under them.
+    case past(song: String, at: Int64), again
     /// The whole screen, while it is quiet.
     case quiet
 
     /// It is on the screen whichever song plays.
     var stays: Bool {
         switch self {
-        case .row, .clear: false
+        case .row, .clear, .past, .again: false
         default: true
         }
     }

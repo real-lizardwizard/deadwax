@@ -8,8 +8,8 @@ import SwiftUI
 /// What DeadwaxApp makes and wires for the phone, made here for what these screens use, in the same order and for the same
 /// reasons (there): the damaged songs' leftovers swept first, the transport's word to Reachability, the covers told when
 /// deadwax is out of reach, a new person starting from nothing. Not made, so nothing of theirs is asked or written: the
-/// downloads (and with them play history, kept in their store - the player is told of deadwax's reach alone), the EQ, the lyrics, the turntable's deck,
-/// playlists, Search, Requests and everything that manages. The saved play queue is left alone by
+/// downloads (what of them play history needs is TVKeeper's), the EQ, the lyrics, the turntable's deck, playlists, Search,
+/// Requests and everything that manages. The saved play queue is left alone by
 /// PlayerModel.serverChanged (Core's Resume.follows).
 @main
 struct DeadwaxTVApp: App {
@@ -19,6 +19,9 @@ struct DeadwaxTVApp: App {
     @State private var artists: ArtistsModel
     @State private var pins: PinsModel
     @State private var home: TVHomeModel
+    @State private var history: HistoryModel
+    /// Held here alone: the player and the history know it weakly.
+    @State private var keeper: TVKeeper
     @State private var navigation: AppNavigation
     @State private var reachability: Reachability
 
@@ -30,7 +33,11 @@ struct DeadwaxTVApp: App {
         transport.listen { [weak reachability] answered in reachability?.heard(answered: answered) }
         reachability.whenChanged { [weak reachability] in CoverCache.shared.reach(online: reachability?.online ?? true) }
         let player = PlayerModel(server: server, files: SongFiles())
-        player.connect(downloads: nil, reachability: reachability)
+        let keeper = TVKeeper(server: server, reachability: reachability)
+        player.connect(downloads: nil, plays: keeper, reachability: reachability)
+        let history = HistoryModel(server: server, reachability: reachability)
+        history.downloads = keeper
+        player.history = history
         let library = LibraryModel(server: server)
         let artists = ArtistsModel(server: server)
         let pins = PinsModel(server: server)
@@ -44,6 +51,7 @@ struct DeadwaxTVApp: App {
             artists.reset()
             pins.reset()
             home.reset()
+            history.reset()
         }
         _server = State(initialValue: server)
         _player = State(initialValue: player)
@@ -51,6 +59,8 @@ struct DeadwaxTVApp: App {
         _artists = State(initialValue: artists)
         _pins = State(initialValue: pins)
         _home = State(initialValue: home)
+        _history = State(initialValue: history)
+        _keeper = State(initialValue: keeper)
         _navigation = State(initialValue: navigation)
         _reachability = State(initialValue: reachability)
     }
@@ -64,6 +74,7 @@ struct DeadwaxTVApp: App {
                 .environment(artists)
                 .environment(pins)
                 .environment(home)
+                .environment(history)
                 .environment(navigation)
                 .environment(reachability)
                 .preferredColorScheme(.dark)

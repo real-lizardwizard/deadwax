@@ -92,13 +92,14 @@ and an artist's page has their albums, **Play** and **Shuffle** of all of them a
 of theirs you have. The remote's Play/Pause works on every page, and its Back goes to the bar, and from the bar out of the
 app. A play opens **Now Playing**: the cover, the song, a bar to move along it and five keys - and with nothing pressed for
 ten seconds, only the cover and the song's name. Beside the cover is the **Queue**, and its **History**: press a song there and
-it plays, with nothing dropped. Lyrics, playlists and search are still to come. It doesn't pick
+it plays, with nothing dropped. What you play there joins your play history, and History goes on back through everything you
+have played, on any of your devices. Lyrics, playlists and search are still to come. It doesn't pick
 up or change what your phone was playing, and opening an album on it leaves the album's New mark as it was. It comes by TestFlight: its first build, on
 25 Dec, was one plain screen that signs in and plays. **Nobody has
 said it runs yet**: the checks of [that build](#the-apple-tvs-first-build-1384-1400), of [its own
 screens](#the-apple-tvs-own-screens-1401-1418), of [its artists](#the-apple-tvs-artists-1419-1427), of [its
-Home](#the-apple-tvs-home-1428-1435), of [its Now Playing](#the-apple-tvs-now-playing-1436-1450) and of [its
-Queue](#the-apple-tvs-queue-1451-1457) say what to look for.
+Home](#the-apple-tvs-home-1428-1435), of [its Now Playing](#the-apple-tvs-now-playing-1436-1450), of [its
+Queue](#the-apple-tvs-queue-1451-1457) and of [its play history](#the-apple-tvs-play-history-1458-1463) say what to look for.
 
 The app talks only to deadwax, never to Navidrome, through deadwax's own routes, so the phone never
 needs the Navidrome account deadwax itself uses. With logins on, you sign in with your own Navidrome
@@ -13365,7 +13366,7 @@ code, never run on an Apple TV. All of these are on the Apple TV unless they say
   and open it: it opens with nothing playing.
 - **1396 What it counts.** (The Apple TV, then Navidrome.) **Not done yet - nobody has seen this.** An album played on the
   Apple TV is in Navidrome's Recently Played (and on Last.fm, if your Navidrome sends there). It isn't in deadwax's play
-  history yet: that comes later.
+  history yet: that came with [a later build](#the-apple-tvs-play-history-1458-1463).
 - **1397 It stays signed in.** **Not done yet - nobody has seen this.** Close it (press the TV button twice, swipe it away)
   and open it: your albums, nothing asked. The same after the Apple TV has restarted, and in a week or two - when tvOS has
   cleared its files the first screen may take longer, and that is all.
@@ -13601,12 +13602,13 @@ deadwax for Apple TV from the build whose Now Playing has the word **Queue** bes
   now the first in the list with the remote on it. The songs you went past are not lost: they are in History.
 - **1453 History.** **Not done yet - nobody has seen this.** Press **History**: the songs before the one playing, the last heard
   at the top (the phone has them the other way up, above the song playing). Press one: it plays, and the list is the Queue
-  again. Press History twice: there and back. Straight after a play it is empty, whichever song you began on.
+  again. Press History twice: there and back. Straight after a play it begins with what you played before it (1459).
 - **1454 The end of the list.** **Not done yet - nobody has seen this.** With Repeat on for everything, go down to the last
   song: under it a small line says it starts again ("Then … again from the top."). With Repeat off there is none, until the
   last song is the one playing: "Nothing after this song." A long list says how many more there are than it shows.
-- **1455 Clear isn't there.** **Not done yet - nobody has seen this.** There is no **Clear** beside History: it takes out songs
-  added with Play Next, and nothing on the Apple TV adds any.
+- **1455 Clear.** **Not done yet - nobody has seen this.** With an album just begun there is no **Clear** beside History. Press a
+  song you played before the album, in History (1460): the songs heard since come back after it, and Clear is there. Press
+  Clear: they go, the album stays, Clear goes with them and the remote is on **History**.
 - **1456 It goes on by itself.** **Not done yet - nobody has seen this.** Put the remote on the song playing and leave it, the
   screen going quiet, until the song has changed; press anything: the next one is at the top, the remote on it. The same with
   **History** open and the remote on that word: the song that ended is at its top. Then, a few seconds before a song ends, put
@@ -13615,6 +13617,29 @@ deadwax for Apple TV from the build whose Now Playing has the word **Queue** bes
   for ten seconds, then press anything: the list is where it was, the remote on the same song, and nothing else has played.
   (If the song changed meanwhile, the remote is on **Pause**.)
   Back from anywhere in the list leaves Now Playing, as from the keys.
+
+#### The Apple TV's play history (1458-1463)
+
+deadwax for Apple TV from the build whose **History** goes on past the album playing, with any deadwax 3.0 or later. **Not
+verified anywhere yet, and nobody has seen any of it, nor any Apple TV screen before it.**
+
+- **1458 What you play there is in your history.** **Not done yet - nobody has seen this.** On the Apple TV play two songs, a
+  few seconds of each. On your phone, with a song in its player, open the **Queue** and scroll up past that song and any its own
+  queue has played: both are there, the last played lower. The same on the web.
+- **1459 And yours is there.** **Not done yet - nobody has seen this.** On the Apple TV, Now Playing, press **History**: under
+  this album's songs are those you played before, on the phone, the Mac and the web, the newest first. Keep going down: more
+  come, back to the first song deadwax kept.
+- **1460 An older song pressed plays.** **Not done yet - nobody has seen this.** Go down to a song from before and press: it
+  plays, the list is the Queue again with it at the top, and what you had heard since is to come after it.
+- **1461 Somebody else's.** **Not done yet - nobody has seen this.** Sign out and sign in as another person: History is theirs,
+  with nothing of yours in it, before or after they play a song.
+- **1462 With deadwax out of reach.** **Not done yet - nobody has seen this.** Play an album, take the Apple TV off its network
+  during a song, and let it play until it stops. Put the network back and wait a minute: the songs heard meanwhile are in your
+  history, on the phone too. (What it holds for deadwax can be lost if tvOS clears the app's space first: say if one is
+  missing.)
+- **1463 The phones and the Mac record as they did.** (All three.) **Not done yet - nobody has seen this.** After their next
+  build: play a song on each, and one with the phone in airplane mode; back on the network, all of them are in the Queue's
+  history, once each. On Green Anole, then on Ethan's phone (or "not done yet"), then the Mac.
 
 ## What it can't do yet
 

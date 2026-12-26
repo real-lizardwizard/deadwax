@@ -46866,8 +46866,8 @@ PlayerModel's own Up Next (Core's `UpNextView`), as the phone's page does, and h
 - **Next or Previous while Play still asks for deadwax** (slice A's three seconds) asks again for the song gone to. Before this
   it called the Play off with nothing said, the new song paused.
 - **History runs the other way from the phone's**, the last heard first. There it is what is above the song playing, scrolled up
-  to; here it is a list opened from its top, so the nearest in time is nearest the remote. It holds this queue's own songs;
-  the older plays, from deadwax's play history, come with the Apple TV's own (slice C).
+  to; here it is a list opened from its top, so the nearest in time is nearest the remote. This slice
+  has this queue's own songs; the older plays came with slice C.
 - **Clear is the phone's** (`clearPlayingNext`: the songs added with Play Next, and those alone) and is drawn only while there are
   any. Nothing in this slice adds one: they come with slice C, whose older songs come back into the queue as added ones, and with
   a queue a phone left (slice D). Pressed, it goes with what it took out, so the remote is put on History.
@@ -46884,3 +46884,34 @@ PlayerModel's own Up Next (Core's `UpNextView`), as the phone's page does, and h
   the remote is put there (1452); where tvOS puts the remote when the row it is on leaves the list, as a song ends (1456);
   that Back is the pages' own while Now Playing isn't quiet, the page's command then being none (1457, and 1436);
   and that a lazy list keeps its place under the quiet screen (1457).
+
+## The Apple TV, T2: play history, slice C (25 Dec)
+
+**What is played on the Apple TV is written to the person's play history, and History shows all of it** (App Design's ruling 8
+and its answers of 25 Dec). Until this slice the TV told Navidrome of a play (PlayReporter, since T0) and deadwax's history of
+nothing.
+
+- **`TVKeeper`** (ios/TV) keeps each song begun and each play that couldn't be sent, and sends them. Its rules are Core's
+  `KeptSender`, the iPhone's and the Mac's: whose they are, the starts before the plays, what is forgotten after which answer, the
+  wait after a failure. It opens the same database in the person's folder (`DownloadStore`); no DownloadModel is made.
+- **A start can be lost there.** An Apple TV lets an app write only in Caches, which tvOS empties when it wants the room. All
+  is sent as it is made, so what can go is what was played while deadwax couldn't be reached. App Design: say so, and build
+  nothing to prevent it.
+- **The seam** is `PlaysKept` (ios/App/Models): the seven things HistoryModel and PlayerModel ask of whatever keeps the plays.
+  DownloadModel is given to both on the iPhone and the Mac as before, and nothing in ios/App/Downloads changed; its conformance
+  is an empty extension beside the protocol, in a folder all three targets build, so the project file didn't change.
+- **History goes on** under the queue's own songs with the older plays, HistoryModel's as the phone draws them, the newest first:
+  the newest page asked for as History is pressed, as the app comes back and as deadwax is reached again, an older one as the
+  oldest drawn comes near: as one of the ten oldest rows comes into view, the phone's rule, and from the line under them. The
+  newest page's failure is said there and stops no older page. One pressed is the phone's roll-back: it and all heard since come
+  back into the queue, those as added songs, so Clear is there after it. The page kept shows with deadwax out of reach.
+- **The rows are read again only as the plays or the queue change**: Now Playing is drawn again at each move of the remote, and
+  a history gone far down is thousands of plays. A row's place is its latest start's, not its key (its oldest start's), which
+  changes when a page lands that begins with the same song - under the remote.
+- **A play is never kept as the next person's**: one begun before they signed in, its send failing only after, is let go
+  (`TVKeeper.since`). DownloadModel keeps it as theirs, on the phone and the Mac, in the same moment's window: left for later.
+
+### Not verified
+
+- **None of it has run on an Apple TV** (docs/ios.md, checks 1458-1463), nor against a real deadwax from the TV's own code. Least
+  sure: that the line under the oldest song asks as it comes near rather than all at once (1459).

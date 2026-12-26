@@ -435,7 +435,7 @@ def tv_code() -> dict[str, str]:
 def test_the_tvs_own_code_is_the_tvs_alone():
     tv = tv_code()
     assert sorted(tv) == ["TVAlbumPage.swift", "TVAlbums.swift", "TVApp.swift", "TVArtistPage.swift", "TVArtists.swift",
-                          "TVFrame.swift", "TVHome.swift", "TVLook.swift", "TVNavigation.swift", "TVNowPlaying.swift",
+                          "TVFrame.swift", "TVHome.swift", "TVKeeper.swift", "TVLook.swift", "TVNavigation.swift", "TVNowPlaying.swift",
                           "TVPlatform.swift", "TVPlaying.swift", "TVQueue.swift", "TVScreen.swift", "TVSettings.swift", "TVSignIn.swift"]
     everything = "".join(tv.values())
     #? no switch by platform: the target is the switch
@@ -444,17 +444,60 @@ def test_the_tvs_own_code_is_the_tvs_alone():
     assert not re.search(r"\bPlaybackEngine\b|\bAVAudioEngine\b|\bAVPlayer\b", everything)
     #? nothing of the saved queue, and none of the models the TV leaves out yet. No New mark is cleared (LibraryModel.opened,
     #? a write): the TV draws none, and whoever is in the room browses it
-    for left_out in ("Resume", "Routes", "opened(", "HistoryModel(", "DownloadModel(", "EQModel(", "LyricsModel(",
-                     "SearchModel(", "RequestsModel(", "DeckController("):
+    for left_out in ("Resume", "Routes", "DownloadModel(", "EQModel(", "LyricsModel(", "SearchModel(", "RequestsModel(",
+                     "DeckController("):
         assert left_out not in everything, left_out
+    assert re.findall(r"[\w.]+\bopened\(", everything) == ["history.opened("]
     #? the port of DeadwaxApp's start: each of these once
     start = body(tv["TVApp.swift"], "init()")
     for line in ("FLACCut.sweep()", "transport.listen {", "CoverCache.shared.reach(online:", "reachability.start()",
-                 "player.connect(downloads: nil, reachability: reachability)", "server.whenPersonChanges {", "player.reset()", "navigation.reset()", "library.reset()", "artists.reset()",
-                 "pins.reset()", "home.reset()"):
+                 "player.connect(downloads: nil, plays: keeper, reachability: reachability)", "history.downloads = keeper",
+                 "player.history = history", "server.whenPersonChanges {", "player.reset()", "navigation.reset()",
+                 "library.reset()", "artists.reset()", "pins.reset()", "home.reset()", "history.reset()"):
         assert start.count(line) == 1, line
     #? the pins are read and drawn, never changed: a TV has no control for one
     assert set(re.findall(r"\bpins\.(\w+)", everything)) == {"pins", "ask", "reset"}
+
+
+def test_what_is_played_is_kept_and_sent_by_the_phones_own_rules():
+    """Play history on the TV (App Design's ruling 8, 25 Dec): TVKeeper is Core's KeptSender (KeptSenderTests) over the phone's
+    database in the person's folder, asked for the least the two models use - and held, since they know it weakly."""
+    keeper = _flat(tv_code()["TVKeeper.swift"])
+    kept = _flat(body(app_code()["Models/PlaysKept.swift"], "protocol PlaysKept: AnyObject"))
+    asks = ["keepStart", "countStart", "keptStarts", "keepPlay", "keptHistoryPage", "keepHistoryPage"]
+    assert re.findall(r"func (\w+)\(", kept) == asks and re.findall(r"var (\w+)", kept) == ["isOpen"]
+    used = set(re.findall(r"\bdownloads\??\.(\w+)", app_code()["Models/HistoryModel.swift"]))
+    assert used | {"keepPlay"} == {*asks, "isOpen"}, "nothing asked for that neither uses"
+    assert "sender = KeptSender(world: KeptSendWorld(" in keeper and "func keepStart(_ played: Played) { sender.keep(played, owner: signedIn) }" in keeper
+    #? sent only as whoever's store is open, only while it can be, and again at each moment that could change that
+    assert ("guard reachability.online, server.launch == .ready, server.signInOver == nil, let client = server.client, "
+            "let owner = signedIn else { return nil }") in keeper
+    for moment in ("reachability.whenChanged { [weak self] in self?.send() }", "UIApplication.didBecomeActiveNotification",
+                   "_ = server.launch _ = server.me _ = server.signInOver _ = server.client"):
+        assert moment in keeper, moment
+    assert "self.store = nil sender.storeClosed()" in keeper
+    assert "@State private var keeper: TVKeeper" in _flat(tv_code()["TVApp.swift"])
+    #? in Caches, the only place an app may write on an Apple TV (DownloadStore's own folder, by Platform)
+    assert "for: Platform.keptFiles" in app_code()["Downloads/DownloadStore.swift"]
+
+
+def test_the_phones_and_the_macs_plays_are_kept_and_sent_as_they_were():
+    """The seam the TV needed changes nothing there: DownloadModel is what both models are given, and does what it did."""
+    app = app_code()
+    assert "extension DownloadModel: PlaysKept {}" in app["Models/PlaysKept.swift"]
+    assert "".join(app.values()).count(": PlaysKept") == 1
+    start = _flat(app["DeadwaxApp.swift"])
+    assert "player.connect(downloads: downloads, reachability: reachability)" in start and "PlaysKept" not in start
+    assert "history.downloads = downloads player.history = history" in start
+    player = _flat(app["Models/PlayerModel.swift"])
+    assert ("let plays = plays ?? downloads reporter.keep = { [weak plays] songID, timeMs in "
+            "plays?.keepPlay(songID: songID, timeMs: timeMs) }") in player
+    downloads = _flat(app["Downloads/DownloadModel.swift"])
+    for does in ("func keepStart(_ played: Played) { sender.keep(played, owner: signedIn) }",
+                 "func countStart(songID: String, at: Int64) { sender.counted(songID: songID, at: at) }",
+                 "(try? store.database.keepPlay(songID: songID, timeMs: timeMs)) != nil",
+                 "line: { [weak self] in self?.sendLine() }", "openStore: { [weak self] in self?.keptStore() }"):
+        assert does in downloads, does
 
 
 def _flat(code: str) -> str:
@@ -694,10 +737,10 @@ def test_left_alone_now_playing_goes_quiet_and_any_press_only_brings_it_back():
     #? the remote is put on the quiet screen and back, never left for tvOS to place; and where it was isn't forgotten meanwhile
     assert "if quiet.on { TVQuietNow { quiet.pressed() }.focused($stop, equals: .quiet) }" in page
     assert ".onChange(of: quiet.on) { _, on in stop = on ? .quiet : last }" in page
-    assert "guard let now, now != .quiet else { return } last = now quiet.pressed()" in page
+    assert "guard let now, now != .quiet else { return } last = now == .again ? .history : now quiet.pressed()" in page
     #? a song's end takes a row away: the remote comes back on Play, never on one that isn't there
     assert ".onChange(of: player.current?.key) { if quiet.on, !last.stays { last = .play } }" in page
-    assert "case .row, .clear: false default: true" in _flat(tv_code()["TVNowPlaying.swift"])
+    assert "case .row, .clear, .past, .again: false default: true" in _flat(tv_code()["TVNowPlaying.swift"])
     #? Back is heard by the page, so it is the way back even with the remote on nothing; not quiet, it is the pages' own
     assert ".onExitCommand(perform: quiet.on ? { quiet.pressed() } : nil)" in page and "onExitCommand" not in quiet
     assert "Button { quiet.pressed() land() } label: { TVMeter(" in page, "Select on the meter is a press too"
@@ -716,14 +759,34 @@ def test_the_queue_plays_a_song_pressed_and_drops_nothing():
     assert "let next = player.upNext" in pane and "TVQueuePane(stop: $stop, behind: $behind) { quiet.pressed() }" in struct("TVNowPlaying")
     assert pane.index("song(playing, .playing, says: nil) {}") < pane.index("ForEach(next.added + (next.list?.rows ?? [])")
     assert "ForEach(next.history.reversed()" in pane and "playing: place == .playing)" in pane
-    assert set(re.findall(r"\bplayer\.(\w+)", pane)) == {"upNext", "jump", "clearPlayingNext"}
+    assert set(re.findall(r"\bplayer\.(\w+)", pane)) == {"upNext", "jump", "clearPlayingNext", "queue", "normalization", "rollBack"}
     assert "words(clears: !behind && !next.added.isEmpty)" in pane and "if clears { TVWord(words: UpNextWords.clear.titled) {" in pane
-    assert "guard player.jump(to: row.key) else { return } behind = false" in pane
+    assert "if player.jump(to: row.key) { played(list) }" in pane and "func played(_ list: ScrollViewProxy) { behind = false" in pane
     #? the remote goes to it once it is drawn, asked again until then, and a few times at most
     assert ("for ask in 0 ..< 5 { try? await Task.sleep(for: .milliseconds(50)) if ask > 0, stop == .playing { return } "
             "list.scrollTo(TVNowStop.playing, anchor: .top) stop = .playing }") in pane
     #? every press and every move of the remote in it begins the quiet's wait again: each stop is one of the screen's
-    assert pane.count(".focused($stop, equals:") == 4 and "Button { pressed() press() } label:" in pane
+    assert pane.count(".focused($stop, equals:") == 5 and "Button { pressed() press() } label:" in pane
+
+
+def test_history_goes_on_back_through_everything_played():
+    """Under the queue's own, the older plays (HistoryModel, the phone's), the newest first: asked for as History is pressed and
+    as the oldest drawn comes near, and one pressed is the phone's roll-back."""
+    pane, phone = struct("TVQueuePane"), _flat(app_code()["UpNext/UpNextScreen.swift"])
+    #? read again as the plays or the queue change, never at a move of the remote
+    assert pane.count("PlayHistory.pastRows(") == 1 and "func read() { past = PlayHistory.pastRows(history.plays, queue: player.queue) }" in pane
+    assert ".onChange(of: Read(plays: history.plays, queue: player.queue), initial: true) { if behind { read() } }" in pane
+    assert pane.index("ForEach(next.history.reversed()") < pane.index("ForEach(past.reversed()") < pane.index("earlier(under: past.first")
+    rolls = "let handed = PlayHistory.brought(history.plays, queue: player.queue, key: row.key, setting: player.normalization)"
+    assert rolls + " if player.rollBack(handed.rows, floor: handed.floor) { played(list) }" in pane and rolls in phone
+    assert "pressed() if behind { history.opened() read() } self.behind = behind" in pane
+    #? the oldest rows ask as they come into view, as the phone's do, and the line under them - beside a failure of the newest page
+    assert "if near.contains(.row(row.key)) { history.older() }" in pane and "if near.contains(row.place) { history.older() }" in pane
+    assert ".onChange(of: history.landed) { if let stop, near.contains(stop) { history.older() } }" in pane
+    assert ("if history.mayAskOlder || history.loading { small(UpNextWords.loadingEarlier) "
+            ".task(id: history.landed) { history.older() } }") in pane
+    assert "pressed() history.retry() stop = above" in pane, "Try Again goes as it is pressed, from under the remote"
+    assert "if behind, phase == .active { history.refresh() }" in pane and "if behind, online { history.refresh() }" in pane
 
 
 def test_now_playings_cover_is_whole():

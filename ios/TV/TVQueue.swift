@@ -3,7 +3,8 @@ import SwiftUI
 
 /// Now Playing's Queue (T2's slice B, tvNowPlayingQueue.dc.html): the song playing first, lit, and what plays after it, a
 /// song pressed playing at once with nothing dropped. History, at the right, is the songs behind it instead, the last heard
-/// first. Clear is the phone's: it takes out the songs added to play next, and is there only while there are any. Nothing
+/// first, then every song the person has played, here and on their other devices, older and older as it is gone down
+/// (HistoryModel). Clear is the phone's: it takes out the songs added to play next, and is there only while there are any. Nothing
 /// else here moves or removes a song.
 struct TVQueuePane: View {
     @FocusState.Binding var stop: TVNowStop?
@@ -11,9 +12,23 @@ struct TVQueuePane: View {
     let pressed: () -> Void
 
     @Environment(PlayerModel.self) private var player
+    @Environment(HistoryModel.self) private var history
+    @Environment(Reachability.self) private var reachability
+    @Environment(ServerModel.self) private var server
+    @Environment(\.scenePhase) private var scenePhase
+    /// The older plays as rows, the oldest first: read again as the plays or the queue change, not at each move of the remote.
+    @State private var past: [PastRow] = []
+
+    private struct Read: Equatable {
+        let plays: [Played]
+        let queue: UpNextQueue
+    }
 
     var body: some View {
         let next = player.upNext
+        // the oldest drawn, whichever list they are in: one of them coming into view asks for the page before
+        let near = Set((past.prefix(HistoryAsking.near).map(\.place)
+                        + next.history.prefix(HistoryAsking.near).map { .row($0.key) }).prefix(HistoryAsking.near))
         VStack(alignment: .leading, spacing: 0) {
             words(clears: !behind && !next.added.isEmpty)
             ScrollViewReader { (list: ScrollViewProxy) in
@@ -22,7 +37,13 @@ struct TVQueuePane: View {
                         if behind {
                             ForEach(next.history.reversed(), id: \.key) { (row: UpNextRow) in
                                 song(row.track, .row(row.key), says: UpNextWords.playAgain(row.track.title)) { play(row, list) }
+                                    .onAppear { if near.contains(.row(row.key)) { history.older() } }
                             }
+                            ForEach(past.reversed(), id: \.place) { (row: PastRow) in
+                                song(row.track, row.place, says: UpNextWords.playAgain(row.track.title)) { play(row, list) }
+                                    .onAppear { if near.contains(row.place) { history.older() } }
+                            }
+                            earlier(under: past.first?.place ?? next.history.first.map { .row($0.key) } ?? .history)
                         } else {
                             if let playing = next.playing {
                                 // its place is the song playing's, whichever that is: the remote stays on it from song to song
@@ -39,6 +60,12 @@ struct TVQueuePane: View {
                 .focusSection()
             }
         }
+        .onChange(of: Read(plays: history.plays, queue: player.queue), initial: true) { if behind { read() } }
+        // a page that added no row brings none into view to ask for the next
+        .onChange(of: history.landed) { if let stop, near.contains(stop) { history.older() } }
+        // what was played elsewhere meanwhile
+        .onChange(of: scenePhase) { _, phase in if behind, phase == .active { history.refresh() } }
+        .onChange(of: reachability.online) { _, online in if behind, online { history.refresh() } }
     }
 
     private func words(clears: Bool) -> some View {
@@ -63,11 +90,21 @@ struct TVQueuePane: View {
         .focusSection()
     }
 
-    /// The song pressed plays, in the press, and the list is the queue again from it, the remote on it. The list has to be
-    /// drawn again first, and from its top: a row far down it has no top row to go to until then, and a stop named before it
-    /// is drawn puts the remote nowhere. So it is asked again until the remote is there, a quarter of a second at most.
+    /// The song pressed plays, in the press.
     private func play(_ row: UpNextRow, _ list: ScrollViewProxy) {
-        guard player.jump(to: row.key) else { return }
+        if player.jump(to: row.key) { played(list) }
+    }
+
+    /// One played before this queue: the phone's roll-back to it, everything heard since to come again.
+    private func play(_ row: PastRow, _ list: ScrollViewProxy) {
+        let handed = PlayHistory.brought(history.plays, queue: player.queue, key: row.key, setting: player.normalization)
+        if player.rollBack(handed.rows, floor: handed.floor) { played(list) }
+    }
+
+    /// The list is the queue again from the song now playing, the remote on it. The list has to be drawn again first, and from
+    /// its top: a row far down it has no top row to go to until then, and a stop named before it is drawn puts the remote
+    /// nowhere. So it is asked again until the remote is there, a quarter of a second at most.
+    private func played(_ list: ScrollViewProxy) {
         behind = false
         Task {
             for ask in 0 ..< 5 {
@@ -81,7 +118,41 @@ struct TVQueuePane: View {
 
     private func show(behind: Bool) {
         pressed()
+        if behind {
+            history.opened()
+            read()
+        }
         self.behind = behind
+    }
+
+    private func read() { past = PlayHistory.pastRows(history.plays, queue: player.queue) }
+
+    /// Under the oldest song drawn: why a page didn't come, and that the one before it is on its way, asked for from here too.
+    /// The newest page's failure never stops the older ones (HistoryAsking). Try Again goes as it is pressed, so the remote is
+    /// put on the row over it (`above`).
+    @ViewBuilder private func earlier(under above: TVNowStop) -> some View {
+        if let failure = history.failure {
+            VStack(alignment: .leading, spacing: 0) {
+                TVProblem(line: ErrorWords.of(failure, admin: server.access.seesDetail, failed: UpNextWords.earlierFailed, retry: true))
+                TVWord(words: UpNextWords.tryAgain.titled) {
+                    pressed()
+                    history.retry()
+                    stop = above
+                }
+                .focused($stop, equals: .again)
+                .padding(.leading, -TVLook.wordSide)
+            }
+            .lineLimit(nil)
+            .font(TVType.text(.small))
+            .foregroundStyle(DWPalette.t2)
+            .padding(.horizontal, TVLook.rowSide)
+            .padding(.top, TVLook.headBelow)
+        }
+        if history.mayAskOlder || history.loading {
+            small(UpNextWords.loadingEarlier)
+                // and again when a page lands with this still in view: it added no row, or too few
+                .task(id: history.landed) { history.older() }
+        }
     }
 
     private func song(_ track: QueueTrack, _ place: TVNowStop, says: String?, press: @escaping () -> Void) -> some View {
@@ -103,13 +174,21 @@ struct TVQueuePane: View {
     @ViewBuilder private func foot(_ next: UpNextView) -> some View {
         let more = next.list.flatMap { $0.more > 0 ? UpNextWords.more($0.more) : nil }
         let said = [next.repeatOne ? UpNextWords.repeatingOne : nil, more, next.then].compactMap { $0 }
-        if !said.isEmpty {
-            Text(said.joined(separator: " "))
-                .lineLimit(nil)
-                .font(TVType.text(.small))
-                .foregroundStyle(DWPalette.t2)
-                .padding(.horizontal, TVLook.rowSide)
-                .padding(.top, TVLook.headBelow)
-        }
+        if !said.isEmpty { small(said.joined(separator: " ")) }
     }
+
+    private func small(_ words: String) -> some View {
+        Text(words)
+            .lineLimit(nil)
+            .font(TVType.text(.small))
+            .foregroundStyle(DWPalette.t2)
+            .padding(.horizontal, TVLook.rowSide)
+            .padding(.top, TVLook.headBelow)
+    }
+}
+
+private extension PastRow {
+    /// Its place by its latest start, not its key, which is its oldest's: a page landing may begin with the same song, one row
+    /// with it, and the remote is on the oldest row as pages land.
+    var place: TVNowStop { .past(song: track.id, at: starts.last ?? 0) }
 }
