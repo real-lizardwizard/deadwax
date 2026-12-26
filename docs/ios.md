@@ -85,7 +85,7 @@ app](#the-mac-app).
 
 **An Apple TV, begun (24 Dec).** An app of its own for the Apple TV, for listening alone: tvOS 17 or later, the same
 engine, the same account, in deadwax's own look at the size of a room. A bar across the top has **Home**, **Albums**,
-**Artists**, **Playlists**, **Settings** and the song playing. Home, which it opens on, has a row each of what you pinned, what was added
+**Artists**, **Playlists**, **Search**, **Settings** and the song playing. Home, which it opens on, has a row each of what you pinned, what was added
 last and what you played last; Albums is your albums as covers, six across, in the order you choose; an album's page has
 its cover, its facts, **Play**, **Shuffle** and its songs, with no gap between them. Artists is your artists the same way,
 and an artist's page has their albums, **Play** and **Shuffle** of all of them and, where Last.fm is set up, the **Top Songs**
@@ -97,15 +97,16 @@ ten seconds, only the cover, the song's name and, with synced lyrics, the line b
 **Lyrics**, following it line by line where they are synced (press a line and it plays from there), and the **Queue**, with its
 **History**: press a song there and
 it plays, with nothing dropped. What you play there joins your play history, and History goes on back through everything you
-have played, on any of your devices. Search is still to come. It opens with
+have played, on any of your devices. **Search** looks through what **Albums** shows: your library, or everyone's on **All**; it
+finds nothing you'd still have to get. It opens with
 what you last played on your phone, your Mac or the web, paused where you left it, and they pick up what you played on it.
 Opening an album on it leaves the album's New mark as it was. It comes by TestFlight: its first build, on 25 Dec, was one plain
 screen that signs in and plays. **Nobody has said it runs yet**: the checks of [that build](#the-apple-tvs-first-build-1384-1400), of [its own
 screens](#the-apple-tvs-own-screens-1401-1418), of [its artists](#the-apple-tvs-artists-1419-1427), of [its
 Home](#the-apple-tvs-home-1428-1435), of [its Now Playing](#the-apple-tvs-now-playing-1436-1450), of [its
 Queue](#the-apple-tvs-queue-1451-1457), of [its play history](#the-apple-tvs-play-history-1458-1463), of [picking up where
-you were](#the-apple-tv-picks-up-where-you-were-1464-1469), of [its lyrics](#the-apple-tvs-lyrics-1470-1485) and of [its
-playlists](#the-apple-tvs-playlists-1486-1496) say what to look for.
+you were](#the-apple-tv-picks-up-where-you-were-1464-1469), of [its lyrics](#the-apple-tvs-lyrics-1470-1485), of [its
+playlists](#the-apple-tvs-playlists-1486-1496) and of [its Search](#the-apple-tvs-search-1497-1509) say what to look for.
 
 The app talks only to deadwax, never to Navidrome, through deadwax's own routes, so the phone never
 needs the Navidrome account deadwax itself uses. With logins on, you sign in with your own Navidrome
@@ -13726,7 +13727,7 @@ follow the song on your phone.
 deadwax for Apple TV from the build whose bar has **Playlists**, with any deadwax 3.0 or later. **Not verified anywhere yet,
 and nobody has seen any of it, nor any Apple TV screen before it.** The remote in your hand, your phone beside you.
 
-- **1486 The tab.** **Not done yet - nobody has seen this.** **Playlists** is between **Artists** and **Settings**. Open it: how
+- **1486 The tab.** **Not done yet - nobody has seen this.** **Playlists** is after **Artists** on the bar. Open it: how
   many there are at the left, and the same playlists as on your phone, six across, each with its name and how many songs.
 - **1487 Their pictures.** **Not done yet - nobody has seen this.** One you gave a picture shows that picture; the others four of
   their covers; one with no songs a list mark on a plain square.
@@ -13754,6 +13755,47 @@ and nobody has seen any of it, nor any Apple TV screen before it.** The remote i
   **Try Again**. Back on the network it fills by itself.
 - **1496 An album's page is as it was.** **Not done yet - nobody has seen this.** It is laid out by a piece the playlist's page now
   shares. Look again at 1407 and 1408: the cover at the left, the songs scrolling at the right, Play's outline whole.
+
+#### The Apple TV's Search (1497-1509)
+
+deadwax for Apple TV from the build whose bar has **Search**, with any deadwax 3.0 or later. **Not verified anywhere yet, and
+nobody has seen any of it, nor any Apple TV screen before it.** The remote in your hand, your phone beside you.
+
+- **1497 The tab and its field.** **Not done yet - nobody has seen this.** **Search** is between **Playlists** and **Settings**. Open
+  it: one field across the top that says "Search Your Library", and nothing under it. Down from the bar is the field: a pale
+  outline and purple round it, its words still easy to read, no white box of the system's.
+- **1498 Typing.** **Not done yet - nobody has seen this.** Press the field: the Apple TV's own keyboard, over the whole screen.
+  Type "wil" and close it: what was found is there, or comes within a second, and the field holds "wil" with "Search Your
+  Library" at its right end.
+- **1499 Dictating, and the phone's keyboard.** **Not done yet - nobody has seen this.** Hold the remote's Siri button and say an
+  artist's name, or type on the phone when it offers: both find the same as typing did.
+- **1500 What is found.** **Not done yet - nobody has seen this.** At the left "Artists and Albums": up to four artists, round,
+  "Artist" under each, then up to twelve albums, "Album" and the year, four across. At the right "Songs", up to twelve, each with
+  its cover, artist and album, and length. On the phone search the same and look at **See All** under each of
+  Artists, Albums and Songs: all of these are there among yours.
+- **1501 Going between them.** **Not done yet - nobody has seen this.** Down from the field goes to the tiles or
+  to the songs: say which. Right from the last tile of a row goes to the songs, left goes back. Say which song right lands on: the one level with the tile, or the first. Up from
+  the top row of tiles goes to the field, and so does up from the first song. Each side scrolls by itself, no outline is cut off,
+  and Back goes to the bar.
+- **1502 A song.** **Not done yet - nobody has seen this.** Press one a few seconds after they came: Now Playing opens on it, and
+  the Queue has the rest of its album. Try the last of the list too. Pressed the moment they come, it may open the album's page
+  instead.
+- **1503 An artist and an album.** **Not done yet - nobody has seen this.** Each opens its page. Back: the same words, the same
+  things found, the remote on what you pressed.
+- **1504 Other words.** **Not done yet - nobody has seen this.** Change the words: what the last ones found goes at once and never
+  comes back, however fast you type.
+- **1505 Nothing found.** **Not done yet - nobody has seen this.** Type "zzzq": No results for it, and "Check the spelling or try a
+  new search." Empty the field: nothing under it again.
+- **1506 Your library, or everyone's.** (With a library of your own.) **Not done yet - nobody has seen this.** With **Albums** on
+  **Yours**, search for something only somebody else has: it isn't found. Put Albums on **All** and come back to Search: the field
+  says "Search the Collection", and it is found, after what is yours.
+- **1507 A very common word.** (With a library of your own that is a small part of a large collection.) **Not done yet - nobody has
+  seen this.** Search "the" on Yours: it may find fewer than there are, as only the collection's first 50 artists, 50 albums and
+  100 songs for a word are looked through for yours. A longer search finds them.
+- **1508 Out of reach.** **Not done yet - nobody has seen this.** Take the Apple TV off its network, wait a minute and type something
+  new: "Search works once deadwax is back." and **Try Again**. Back on the network it searches by itself.
+- **1509 Leaving and coming back.** **Not done yet - nobody has seen this.** Go to Albums and back to Search: the words and what they
+  found are still there. Sign out and in as somebody else: the field is empty.
 
 ## What it can't do yet
 

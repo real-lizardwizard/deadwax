@@ -47012,3 +47012,40 @@ changed.
 
 **NOT verified**: nothing here has been seen on an Apple TV (docs/ios.md, checks 1486-1496). Least sure: that a press down reaches
 the next group from a tile with nothing under it (1488), and that the remote is on the song pressed after Back (1490).
+
+## The Apple TV, T4: Search, slice B (26 Dec)
+
+A tab of its own (ios/TV/TVSearch.swift) over a small model of the TV's (TVSearchModel.swift) and one value of Core's (TVFound).
+App Design's rulings of 26 Dec (deadwax-plans/tvos-t4-start-note.md, section 7); the drawing is tvSearch.dc.html.
+
+- **The library alone.** One ask, `DeadwaxClient.searchLibrary`; nothing of MusicBrainz, of what's saved or of /library/owned: a TV
+  gets no albums. The phone's SearchModel is all of those together, so it isn't used; its rules are, from Core: the wait after a
+  letter (`librarySettleMs`; one letter is enough for the library there, so it is here), the order (`SearchList.pool` and
+  `sectionRows`), each row once (`drawable`), whose a row is (`SearchWhose`), a song's place in its album (`SearchPacing`).
+- **Whose** is what Albums shows (TVShown). On Yours Navidrome still answers for the whole collection, so 50 artists, 50 albums and
+  100 songs are asked for, as the phone's lists of one kind ask, and what isn't known to be yours is left out. **The limit**: yours
+  past those isn't found, which a longer search mends. Your albums (LibraryModel's list, asked for as Albums asks) say which are
+  yours; without them nothing could be said to be, so that list failing is said as a search that failed. On All: 4, 12 and 12 are
+  asked for, yours first, by that list alone: a song whose album isn't in it yet counts as not yours, unless the same search found
+  the album with your star on it. That list isn't waited for on All: Home and Albums will have asked for it.
+- **An artist named with an album** ("wilco sky blue sky") isn't added where the library's search doesn't list them, as the phone
+  does from its whole list of artists: that list isn't asked for here.
+- **Nothing moves under the remote.** Other words let go of what the last ones found at once, before anything is asked, so nothing is
+  drawn that an answer on its way would replace. What is drawn is one value, made as its answer lands.
+- **Out of reach** nothing is asked, and it says so with Try Again until an answer comes, not only until deadwax is back: the button
+  is under the remote. The model hears that deadwax is back by itself (the review): the tab isn't there to hear it while another is
+  on, and words typed out of reach would have said "Searching" for good.
+- **A song plays its album from it**, as on the phone, once that album is here: the albums of every song drawn are asked for as they
+  land, each once, let go with the words. Pressed before, the album's page opens.
+- **The field is a plain TextField**, as the sign-in has: the system's keyboard, over the whole screen. `.searchable` is for later.
+  The outline and ring are ours, drawn by whether the field has the remote (`TVFocus.on`), as it isn't a button's label for
+  `isFocused` to be read in.
+- **The model is the app's**, not the tab's: a tab is made anew each time it is come to, and the words and what they found are to be
+  there.
+- **Where it isn't the drawing** (App Design, 26 Dec): the tiles wrap into rows of four that scroll down in a column of their own,
+  not one row going off to the right, so the songs are never more than four presses away; the drawn letters are the system's
+  keyboard. New words: "Search Your Library", "Search the Collection" and "Artists and Albums".
+
+**NOT verified**: nothing here has been seen on an Apple TV (docs/ios.md, checks 1497-1509). Least sure: whether the binding changes
+with each letter under the system's keyboard or only as it closes (either way the answer comes); what tvOS draws of its own on a
+plain field with the remote on it; and where down goes from the field and right from a tile, with two scroll views side by side.
