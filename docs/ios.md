@@ -85,25 +85,27 @@ app](#the-mac-app).
 
 **An Apple TV, begun (24 Dec).** An app of its own for the Apple TV, for listening alone: tvOS 17 or later, the same
 engine, the same account, in deadwax's own look at the size of a room. A bar across the top has **Home**, **Albums**,
-**Artists**, **Settings** and the song playing. Home, which it opens on, has a row each of what you pinned, what was added
+**Artists**, **Playlists**, **Settings** and the song playing. Home, which it opens on, has a row each of what you pinned, what was added
 last and what you played last; Albums is your albums as covers, six across, in the order you choose; an album's page has
 its cover, its facts, **Play**, **Shuffle** and its songs, with no gap between them. Artists is your artists the same way,
 and an artist's page has their albums, **Play** and **Shuffle** of all of them and, where Last.fm is set up, the **Top Songs**
-of theirs you have. The remote's Play/Pause works on every page, and its Back goes to the bar, and from the bar out of the
+of theirs you have. Playlists is every playlist you see on your phone, yours, then those shared with you, then those made
+from files: open one and play it, shuffle it or start it from any song. They are made and changed on your phone, your Mac or
+the web, not there. The remote's Play/Pause works on every page, and its Back goes to the bar, and from the bar out of the
 app. A play opens **Now Playing**: the cover, the song, a bar to move along it and five keys - and with nothing pressed for
 ten seconds, only the cover, the song's name and, with synced lyrics, the line being sung. Beside the cover are the song's
 **Lyrics**, following it line by line where they are synced (press a line and it plays from there), and the **Queue**, with its
 **History**: press a song there and
 it plays, with nothing dropped. What you play there joins your play history, and History goes on back through everything you
-have played, on any of your devices. Playlists and search are still to come. It opens with
+have played, on any of your devices. Search is still to come. It opens with
 what you last played on your phone, your Mac or the web, paused where you left it, and they pick up what you played on it.
 Opening an album on it leaves the album's New mark as it was. It comes by TestFlight: its first build, on 25 Dec, was one plain
 screen that signs in and plays. **Nobody has said it runs yet**: the checks of [that build](#the-apple-tvs-first-build-1384-1400), of [its own
 screens](#the-apple-tvs-own-screens-1401-1418), of [its artists](#the-apple-tvs-artists-1419-1427), of [its
 Home](#the-apple-tvs-home-1428-1435), of [its Now Playing](#the-apple-tvs-now-playing-1436-1450), of [its
 Queue](#the-apple-tvs-queue-1451-1457), of [its play history](#the-apple-tvs-play-history-1458-1463), of [picking up where
-you were](#the-apple-tv-picks-up-where-you-were-1464-1469) and of [its lyrics](#the-apple-tvs-lyrics-1470-1485) say what to
-look for.
+you were](#the-apple-tv-picks-up-where-you-were-1464-1469), of [its lyrics](#the-apple-tvs-lyrics-1470-1485) and of [its
+playlists](#the-apple-tvs-playlists-1486-1496) say what to look for.
 
 The app talks only to deadwax, never to Navidrome, through deadwax's own routes, so the phone never
 needs the Navidrome account deadwax itself uses. With logins on, you sign in with your own Navidrome
@@ -13718,6 +13720,40 @@ follow the song on your phone.
 - **1485 Back from the Queue.** **Not done yet - nobody has seen this.** The same with **Queue** on, from ten songs down: Back
   once is the word **Queue**, twice the album, the remote on Play. And with **History** on, from a song in it: once is the word
   **Queue** too, History still showing, and twice the album.
+
+#### The Apple TV's playlists (1486-1496)
+
+deadwax for Apple TV from the build whose bar has **Playlists**, with any deadwax 3.0 or later. **Not verified anywhere yet,
+and nobody has seen any of it, nor any Apple TV screen before it.** The remote in your hand, your phone beside you.
+
+- **1486 The tab.** **Not done yet - nobody has seen this.** **Playlists** is between **Artists** and **Settings**. Open it: how
+  many there are at the left, and the same playlists as on your phone, six across, each with its name and how many songs.
+- **1487 Their pictures.** **Not done yet - nobody has seen this.** One you gave a picture shows that picture; the others four of
+  their covers; one with no songs a list mark on a plain square.
+- **1488 Yours, Shared with You, From Files.** **Not done yet - nobody has seen this.** With playlists of more than one of these,
+  each has its heading, in that order, and none is folded away. From the end of a full row, down goes to the group below even
+  where that has a single playlist. With only your own there is no heading at all.
+- **1489 A playlist's page.** **Not done yet - nobody has seen this.** Open one: its picture at the left; its name, "24 songs"
+  and how long, **Play** and **Shuffle**, then its songs, each with its cover, its artist and album, and its length. The remote
+  is on Play. A long one scrolls smoothly to its end.
+- **1490 Playing one.** **Not done yet - nobody has seen this.** Press the fourth song: Now Playing opens on it, and the Queue goes
+  on with the fifth. Press Back: the page again, the remote on that song. Move off it: the one playing is purple. **Play** starts
+  at the first, **Shuffle** anywhere.
+- **1491 Changed on the phone meanwhile.** (The Apple TV and a phone.) **Not done yet - nobody has seen this.** With the remote
+  on a song of one, take out a song above it on the phone. On the Apple TV open the song and come Back: nothing has moved.
+  Go up to **Play**: now that song is gone from the list. The same with a whole playlist: delete one on the phone, open it here
+  (it says it is gone) and come Back: its tile is still under the remote, and goes once you are up on the bar.
+- **1492 Somebody else's.** **Not done yet - nobody has seen this.** One shared with you says whose it is before "24 songs". It
+  plays as your own does. Nowhere is there anything to add, change or delete.
+- **1493 Empty.** **Not done yet - nobody has seen this.** Open one with no songs: "Nothing in this playlist yet.", Play and
+  Shuffle dimmed, and Back still goes to the list. As a person with no playlists: "No playlists yet." and **Try Again**.
+- **1494 Songs that have gone.** **Not done yet - nobody has seen this.** One holding an album you deleted lists what is left, and
+  says under its picture how many aren't in the library just now. The number by its name is the songs listed.
+- **1495 Out of reach.** **Not done yet - nobody has seen this.** With Playlists open, take the Apple TV off its network and wait a
+  minute: the list stays, nothing over it. Open one you haven't opened: "This playlist opens once deadwax is back." and
+  **Try Again**. Back on the network it fills by itself.
+- **1496 An album's page is as it was.** **Not done yet - nobody has seen this.** It is laid out by a piece the playlist's page now
+  shares. Look again at 1407 and 1408: the cover at the left, the songs scrolling at the right, Play's outline whole.
 
 ## What it can't do yet
 

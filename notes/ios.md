@@ -46978,3 +46978,37 @@ Lyrics, then Queue, as two words over one place beside the cover (TVPanes, ios/T
 **NOT verified**: nothing here has been seen on an Apple TV. First to look at: whether tvOS scrolls the list by itself as the
 remote enters it, over the page's own scroll; whether the remote's step from the nearest line to the one being sung shows; and
 whether a list in a `.focusSection()` keeps still while the remote is elsewhere.
+
+## The Apple TV, T4: Playlists, slice A (26 Dec)
+
+A tab of its own, Playlists (ios/TV/TVPlaylists.swift), and a playlist's page (TVPlaylistPage.swift). App Design's rulings of 26
+Dec (deadwax-plans/tvos-t4-start-note.md); the drawings are tvPlaylists.dc.html and tvPlaylist.dc.html. Read and played, never
+changed.
+
+- **The models are the phone's, unchanged**: PlaylistsModel and PlaylistPageModel, whose writes are simply never called.
+  tests/test_ios_tv.py lists the members of each the TV names, so an Edit or a picture's setting can't come in unseen.
+- **The list** is the phone's in its order and its three groups. The drawing has one grid; a group has a heading only when there
+  is more than one, and From Files isn't folded: there is nothing here to unfold it with but one more press. Each group is a
+  focus section of its own, so a press down from the end of a full row finds a group of one.
+- **A tile's picture** is `coverArt`: Navidrome answers with the playlist's own picture when it has one, else its mosaic. "24
+  songs" is the list's stored count, which counts songs not in the library just now; the page's is the songs listed (the
+  phone's two counts, the same difference).
+- **The facts** are "24 songs · 1h 38m": the phone's way of writing a length, as on the TV's album page, where the drawing has "1
+  hr 38 min". Somebody else's says whose first ("ada's · Shared with you").
+- **Nothing changes under the remote.** The page asks each time it shows, Back from Now Playing among them. The songs are held as
+  they were when the remote went in among them (`held`), and an answer with others is drawn once it is on Play or Shuffle. What
+  is pressed is what is drawn, never what the model has since.
+- **Nor in the list** (the review): it is asked for on every Back too, so the tiles are held as Home's rows are
+  (AppNavigation.heldPlaylists), from the remote going in among them until it is on the bar.
+- **What comes and goes** - how many songs aren't in the library just now, that the playlist couldn't be updated, why a play
+  failed - is under the picture, so the rows never move for it.
+- **Out of reach** the list in hand stays and isn't asked for. With none in hand it is asked for all the same: the model then
+  keeps why, so there are words as deadwax comes back, until the list is there.
+- **One Try Again** (the review): every reason there is no list, or an old one, is said in one block, as Artists has it. In
+  branches of their own each had its own button, and deadwax found away a moment after an ask failed took the one the remote was
+  on. A playlist's page says what failed before that deadwax is away, as an album's does, for the same reason.
+- **Shared pieces**: TVSongsPage is the album page's layout, now both pages'; TVGrid is made of TVTiles (what scrolls) and
+  TVAcross (six across), so a page can have several; TVCover takes a mark for one with no picture.
+
+**NOT verified**: nothing here has been seen on an Apple TV (docs/ios.md, checks 1486-1496). Least sure: that a press down reaches
+the next group from a tile with nothing under it (1488), and that the remote is on the song pressed after Back (1490).
