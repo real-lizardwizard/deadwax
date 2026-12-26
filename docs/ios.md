@@ -91,12 +91,14 @@ its cover, its facts, **Play**, **Shuffle** and its songs, with no gap between t
 and an artist's page has their albums, **Play** and **Shuffle** of all of them and, where Last.fm is set up, the **Top Songs**
 of theirs you have. The remote's Play/Pause works on every page, and its Back goes to the bar, and from the bar out of the
 app. A play opens **Now Playing**: the cover, the song, a bar to move along it and five keys - and with nothing pressed for
-ten seconds, only the cover and the song's name. The queue, lyrics, playlists and search are still to come. It doesn't pick
+ten seconds, only the cover and the song's name. Beside the cover is the **Queue**, and its **History**: press a song there and
+it plays, with nothing dropped. Lyrics, playlists and search are still to come. It doesn't pick
 up or change what your phone was playing, and opening an album on it leaves the album's New mark as it was. It comes by TestFlight: its first build, on
 25 Dec, was one plain screen that signs in and plays. **Nobody has
 said it runs yet**: the checks of [that build](#the-apple-tvs-first-build-1384-1400), of [its own
 screens](#the-apple-tvs-own-screens-1401-1418), of [its artists](#the-apple-tvs-artists-1419-1427), of [its
-Home](#the-apple-tvs-home-1428-1435) and of [its Now Playing](#the-apple-tvs-now-playing-1436-1450) say what to look for.
+Home](#the-apple-tvs-home-1428-1435), of [its Now Playing](#the-apple-tvs-now-playing-1436-1450) and of [its
+Queue](#the-apple-tvs-queue-1451-1457) say what to look for.
 
 The app talks only to deadwax, never to Navidrome, through deadwax's own routes, so the phone never
 needs the Navidrome account deadwax itself uses. With logins on, you sign in with your own Navidrome
@@ -13584,6 +13586,32 @@ Apple TV unless they say otherwise.
   song can't be had is shared, and was changed for the Apple TV alone. After their next build, in airplane mode (or off the
   network) with an album only partly downloaded: a song that isn't there is skipped, said in the notice, and the next one you
   have plays. On Green Anole, then on Ethan's phone (or "not done yet"), then the Mac.
+
+#### The Apple TV's Queue (1451-1457)
+
+deadwax for Apple TV from the build whose Now Playing has the word **Queue** beside the cover, with any deadwax 3.0 or later.
+**Not verified anywhere yet, and nobody has seen any of it, nor any Apple TV screen before it.** The remote in your hand.
+
+- **1451 What plays next.** **Not done yet - nobody has seen this.** Play an album from its third song. Under the song's own
+  lines are **Queue**, underlined, and **History** at the right; then the song playing, its title in purple, and the songs
+  after it in the album's order, each with its cover, its artist and album and its length. Up from the bar goes to the last
+  songs you can see, and the list scrolls as you go down it.
+- **1452 A song pressed plays.** **Not done yet - nobody has seen this.** Go down three songs and press: it plays at once, and is
+  now the first in the list with the remote on it. The songs you went past are not lost: they are in History.
+- **1453 History.** **Not done yet - nobody has seen this.** Press **History**: the songs before the one playing, the last heard
+  at the top (the phone has them the other way up, above the song playing). Press one: it plays, and the list is the Queue
+  again. Press History twice: there and back. Straight after a play it is empty, whichever song you began on.
+- **1454 The end of the list.** **Not done yet - nobody has seen this.** With Repeat on for everything, go down to the last
+  song: under it a small line says it starts again ("Then … again from the top."). With Repeat off there is none, until the
+  last song is the one playing: "Nothing after this song." A long list says how many more there are than it shows.
+- **1455 Clear isn't there.** **Not done yet - nobody has seen this.** There is no **Clear** beside History: it takes out songs
+  added with Play Next, and nothing on the Apple TV adds any.
+- **1456 It goes on by itself.** **Not done yet - nobody has seen this.** Leave the remote on the song playing until the song
+  changes: the next one takes its place at the top, the remote still on it. Then with the remote on **History** and its list
+  showing: the song that ended joins it at the top.
+- **1457 Quiet, and Back.** **Not done yet - nobody has seen this.** With the remote on a song some way down the list, put it down
+  for ten seconds, then press anything: the list is where it was, the remote on the same song, and nothing else has played.
+  Back from anywhere in the list leaves Now Playing, as from the keys.
 
 ## What it can't do yet
 

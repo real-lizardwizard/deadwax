@@ -46851,3 +46851,30 @@ T1's plain page. PlayerModel, the engine and the words are the phone's.
   next press brings the screen back. Hearing it takes a move command on every key, which may hold the remote on that key - worse,
   and not to be settled without an Apple TV.
 - "Not on this Apple TV - it plays once deadwax is back." is the phone's sentence; there as here it takes a press.
+
+## The Apple TV, T2: the Queue, slice B (25 Dec)
+
+**Beside the cover on Now Playing** (tvNowPlayingQueue.dc.html; App Design's ruling 4 and its answers of 25 Dec): the song
+playing, lit, and what follows it; at the right **History**, the songs behind it in their place. `TVQueuePane` (ios/TV) draws
+PlayerModel's own Up Next (Core's `UpNextView`), as the phone's page does, and has nothing in Core of its own.
+
+- **A song pressed plays** by the phone's own `jump(to:)`, in the press, dropping nothing: the songs passed over are behind it. The
+  list is then the queue again from its top with the remote on the song playing - put there once the list has been scrolled
+  to its top, since a lazy list has no top row to go to from far down it.
+- **The song playing has one place** (`TVNowStop.playing`), whichever song that is, so the remote stays on it from song to song;
+  every other row is its entry's key.
+- **History runs the other way from the phone's**, the last heard first. There it is what is above the song playing, scrolled up
+  to; here it is a list opened from its top, so the nearest in time is nearest the remote. It holds this queue's own songs;
+  the older plays, from deadwax's play history, come with the Apple TV's own (slice C).
+- **Clear is the phone's** (`clearPlayingNext`: the songs added with Play Next, and those alone) and is drawn only while there are
+  any - on an Apple TV alone, never; with a queue a phone left (slice D), when it has some. Pressed, it goes with what it
+  took out, so the remote is put on History.
+- **Under the last song** one small line, in the words the phone's page has for the same: Repeat One's, how many more there are
+  than are drawn, what comes after the last.
+- No moving or removing a row, no Play Next, no long press.
+
+### Not verified
+
+- **None of it has run on an Apple TV** (docs/ios.md, checks 1451-1457). Least sure: that a list far down goes to its top before
+  the remote is put there (1452); where tvOS puts the remote when the row it is on leaves the list, as a song ends (1456);
+  and that a lazy list keeps its place under the quiet screen (1457).
