@@ -100,6 +100,19 @@ enum TVLook {
     static let nameAbove: CGFloat = 14
     static let playUnder: CGFloat = 28
 
+    // MARK: Search: its field, and tvSearch.dc.html's own places
+
+    static let field: CGFloat = 76              // tv: .t-in height
+    static let fieldSide: CGFloat = 22          // tv: .t-in padding 2
+    static let fieldGap: CGFloat = 16           // tv: .t-in gap
+    static let fieldGlyph: CGFloat = 30         // tv: .t-in svg width
+    static let fieldRing: CGFloat = 8           // tv: .t-in.fx box-shadow 7
+    static let fieldAbove: CGFloat = 28
+    /// The tiles' column, four of a shelf's across, and what is between it and the songs.
+    static let searchTiles: CGFloat = 1080
+    static let searchAcross = 4
+    static let searchGap: CGFloat = 80
+
     // MARK: Now Playing: its parts, and tvNowPlaying.dc.html's own places
 
     static let meter: CGFloat = 10              // tv: .t-meter height
@@ -200,10 +213,15 @@ struct TVFocus: ViewModifier {
         case cover
         /// An artist's: the same, round.
         case round
+        /// Search's field: the outline just outside, a ring and no wash, so its words are as easy to read.
+        case field
     }
 
     let kind: Kind
-    @Environment(\.isFocused) private var focused
+    /// Said for a field, which isn't a button's label for `isFocused` to be read in.
+    var on: Bool?
+    @Environment(\.isFocused) private var inside
+    private var focused: Bool { on ?? inside }
 
     func body(content: Content) -> some View {
         content
@@ -213,7 +231,7 @@ struct TVFocus: ViewModifier {
 
     private var off: CGFloat {
         switch kind {
-        case .box: return TVLook.outline
+        case .box, .field: return TVLook.outline
         case .row: return 0
         case .filled: return TVLook.outline + TVLook.buttonOff
         case .cover, .round: return TVLook.outline + TVLook.tileOff
@@ -237,6 +255,10 @@ struct TVFocus: ViewModifier {
                 .shadow(color: DWPalette.page.opacity(0.65), radius: 20, y: 18)
                 .overlay { Rectangle().fill(TVLook.wash(0.2)) }
                 .padding(-TVLook.buttonRing)
+        case .field:
+            Rectangle().fill(DWPalette.bg)
+                .overlay { Rectangle().fill(TVLook.wash(0.2)) }
+                .padding(-TVLook.fieldRing)
         case .cover, .round:
             TVShape(round: kind == .round).fill(DWPalette.bg)
                 .shadow(color: DWPalette.page.opacity(0.75), radius: 26, y: 26)

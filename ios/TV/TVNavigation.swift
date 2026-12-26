@@ -10,6 +10,7 @@ enum AppTab: Hashable, CaseIterable {
     case albums
     case artists
     case playlists
+    case search
     case settings
 
     var title: String {
@@ -18,6 +19,7 @@ enum AppTab: Hashable, CaseIterable {
         case .albums: return LibraryPage.albums.title
         case .artists: return LibraryPage.artists.title
         case .playlists: return LibraryPage.playlists.title
+        case .search: return SearchWords.title
         case .settings: return YouWords.title
         }
     }

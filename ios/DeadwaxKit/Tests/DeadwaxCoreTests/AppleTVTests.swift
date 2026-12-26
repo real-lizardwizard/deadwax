@@ -40,6 +40,10 @@ import Testing
                 + [TVWords.playlistEmpty, PlaylistWords.playlistsEmpty, PlaylistWords.offlineList, PlaylistWords.offlinePage,
                    PlaylistWords.playlistGone, PlaylistWords.listFailed(""), PlaylistWords.openFailed(""),
                    PlaylistWords.refreshFailed(""), PlaylistRules.hiddenWords(2)]).joined(separator: " ")),
+            ("Search", [TVWords.searchField(collection: false), TVWords.searchField(collection: true), SearchWords.title,
+                        SearchWords.nothing(.all, "wil"), SearchWords.checkSpelling, SearchWords.offline,
+                        SearchWords.searching(personal: true), SearchWords.searching(personal: false),
+                        SearchWords.tryAgain].joined(separator: " ")),
         ]
     }
 

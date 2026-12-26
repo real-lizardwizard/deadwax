@@ -43,6 +43,7 @@ struct TVFrame: View {
         case .albums: TVAlbums()
         case .artists: TVArtists()
         case .playlists: TVPlaylists()
+        case .search: TVSearch()
         case .settings: TVSettings()
         }
     }

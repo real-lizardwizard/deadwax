@@ -8,8 +8,9 @@ import SwiftUI
 /// What DeadwaxApp makes and wires for the phone, made here for what these screens use, in the same order and for the same
 /// reasons (there): the damaged songs' leftovers swept first, the transport's word to Reachability, the covers told when
 /// deadwax is out of reach, a new person starting from nothing. Not made, so nothing of theirs is asked or written: the
-/// downloads (what of them play history needs is TVKeeper's), the EQ, the turntable's deck, Search, Requests and
-/// everything that manages: playlists are read and played, and nothing here calls what writes one. The saved play queue is picked up and saved as the phone's is, by PlayerModel.
+/// downloads (what of them play history needs is TVKeeper's), the EQ, the turntable's deck, the phone's
+/// Search (TVSearchModel asks the library alone), Requests and everything that manages: playlists are read and played, and
+/// nothing here calls what writes one. The saved play queue is picked up and saved as the phone's is, by PlayerModel.
 @main
 struct DeadwaxTVApp: App {
     @State private var server: ServerModel
@@ -17,6 +18,7 @@ struct DeadwaxTVApp: App {
     @State private var library: LibraryModel
     @State private var artists: ArtistsModel
     @State private var playlists: PlaylistsModel
+    @State private var search: TVSearchModel
     @State private var pins: PinsModel
     @State private var home: TVHomeModel
     @State private var history: HistoryModel
@@ -45,6 +47,7 @@ struct DeadwaxTVApp: App {
         let library = LibraryModel(server: server)
         let artists = ArtistsModel(server: server)
         let playlists = PlaylistsModel(server: server)
+        let search = TVSearchModel(server: server, library: library, reachability: reachability)
         let pins = PinsModel(server: server)
         let home = TVHomeModel(server: server)
         let navigation = AppNavigation()
@@ -56,6 +59,7 @@ struct DeadwaxTVApp: App {
             lyrics.reset()
             artists.reset()
             playlists.reset()
+            search.reset()
             pins.reset()
             home.reset()
             history.reset()
@@ -65,6 +69,7 @@ struct DeadwaxTVApp: App {
         _library = State(initialValue: library)
         _artists = State(initialValue: artists)
         _playlists = State(initialValue: playlists)
+        _search = State(initialValue: search)
         _pins = State(initialValue: pins)
         _home = State(initialValue: home)
         _history = State(initialValue: history)
@@ -82,6 +87,7 @@ struct DeadwaxTVApp: App {
                 .environment(library)
                 .environment(artists)
                 .environment(playlists)
+                .environment(search)
                 .environment(pins)
                 .environment(home)
                 .environment(history)
