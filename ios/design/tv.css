@@ -86,9 +86,20 @@
 .dw.tv .t-ly.cur { background: rgba(168, 85, 247, 0.14); }
 .dw.tv .t-ly.cur > i { height: 24px; background: #e9d5ff; }
 
+/* Info's facts: what it is at the left, the fact beside it */
+.dw.tv .t-fact { height: 58px; flex: none; display: flex; align-items: center; gap: 20px; padding: 0 20px; border-bottom: 1px solid #1c1b22; font-size: 27px; }
+.dw.tv .t-fact .k { width: 260px; flex: none; color: var(--t2); }
+.dw.tv .t-fact .v { min-width: 0; color: var(--head); }
+
+/* a long list's letters, across its top */
+.dw.tv .t-az { display: flex; height: 56px; flex: none; margin-bottom: 22px; }
+.dw.tv .t-az > span { width: 62px; height: 56px; flex: none; display: flex; align-items: center; justify-content: center; color: var(--acc); font-size: 27px; font-weight: 500; }
+.dw.tv .t-az > span.off { color: var(--t3); opacity: 0.55; }
+
 /* what the remote is on */
-.dw.tv .t-tab.fx, .dw.tv .t-now.fx, .dw.tv .t-word.fx, .dw.tv .t-btn.fx, .dw.tv .t-row.fx, .dw.tv .t-key.fx, .dw.tv .t-kb > span.fx { outline: 4px solid #e9d5ff; background: rgba(168, 85, 247, 0.26); box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6); color: #fff; }
-.dw.tv .t-row.fx { outline-offset: -4px; border-bottom-color: transparent; }
+.dw.tv .t-tab.fx, .dw.tv .t-now.fx, .dw.tv .t-word.fx, .dw.tv .t-btn.fx, .dw.tv .t-row.fx, .dw.tv .t-key.fx, .dw.tv .t-kb > span.fx, .dw.tv .t-az > span.fx, .dw.tv .t-fact.fx { outline: 4px solid #e9d5ff; background: rgba(168, 85, 247, 0.26); box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6); color: #fff; }
+.dw.tv .t-row.fx, .dw.tv .t-fact.fx { outline-offset: -4px; border-bottom-color: transparent; }
+.dw.tv .t-fact.fx .k, .dw.tv .t-fact.fx .v { color: #fff; }
 .dw.tv .t-row.fx .sub, .dw.tv .t-row.fx .len, .dw.tv .t-row.fx .val, .dw.tv .t-row.fx .n { color: #e9d5ff; }
 .dw.tv .t-btn.pri.fx { outline-offset: 5px; background: linear-gradient(to bottom, #b56af5, #9333ea); box-shadow: 0 0 0 14px rgba(168, 85, 247, 0.2), 0 18px 40px rgba(0, 0, 0, 0.65); }
 .dw.tv .t-in.fx { outline: 4px solid #e9d5ff; box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.7), 0 0 0 8px rgba(168, 85, 247, 0.2); }

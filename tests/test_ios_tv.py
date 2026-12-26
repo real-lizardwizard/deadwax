@@ -452,7 +452,7 @@ def tv_code() -> dict[str, str]:
 def test_the_tvs_own_code_is_the_tvs_alone():
     tv = tv_code()
     assert sorted(tv) == ["TVAlbumPage.swift", "TVAlbums.swift", "TVApp.swift", "TVArtistPage.swift", "TVArtists.swift",
-                          "TVFrame.swift", "TVHome.swift", "TVKeeper.swift", "TVLook.swift", "TVLyrics.swift", "TVNavigation.swift",
+                          "TVFrame.swift", "TVHome.swift", "TVKeeper.swift", "TVLetters.swift", "TVLook.swift", "TVLyrics.swift", "TVNavigation.swift",
                           "TVNowPlaying.swift",
                           "TVPlatform.swift", "TVPlaying.swift", "TVPlaylistPage.swift", "TVPlaylists.swift", "TVQueue.swift", "TVScreen.swift",
                           "TVSearch.swift", "TVSearchModel.swift", "TVSettings.swift", "TVSignIn.swift"]
@@ -612,7 +612,7 @@ def test_each_part_of_a_tab_leads_the_remote_by_itself():
     """No section round a whole tab: what tvOS makes of one inside another isn't said, and Artists' line has a narrow one so
     that a press down from the bar goes past it."""
     assert "focusSection" not in struct("TVFrame")
-    for name in ("TVGrid", "TVSaid", "TVSettings", "TVArtists", "TVAlbums", "TVPlaylists", "TVSearch", "TVFoundColumn"):
+    for name in ("TVGrid", "TVLetteredGrid", "TVSaid", "TVSettings", "TVArtists", "TVAlbums", "TVPlaylists", "TVSearch", "TVFoundColumn"):
         assert ".focusSection()" in struct(name), name
 
 
@@ -969,14 +969,60 @@ def test_whose_albums_and_their_order_are_the_phones():
     assert "self.side = sides ? side : nil scope = side == .all ? side.scope : library.scope" in shown
     for name in ("TVAlbums", "TVArtists"):
         assert "TVShown(server: server, library: library, navigation: navigation, reachability: reachability)" in struct(name)
-        assert "if let side { TVSides(side: side)" in struct(name) and "TVGrid { ForEach(" in struct(name), name
+        assert "if let side { TVSides(side: side)" in struct(name) and "TVGrid(items: drawn" in struct(name), name
     assert "LibraryPages.sides(personal:" in phone and "LibraryPages.side(" in phone
     assert "ForEach(AlbumSort.allCases" in struct("TVOrder") and "words: sort.label.titled" in struct("TVOrder")
     #? by each album's own id: a group's is its place in the list, and one more ahead of it would make every tile after anew
-    assert "grid(drawn?.groups.flatMap(\\.albums) ?? [])" in albums and "ForEach(albums) { (album: IndexAlbum) in" in albums
-    assert "TVTiles { TVAcross { tiles } } .focusSection()" in struct("TVGrid") and "LazyVGrid(" in struct("TVAcross")
+    assert "TVGrid(items: drawn?.groups.flatMap(\\.albums) ?? []," in albums
+    grid = struct("TVGrid")
+    assert "where Item.ID == String" in grid and "TVTiles { TVAcross { ForEach(items) { (item: Item) in tile(item) } } } .focusSection()" in grid
+    assert "LazyVGrid(" in struct("TVAcross")
     assert "DrawnGroup" not in albums
     assert "Button { navigation.open(.album(AlbumRoute(album))) } label:" in struct("TVAlbumTile")
+
+
+def test_a_long_lists_letters_are_the_phones_index():
+    """(26 Dec, App Design's rulings) Which orders have them, how long is long and where each goes are Core's (TVLetters, over the
+    phone's ShelfIndex). One with nothing under it is dimmed and is no stop."""
+    assert "letters: drawn.flatMap { TVLetters($0.view, kind: ShelfIndex.kind($0.sort)) }" in struct("TVAlbums")
+    assert "letters: TVLetters(drawn.view, kind: ShelfIndex.kind(artists.order))" in struct("TVArtists")
+    strip = struct("TVLetterStrip")
+    assert "if letter.first != nil { Button { enter(letter.label) } label: { TVLetterFace(letter: letter.label) }" in strip
+    assert "} else { TVLetterFace(letter: letter.label, empty: true) .accessibilityHidden(true) }" in strip
+    #? 27 of them fit between the sides
+    look = tv_code()["TVLook.swift"]
+    wide = int(re.search(r"static let letter: CGFloat = (\d+)", look)[1])
+    assert 27 * wide <= 1920 - 2 * int(re.search(r"static let side: CGFloat = (\d+)", look)[1])
+
+
+def test_coming_to_the_letters_moves_nothing_and_a_letter_moved_to_moves_the_list():
+    """(26 Dec, App Design's rulings) From the row over them or the grid's top row the remote is put on the letter the list is at.
+    The list goes to a letter once the remote has rested on it, and down, or Select, to that letter's first - sent by the app,
+    as tvOS takes the nearest."""
+    source, strip = tv_code()["TVLetters.swift"], struct("TVLetterStrip")
+    moved = _flat(body(source, "private func moved() async"))
+    arrives, moves = moved.split("last = on guard on != at else { return }")
+    assert "private var top: Int { place.top.flatMap(index) ?? 0 }" in strip
+    assert "chose = false at = letters.at(top, across: TVLook.across, last: last)" in arrives
+    assert "if let at, at != on { self.on = at } return }" in arrives and "go(" not in arrives and "place.top =" not in arrives
+    assert moves.strip(" }") == ("chose = true try? await Task.sleep(for: .seconds(TVLetters.rest)) if !Task.isCancelled { go(on)")
+    assert ".task(id: on) { await moved() }" in strip and source.count("place.top = ") == 1
+    #? down with no other letter moved to goes back into the list where it was, as it did before there were letters
+    assert ("guard now, inside else { return } inside = false if sent == nil, "
+            "let letter = letters.down(from: last, moved: chose, top: top, across: TVLook.across) { enter(letter) }") in strip
+    enter = _flat(body(source, "private func enter(_ letter: String)"))
+    assert enter.index("go(letter)") < enter.index("sent = letters.first(letter).flatMap(id)")
+    #? the tile itself takes the remote, once it is there to: a lazy grid's isn't before the list has come to it. Only a letter's
+    #? first has a focus of its own to be sent by, and no list without letters has any of this
+    grid = struct("TVLetteredGrid")
+    assert ("ZStack { if firsts.contains(item.id) { tile(item) .focused($on, equals: item.id) .task(id: sent == item.id) { "
+            "await take(item.id) } } else { tile(item) } }") in grid
+    take = _flat(body(source, "private func take(_ id: String) async"))
+    assert take.startswith("private func take") and "for _ in 0 ..< 5 { on = id" in take and "if on == id { break } } sent = nil" in take
+    assert not re.search(r"focused\(|scroll|sent", struct("TVGrid"))
+    #? what follows the scroll is a modifier of its own: read in the grid's body, every row passed would look at every tile again
+    assert ".modifier(TVListTop(place: place))" in grid and "$place.top" not in grid and ".scrollTargetLayout()" in grid
+    assert "content.scrollPosition(id: $place.top, anchor: .topLeading)" in struct("TVListTop")
 
 
 def test_an_albums_page_plays_in_the_press():
@@ -1021,7 +1067,8 @@ def test_the_artists_are_the_phones_list_and_can_be_asked_for_again():
                            "else { await artists.askIfOld(writes: KeptAlbumAnswers.stamp(")
     assert asks.endswith("await albums } }")
     assert ".onChange(of: scenePhase) { _, phase in if phase == .active { Task { await ask(yours: yours) } } }" in artists
-    assert "ForEach(artists) { (artist: Artist) in Button { navigation.open(.artist(ArtistRoute(artist))) }" in artists
+    assert "TVGrid(items: drawn.groups.flatMap(\\.artists)," in artists and "tile: tile)" in artists
+    assert "private func tile(_ artist: Artist) -> some View { Button { navigation.open(.artist(ArtistRoute(artist))) }" in artists
     #? why, kept while it asks, for the side it was of; and one block of one Try Again, whatever the reason
     assert "let failure = self.failure(yours: yours) ?? held.why[yours]" in artists
     assert "if failure != nil || none { TVSaid {" in artists and artists.count("TVSaid {") == artists.count(".tryAgain") == 1
@@ -1341,6 +1388,15 @@ def test_the_password_goes_only_where_this_presss_own_check_was_asked_for_one():
     assert page.count("form.password") == page.count("$form.password") == 1, "the field's alone"
 
 
+def test_a_check_begins_by_forgetting_what_the_launch_was():
+    """ServerModel.check() says `.checking` before it asks, and the password rule stands on it: a check whose answer is dropped
+    for a newer ask's returns saying nothing, and the press reads `launch` next. Left as it was, `.signedOut` from the address
+    before would pass for this address having asked for a sign-in, and the name and password would go to it."""
+    check = _flat(body(app_code()["Models/ServerModel.swift"], "func check() async"))
+    assert check.index("launch = .checking") < check.index("asks += 1") < check.index("try await client.me()")
+    assert check.count("guard asked == asks") == 2
+
+
 def test_the_version_a_check_found_is_the_apple_tvs_to_say():
     """(T5) The one thing added to the phone's ServerModel, kept from the answer its Check always had: neither the phone nor the
     Mac reads it."""
@@ -1386,7 +1442,7 @@ def test_every_size_is_the_drawings():
     look = (IOS / "TV" / "TVLook.swift").read_text(encoding="utf-8")
     drawn, held, bare_sizes = _drawn(), 0, set()
     for line in look.splitlines():
-        size = re.match(r"\s+(?:static let (\w+)(?:: CGFloat)?|case (\w+)) = (\d+)\b", line)
+        size = re.match(r"\s+(?:static let (\w+)(?:: CGFloat)?|case (\w+)) = (\d+(?:\.\d+)?)\b", line)
         if not size:
             continue
         named = re.search(r"// tv: (.+?) ([a-z-]+)(?: (\d))?$", line)
@@ -1394,11 +1450,11 @@ def test_every_size_is_the_drawings():
             bare_sizes.add(size[1] or size[2])
             continue
         selector, name, which = named.groups()
-        lengths = _points(drawn[selector][name])
+        lengths = [float(drawn[selector][name])] if name == "opacity" else _points(drawn[selector][name])
         assert which or len(lengths) == 1, f"{line.strip()}: which of {lengths}?"
         assert lengths[int(which or 1) - 1] == float(size[3]), f"{line.strip()}: {drawn[selector][name]}"
         held += 1
-    assert bare_sizes == UNDRAWN and held >= 62, (bare_sizes ^ UNDRAWN, held)
+    assert bare_sizes == UNDRAWN and held >= 66, (bare_sizes ^ UNDRAWN, held)
     #? the one colour of its own
     edge = re.search(r"coverEdge = Color\(\.sRGB, red: (\d+) / 255, green: (\d+) / 255, blue: (\d+) / 255\)", look)
     assert "#%02x%02x%02x" % tuple(map(int, edge.groups())) == drawn[".cover"]["border-color"]

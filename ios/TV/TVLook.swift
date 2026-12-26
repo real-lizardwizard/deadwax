@@ -41,6 +41,13 @@ enum TVLook {
     /// The order's five choices: not drawn, so a width of ours - the longest of them is about 300.
     static let choices: CGFloat = 420
 
+    // MARK: a long list's letters
+
+    static let letters: CGFloat = 56            // tv: .t-az height
+    static let lettersBelow: CGFloat = 22       // tv: .t-az margin-bottom
+    static let letter: CGFloat = 62             // tv: .t-az > span width
+    static let letterOff: CGFloat = 0.55        // tv: .t-az > span.off opacity
+
     // MARK: a heading over a part of a page, and a shelf of tiles under one
 
     static let headAbove: CGFloat = 30          // tv: .t-h margin 1
@@ -384,16 +391,6 @@ struct TVTile: View {
         }
         .lineLimit(1)
         .frame(width: side, alignment: round ? .center : .leading)
-    }
-}
-
-/// A tab's tiles, six across.
-struct TVGrid<Tiles: View>: View {
-    @ViewBuilder let tiles: Tiles
-
-    var body: some View {
-        TVTiles { TVAcross { tiles } }
-            .focusSection()
     }
 }
 

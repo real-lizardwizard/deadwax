@@ -27,8 +27,11 @@ struct TVAlbums: View {
                 .zIndex(1)
             TVAlbumList(scope: scope) {
                 if drawn?.truncated == true { TVSaid { Text(LibraryWords.truncated) } }
-                grid(drawn?.groups.flatMap(\.albums) ?? [])
-                    .id(Drawn(scope: scope, sort: library.sort))
+                TVGrid(items: drawn?.groups.flatMap(\.albums) ?? [],
+                       letters: drawn.flatMap { TVLetters($0.view, kind: ShelfIndex.kind($0.sort)) }) { (album: IndexAlbum) in
+                    TVAlbumTile(album: album, side: TVLook.tile)
+                }
+                .id(Drawn(scope: scope, sort: library.sort))
             }
             .disabled(navigation.ordering)
         }
@@ -75,14 +78,6 @@ struct TVAlbums: View {
     private func backToWord() {
         navigation.ordering = false
         onOrder = true
-    }
-
-    /// By each album's own id, its groups left out: a group is known by its place, so a new one ahead of the rest would make
-    /// every tile after it anew - the one under the remote too.
-    private func grid(_ albums: [IndexAlbum]) -> some View {
-        TVGrid {
-            ForEach(albums) { (album: IndexAlbum) in TVAlbumTile(album: album, side: TVLook.tile) }
-        }
     }
 }
 

@@ -46,7 +46,8 @@ struct TVArtists: View {
                 }
             }
             if let drawn, !none {
-                grid(drawn.groups.flatMap(\.artists))
+                TVGrid(items: drawn.groups.flatMap(\.artists),
+                       letters: TVLetters(drawn.view, kind: ShelfIndex.kind(artists.order)), tile: tile)
                     .id(yours)
             } else if drawn == nil, failure == nil {
                 TVWaiting()
@@ -99,15 +100,11 @@ struct TVArtists: View {
         .frame(height: TVLook.line)
     }
 
-    private func grid(_ artists: [Artist]) -> some View {
-        TVGrid {
-            ForEach(artists) { (artist: Artist) in
-                Button { navigation.open(.artist(ArtistRoute(artist))) } label: {
-                    TVTile(title: artist.name ?? "", line: ArtistWords.albumCountLine(artist.albumCount, place: ""),
-                           cover: artist.coverArt, side: TVLook.tile, round: true)
-                }
-                .buttonStyle(TVPlainStyle())
-            }
+    private func tile(_ artist: Artist) -> some View {
+        Button { navigation.open(.artist(ArtistRoute(artist))) } label: {
+            TVTile(title: artist.name ?? "", line: ArtistWords.albumCountLine(artist.albumCount, place: ""),
+                   cover: artist.coverArt, side: TVLook.tile, round: true)
         }
+        .buttonStyle(TVPlainStyle())
     }
 }
