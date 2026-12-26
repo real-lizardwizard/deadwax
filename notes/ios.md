@@ -47092,3 +47092,35 @@ are tvSettings.dc.html and tvSignIn.dc.html.
 **NOT verified**: nothing here has been seen on an Apple TV (docs/ios.md, checks 1510-1527). Least sure: that the remote goes to
 Cancel as the question comes, and back to its row; that tvOS leaves the address's focus only once its keyboard is done; and that a
 press down from the bar's far end finds the rows at the left.
+
+## The Apple TV, the letters over a long list (26 Dec)
+
+ios/TV/TVLetters.swift (TVGrid and the strip) over Core's TVLetters. App Design's rulings of 26 Dec
+(deadwax-plans/tvos-info-letters-rulings.md); the drawing is tvAlbumsIndex.dc.html, **which James has not approved**: built on his
+"keep building everything".
+
+- **The phone's index, not a second one.** Which orders have letters, how long is long (50, ShelfIndex.minimum) and the 27 are
+  ShelfIndex's, already in what both lists draw from (`view.index`). TVLetters adds what a run with no headers needs: the place of
+  each letter's first. The phone sends an empty letter on to the next that has some; here it is dimmed and is no stop. The year
+  orders' index is decades, and no strip for now.
+- **Arriving moves nothing.** tvOS puts the remote on whichever letter is nearest; it is sent on to the letter the list is at, the
+  one the first tile of the top row is under (`TVLetters.at`), kept by the list's own scroll position - or the letter it was last on,
+  while that one's first is in the top row: a letter can begin mid-row, and after a jump to D the row begins with a C. Only a move to another letter
+  moves the list, after 0.2 s, the Library's rest, so that running along them asks for no covers.
+- **Down is the app's**, once a letter has been moved to. tvOS would take the nearest tile. As the remote lands on one, coming from
+  the letters, it is sent to the letter's first: the list goes there, and that tile takes the remote itself once it is there to
+  (`.task(id:)` on it, asked five times at most as the Queue's is), a lazy grid having made none it hasn't come to. It is not waited
+  for beyond a second, or it would take the remote from wherever it had gone.
+- **Only passing through** (the review): the letters are between the bar and the list, so Back and down twice goes through them. With
+  no letter moved to, down stays where tvOS put it, in the list as it was; sent to the letter's first, there would be no way back
+  to the middle of a long letter. Select always goes to the first.
+- **TVGrid** moved here from TVLook, for the two tabs alone. With no letters it is the grid it was. With them, only the letters' firsts
+  have a `.focused` of their own (the review: Apple's forum, thread 785201, has one on every row of a lazy stack slowing an Apple TV
+  to a frame a second past a few hundred), the remote's being in the grid at all is one Bool on it, and the scroll position is read
+  in a modifier of its own, so that no row passed has the grid look at every tile again.
+- **ServerModel.check()'s first line** has a test since this (App Design, 26 Dec): `launch = .checking` before the ask is what keeps
+  a check whose answer was dropped from leaving the last address's `.signedOut` for the sign-in's rule to read.
+
+**NOT verified**: nothing here has been seen on an Apple TV (docs/ios.md, checks 1528-1535). Least sure: that the remote passing
+from the nearest letter or tile to the right one isn't seen; whether tvOS moves the list of its own as the first tile takes the
+remote; and how fast a list of thousands goes to a letter far down it.

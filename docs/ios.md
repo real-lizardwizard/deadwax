@@ -86,7 +86,8 @@ app](#the-mac-app).
 **An Apple TV, begun (24 Dec).** An app of its own for the Apple TV, for listening alone: tvOS 17 or later, the same
 engine, the same account, in deadwax's own look at the size of a room. A bar across the top has **Home**, **Albums**,
 **Artists**, **Playlists**, **Search**, **Settings** and the song playing. Home, which it opens on, has a row each of what you pinned, what was added
-last and what you played last; Albums is your albums as covers, six across, in the order you choose; an album's page has
+last and what you played last; Albums is your albums as covers, six across, in the order you choose, with a row of letters over
+a long list by name - move to one and the list goes there, press down and you're on its first; an album's page has
 its cover, its facts, **Play**, **Shuffle** and its songs, with no gap between them. Artists is your artists the same way,
 and an artist's page has their albums, **Play** and **Shuffle** of all of them and, where Last.fm is set up, the **Top Songs**
 of theirs you have. Playlists is every playlist you see on your phone, yours, then those shared with you, then those made
@@ -107,8 +108,9 @@ screens](#the-apple-tvs-own-screens-1401-1418), of [its artists](#the-apple-tvs-
 Home](#the-apple-tvs-home-1428-1435), of [its Now Playing](#the-apple-tvs-now-playing-1436-1450), of [its
 Queue](#the-apple-tvs-queue-1451-1457), of [its play history](#the-apple-tvs-play-history-1458-1463), of [picking up where
 you were](#the-apple-tv-picks-up-where-you-were-1464-1469), of [its lyrics](#the-apple-tvs-lyrics-1470-1485), of [its
-playlists](#the-apple-tvs-playlists-1486-1496), of [its Search](#the-apple-tvs-search-1497-1509) and of [its Settings and
-sign-in](#the-apple-tvs-settings-and-sign-in-1510-1527) say what to look for.
+playlists](#the-apple-tvs-playlists-1486-1496), of [its Search](#the-apple-tvs-search-1497-1509), of [its Settings and
+sign-in](#the-apple-tvs-settings-and-sign-in-1510-1527) and of [the letters over a long
+list](#the-apple-tvs-letters-1528-1535) say what to look for.
 
 The app talks only to deadwax, never to Navidrome, through deadwax's own routes, so the phone never
 needs the Navidrome account deadwax itself uses. With logins on, you sign in with your own Navidrome
@@ -13409,7 +13411,8 @@ Nothing but an Apple TV can say, and the pages after these are built on them.
   and its words turn white; nothing tilts, grows or shines. Say if you ever lose sight of where it is, or it won't go
   somewhere you can see.
 - **1402 Up to the bar and down again.** **Not done yet - nobody has seen this.** From the first row of covers, up is
-  the line over them (the order's word), and up again is the bar. Moving along the bar changes no page: press
+  the line over them (the order's word; from the build with letters over a long list, those come first), and up again is
+  the bar. Moving along the bar changes no page: press
   **Settings** to open it, press **Albums** to come back. Down goes to the page again.
 - **1403 Back.** **Not done yet - nobody has seen this.** Go some rows down in the covers and press Back (the button
   marked < or MENU): the bar, on Albums. Press it again: the Home Screen. Open deadwax: it is as you left it. Now open
@@ -13477,7 +13480,8 @@ nobody has seen any of it.** All on the Apple TV unless they say otherwise.
 
 - **1419 Artists.** **Not done yet - nobody has seen this.** Press **Artists** in the bar: how many there are, and under it
   their pictures, round, six across, by name, each with how many albums of theirs. Press down from the bar: the remote is on
-  a picture under it, not at the far right. The outline round a picture is a circle. An artist with no picture has a
+  a picture under it (with fifty artists or more, on the letter A first, from the build that has them), not at the far
+  right. The outline round a picture is a circle. An artist with no picture has a
   person's outline.
 - **1420 Yours and All here.** (Only with logins on, and a library of your own.) **Not done yet - nobody has seen this.** At
   the right end over the pictures, **Yours** and **All**. Go up to them from the last column and press All: everyone in the
@@ -13852,6 +13856,32 @@ comes last, so you sign out only once.
   deadwax's address is shared code, and one line of it was added to. After their next build you're still signed in on each, and
   with logins off, or signed out, **Check** says what it did. On Green Anole, then on Ethan's phone (or "not done yet"), then the
   Mac.
+
+#### The Apple TV's letters (1528-1535)
+
+deadwax for Apple TV from the build with a row of letters over **Albums**, with any deadwax 3.0 or later. **Not verified anywhere
+yet, and nobody has seen any of it, nor any Apple TV screen before it.** Built from a drawing you haven't approved yet: say if it
+isn't what you want. With fifty albums or more, in the order **Artist** or **Title**.
+
+- **1528 They are there.** **Not done yet - nobody has seen this.** Open **Albums**: between the count and the covers, A to Z and #
+  in one row, purple. A letter none of your albums is under is dim, and the remote passes over it.
+- **1529 A letter is a place in the list.** **Not done yet - nobody has seen this.** Go to M and stop: in a moment the covers are at M,
+  the first of them somewhere in the top row (that row can begin with the letter before). Run along the letters without stopping:
+  the covers wait until you stop.
+- **1530 Down goes to its first.** **Not done yet - nobody has seen this.** From M press down: the remote is on the first album under
+  M, wherever in the row it is, not on whatever is under the letter. The same if you press **Select** on the letter. Now press up
+  and up again: say whether that is the albums before M, or the letters.
+- **1531 Coming to them moves nothing.** **Not done yet - nobody has seen this.** From well down the covers press Back, then down
+  twice: the remote is on the letter the covers are at, not on the one nearest, and the covers haven't moved. The same going up
+  to them from the first row. Go to M, down to its first and up again: M. And with no letter moved to, down goes back into the
+  covers where they were, not to that letter's first.
+- **1532 Up and out.** **Not done yet - nobody has seen this.** From any letter, up is the order's word, and up again the bar.
+- **1533 The orders without them.** **Not done yet - nobody has seen this.** Choose **Recently Added**, then a year order: no letters,
+  and the covers go up to where they were. Choose **Title**: letters again, by title. A library, or a side of **Yours** and
+  **All**, with fewer than fifty has none.
+- **1534 Artists too.** **Not done yet - nobody has seen this.** With fifty artists or more, look at 1528 to 1532 there.
+- **1535 VoiceOver on the letters.** **Not done yet - nobody has seen this.** With VoiceOver on, a letter says "Jump to M", # "Jump to
+  numbers and symbols", and a dim one is never spoken.
 
 ## What it can't do yet
 
