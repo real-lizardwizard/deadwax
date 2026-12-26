@@ -168,6 +168,8 @@ public final class ResumeController {
     /// The person's queue kept on this phone, and what it holds as last read or written (Phase 2).
     private let keeper: ResumeKeeper?
     public private(set) var kept: QueueKept?
+    /// The app opened with nothing in the player, and deadwax hasn't said yet what was playing (`reached`).
+    private var opening = false
     /// One more at every write: a save's answer marks the row sent only while it is still that save's.
     private var keptWrites = 0
 
@@ -236,6 +238,14 @@ public final class ResumeController {
     /// Signed in (or logins off) and the first queue observed: with it empty, deadwax is asked what was playing.
     public func start() {
         guard !stopped, let queue, queue.current == nil else { return }
+        opening = true
+        ask(.open)
+    }
+
+    /// (The Apple TV, T2 - Resume.asksAgain) deadwax can be reached again: what `start()` asked and has had no answer to is
+    /// asked once more, unless something has been played since.
+    public func reached() {
+        guard !stopped, opening, !playing, let queue, queue.current == nil else { return }
         ask(.open)
     }
 
@@ -486,6 +496,7 @@ public final class ResumeController {
                 if why == .open, self.queue == asked, !self.playing, let row = self.kept { self.putBack(row) }
                 return
             }
+            self.opening = false
             self.shared = answer.shared
             //? a tap since wins: the queue has changed, or music plays
             if self.queue != asked || self.playing { return }

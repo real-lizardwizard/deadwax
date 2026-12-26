@@ -68,6 +68,11 @@ public enum Resume {
         case .tv: return false
         }
     }
+
+    /// (The Apple TV, T2) Whether what was playing is asked for again as deadwax comes back, when the app opened with it out of
+    /// reach. The iPhone and the Mac open with the queue they keep; the Apple TV keeps none, and would show nothing until it
+    /// was left and opened again.
+    public static func asksAgain(on device: Device) -> Bool { device == .tv }
     /// play_queue.py POSITION_MAX: the furthest position a save may name, in seconds.
     public static let positionMax = 86_400.0
     /// OWED_ORDER (useResume.ts): the triggers held while a request was out, asked again in this order.

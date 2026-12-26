@@ -78,7 +78,7 @@ def test_a_sign_in_with_no_address_change_is_as_it_was():
              "let (answer, cookie) = try await makeClient(address, session: nil).signIn(username: name, password: password)",
              GUARD, "SessionStore.save(cookie, for: address.key)", "session = cookie",
              "client = makeClient(address, session: cookie)", "asks += 1",
-             "let before = signInOver != nil ? me?.user : nil", "signInOver = nil", "meFailure = nil",
+             "let before = me?.user", "signInOver = nil", "meFailure = nil",
              "signOutRow = SignOutRow()", "accept(answer, before: before)", "launch = .ready", "return nil",
              "} catch {", "return SignInProblem(error: error)", "}"]
     lines = [line.strip() for line in body.splitlines()[1:] if line.strip() and line.strip() != "do {"]

@@ -41,6 +41,9 @@ struct TVNowPlaying: View {
         .onChange(of: quiet.on) { _, on in stop = on ? .quiet : last }
         // a song's end takes a row from the list and moves the rest up: what the remote was on may not be drawn
         .onChange(of: player.current?.key) { if quiet.on, !last.stays { last = .play } }
+        // another queue put back while presses wait on the meter: they were for the song before (an entry's key starts again at
+        // each queue)
+        .onChange(of: player.queue.upNext?.id) { move = TVMove() }
         // the remote moving from one stop to another is a press as any other
         .onChange(of: stop) { _, now in
             if now != .meter { move.holding(nil) }

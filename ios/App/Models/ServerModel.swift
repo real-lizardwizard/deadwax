@@ -184,7 +184,7 @@ final class ServerModel {
             let answer = try await client.me()
             guard asked == asks else { return }
             meFailure = nil
-            accept(answer, before: nil)
+            accept(answer, before: me?.user)
             launch = .ready
         } catch {
             guard asked == asks, !APIFailure.isCancellation(error) else { return }
@@ -257,7 +257,9 @@ final class ServerModel {
             session = cookie
             client = makeClient(address, session: cookie)
             asks += 1
-            let before = signInOver != nil ? me?.user : nil
+            // whose app is in hand: nobody's once it was signed out of or the address changed - but the Apple TV's Change
+            // Address is reached from the app itself, so its Check can meet an ended session with their queue still here
+            let before = me?.user
             signInOver = nil
             meFailure = nil
             signOutRow = SignOutRow()
@@ -353,7 +355,7 @@ final class ServerModel {
         guard let answer = try? await client.me(), asked == asks, case .signedOut = launch else { return }
         meFailure = nil
         signOutRow = SignOutRow()
-        accept(answer, before: nil)
+        accept(answer, before: me?.user)
         launch = .ready
     }
 

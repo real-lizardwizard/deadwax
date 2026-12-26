@@ -537,6 +537,43 @@ import Testing
         #expect(p.player.restored.map(\.ids) == [["2"]])
     }
 
+    /// (The Apple TV, T2) Opened out of reach with nothing kept: asked again as deadwax comes back, however soon after - till
+    /// it has answered, or something has been played.
+    @Test func anOpenNothingAnsweredIsAskedAgainWhenReached() {
+        let p = ResumePage()
+        p.ask(.get, 0).refuse(.unanswered)
+        p.run(100)
+        p.controller.reached()
+        #expect(p.asked(.get).count == 2, "inside the front's 15 s too")
+        //? one still out when it comes back is asked again as well, and only the newest answer is read
+        p.controller.reached()
+        #expect(p.asked(.get).count == 3)
+        p.ask(.get, 1).answer(answerOf(["9"], 0, 0, changedBy: "Symfonium"))
+        p.ask(.get, 2).answer(answerOf(["1", "2"], 1, 40, kept: keptOf(["1", "2"], 1, 40)))
+        p.run(10)
+        #expect(p.player.restored.map(\.ids) == [["1", "2"]] && !p.player.playing)
+        #expect(p.said == ["Picked up from your Mac"])
+        p.controller.reached()
+        #expect(p.asked(.get).count == 3, "answered: never again")
+
+        let nothing = ResumePage(answer: answerOf([], nil, 0, changedBy: ""))
+        nothing.controller.reached()
+        #expect(nothing.asked(.get).count == 1, "an answer of nothing is an answer")
+
+        let played = ResumePage()
+        played.ask(.get, 0).refuse(.unanswered)
+        played.set(startUpNext(queueOf(["5"]), start: 0), playing: true)
+        played.controller.reached()
+        played.set(played.player.queue, playing: false)
+        played.controller.reached()
+        #expect(played.asked(.get).count == 1, "what was played since stays")
+
+        let gone = ResumePage()
+        gone.controller.stop()
+        gone.controller.reached()
+        #expect(gone.asked(.get).count == 1)
+    }
+
     @Test func positionsAreSentClamped() throws {
         let p = ResumePage()
         p.server.asks.removeAll()

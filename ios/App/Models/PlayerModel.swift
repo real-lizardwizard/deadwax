@@ -733,6 +733,7 @@ final class PlayerModel {
         self.reachability = reachability
         reachability.whenChanged { [weak self, weak reachability] in
             self?.link?.reach.online = reachability?.online ?? true
+            if Resume.asksAgain(on: Platform.device), reachability?.online == true { self?.resuming?.reached() }
         }
         reporter.online = { [weak reachability] in reachability?.online ?? true }
         let plays = plays ?? downloads
@@ -1525,8 +1526,10 @@ final class PlayerModel {
     }
 
     /// The queue resume put back (its one action): paused at `position` seconds into its song, nothing loaded or
-    /// fetched, fitted to this device's Repeat - a new queue, its listen from where it was left.
+    /// fetched, fitted to this device's Repeat - a new queue, its listen from where it was left. Not under a Play still
+    /// asking for deadwax (the Apple TV, `askFirst`): it was pressed for the song shown, and wins as any play does.
     private func putBack(_ saved: UpNextQueue, position at: Double) -> UpNextQueue? {
+        guard asking == nil else { return nil }
         guard let controller = ensureController(), let link else { return nil }
         link.beginStart()
         listenFrom = at

@@ -70,6 +70,23 @@ def test_resume_is_made_in_one_place_past_the_rule_that_leaves_the_tv_out():
     assert " ".join(rule.split()).endswith("switch device { case .iPhone, .mac: return true case .tv: return false } }")
 
 
+def test_the_saved_queue_is_never_taken_from_under_a_press_or_a_person():
+    """The review of T2's slice D: each a way for the one queue a person has to be lost, or swapped as they press."""
+    player = app_code()["Models/PlayerModel.swift"]
+    #? opened out of reach: asked again as deadwax comes back, there alone (Resume.asksAgain; ResumeControllerTests runs it)
+    assert _flat(player).count("resuming?.reached()") == 1
+    assert ("if Resume.asksAgain(on: Platform.device), reachability?.online == true { self?.resuming?.reached() } }"
+            in _flat(player))
+    #? a Play still asking for deadwax is for the song shown (askFirst: the Apple TV's alone)
+    assert "-> UpNextQueue? { guard asking == nil else { return nil } guard let controller = ensureController()" in _flat(player)
+    #? the meter's waiting presses were for the queue before
+    assert ".onChange(of: player.queue.upNext?.id) { move = TVMove() }" in struct("TVNowPlaying")
+    #? Change Address, from the app itself, then a sign-in as someone else: the person before is always known, and let go
+    server = _flat(app_code()["Models/ServerModel.swift"])
+    assert "before: nil" not in server and server.count("accept(answer, before: me?.user)") == 3
+    assert "func use(_ new: ServerAddress)" in server and server.count("me = nil") == 2, "a sign-out, and another address"
+
+
 def test_nothing_else_names_the_queues_routes():
     #? the three routes by their names in Core's Routes, and by their path in anything written out by hand
     names = re.compile(r"\bRoutes\.(queue|saveQueue|saveQueueAt)\b")

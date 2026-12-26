@@ -129,6 +129,7 @@ import Testing
         #expect(Resume.follows(on: .mac))
         #expect(!Resume.follows(on: .tv))
         #expect(Device.allCases.filter { Resume.follows(on: $0) } == [.iPhone, .mac], "a new device is decided on purpose")
+        #expect(Device.allCases.filter { Resume.asksAgain(on: $0) } == [.tv], "the others open with the queue they keep")
     }
 
     /// The TV says every word the phone does, under the same name: where Core has no word of the TV's own it says the
