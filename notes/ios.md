@@ -46944,3 +46944,37 @@ is made there too. In a commit of its own, last, so that it can be left out or t
 
 - **None of it has run on an Apple TV** (docs/ios.md, checks 1464-1469). Least sure: that the save as the app is left gets away
   before tvOS stops it - the half-minute one is at most that much behind.
+
+## The Apple TV, T3: lyrics on Now Playing (26 Dec)
+
+Lyrics, then Queue, as two words over one place beside the cover (TVPanes, ios/TV/TVLyrics.swift). App Design's rulings of
+26 Dec; the drawing is tvNowPlaying.dc.html's own Lyrics pane, and tvNowPlayingQuiet.dc.html's bars.
+
+- **The model is the phone's LyricsModel**, its `downloads` optional and nil here: answers are kept in memory alone. The phone
+  and the Mac pass the DownloadModel they passed, so nothing of theirs is asked differently (tests/test_ios_tv.py counts the
+  five places). Its `showing` is the pane last on: true at the launch, the two words the only things that set it.
+- **What is lit** is Core's `Lyrics.litAt` by `player.clock()`, the sound's place, never the meter's waiting presses. TVLitClock
+  reads it ten times a second in a view of its own, so Now Playing is drawn again as a line is lit and not each time. It runs
+  with the Lyrics pane up, or quiet with either pane, and not while the app is behind.
+- **The list never moves under the remote**: following is Core's `Lyrics.follows` with the remote on a line for the finger, and
+  no hold after it. No "Go to the line being sung" word: leaving the lines is that. The lit line is held at 0.39 of the pane, the
+  third of the six drawn.
+- **Into the lines** the remote goes to the line being sung, or the next one sung (Core's `Lyrics.entered`); tvOS puts it on
+  the nearest first and the page moves it on. **A song's end** with it on a line puts it on the word Lyrics.
+- **A line pressed** drops what waits on the meter, seeks, and plays if paused, in the press. With a line of unsynced lyrics
+  there is no time to go to: the press does nothing.
+- **Back in a pane's list goes to the pane's word**, and from there leaves (App Design, 26 Dec; both panes, so T2's "Back from
+  anywhere in the Queue leaves" is over). Every line is a stop between the words and the meter, so from the fortieth it was
+  thirty-nine presses up; and leaving the lines is the one way back to following. History's rows go to the word Queue.
+- **A line wraps and is never cut**: its 62 points are a one-line line's. Lit changes its colour and ground, not its weight, or
+  the words would wrap elsewhere.
+- **Quiet** draws the line being sung large, with one before and two after (Core's `Lyrics.quiet`, breaks passed over), its top
+  always in one place. It is drawn whichever pane was on. With the Queue on, a new song's line comes once its lyrics have been
+  asked for and answered: they are asked ahead only near a song's end with the pane up.
+- **Never quiet with the remote on a line of unsynced lyrics**: somebody is reading.
+- **Out of reach with no answer in memory** it says LyricsWords.failed, no Try Again and no spinner; LyricsModel asks again by
+  itself as deadwax is reached. The Mac's panel spins there; that is left for a slice of the Mac's.
+
+**NOT verified**: nothing here has been seen on an Apple TV. First to look at: whether tvOS scrolls the list by itself as the
+remote enters it, over the page's own scroll; whether the remote's step from the nearest line to the one being sung shows; and
+whether a list in a `.focusSection()` keeps still while the remote is elsewhere.

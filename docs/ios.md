@@ -91,16 +91,19 @@ its cover, its facts, **Play**, **Shuffle** and its songs, with no gap between t
 and an artist's page has their albums, **Play** and **Shuffle** of all of them and, where Last.fm is set up, the **Top Songs**
 of theirs you have. The remote's Play/Pause works on every page, and its Back goes to the bar, and from the bar out of the
 app. A play opens **Now Playing**: the cover, the song, a bar to move along it and five keys - and with nothing pressed for
-ten seconds, only the cover and the song's name. Beside the cover is the **Queue**, and its **History**: press a song there and
+ten seconds, only the cover, the song's name and, with synced lyrics, the line being sung. Beside the cover are the song's
+**Lyrics**, following it line by line where they are synced (press a line and it plays from there), and the **Queue**, with its
+**History**: press a song there and
 it plays, with nothing dropped. What you play there joins your play history, and History goes on back through everything you
-have played, on any of your devices. Lyrics, playlists and search are still to come. It opens with
+have played, on any of your devices. Playlists and search are still to come. It opens with
 what you last played on your phone, your Mac or the web, paused where you left it, and they pick up what you played on it.
 Opening an album on it leaves the album's New mark as it was. It comes by TestFlight: its first build, on 25 Dec, was one plain
 screen that signs in and plays. **Nobody has said it runs yet**: the checks of [that build](#the-apple-tvs-first-build-1384-1400), of [its own
 screens](#the-apple-tvs-own-screens-1401-1418), of [its artists](#the-apple-tvs-artists-1419-1427), of [its
 Home](#the-apple-tvs-home-1428-1435), of [its Now Playing](#the-apple-tvs-now-playing-1436-1450), of [its
-Queue](#the-apple-tvs-queue-1451-1457), of [its play history](#the-apple-tvs-play-history-1458-1463) and of [picking up where
-you were](#the-apple-tv-picks-up-where-you-were-1464-1469) say what to look for.
+Queue](#the-apple-tvs-queue-1451-1457), of [its play history](#the-apple-tvs-play-history-1458-1463), of [picking up where
+you were](#the-apple-tv-picks-up-where-you-were-1464-1469) and of [its lyrics](#the-apple-tvs-lyrics-1470-1485) say what to
+look for.
 
 The app talks only to deadwax, never to Navidrome, through deadwax's own routes, so the phone never
 needs the Navidrome account deadwax itself uses. With logins on, you sign in with your own Navidrome
@@ -13562,7 +13565,8 @@ Apple TV unless they say otherwise.
 - **1441 Up and down.** **Not done yet - nobody has seen this.** From the bar, down is Play or Pause, whichever key you came
   up from. Paused, move along the song and wait: the bar stays where you put it. Press Play: it plays from there.
 - **1442 It goes quiet.** **Not done yet - nobody has seen this.** With a song playing, put the remote down. After ten seconds
-  there is only the cover, larger, the title, the artist and album, and a thin purple line along the foot. Press anything -
+  there is only the cover, larger, the title, the artist and album, and a thin purple line along the foot (and, in
+  [a later build](#the-apple-tvs-lyrics-1470-1485), the line being sung). Press anything -
   a key's middle, a direction, Back: the screen is back as it was, the remote where it was, and nothing else happened: no
   pause, no skip, not the page before. It stays quiet from one song into the next. Say if it goes quiet while you are still
   pressing a direction that leads nowhere.
@@ -13595,6 +13599,8 @@ Apple TV unless they say otherwise.
 
 deadwax for Apple TV from the build whose Now Playing has the word **Queue** beside the cover, with any deadwax 3.0 or later.
 **Not verified anywhere yet, and nobody has seen any of it, nor any Apple TV screen before it.** The remote in your hand.
+Where the word **Lyrics** is beside Queue (a later build) and is the one underlined, press **Queue** first: History and Clear
+are the Queue's.
 
 - **1451 What plays next.** **Not done yet - nobody has seen this.** Play an album from its third song. Under the song's own
   lines are **Queue**, underlined, and **History** at the right; then the song playing, its title in purple, and the songs
@@ -13618,7 +13624,8 @@ deadwax for Apple TV from the build whose Now Playing has the word **Queue** bes
 - **1457 Quiet, and Back.** **Not done yet - nobody has seen this.** With the remote on a song some way down the list, put it down
   for ten seconds, then press anything: the list is where it was, the remote on the same song, and nothing else has played.
   (If the song changed meanwhile, the remote is on **Pause**.)
-  Back from anywhere in the list leaves Now Playing, as from the keys.
+  Then Back from the list: the remote is on the word **Queue**, and Back again leaves Now Playing. (Before the build with
+  **Lyrics** beside it, the first Back leaves.)
 
 #### The Apple TV's play history (1458-1463)
 
@@ -13664,6 +13671,53 @@ whichever device played last has it.
   the rest stays, and Clear with it.
 - **1469 Somebody else's.** **Not done yet - nobody has seen this.** Sign out on the Apple TV and in as another person: what
   they last played is there, or nothing - never yours.
+
+#### The Apple TV's lyrics (1470-1485)
+
+deadwax for Apple TV from the build whose Now Playing has the word **Lyrics** beside the cover, with any deadwax 3.0 or later.
+**Not verified anywhere yet, and nobody has seen any of it, nor any Apple TV screen before it.** Pick an album whose lyrics
+follow the song on your phone.
+
+- **1470 They follow the song.** **Not done yet - nobody has seen this.** Play it: beside the cover are **Lyrics**, underlined,
+  then **Queue**, and "synced" in green at the right. The line being sung is lit about a third of the way down, those sung
+  dimmer, and the list moves up as it goes. Say if a line lights early or late.
+- **1471 The list stays put under the remote.** **Not done yet - nobody has seen this.** Go up from the bar into the lines: the
+  remote is on the line being sung. Go down a few and wait: the song goes on, the lit line moves, and the list doesn't move by
+  itself. Leave the lines, by Back or down to the bar: at once it is back at the line being sung.
+- **1472 A line pressed plays from there.** **Not done yet - nobody has seen this.** Press a line further on: the song goes
+  there. Pause, press another line: it plays from that one.
+- **1473 A long line.** **Not done yet - nobody has seen this.** A line too long for one row goes on under itself and is all
+  there, lit or not.
+- **1474 A break.** **Not done yet - nobody has seen this.** In a song with a long instrumental part, three dots fill one by one
+  in its place; the same before the first line, where the song starts with a few seconds of music.
+- **1475 Lyrics that don't follow.** **Not done yet - nobody has seen this.** With a song whose lyrics aren't synced: "These lyrics
+  aren't synced to the song." over plain lines, no "synced" and nothing lit. The remote goes down through them; pressing one does
+  nothing. With the remote on a line the screen never goes quiet; with it on the bar it does.
+- **1476 None.** **Not done yet - nobody has seen this.** With a song that has none: "No lyrics for this song.", Lyrics still the
+  pane. The next song with lyrics shows them there, nothing pressed.
+- **1477 The pane you left it on.** **Not done yet - nobody has seen this.** Press **Queue**, go back to the album and play
+  another: Now Playing opens on the Queue. Press Lyrics: there again. It never changes by itself.
+- **1478 The next song.** **Not done yet - nobody has seen this.** With the remote on a line, let the song end: the remote is on
+  the word **Lyrics**, and the new song's lines are followed from their top.
+- **1479 Quiet.** **Not done yet - nobody has seen this.** Put the remote on **Pause** and leave it ten seconds: beside the
+  cover the line being sung is large, the one before it above, two more below, and they change with the song. From where you
+  sit: is it easy to read? A break shows its three dots. A song with none, or none synced, is quiet as it was.
+- **1480 Quiet with the Queue on.** **Not done yet - nobody has seen this.** The same with the Queue on. When the next song
+  starts, its first line may come a moment late: its lyrics are asked for then. That is how it is meant to be, not a fault.
+- **1481 deadwax out of reach.** **Not done yet - nobody has seen this.** Play an album, take the Apple TV off its network, and go
+  to a song you haven't seen the lyrics of: "Couldn't load the lyrics.", no spinner. Back on the network they come by
+  themselves.
+- **1482 VoiceOver.** **Not done yet - nobody has seen this.** With VoiceOver on, each line is read with its time, the one being
+  sung as "now", and "Plays from here." The screen never goes quiet.
+- **1483 The phones' and the Mac's lyrics are as they were.** (All three.) **Not done yet - nobody has seen this.** After their
+  next build: a song's lyrics follow it, a downloaded album's are there in airplane mode, and a line tapped plays from there. On
+  Green Anole, then on Ethan's phone (or "not done yet"), then the Mac.
+- **1484 Back from the lyrics.** **Not done yet - nobody has seen this.** From an album's **Play**, late in a song, go up into
+  the lines and press Back once: the remote is on the word **Lyrics** and the list follows the song. Press it again: the album,
+  the remote on Play.
+- **1485 Back from the Queue.** **Not done yet - nobody has seen this.** The same with **Queue** on, from ten songs down: Back
+  once is the word **Queue**, twice the album, the remote on Play. And with **History** on, from a song in it: once is the word
+  **Queue** too, History still showing, and twice the album.
 
 ## What it can't do yet
 
