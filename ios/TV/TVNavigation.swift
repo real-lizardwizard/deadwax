@@ -9,6 +9,7 @@ enum AppTab: Hashable, CaseIterable {
     case home
     case albums
     case artists
+    case playlists
     case settings
 
     var title: String {
@@ -16,6 +17,7 @@ enum AppTab: Hashable, CaseIterable {
         case .home: return TVWords.home
         case .albums: return LibraryPage.albums.title
         case .artists: return LibraryPage.artists.title
+        case .playlists: return LibraryPage.playlists.title
         case .settings: return YouWords.title
         }
     }
@@ -24,6 +26,7 @@ enum AppTab: Hashable, CaseIterable {
 enum AppRoute: Hashable {
     case album(AlbumRoute)
     case artist(ArtistRoute)
+    case playlist(PlaylistRoute)
     /// Now Playing, from the bar's right end or a play begun by Select - the TV's own.
     case playing
     // the shared models' own ways to a page the TV hasn't: nothing here opens one
@@ -42,6 +45,9 @@ final class AppNavigation {
     var side: LibrarySide = .yours
     /// The order's choices are open, under their word on Albums. Here for the bar to close them (TVFrame).
     var ordering = false
+    /// Playlists' list as it was drawn when the remote went in among its tiles, until it is on the bar (TVFrame) or the app is
+    /// left; nil while it is out of them.
+    var heldPlaylists: [Playlist]?
     var search: [AppRoute] { pages }
     var shownStack: [AppRoute] { pages }
     var nowPlayingShown = false
@@ -65,6 +71,7 @@ final class AppNavigation {
         tab = .home
         side = .yours
         ordering = false
+        heldPlaylists = nil
         session += 1
     }
 }

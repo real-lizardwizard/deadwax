@@ -26,8 +26,9 @@ struct TVFrame: View {
             .onChange(of: bar) { _, now in
                 guard now != nil else { return }
                 navigation.ordering = false
-                // out of Home's rows, which may change now
+                // out of Home's rows and Playlists' tiles, which may change now
                 home.held = nil
+                navigation.heldPlaylists = nil
             }
             .tvPage()
             .navigationDestination(for: AppRoute.self) { (route: AppRoute) in
@@ -41,6 +42,7 @@ struct TVFrame: View {
         case .home: TVHome()
         case .albums: TVAlbums()
         case .artists: TVArtists()
+        case .playlists: TVPlaylists()
         case .settings: TVSettings()
         }
     }
@@ -49,6 +51,7 @@ struct TVFrame: View {
         switch route {
         case .album(let album): TVAlbumPage(route: album)
         case .artist(let artist): TVArtistPage(route: artist)
+        case .playlist(let playlist): TVPlaylistPage(route: playlist)
         case .playing: TVNowPlaying()
         case .mbArtist, .group: EmptyView()
         }

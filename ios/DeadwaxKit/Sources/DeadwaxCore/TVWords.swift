@@ -47,4 +47,27 @@ public enum TVWords {
     public static func artistFacts(_ albums: [ArtistPage.Row], personal: Bool) -> String {
         ArtistWords.albumCountLine(albums.count, place: Whose.heldPhrase(personal: personal, yours: albums.allSatisfy(\.yours)))
     }
+
+    /// (T4) The heading over a group of playlists: the phone's, its folded row's without the count.
+    public static func heading(_ group: PlaylistGroup) -> String {
+        switch group {
+        case .yours: return PlaylistWords.yours
+        case .shared: return PlaylistWords.shared
+        case .files: return "From files"
+        }
+    }
+
+    /// (T4) A playlist with no songs: PlaylistWords.playlistEmpty's first sentence - the rest is how to add some, which a
+    /// TV can't.
+    public static let playlistEmpty = "Nothing in this playlist yet."
+
+    /// (T4) Under a playlist's name (tvPlaylist): "24 songs · 1h 38m", whose it is ahead of them when that is somebody
+    /// else. Until its songs come, what its tile knew.
+    public static func playlistFacts(_ playlist: Playlist?, songs: [Song]?) -> String {
+        guard let playlist else { return "" }
+        return [playlist.mine ? "" : PlaylistRules.ownerLine(playlist),
+                PlaylistRules.songCount(songs?.count ?? playlist.songCount),
+                PlaylistRules.lengthText(songs.map(PlaylistRules.total) ?? playlist.duration)]
+            .filter { !$0.isEmpty }.joined(separator: DiscHeadings.dot)
+    }
 }

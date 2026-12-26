@@ -287,12 +287,14 @@ struct TVPlainStyle: ButtonStyle {
 
 /// A cover at the size it is drawn, asked for at one of deadwax's own three: a tile's never over 400, so a 4K box asks for
 /// no more than the Apple TV HD does, and CoverCache's 96 MB hold about 150 of them - four screens' worth. An artist's
-/// picture is one in a circle, and an artist with none is the person mark, as the phone has them (ArtistPicture).
+/// picture is one in a circle, and an artist with none is the person mark, as the phone has them (ArtistPicture); a
+/// playlist with none has its own (`mark`).
 struct TVCover: View {
     let id: String?
     let side: CGFloat
     let pixels: Int
     var round = false
+    var mark: String?
 
     @Environment(\.displayScale) private var scale
 
@@ -301,8 +303,8 @@ struct TVCover: View {
         CoverImage(id: id, size: (CGFloat(pixels) - 0.5) / max(scale, 1))
             .frame(width: side, height: side)
             .overlay {
-                if round, id == nil {
-                    Image(systemName: "person.fill")
+                if id == nil, let mark = mark ?? (round ? "person.fill" : nil) {
+                    Image(systemName: mark)
                         .font(Typeface.symbol(size: side * 0.42, weight: .regular))
                         .foregroundStyle(DWPalette.t3)
                         .accessibilityHidden(true)
@@ -321,12 +323,13 @@ struct TVTile: View {
     let cover: String?
     let side: CGFloat
     var round = false
+    var mark: String?
 
     @Environment(\.isFocused) private var focused
 
     var body: some View {
         VStack(alignment: round ? .center : .leading, spacing: 0) {
-            TVCover(id: cover, side: side, pixels: CoverSize.tile, round: round)
+            TVCover(id: cover, side: side, pixels: CoverSize.tile, round: round, mark: mark)
                 .tvFocus(round ? .round : .cover)
             Text(title)
                 .font(TVType.text(.tile, focused ? .semibold : .medium))
@@ -343,15 +346,34 @@ struct TVTile: View {
     }
 }
 
-/// A tab's tiles, six across, and what scrolls them.
+/// A tab's tiles, six across.
 struct TVGrid<Tiles: View>: View {
     @ViewBuilder let tiles: Tiles
 
     var body: some View {
+        TVTiles { TVAcross { tiles } }
+            .focusSection()
+    }
+}
+
+/// Tiles six across, as wide as the page.
+struct TVAcross<Tiles: View>: View {
+    @ViewBuilder let tiles: Tiles
+
+    var body: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.fixed(TVLook.tile), spacing: TVLook.gridGap, alignment: .top),
+                                 count: TVLook.across),
+                  alignment: .leading, spacing: TVLook.gridRow) { tiles }
+    }
+}
+
+/// What scrolls a tab's tiles.
+struct TVTiles<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
         ScrollView {
-            LazyVGrid(columns: Array(repeating: GridItem(.fixed(TVLook.tile), spacing: TVLook.gridGap, alignment: .top),
-                                     count: TVLook.across),
-                      alignment: .leading, spacing: TVLook.gridRow) { tiles }
+            content
                 .padding(.horizontal, TVLook.side)
         }
         // room for the first row's outline and ring, which the scroll view would cut off: most of it taken from what the line
@@ -359,7 +381,36 @@ struct TVGrid<Tiles: View>: View {
         .contentMargins(.top, TVLook.tileRing, for: .scrollContent)
         .padding(.top, -(TVLook.line - TVLook.word) / 2)
         .contentMargins(.bottom, TVLook.foot, for: .scrollContent)
-        .focusSection()
+    }
+}
+
+/// A page of songs (tvAlbum, tvPlaylist): what they are of held at the left, and at the right its name, its buttons and the
+/// songs, which scroll.
+struct TVSongsPage<Held: View, Column: View>: View {
+    @ViewBuilder let held: Held
+    @ViewBuilder let column: Column
+
+    /// The column begins this far short of its place: the room Play's ring takes, which a scroll view would cut off.
+    private static var room: CGFloat { 40 }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 0) {
+            VStack(alignment: .leading, spacing: 6) { held }
+                .font(TVType.text(.line))
+                .foregroundStyle(DWPalette.t2)
+                .frame(width: TVLook.hero, alignment: .leading)
+                .padding(.leading, TVLook.side)
+                .padding(.top, TVLook.pageTop)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) { column }
+                    .frame(width: TVLook.columnWidth, alignment: .leading)
+                    .padding(.leading, Self.room)
+            }
+            .contentMargins(.top, TVLook.pageTop, for: .scrollContent)
+            .contentMargins(.bottom, TVLook.foot, for: .scrollContent)
+            .padding(.leading, TVLook.column - TVLook.side - TVLook.hero - Self.room)
+            .focusSection()
+        }
     }
 }
 

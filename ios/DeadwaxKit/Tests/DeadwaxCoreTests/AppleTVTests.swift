@@ -36,6 +36,10 @@ import Testing
             ("ArtistPage.playsLine", ArtistPage.playsLine(albums: 3, inHand: 2, settled: true)),
             ("Home", [TVWords.home, PinWords.pinned, PinWords.artist, LibraryWords.recentlyAdded,
                       TVWords.recentlyPlayed].joined(separator: " ")),
+            ("Playlists", (PlaylistGroup.allCases.map(TVWords.heading)
+                + [TVWords.playlistEmpty, PlaylistWords.playlistsEmpty, PlaylistWords.offlineList, PlaylistWords.offlinePage,
+                   PlaylistWords.playlistGone, PlaylistWords.listFailed(""), PlaylistWords.openFailed(""),
+                   PlaylistWords.refreshFailed(""), PlaylistRules.hiddenWords(2)]).joined(separator: " ")),
         ]
     }
 
@@ -166,6 +170,33 @@ import Testing
         #expect(TVWords.artistFacts([album("a", yours: true)], personal: true) == "1 album in your library")
         #expect(TVWords.artistFacts([album("b", yours: false)], personal: true) == "1 album in the collection")
         #expect(TVWords.artistFacts([], personal: true).isEmpty)
+    }
+
+    /// (T4) Under a playlist's name: how many songs and how long, of the songs once they are here - and ahead of them whose
+    /// it is, when that is somebody else.
+    @Test func aPlaylistsFactsSayWhoseOnlyOfSomebodyElses() {
+        func playlist(mine: Bool = true, editable: Bool = true, owner: String = "ada", isPublic: Bool = false) -> Playlist {
+            Playlist(id: "p", name: "Late", songCount: 26, duration: 5880, owner: owner, isPublic: isPublic, mine: mine,
+                     editable: editable)
+        }
+        let songs = [Song(id: "a", duration: 221), Song(id: "b", duration: 308)]
+        #expect(TVWords.playlistFacts(nil, songs: nil).isEmpty)
+        #expect(TVWords.playlistFacts(playlist(), songs: nil) == "26 songs \u{00B7} 1h 38m", "what its tile knew")
+        #expect(TVWords.playlistFacts(playlist(isPublic: true), songs: songs) == "2 songs \u{00B7} 9 min")
+        #expect(TVWords.playlistFacts(playlist(editable: false), songs: songs) == "2 songs \u{00B7} 9 min", "from a file, theirs")
+        #expect(TVWords.playlistFacts(playlist(mine: false), songs: songs)
+            == "ada's \u{00B7} Shared with you \u{00B7} 2 songs \u{00B7} 9 min")
+        #expect(TVWords.playlistFacts(playlist(mine: false, owner: ""), songs: [])
+            == "Somebody's \u{00B7} Shared with you \u{00B7} 0 songs")
+    }
+
+    /// (T4) The groups' headings and an empty playlist's words are the phone's: the folded row's without its count, and the
+    /// first sentence without how to add a song.
+    @Test func playlistsWordsAreThePhones() {
+        #expect(PlaylistGroup.allCases.map { TVWords.heading($0).titled } == ["Yours", "Shared with You", "From Files"])
+        #expect(PlaylistWords.files(3) == TVWords.heading(.files) + " (3)")
+        #expect(PlaylistWords.playlistEmpty.hasPrefix(TVWords.playlistEmpty + " "))
+        #expect(PlaylistWords.playlistsEmpty == "No playlists yet.")
     }
 
     /// (T1) The pressing under an album's cover: the first of its folders that says one.

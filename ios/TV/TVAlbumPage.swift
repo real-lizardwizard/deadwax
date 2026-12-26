@@ -30,28 +30,15 @@ struct TVAlbumPage: View {
     private var songs: [Song] { model.gone ? [] : model.songs }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 0) {
+        TVSongsPage {
             held
-                .frame(width: TVLook.hero, alignment: .leading)
-                .padding(.leading, TVLook.side)
-                .padding(.top, TVLook.pageTop)
-            // begins short of the column by the room Play's ring takes, which a scroll view would cut off
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    heading
-                    buttons
-                        .padding(.top, TVLook.playAbove)
-                        .padding(.bottom, TVLook.playBelow)
-                    TVAlbumSongs(songs: songs, headings: model.headings, artist: model.album?.artist, play: play(at:))
-                    missing
-                }
-                .frame(width: TVLook.columnWidth, alignment: .leading)
-                .padding(.leading, Self.room)
-            }
-            .contentMargins(.top, TVLook.pageTop, for: .scrollContent)
-            .contentMargins(.bottom, TVLook.foot, for: .scrollContent)
-            .padding(.leading, TVLook.column - TVLook.side - TVLook.hero - Self.room)
-            .focusSection()
+        } column: {
+            heading
+            buttons
+                .padding(.top, TVLook.playAbove)
+                .padding(.bottom, TVLook.playBelow)
+            TVAlbumSongs(songs: songs, headings: model.headings, artist: model.album?.artist, play: play(at:))
+            missing
         }
         .defaultFocus($onPlay, true)
         .task(id: key) { await load() }
@@ -63,8 +50,6 @@ struct TVAlbumPage: View {
         .onDisappear { player.albumLeft(id: route.id) }
     }
 
-    private static let room: CGFloat = 40
-
     private func load() async {
         model.online = reachability.online
         await model.load(key: key, client: server.client, personal: server.access.hasLibrary, player: player, downloads: nil,
@@ -73,21 +58,17 @@ struct TVAlbumPage: View {
 
     /// The cover's column: the cover, whose the album is, its pressing - and why a play failed, as this page has no bar to
     /// say it on.
-    private var held: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            TVCover(id: model.coverArt, side: TVLook.hero, pixels: CoverSize.hero)
-                .padding(.bottom, TVLook.heroWords - 6)
-            if model.badgeShown { TVWhose(words: model.mine.badge, yours: model.mine.yours == true) }
-            if let edition = TVWords.edition(model.store) {
-                Text(edition)
-            }
-            if let said = player.errorLine ?? player.notice {
-                Text(said)
-                    .foregroundStyle(DWPalette.amberText)
-            }
+    @ViewBuilder private var held: some View {
+        TVCover(id: model.coverArt, side: TVLook.hero, pixels: CoverSize.hero)
+            .padding(.bottom, TVLook.heroWords - 6)
+        if model.badgeShown { TVWhose(words: model.mine.badge, yours: model.mine.yours == true) }
+        if let edition = TVWords.edition(model.store) {
+            Text(edition)
         }
-        .font(TVType.text(.line))
-        .foregroundStyle(DWPalette.t2)
+        if let said = player.errorLine ?? player.notice {
+            Text(said)
+                .foregroundStyle(DWPalette.amberText)
+        }
     }
 
     private var heading: some View {

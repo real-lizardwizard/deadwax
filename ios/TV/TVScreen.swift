@@ -160,14 +160,16 @@ enum TVMeasure {
 /// What went wrong and what to do about it, in a listener's words - and the error's own under it for whoever runs deadwax.
 struct TVProblem: View {
     let line: ErrorWords.Line
+    /// What the page says of it, where it has a sentence of its own ("Couldn't list your playlists. ...").
+    var saying: (String) -> String = { $0 }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(line.said)
+            Text(saying(line.said))
             if let detail = line.detail { TVWhoever(words: detail) }
         }
-        .onAppear { Notice.announce(line.said) }
-        .onChange(of: line) { _, new in Notice.announce(new.said) }
+        .onAppear { Notice.announce(saying(line.said)) }
+        .onChange(of: line) { _, new in Notice.announce(saying(new.said)) }
     }
 }
 
