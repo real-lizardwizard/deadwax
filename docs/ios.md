@@ -90,12 +90,13 @@ last and what you played last; Albums is your albums as covers, six across, in t
 its cover, its facts, **Play**, **Shuffle** and its songs, with no gap between them. Artists is your artists the same way,
 and an artist's page has their albums, **Play** and **Shuffle** of all of them and, where Last.fm is set up, the **Top Songs**
 of theirs you have. The remote's Play/Pause works on every page, and its Back goes to the bar, and from the bar out of the
-app. Now Playing, lyrics, playlists and search are still to come. It doesn't pick up or change what your phone
-was playing, and opening an album on it leaves the album's New mark as it was. It comes by TestFlight: its first build, on
+app. A play opens **Now Playing**: the cover, the song, a bar to move along it and five keys - and with nothing pressed for
+ten seconds, only the cover and the song's name. The queue, lyrics, playlists and search are still to come. It doesn't pick
+up or change what your phone was playing, and opening an album on it leaves the album's New mark as it was. It comes by TestFlight: its first build, on
 25 Dec, was one plain screen that signs in and plays. **Nobody has
 said it runs yet**: the checks of [that build](#the-apple-tvs-first-build-1384-1400), of [its own
-screens](#the-apple-tvs-own-screens-1401-1418), of [its artists](#the-apple-tvs-artists-1419-1427) and of [its
-Home](#the-apple-tvs-home-1428-1435) say what to look for.
+screens](#the-apple-tvs-own-screens-1401-1418), of [its artists](#the-apple-tvs-artists-1419-1427), of [its
+Home](#the-apple-tvs-home-1428-1435) and of [its Now Playing](#the-apple-tvs-now-playing-1436-1450) say what to look for.
 
 The app talks only to deadwax, never to Navidrome, through deadwax's own routes, so the phone never
 needs the Navidrome account deadwax itself uses. With logins on, you sign in with your own Navidrome
@@ -13419,11 +13420,13 @@ Nothing but an Apple TV can say, and the pages after these are built on them.
   artists (each song has its own under it) and one with a very long name. The same facts as your phone's page of it.
 - **1408 Playing from it.** **Not done yet - nobody has seen this.** The remote is on **Play** as the page opens. Press
   it: the album from its first song. Press **Shuffle**: another order. Press a song further down: the album from there
-  on. The song playing is purple in the list. Go down a long album to its end, then back up to Play: the name is in
+  on. (From the build with [Now Playing](#the-apple-tvs-now-playing-1436-1450) each of these opens it: press Back for the
+  album.) The song playing is purple in the list. Go down a long album to its end, then back up to Play: the name is in
   sight again at the top.
 - **1409 The song playing.** **Not done yet - nobody has seen this.** While something plays its cover, title and artist
   are at the right end of the bar. Move there and press: a page with its cover, large, its title, its artist and album,
-  and **Pause**. Press Pause, then Play. Back is the bar.
+  and **Pause** (since [Now Playing](#the-apple-tvs-now-playing-1436-1450), that screen). Press Pause, then Play. Back is
+  the bar.
 - **1410 Play/Pause, everywhere.** **Not done yet - nobody has seen this.** Press the remote's own Play/Pause once on
   each: the covers, the bar, an album's page, the song playing's page, Settings, and with the order's list open. Each
   time it stops, or goes on, once. **If a press seems to do nothing, or stops and starts at once, say on which page.**
@@ -13475,8 +13478,8 @@ nobody has seen any of it.** All on the Apple TV unless they say otherwise.
   the last and back: they move along, and the outline is never cut off. Press one: its page. Back: the artist, on that album.
 - **1423 Top Songs.** (With a Last.fm key set on your deadwax.) **Not done yet - nobody has seen this.** Under the albums, the
   songs of theirs Last.fm says are played most, only those you have - each with its cover, its album and its length - and
-  "From Last.fm" under them. Press the third: it plays, then the ones after it. Move off it: the one playing is purple. The
-  same songs, in the same order, as Top Songs on your phone without the ones you don't have. An artist Last.fm doesn't know
+  "From Last.fm" under them. Press the third: it plays, then the ones after it. Back on this page, move off it: the one playing
+  is purple. The same songs, in the same order, as Top Songs on your phone without the ones you don't have. An artist Last.fm doesn't know
   has no Top Songs.
 - **1424 From an album to its artist.** **Not done yet - nobody has seen this.** Open an album: the remote is on **Play**,
   not on the artist's name over it, which is purple. Go up to the name and press it: the artist's page. Press Back: the
@@ -13515,7 +13518,7 @@ nobody has seen any of it.** All on the Apple TV unless they say otherwise.
 - **1431 Recently Played.** **Not done yet - nobody has seen this.** The albums you played last on anything that uses your
   account, the last first, each once. Play an album from Albums for a few songs and go to Home: it is first.
 - **1432 It doesn't move under you.** **Not done yet - nobody has seen this.** Press the fourth album of Recently Played,
-  play two or three songs of it and press Back: Home, on that same album, still fourth. Go up to the bar: now it is first.
+  play two or three songs of it and press Back until you are Home: on that same album, still fourth. Go up to the bar: now it is first.
 - **1433 Back to the front.** **Not done yet - nobody has seen this.** Leave deadwax by the TV button on Home, play something
   on your phone for a few songs, and open deadwax again: within a moment Recently Played has it.
 - **1434 Home out of reach.** **Not done yet - nobody has seen this.** With Home open, take the Apple TV off its network and
@@ -13525,6 +13528,62 @@ nobody has seen any of it.** All on the Apple TV unless they say otherwise.
   press Try Again: the words go, and Recently Played comes.
 - **1435 Albums and an artist's page are as they were.** **Not done yet - nobody has seen this.** Their covers and rows are
   drawn by pieces Home now shares. Look again at 1401, 1404 and 1422.
+
+#### The Apple TV's Now Playing (1436-1450)
+
+deadwax for Apple TV from the build where pressing **Play** opens the song's own screen, with any deadwax 3.0 or later. **Not
+verified anywhere yet, and nobody has seen any of it, nor any Apple TV screen before it.** The remote in your hand; all on the
+Apple TV unless they say otherwise.
+
+- **1436 A play opens it.** **Not done yet - nobody has seen this.** On an album's page press **Play**: the music starts, and
+  its own screen comes over the page - the cover large on the left; the title, "Artist — Album" in purple and a line like "1
+  of 11 · FLAC 16/44.1" on the right; a bar across the screen with how far in and how much is left; and five keys under it.
+  The remote is on the middle one, **Pause**. Press Back: the album, with the remote on Play. The same from **Shuffle**, from
+  a song further down, from an artist's Play and Shuffle, and from one of their Top Songs: Back is always on what you pressed.
+- **1437 The remote's own Play/Pause opens nothing.** **Not done yet - nobody has seen this.** On an album's page with
+  something playing, press the remote's Play/Pause: it pauses, and you are still on the album.
+- **1438 The keys.** **Not done yet - nobody has seen this.** Left to right: Shuffle, Previous, Play or Pause, Next, Repeat.
+  Previous a few seconds into a song goes to its start, and again to the song before. Next goes on. Shuffle on is purple; off
+  is the album's order again. Repeat once is purple (everything), twice has a 1 on it (this song), three times is off. On the
+  last song with Repeat off, Next is dimmed: the remote can still be on it, and pressing it does nothing.
+- **1439 Along the song.** **Not done yet - nobody has seen this.** Go up from the keys: the bar has the outline. Press right
+  three times, quickly: the times move 10 seconds at each press while the song plays on, and about half a second after the
+  last press the sound is there, once - a short silence as it goes is expected. Left goes back the same way. Say if one press
+  ever moves 20, or if left or right takes the remote off the bar.
+- **1440 Held.** **Not done yet - nobody has seen this.** On the bar press right and hold it: after half a second it goes on by
+  itself, nearly a minute of the song for every second you hold, and stops a second before the song's end. Let go: the
+  sound follows once. Held on past the song's end, the next song plays from its start. Hold left: back to the start. **Say if holding does nothing, or if it goes on after you let go** -
+  tvOS doesn't say how it hands a held press over, so this is the one here I am least sure of.
+- **1441 Up and down.** **Not done yet - nobody has seen this.** From the bar, down is Play or Pause, whichever key you came
+  up from. Paused, move along the song and wait: the bar stays where you put it. Press Play: it plays from there.
+- **1442 It goes quiet.** **Not done yet - nobody has seen this.** With a song playing, put the remote down. After ten seconds
+  there is only the cover, larger, the title, the artist and album, and a thin purple line along the foot. Press anything -
+  a key's middle, a direction, Back: the screen is back as it was, the remote where it was, and nothing else happened: no
+  pause, no skip, not the page before. It stays quiet from one song into the next.
+- **1443 Play/Pause while it is quiet.** **Not done yet - nobody has seen this.** Press the remote's Play/Pause: the music
+  pauses and the screen is back. Paused, it never goes quiet, however long you leave it.
+- **1444 The screen saver.** **Not done yet - nobody has seen this.** Leave it playing until the Apple TV's own screen saver
+  comes, as it always has: the music goes on. Press anything: deadwax again.
+- **1445 A cover that isn't square.** **Not done yet - nobody has seen this.** Play an album whose cover is wider or taller
+  than a square (one scanned with its strip, say): the whole of it is there, not stretched and nothing cut off, on this screen
+  and when it is quiet.
+- **1446 From the sofa.** **Not done yet - nobody has seen this.** From where you sit: can you read the line under the artist,
+  and the two times? A very long title is cut off with "…". Nothing touches the edges of the screen.
+- **1447 VoiceOver.** **Not done yet - nobody has seen this.** With VoiceOver on, each key says its name and what it is set
+  to, and the bar "Position in the song" with "1:20 of 4:05". It never goes quiet.
+- **1448 deadwax goes away while it plays.** **Not done yet - nobody has seen this.** Play an album, and in its second song
+  take the Apple TV off its network. The song goes on for as much of it as had come, perhaps to its end; then the music stops
+  **on that song or one of the next two** (the song after is fetched ahead, so it may play too) **and goes no further**: no run
+  of songs skipped. In place of the line under the artist it says why ("Not on this Apple TV - it plays once deadwax is back.", or "The connection dropped while this song was loading."),
+  and the screen isn't quiet.
+- **1449 And comes back.** **Not done yet - nobody has seen this.** Still off the network, press Play: a moment at most, and it
+  says the same. Put the network back, wait until the Apple TV says it is connected, and press Play once: within three
+  seconds or so the song plays, from where it stopped, and the line under the artist is its own again. It never starts by
+  itself before you press - nor if you leave for the Home Screen straight after pressing Play.
+- **1450 The phones and the Mac skip as they did.** (All three.) **Not done yet - nobody has seen this.** What happens when a
+  song can't be had is shared, and was changed for the Apple TV alone. After their next build, in airplane mode (or off the
+  network) with an album only partly downloaded: a song that isn't there is skipped, said in the notice, and the next one you
+  have plays. On Green Anole, then on Ethan's phone (or "not done yet"), then the Mac.
 
 ## What it can't do yet
 

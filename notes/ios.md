@@ -46791,3 +46791,63 @@ library's folders. It is not worth a model for (App Design, 25 Dec).
 - **None of it has run on an Apple TV** (docs/ios.md, checks 1428-1435). Least sure: that a press down brings the next row in
   with its heading (1428); that the remote is back on the album its page was opened from, and the row still in its order
   (1432); and that the first tile is where a press down from the bar lands, not the one nearest under the word pressed (1428).
+
+## The Apple TV, T2: Now Playing, slice A (25 Dec)
+
+**The song's own screen** (tvNowPlaying.dc.html, tvNowPlayingQuiet.dc.html; App Design's rulings of 25 Dec): the cover, the
+song, its artist and album and the player bar's own facts, a meter and five keys. `TVNowPlaying` (ios/TV) takes the place of
+T1's plain page. PlayerModel, the engine and the words are the phone's.
+
+- **A play begun by Select opens it**, over the page it was pressed on (`AppNavigation.played`): an album's Play, Shuffle and
+  songs, an artist's, a Top Song. The play is made first, in the press; the page opens only if there is a queue then - an engine
+  that couldn't be made keeps none, and the page pressed on says why. The remote's Play/Pause opens nothing.
+- **The keys** are the phone's row: the same calls, words and dimming. One that can do nothing is dimmed and keeps the remote,
+  as every button here since T1. Their shapes are the drawing's own (`TVGlyph`): the app's SharpSymbol isn't among the files the
+  TV builds, and adding one changes the project file.
+- **The meter is a stop of its own.** Left and right are 10 seconds a press (Core's `TVMove`); the times follow each press,
+  and the sound follows once, 0.6 s after the last - an engine's seek stops the song and opens it again, so one a press would be
+  a run of gaps. Presses add to where the last one got to, not to where the song has played on to. Right stops a second short
+  of the end; a song that changes meanwhile drops them; Select, or leaving the screen, makes the seek at once.
+- **Held**, it goes on by itself, 10 seconds every fifth of one. SwiftUI hands over a press's move and never its end, so the
+  window listens for the remote's arrows while the meter has the remote (`TVArrowHold`: presses alone, never a thumb resting on
+  its touch surface), and a hold's steps are ours: whatever repeats tvOS sends meanwhile are left out. The sound waits for the
+  arrow to be let go, and a hold stays in the song it began in: past its end the next song isn't moved through.
+- **Quiet** (Core's `TVQuiet`): ten seconds with no press while a song plays, and only the cover, larger, the song and a thin
+  line of its progress are left. The whole screen is then one stop, which the remote is put on and brought back from by name
+  (`TVNowStop.quiet`) rather than left for tvOS to place, so any press, move or Back is the way back and does nothing
+  else; Play/Pause is the page's own as on every page, and paused the screen is back. Never while paused, nor with VoiceOver on,
+  whose user would lose the keys they were reading. The idle timer is as T0 left it: tvOS's own screen saver still comes.
+- **The cover is whole, whatever its shape** (`TVWholeCover`): every other cover in the apps fills its square and is cut off at
+  the edges (PictureFill.swift). It is CoverImage's own picture, asked for at the album page's size, read back through
+  ShownCover - so one copy serves both pages.
+- **deadwax out of reach: it stops, and Play asks first** (Core's `OfflinePlay.waits(on:)`, true for the TV alone). Until this
+  slice the TV was never told of deadwax's reach, so a lost deadwax mid-album was one retry a song and then a skip, all the way
+  down the queue. Now `PlayerModel.connect` is called with no downloads, and three things differ there: a song not to be had is
+  never passed over, even for a later one whole in the stream cache; a song whose loading dropped twice stops the queue too; and
+  Play, only while deadwax is marked out of reach and the song isn't whole in hand, asks for deadwax first - Reachability's own
+  probe, 3 s at most, where the next of its own may be 30 s off - then plays or says why. Nothing starts but by a press: leaving
+  the app calls the ask off, or its answer could start the music over another app. A Play from Siri or an iPhone while the song
+  still sounds asks nothing. A song that can't be read is still passed over, as on the phone. The song after the one playing is
+  fetched ahead, so it too may play before the stop.
+- **Shared with the phone and the Mac:** Core's TVNow.swift, which neither uses; `OfflinePlay.after` and
+  `PlayerWords.afterEngineFailure`, which take the device and answer the phone and the Mac as before in every case
+  (AppleTVTests); PlayerModel's `resume`, which for them is the same lines under another name; `movedToBackground`, which calls off an ask
+  neither ever makes; and `connect`, whose downloads may be none.
+- **Left as it is, on all three:** with Navidrome down and deadwax up, deadwax answers each song with an error, and the player goes
+  on along the queue song by song. A fault to look at on its own (App Design, 25 Dec).
+
+### Not verified
+
+- **None of it has run on an Apple TV** (docs/ios.md, checks 1436-1450). Least sure: a press held (1440) - whether the window hears
+  the arrows while SwiftUI's button has the remote, and whether tvOS hands a move over as the press begins or as it ends, which
+  would add one step after a hold; that left and right leave the remote on the meter (1439); that down from it lands on Play
+  or Pause (1441); and that Back is on what was pressed (1436).
+- How the meter's 30 redraws a second sit with an Apple TV HD.
+- That Back, while it is quiet, is the page's before the pages' own (1442): T1 used that command at the root alone.
+
+### Known, and left
+
+- A press that moves nothing (left on Shuffle, down from a key) isn't heard, so it doesn't begin quiet's ten seconds again: the
+  next press brings the screen back. Hearing it takes a move command on every key, which may hold the remote on that key - worse,
+  and not to be settled without an Apple TV.
+- "Not on this Apple TV - it plays once deadwax is back." is the phone's sentence; there as here it takes a press.
