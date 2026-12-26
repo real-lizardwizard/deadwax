@@ -47049,3 +47049,46 @@ App Design's rulings of 26 Dec (deadwax-plans/tvos-t4-start-note.md, section 7);
 **NOT verified**: nothing here has been seen on an Apple TV (docs/ios.md, checks 1497-1509). Least sure: whether the binding changes
 with each letter under the system's keyboard or only as it closes (either way the answer comes); what tvOS draws of its own on a
 plain field with the remote on it; and where down goes from the field and right from a tile, with two scroll views side by side.
+
+## The Apple TV, T5: Settings and the sign-in (26 Dec)
+
+Two slices, one landing: A Settings (ios/TV/TVSettings.swift over Core's TVSettingsLines), B the sign-in (TVSignIn.swift over
+Core's TVSignInPress). App Design's rulings of 25 and 26 Dec (deadwax-plans/tvos-t5-start-note.md, sections 3 and 7); the drawings
+are tvSettings.dc.html and tvSignIn.dc.html.
+
+- **A row and what it is.** Rows at the left, and at the right the words of the one under the remote. Every row is a stop, the facts
+  too, or their words could never be read; Select does something on three (Change Address, Sign Out, Normalization). The words are
+  the phone's where it has them, all of them Core's. A row's words are also its accessibility hint.
+- **Normalization** is the phone's four in its order, Select going round, set by PlayerModel's own setter: from the next thing
+  played, the song playing left alone. One sentence isn't the phone's whole: Automatic's names a song added with Add to Queue,
+  which a TV has no button for, so that clause is dropped (`TVWords.levels`, a test holding the other three to the phone's).
+- **Change Address keeps you.** A sign-in still good opens the app as whose it is, whatever name is typed: the press's check gets a
+  200, not an ask, so nothing may be sent. Said beside the row (the review): to sign in as somebody else, sign out first.
+- **Sign Out asks**, at the right in the words' place, the remote on Cancel: an address and a password are slow to type back.
+  Cancel is the first of the two, nearest the rows, so a move left leaves the question and never lands on Sign Out (the review).
+  Cancel, Back, a move back among the rows and the bar each let go of it. The flag is AppNavigation's, as the order's list is, so the
+  frame can close it as the bar gets the remote. Change Address doesn't ask: nothing is lost by it.
+- **T0's Debug line is gone**: its facts are Sound Out's row and words (`TVWords.outputFacts`), read again each second by a
+  TimelineView round those texts alone. `DebugWords.tvLine` went with it.
+- **The rule of the sign-in** (App Design): the name and password go only to an address that has just answered as deadwax and asked
+  for a sign-in, in that same press's own check. `TVSignInPress.run` is that order and nothing else, tested with each answer; the page
+  has one caller of ServerModel.signIn, inside its `send`. The check is the phone's Check (`checkAddress`), whose answer `launch`
+  then says. Over the app, where the address in use isn't typed, it is /health and then /me under the ended session: a 401 is the
+  ask, a 200 lets the sign-in go, anything else is said.
+- **No Check button.** A changed address is asked as the keyboard is done with it, or as the remote leaves it; an unchanged one isn't.
+  With logins off, or a session still good, Sign In's own check is the way in, so an empty name is said only after it.
+- **One ask at a time.** Two Checks at once each drop the other's answer (ServerModel's `asks`), and a press that crossed the
+  address's own would have ended with nothing sent and nothing said. The one still out is called off and waited out first.
+- **The version** beside "answered" is `ServerModel.answeredVersion`, kept from the /health answer Check always had: the one line T5
+  adds to the phone's models. It isn't drawn over red words: a failed check leaves the launch as the last one had it. A test holds that nothing of the phone's or the Mac's reads it. Launch asks only /me, so until an
+  address has been checked the mark is the phone's "deadwax answered".
+- **The gates are in the TV's own look** since this, on `tvPage()` as every page is: no button here is the system's, and `TVType.words`,
+  the plain screens' type, is gone. `TVField` is Search's field and the sign-in's; `TVGroup` a disc's heading and Settings'; `TVDot` an
+  album's mark and the address's.
+- **Where it isn't the drawing** (App Design, 26 Dec): four choices of Normalization, not three; Change Address is a row.
+  New words: "You stay signed in. To sign in as somebody else, sign out first.", "Sign Out?", "Signed In", "Off on the Apple TV" and the EQ's sentence, "Sound Out" and its sentence, this app's and the
+  server's sentences, "Address" and "Name".
+
+**NOT verified**: nothing here has been seen on an Apple TV (docs/ios.md, checks 1510-1527). Least sure: that the remote goes to
+Cancel as the question comes, and back to its row; that tvOS leaves the address's focus only once its keyboard is done; and that a
+press down from the bar's far end finds the rows at the left.

@@ -98,7 +98,8 @@ ten seconds, only the cover, the song's name and, with synced lyrics, the line b
 **History**: press a song there and
 it plays, with nothing dropped. What you play there joins your play history, and History goes on back through everything you
 have played, on any of your devices. **Search** looks through what **Albums** shows: your library, or everyone's on **All**; it
-finds nothing you'd still have to get. It opens with
+finds nothing you'd still have to get. **Settings** says who is signed in and where, has **Change Address**, **Sign Out** and
+**Normalization**, and says what each row is beside it. It opens with
 what you last played on your phone, your Mac or the web, paused where you left it, and they pick up what you played on it.
 Opening an album on it leaves the album's New mark as it was. It comes by TestFlight: its first build, on 25 Dec, was one plain
 screen that signs in and plays. **Nobody has said it runs yet**: the checks of [that build](#the-apple-tvs-first-build-1384-1400), of [its own
@@ -106,7 +107,8 @@ screens](#the-apple-tvs-own-screens-1401-1418), of [its artists](#the-apple-tvs-
 Home](#the-apple-tvs-home-1428-1435), of [its Now Playing](#the-apple-tvs-now-playing-1436-1450), of [its
 Queue](#the-apple-tvs-queue-1451-1457), of [its play history](#the-apple-tvs-play-history-1458-1463), of [picking up where
 you were](#the-apple-tv-picks-up-where-you-were-1464-1469), of [its lyrics](#the-apple-tvs-lyrics-1470-1485), of [its
-playlists](#the-apple-tvs-playlists-1486-1496) and of [its Search](#the-apple-tvs-search-1497-1509) say what to look for.
+playlists](#the-apple-tvs-playlists-1486-1496), of [its Search](#the-apple-tvs-search-1497-1509) and of [its Settings and
+sign-in](#the-apple-tvs-settings-and-sign-in-1510-1527) say what to look for.
 
 The app talks only to deadwax, never to Navidrome, through deadwax's own routes, so the phone never
 needs the Navidrome account deadwax itself uses. With logins on, you sign in with your own Navidrome
@@ -13338,12 +13340,12 @@ code, never run on an Apple TV. All of these are on the Apple TV unless they say
 - **1385 Its icon.** **Not done yet - nobody has seen this.** On the Home Screen, a record with a purple label on near
   black; as you move onto it the record shifts in front of its ground. In the top row, the picture above the icons is the
   same record. A placeholder: only say if either is blank, cut off or blurred.
-- **1386 Signing in.** **Not done yet - nobody has seen this.** Type the address you open deadwax at, with `http://`, and
-  press **Check**: it says deadwax answered, and to sign in. Then your name and password, and **Sign In**: your albums. Try
-  a wrong password first: it says so, and the password is empty again. Say how typing was, and whether an iPhone nearby
-  offered to do it.
-- **1387 Nothing asked about the network.** **Not done yet - nobody has seen this.** Between Check and your albums, tvOS
-  asks nothing about your local network. Say if it does, with its words.
+- **1386 Signing in.** **Not done yet - nobody has seen this.** Type the address you open deadwax at, with `http://`
+  (and press **Check**, in a build that has it): it says deadwax answered. Then your name and password, and **Sign In**: your
+  albums. Try a wrong password first: it says so, and the password is empty again. Say how typing was, and whether an iPhone
+  nearby offered to do it.
+- **1387 Nothing asked about the network.** **Not done yet - nobody has seen this.** Between typing the address and your albums,
+  tvOS asks nothing about your local network. Say if it does, with its words.
 - **1388 Your albums.** **Not done yet - nobody has seen this.** The same albums as the phone's Library, in the order it
   opens with and under the same headers. Swipe down through them, to the end if you can: say if it stutters, jumps, or
   loses its place. Then add an album to your library on the phone, and leave the app for the Home Screen: a minute or more
@@ -13351,7 +13353,7 @@ code, never run on an Apple TV. All of these are on the Apple TV unless they say
 - **1389 One plays.** **Not done yet - nobody has seen this.** Press an album: its name and "Loading…" over the list, then its
   first song plays: on the right of the list, **Pause**, and under it the title and the artist. From any album, one move
   right is Pause and one move left is the list again. Press another album while the first is loading: only the second plays.
-  If nothing plays, read me the words on the right and the whole Debug line.
+  If nothing plays, read me the words on the right, and what 1393 asks for.
 - **1390 No gap.** **Not done yet - nobody has seen this.** The beep album, or one whose songs run into each other: let a
   song end by itself. The next begins with no gap, click or lost moment - as on the phone.
 - **1391 Play/Pause on the remote.** **Not done yet - nobody has seen this.** With the app in front press Play/Pause once:
@@ -13360,10 +13362,10 @@ code, never run on an Apple TV. All of these are on the Apple TV unless they say
 - **1392 Behind the Home Screen.** **Not done yet - nobody has seen this.** While it plays go to the Home Screen: the music
   goes on, into the next song too. Play/Pause works from there, and Control Center shows the song, its artist and its
   cover, with next and previous. If you use the Remote on an iPhone, the same there.
-- **1393 The Debug line.** **Not done yet - nobody has seen this.** At the bottom of the screen. Read it to me while a CD
-  album plays, then while a 24-bit 96 kHz (or higher) one does: "Output … kHz, buffer … ms (… frames)", then the song's own
-  rate, then the version. If a song ever wouldn't play, the line ends with why, and goes on saying it while others play: read
-  me that too. Say what the Apple TV plays through (the TV, a receiver, headphones), and its Settings > Video and
+- **1393 What it plays at.** **Not done yet - nobody has seen this.** In **Settings**, on **Sound Out** (in a build without
+  that row, the Debug line at the foot). Read it to me while a CD album plays, then while a 24-bit 96 kHz (or higher) one does:
+  the rate, "Buffer … ms (… frames)", then the song's own rate. If a song ever wouldn't play, "Last failure" and why are under
+  them, and stay while others play: read me that too. Say what the Apple TV plays through (the TV, a receiver, headphones), and its Settings > Video and
   Audio > Audio Format.
 - **1394 A long play.** **Not done yet - nobody has seen this.** Leave an album playing for an hour or more, the screen
   saver coming on: it plays to its end. Then put the Apple TV to sleep while it plays, and wake it: say what it did.
@@ -13383,7 +13385,7 @@ code, never run on an Apple TV. All of these are on the Apple TV unless they say
   them "Couldn't update this list - showing it as it was." and "Can't connect to deadwax. Check your connection.", with
   **Try Again** and **Change Address**. (Only if tvOS had cleared the app's files is it "Can't reach deadwax…" with those two
   and no albums.) Press Change Address: the sign-in, your address in it. Put the Apple TV back on its network and press
-  **Check**: your albums, the words gone. Nothing on either screen should tell you to do something with a phone.
+  **Sign In** with nothing typed: your albums, the words gone. Nothing on either screen should tell you to do something with a phone.
 - **1399 VoiceOver.** **Not done yet - nobody has seen this.** With VoiceOver on: each field and button says its name, an
   album its name and artist, and Play or Pause which it will do.
 - **1400 The phones and the Mac are as they were.** (All three.) **Not done yet - nobody has seen this.** Code they share
@@ -13443,10 +13445,10 @@ Nothing but an Apple TV can say, and the pages after these are built on them.
   time it stops, or goes on, once. **If a press seems to do nothing, or stops and starts at once, say on which page.**
 - **1411 Settings.** **Not done yet - nobody has seen this.** Who you're signed in as, the address, **Change Address**,
   **Sign Out** and what signing out does. Press Change Address while something plays: the sign-in, your address in it,
-  the music still playing. Press **Check**: back in the app. Then Sign Out: the music stops and the sign-in is there;
+  the music still playing. Press **Sign In** with nothing typed: back in the app. Then Sign Out: the music stops and the sign-in is there;
   sign in again: your albums. (With logins off there is no Sign Out.)
-- **1412 The Debug line.** **Not done yet - nobody has seen this.** It is at the foot of Settings now. Read it to me
-  while a CD album plays, then while a 24-bit 96 kHz (or higher) one does, as in 1393.
+- **1412 What it plays at.** **Not done yet - nobody has seen this.** In Settings now, as 1393 says: while a CD album
+  plays, then while a 24-bit 96 kHz (or higher) one does.
 - **1413 Out of reach.** **Not done yet - nobody has seen this.** Take the Apple TV off its network (as in 1398) and
   wait a minute. Leave the app and open it again: your albums are still there, with "Couldn't update this list - showing
   it as it was." and why over them, **Try Again** and **Change Address**. Press Try Again: the words stay, and the
@@ -13796,6 +13798,60 @@ nobody has seen any of it, nor any Apple TV screen before it.** The remote in yo
   new: "Search works once deadwax is back." and **Try Again**. Back on the network it searches by itself.
 - **1509 Leaving and coming back.** **Not done yet - nobody has seen this.** Go to Albums and back to Search: the words and what they
   found are still there. Sign out and in as somebody else: the field is empty.
+
+#### The Apple TV's Settings and sign-in (1510-1527)
+
+deadwax for Apple TV from the build whose Settings has three groups, You, Sound and About, with any deadwax 3.0 or later. **Not
+verified anywhere yet, and nobody has seen any of it, nor any Apple TV screen before it.** The remote in your hand. The sign-in
+comes last, so you sign out only once.
+
+- **1510 Three groups.** **Not done yet - nobody has seen this.** **Settings**: You, Sound and About down the left, nothing at the
+  right while the remote is on the bar. Down from the bar goes to your name. Every row can be moved to, and at the right is
+  what that row is, changing as you move. No words are cut off.
+- **1511 You.** **Not done yet - nobody has seen this.** Your name with its letter in a circle, the address under it and **Signed In**
+  at the end; then **Change Address** and **Sign Out** in purple. At the right of your name: your sign-in is kept, never your
+  password.
+- **1512 Normalization.** **Not done yet - nobody has seen this.** Press it again and again: By Song, By Album, Off, Automatic, the
+  words at the right changing each time. The song playing doesn't change; the next thing you play does. Close the app and open it
+  again: it is as you left it. Your phone's own is as it was.
+- **1513 Gapless and EQ.** **Not done yet - nobody has seen this.** Gapless says On, EQ says Off on the Apple TV, each with why at the
+  right. Select does nothing on either.
+- **1514 About.** **Not done yet - nobody has seen this.** **deadwax for Apple TV** has the version and build TestFlight shows. **Server**
+  has your deadwax's version, the one your phone's Settings shows. **Sound Out** has a rate, and at the right what 1393 asks for.
+- **1515 Change Address.** **Not done yet - nobody has seen this.** While something plays: the sign-in, your address in it, the music
+  going on. Press **Sign In** with nothing typed: back in the app. (Typing somebody else's name there changes nothing while you're
+  signed in: sign out first, as the words beside Change Address say.)
+- **1516 Sign Out asks.** **Not done yet - nobody has seen this.** Press it: at the right "Sign Out?", what it does, **Cancel** and
+  **Sign Out**, the remote on Cancel. Press Cancel: the question goes and the remote is back on the row. Open it again and press
+  Back: the same. Again, and move left: it goes too. Nothing was signed out.
+- **1517 Signing out.** **Not done yet - nobody has seen this.** Open it and press **Sign Out** beside Cancel: the music stops and the
+  sign-in is there, the address still in it, the remote on **Name**.
+- **1518 The sign-in.** **Not done yet - nobody has seen this.** "deadwax", one line under it, three fields each with its name over it,
+  and **Sign In** as wide as they are. The field the remote is on has a pale outline and purple round it, its words easy to read.
+- **1519 An address that is wrong.** **Not done yet - nobody has seen this.** Change the address to one with nothing at it (a wrong
+  last number) and close the keyboard: **Checking…** beside Address, then in up to ten seconds red words under Sign In say it
+  couldn't be reached. Nothing above the button moves.
+- **1520 The right one.** **Not done yet - nobody has seen this.** Type it back: "deadwax" and its version "answered" in green beside
+  **Address**, the red words gone, and the remote goes on to Name by itself.
+- **1521 Nothing typed.** **Not done yet - nobody has seen this.** Press Sign In with no name: "Type your user name and your password."
+- **1522 A wrong password.** **Not done yet - nobody has seen this.** The button says **Checking…**, then **Signing In…**; then that they
+  didn't work, the password empty and the name still there. Then the right one: your music.
+- **1523 In a hurry.** (Signed out.) **Not done yet - nobody has seen this.** Change the address to a wrong one, close the keyboard and
+  press Sign In at once, before anything is said: it says the address couldn't be reached. Never nothing at all.
+- **1524 Off the network.** (Signed out.) **Not done yet - nobody has seen this.** Take the Apple TV off its network and press Sign In
+  with your name and password typed: it says why, and what you typed is still there. Back on the network, press it again: your
+  music.
+- **1525 Signed out from elsewhere.** (Only if you were changing your password anyway.) **Not done yet - nobody has seen this.** While
+  the Apple TV plays, change your password on your phone. Within a few minutes, or as you open something, the sign-in comes with
+  why, the address there and not to be typed, and the song playing at its right: one move right is **Pause**. The music goes on.
+  Sign in with the new password: back in the app.
+- **1526 VoiceOver.** **Not done yet - nobody has seen this.** With VoiceOver on: each row of Settings says its name, what it is set to
+  and the words at its right (of Sound Out's, the first sentence only); "Sign Out?" is spoken with what it does; each field of the
+  sign-in says its name; what goes wrong is spoken.
+- **1527 The phones and the Mac are as they were.** (All three.) **Not done yet - nobody has seen this.** The screen that asks for
+  deadwax's address is shared code, and one line of it was added to. After their next build you're still signed in on each, and
+  with logins off, or signed out, **Check** says what it did. On Green Anole, then on Ethan's phone (or "not done yet"), then the
+  Mac.
 
 ## What it can't do yet
 
