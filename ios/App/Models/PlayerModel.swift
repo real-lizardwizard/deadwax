@@ -727,15 +727,16 @@ final class PlayerModel {
     ///
     /// And the player offline (7.3): a song not on this phone isn't streamed while deadwax can't be reached - its open
     /// fails at once - and is passed over to the next song here, or stopped on (OfflinePlay); nothing is prefetched.
-    /// The Apple TV has no downloads and wires in deadwax's reach alone.
-    func connect(downloads: DownloadModel?, reachability: Reachability) {
+    /// The Apple TV has no downloads: its plays that can't be sent are kept by `plays`, in their place.
+    func connect(downloads: DownloadModel?, plays: (any PlaysKept)? = nil, reachability: Reachability) {
         self.downloads = downloads
         self.reachability = reachability
         reachability.whenChanged { [weak self, weak reachability] in
             self?.link?.reach.online = reachability?.online ?? true
         }
         reporter.online = { [weak reachability] in reachability?.online ?? true }
-        reporter.keep = { [weak downloads] songID, timeMs in downloads?.keepPlay(songID: songID, timeMs: timeMs) }
+        let plays = plays ?? downloads
+        reporter.keep = { [weak plays] songID, timeMs in plays?.keepPlay(songID: songID, timeMs: timeMs) }
         book.reachable = { [weak reachability] in reachability?.online ?? true }
         book.kept = { [weak downloads] album in downloads?.keptLoudness(album) }
         stations.connect(downloads: downloads, reachability: reachability)

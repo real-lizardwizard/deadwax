@@ -55,7 +55,8 @@ final class HistoryModel {
 
     @ObservationIgnored private let server: ServerModel
     @ObservationIgnored private let reachability: Reachability
-    @ObservationIgnored weak var downloads: DownloadModel?
+    /// Where the starts and the newest page are kept: the downloads' store on the iPhone and the Mac, TVKeeper on the Apple TV.
+    @ObservationIgnored weak var downloads: (any PlaysKept)?
     /// This run's own starts (the newest 500) and the continuation a queue put back set.
     @ObservationIgnored private var outbox = HistoryOutbox()
     /// The newest page kept on this phone, drawn until a page comes.
