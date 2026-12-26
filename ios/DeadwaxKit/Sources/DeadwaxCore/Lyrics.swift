@@ -488,11 +488,30 @@ public struct LyricsHold: Sendable, Equatable {
 
 // MARK: - the Apple TV's own (T3 - notes/ios.md "The Apple TV, T3: lyrics on Now Playing")
 
+/// What the Apple TV's Now Playing draws large of synced lyrics once it has gone quiet: the line being sung - more than one
+/// where two are sung at once - or a break's dots, with the line sung before and the two after. The breaks between those are
+/// passed over.
+public struct QuietLyrics: Sendable, Equatable {
+    public let before: String?
+    /// None in a break.
+    public let now: [String]
+    public let dots: Int
+    public let after: [String]
+}
+
 extension Lyrics {
     /// The line the remote goes to as it enters synced lyrics (App Design, 26 Dec): the one being sung; the next one sung, in
     /// a break or before any is; after the last, the last. Nil with no line to be on.
     public static func entered(_ lines: [LyricLine], _ lit: Lit) -> Int? {
         let from = lit.range?.first ?? 0
         return lines.indices.first { $0 >= from && sung(lines[$0]) } ?? lines.lastIndex { sung($0) }
+    }
+
+    /// `lines` as they are drawn (`withIntro`), and what is lit of them. Nil before any is lit: an intro too short for the dots.
+    public static func quiet(_ lines: [LyricLine], _ lit: Lit) -> QuietLyrics? {
+        guard let range = lit.range, range.first >= 0, range.first <= range.last, range.last < lines.count else { return nil }
+        return QuietLyrics(before: lines[..<range.first].last { sung($0) }?.text,
+                           now: lines[range.first ... range.last].filter { sung($0) }.map(\.text), dots: lit.dots,
+                           after: lines[(range.last + 1)...].filter { sung($0) }.prefix(2).map(\.text))
     }
 }

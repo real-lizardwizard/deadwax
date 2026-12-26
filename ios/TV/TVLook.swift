@@ -142,6 +142,15 @@ enum TVLook {
     static let quietCover: CGFloat = 720
     static let quietWords: CGFloat = 890
     static let quietLine: CGFloat = 4
+    static let quietColumn: CGFloat = 940
+    static let quietWidth: CGFloat = 860
+    /// The top of the line being sung, which stays where it is however many lines high the one before it is; and the room
+    /// between two: the drawing's bars are 44 apart, and a line of words has most of that over and under it.
+    static let quietSung: CGFloat = 424
+    static let quietGap: CGFloat = 18
+    static let quietDot: CGFloat = 18
+    /// From there to the foot kept clear of every page.
+    static let quietFoot: CGFloat = 596
     static let quietGround = Color(.sRGB, red: 8 / 255, green: 7 / 255, blue: 12 / 255)
 }
 

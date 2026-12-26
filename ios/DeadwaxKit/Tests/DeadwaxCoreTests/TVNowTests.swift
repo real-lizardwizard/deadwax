@@ -135,4 +135,17 @@ import Testing
         #expect(Lyrics.entered(Self.song, lit(99)) == 7, "after the last, the last")
         #expect(Lyrics.entered([], .unlit) == nil && Lyrics.entered([LyricLine(time: 0, text: "")], .unlit) == nil)
     }
+
+    @Test func quietShowsTheLineBeingSungWithTheOneBeforeAndTwoAfter() {
+        let quiet = { (at: Double) in Lyrics.quiet(Self.song, self.lit(at)) }
+        #expect(quiet(1) == QuietLyrics(before: nil, now: [], dots: 1, after: ["one", "two"]), "an intro is a gap")
+        #expect(quiet(7) == QuietLyrics(before: nil, now: ["one"], dots: 0, after: ["two", "three"]))
+        #expect(quiet(10) == QuietLyrics(before: "one", now: ["two"], dots: 0, after: ["three", "three too"]), "breaks passed over")
+        #expect(quiet(19) == QuietLyrics(before: "two", now: [], dots: 3, after: ["three", "three too"]))
+        #expect(quiet(21) == QuietLyrics(before: "two", now: ["three", "three too"], dots: 0, after: ["four"]))
+        #expect(quiet(25) == QuietLyrics(before: "three too", now: [], dots: 0, after: ["four"]), "too short a break for the dots")
+        #expect(quiet(31) == QuietLyrics(before: "four", now: [], dots: 0, after: []))
+        #expect(Lyrics.quiet(Self.song, .unlit) == nil && Lyrics.quiet([], Lit(range: LitRange(first: 0, last: 0), dots: 0)) == nil)
+        #expect(Lyrics.quiet([LyricLine(time: 0, text: "one")], lit(21)) == nil, "lit in the song before, for a moment")
+    }
 }

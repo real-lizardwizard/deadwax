@@ -755,7 +755,7 @@ def test_left_alone_now_playing_goes_quiet_and_any_press_only_brings_it_back():
     #? the screen stays under it, out of the remote's reach, and comes back as it was
     assert "screen(lines) .opacity(quiet.on ? 0 : 1) .disabled(quiet.on)" in page and "still: quiet.on)" in page
     #? the remote is put on the quiet screen and back, never left for tvOS to place; and where it was isn't forgotten meanwhile
-    assert "if quiet.on { TVQuietNow { quiet.pressed() }.focused($stop, equals: .quiet) }" in page
+    assert "if quiet.on { TVQuietNow(said: Lyrics.quiet(lines, lit)) { quiet.pressed() }.focused($stop, equals: .quiet) }" in page
     assert ".onChange(of: quiet.on) { _, on in stop = on ? .quiet : last }" in page
     assert "guard let now, now != .quiet else { return }" in page
     assert "last = now == .again ? (lyrics.showing ? .lyrics : .history) : now quiet.pressed()" in page
@@ -882,6 +882,19 @@ def test_back_in_a_panes_list_goes_to_its_word_and_the_next_one_leaves():
         re.findall(r"^    case (.+)$", body(tv_code()["TVNowPlaying.swift"], "enum TVNowStop: Hashable"), re.M))))
     assert stops == {"line", "playing", "row", "past", "again", "meter", "shuffle", "previous", "play", "next", "repeats", "lyrics",
                      "queue", "history", "clear", "quiet"}
+
+
+def test_quiet_draws_the_line_being_sung_whichever_pane_was_on():
+    """Ruling 7: with synced lyrics alone, Core's own account of them (TVNowTests), the line being sung always in one place."""
+    page, quiet, lines = struct("TVNowPlaying"), struct("TVQuietNow"), struct("TVQuietLines")
+    assert "Lyrics.clockRuns(shows: lyrics.showing || quiet.on," in page, "lit by the clock with the Queue on too"
+    assert "if let said { TVQuietLines(said: said) }" in quiet
+    assert "alignment: .bottomLeading)" in lines and ".lineLimit(nil)" in lines
+    assert lines.count(".fixedSize(horizontal: false, vertical: true)") == 2, "a long line before it is whole too"
+    look = tv_code()["TVLook.swift"]
+    number = {name: int(size) for name, size in re.findall(r"static let (\w+): CGFloat = (\d+)\b", look)}
+    assert number["quietSung"] + number["quietFoot"] == 1080 - number["foot"]
+    assert number["quietColumn"] + number["quietWidth"] <= 1920 - number["foot"]
 
 
 def test_now_playings_cover_is_whole():
@@ -1146,7 +1159,8 @@ def _points(value: str) -> list[float]:
 UNDRAWN = {"across", "choices", "pageTop", "foot", "hero", "heroWords", "column", "columnWidth", "playAbove", "playBelow",
            "face", "faceGap", "nameAbove", "playUnder", "byline", "playCover", "playColumn", "playWidth", "byLine", "meterTop",
            "timesAbove", "keysTop", "whole", "quietSide", "quietTop", "quietCover", "quietWords", "quietLine", "paneAbove",
-           "paneBelow", "wordGap", "lyricWrap", "lyricBreak", "lyricAnchor"}
+           "paneBelow", "wordGap", "lyricWrap", "lyricBreak", "lyricAnchor", "quietColumn",
+           "quietWidth", "quietSung", "quietGap", "quietDot", "quietFoot"}
 
 
 def test_every_size_is_the_drawings():

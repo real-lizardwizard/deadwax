@@ -47,10 +47,10 @@ struct TVNowPlaying: View {
                 .disabled(quiet.on)
                 .accessibilityHidden(quiet.on)
                 .defaultFocus($stop, last)
-            if quiet.on { TVQuietNow { quiet.pressed() }.focused($stop, equals: .quiet) }
+            if quiet.on { TVQuietNow(said: Lyrics.quiet(lines, lit)) { quiet.pressed() }.focused($stop, equals: .quiet) }
         }
         .background {
-            TVLitClock(lines: lines, runs: !lines.isEmpty && Lyrics.clockRuns(shows: lyrics.showing, playing: player.isPlaying,
+            TVLitClock(lines: lines, runs: !lines.isEmpty && Lyrics.clockRuns(shows: lyrics.showing || quiet.on, playing: player.isPlaying,
                                                                               covered: false, visible: scenePhase == .active)) {
                 lit = $0
             }
@@ -276,10 +276,12 @@ enum TVNowStop: Hashable {
     }
 }
 
-/// Left alone (tvNowPlayingQuiet.dc.html): the cover, the song, whose it is, and a thin line of its progress along the foot.
+/// Left alone (tvNowPlayingQuiet.dc.html): the cover, the song, whose it is, a thin line of its progress along the foot - and
+/// the line being sung, large, with synced lyrics, whichever pane was on.
 /// The whole screen is one stop: any press is `wake` and nothing else - but Play/Pause, whose toggle is the page's (tvPage):
 /// it pauses, and paused the screen is back.
 private struct TVQuietNow: View {
+    let said: QuietLyrics?
     let wake: () -> Void
 
     @Environment(PlayerModel.self) private var player
@@ -306,6 +308,7 @@ private struct TVQuietNow: View {
                 .frame(width: TVLook.quietCover, alignment: .leading)
                 .padding(.leading, TVLook.quietSide)
                 .padding(.top, TVLook.quietWords)
+                if let said { TVQuietLines(said: said) }
             }
             .overlay(alignment: .bottom) {
                 TVProgress { (part: CGFloat, _: Double) in
@@ -317,6 +320,46 @@ private struct TVQuietNow: View {
         }
         .buttonStyle(TVPlainStyle())
         .onMoveCommand { _ in wake() }
+    }
+}
+
+/// The line being sung, large, where it stays; the one before it over it, and the two after under it, dimmer. Each is as many
+/// lines high as it needs, and cut off at the foot of the screen.
+private struct TVQuietLines: View {
+    let said: QuietLyrics
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: TVLook.quietGap) {
+            Text(said.before ?? "")
+                .foregroundStyle(DWPalette.t3.opacity(DWPalette.off))
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(height: TVLook.quietSung - TVLook.quietGap - TVLook.quietTop, alignment: .bottomLeading)
+            VStack(alignment: .leading, spacing: TVLook.quietGap) {
+                if said.now.isEmpty {
+                    TVDots(count: said.dots, side: TVLook.quietDot)
+                        .frame(height: TVLook.titleLine)
+                } else {
+                    ForEach(said.now.indices, id: \.self) { (one: Int) in
+                        Text(said.now[one])
+                            .font(TVType.text(.title, .semibold))
+                            .foregroundStyle(DWPalette.selt)
+                    }
+                }
+                ForEach(said.after.indices, id: \.self) { (one: Int) in
+                    Text(said.after[one])
+                        .foregroundStyle(DWPalette.t3.opacity(one == 0 ? 0.7 : DWPalette.off))
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(height: TVLook.quietFoot, alignment: .topLeading)
+            .clipped()
+        }
+        .font(TVType.text(.brand))
+        .lineLimit(nil)
+        .multilineTextAlignment(.leading)
+        .frame(width: TVLook.quietWidth, alignment: .leading)
+        .padding(.leading, TVLook.quietColumn)
+        .padding(.top, TVLook.quietTop)
     }
 }
 
