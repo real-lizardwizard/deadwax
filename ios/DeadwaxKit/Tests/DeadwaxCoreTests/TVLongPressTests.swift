@@ -109,35 +109,35 @@ import Testing
     }
 
     @Test func aSongsAreTheDrawingsAndWhereItIsLeavesOut() {
-        #expect(choices(song()) == [.addToQueue, .startRadio, .goToAlbum, .goToArtist])
-        #expect(choices(song(), onAlbum: true) == [.addToQueue, .startRadio, .goToArtist], "as drawn, on its album's page")
-        #expect(choices(song(), onArtist: "acdc") == [.addToQueue, .startRadio, .goToAlbum], "on theirs")
+        #expect(choices(song()) == [.addToQueue, .addToPlaylist, .startRadio, .goToAlbum, .goToArtist])
+        #expect(choices(song(), onAlbum: true) == [.addToQueue, .addToPlaylist, .startRadio, .goToArtist], "as drawn, on its album's page")
+        #expect(choices(song(), onArtist: "acdc") == [.addToQueue, .addToPlaylist, .startRadio, .goToAlbum], "on theirs")
         #expect(choices(song(), onArtist: "guest").last == .goToArtist, "on somebody else's")
-        #expect(choices(song(album: nil, artistId: nil)) == [.addToQueue, .startRadio])
-        #expect(choices(song(album: "", artistId: "")) == [.addToQueue, .startRadio])
+        #expect(choices(song(album: nil, artistId: nil)) == [.addToQueue, .addToPlaylist, .startRadio])
+        #expect(choices(song(album: "", artistId: "")) == [.addToQueue, .addToPlaylist, .startRadio])
     }
 
     @Test func aRadioIsLastfmsAndNothingIsAddedOutOfReach() {
         for state in [LastfmState.off, .refused, .absent] {
-            #expect(choices(song(), lastfm: state, onAlbum: true) == [.addToQueue, .goToArtist])
+            #expect(choices(song(), lastfm: state, onAlbum: true) == [.addToQueue, .addToPlaylist, .goToArtist])
         }
         #expect(choices(song(), online: false) == [.goToAlbum, .goToArtist], "a TV keeps no songs")
         #expect(choices(song(artistId: nil), online: false, onAlbum: true).isEmpty, "nothing to open, then")
     }
 
     @Test func anAlbumsAreTheDrawingsAndAPlaylistHasNoArtist() {
-        #expect(TVChoice.album(artist: "joel", onArtist: nil) == [.play, .shuffle, .addToQueue, .goToArtist])
+        #expect(TVChoice.album(artist: "joel", onArtist: nil) == [.play, .shuffle, .addToQueue, .addToPlaylist, .goToArtist])
         #expect(TVChoice.album(artist: "joel", onArtist: "joel") == TVChoice.playlist)
-        #expect(TVChoice.album(artist: nil, onArtist: nil) == TVChoice.playlist && TVChoice.album(artist: "", onArtist: nil).count == 3)
-        #expect(TVChoice.playlist == [.play, .shuffle, .addToQueue])
+        #expect(TVChoice.album(artist: nil, onArtist: nil) == TVChoice.playlist && TVChoice.album(artist: "", onArtist: nil).count == 4)
+        #expect(TVChoice.playlist == [.play, .shuffle, .addToQueue, .addToPlaylist])
         //? known only once the album answers (a pin): under what was there, moving none of it
-        #expect(Array(TVChoice.album(artist: "joel", onArtist: nil).prefix(3)) == TVChoice.album(artist: nil, onArtist: nil))
+        #expect(Array(TVChoice.album(artist: "joel", onArtist: nil).prefix(4)) == TVChoice.album(artist: nil, onArtist: nil))
     }
 
     @Test func aSongWaitingIsPlayedNextOrRemovedAndOneHeardIsAdded() {
         #expect(TVChoice.waiting(next: false) == [.playNext, .remove])
         #expect(TVChoice.waiting(next: true) == [.remove], "it plays next already")
-        #expect(TVChoice.heard(online: true) == [.addToQueue] && TVChoice.heard(online: false).isEmpty)
+        #expect(TVChoice.heard(online: true) == [.addToQueue, .addToPlaylist] && TVChoice.heard(online: false).isEmpty)
     }
 
     /// Off a row that is about to leave the list: several can go one after another with no going back down it.
@@ -147,6 +147,59 @@ import Testing
         #expect(TVChoice.beside(2, of: [2]) == nil && TVChoice.beside(9, of: [2, 4]) == nil, "the song playing, then")
     }
 
+    // MARK: Add to a Playlist's rows
+
+    private func playlist(_ id: String, changed: Int = 1, songs: Int = 3, editable: Bool = true) -> Playlist {
+        Playlist(id: id, name: id.uppercased(), songCount: songs, changed: "2026-12-0\(changed)T10:00:00Z", mine: true, editable: editable)
+    }
+
+    @Test func thePlaylistsAreThePhonesInItsOrder() {
+        let rows = TVPlaylistRows([playlist("a", changed: 1), playlist("b", changed: 3), playlist("smart", editable: false),
+                                   playlist("c", changed: 2)], at: 0)
+        #expect(rows.all?.map(\.id) == ["b", "c", "a"], "the one changed last first, and those that take songs")
+        #expect(TVPlaylistRows(nil, at: 0).all == nil && TVPlaylistRows([], at: 0).all == [])
+    }
+
+    /// The list comes again as it opens: one changed on a phone since would be first, and the row under the remote another's.
+    @Test func noRowDrawnMovesAsTheListComesAgain() {
+        var rows = TVPlaylistRows([playlist("a", changed: 3), playlist("b", changed: 2), playlist("c", changed: 1)], at: 0)
+        let next = rows.answered([playlist("a", changed: 3), playlist("b", changed: 2), playlist("c", changed: 9, songs: 4),
+                                  playlist("new", changed: 8)], on: "a", at: 9)
+        #expect(rows.all?.map(\.id) == ["a", "b", "c", "new"] && next == nil)
+        #expect(rows.all?.map(\.songCount) == [3, 3, 4, 3], "each as it is said to be now")
+        //? and as it opens again the order is the phone's
+        #expect(TVPlaylistRows(rows.all, at: 9).all?.map(\.id) == ["c", "new", "a", "b"])
+    }
+
+    @Test func theRemoteGoesToTheRowBesideAPlaylistThatHasGone() {
+        let list = ["a", "b", "c", "d"].map { playlist($0) }
+        func without(_ gone: Set<String>, on: String?, new: [Playlist] = []) -> (ids: [String]?, next: String?) {
+            var rows = TVPlaylistRows(list, at: 0)
+            let next = rows.answered(list.filter { !gone.contains($0.id) } + new, on: on, at: 1)
+            return (rows.all?.map(\.id), next)
+        }
+        #expect(without(["b"], on: "b") == (["a", "c", "d"], "c"))
+        #expect(without(["b", "c"], on: "b").next == "d", "the row after having gone with it")
+        #expect(without(["c", "d"], on: "d").next == "b", "none after")
+        #expect(without(["b"], on: "a").next == nil && without(["b"], on: nil).next == nil, "not on it")
+        #expect(without(["a", "b", "c", "d"], on: "a") == ([], nil))
+        #expect(without(["a", "b", "c", "d"], on: "a", new: [playlist("new")]) == (["new"], "new"))
+    }
+
+    /// Ruling 12: from when there are rows to press, so where they come after "Loading" too.
+    @Test func theRowsTakeNoPressForTheirFirstMoment() {
+        #expect(TVPlaylistRows.settles == 0.4)
+        var rows = TVPlaylistRows([playlist("a")], at: 100)
+        #expect(!rows.takes(at: 100) && !rows.takes(at: 100.3) && rows.takes(at: 100.5))
+        _ = rows.answered([playlist("a"), playlist("b")], on: "a", at: 101)
+        #expect(rows.takes(at: 101), "the list come again, its rows where they were")
+        var late = TVPlaylistRows(nil, at: 100)
+        _ = late.answered([playlist("a")], on: nil, at: 105)
+        #expect(!late.takes(at: 105.3) && late.takes(at: 105.5))
+        rows.shown(at: 200)
+        #expect(!rows.takes(at: 200.3) && rows.takes(at: 200.5), "back from the question")
+    }
+
     @Test func theyPlayOnceTheirSongsAreInHandAndDeadwaxInReach() {
         let pick = PlaylistPlay.pick(name: "Mix", songs: [song()])
         #expect(TVChoice.adds(pick, online: true)?.tracks.count == 1)
@@ -154,10 +207,11 @@ import Testing
     }
 
     @Test func theirWordsAreThePhones() {
-        #expect(TVChoice.allCases.map(\.words) == ["Play", "Shuffle", "Play Next", "Add to Queue", "Start Radio", "Go to Album",
+        #expect(TVChoice.allCases.map(\.words) == ["Play", "Shuffle", "Play Next", "Add to Queue", "Add to a Playlist…", "Start Radio", "Go to Album",
                                                          "Go to Artist", "Remove"])
         #expect(TVWords.heldLine(song()) == "AC/DC \u{00B7} 5:12")
         #expect(TVWords.heldLine(Song(id: "s", title: "Untitled")) == "")
+        #expect(TVWords.noPlaylists == "No playlists yet. Make one on your phone or your Mac.")
     }
 
     // MARK: where

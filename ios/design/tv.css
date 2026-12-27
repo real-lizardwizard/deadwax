@@ -105,6 +105,7 @@
 .dw.tv .t-menu .hd { display: flex; flex-direction: column; gap: 2px; padding: 16px 20px 14px; border-bottom: 1px solid var(--line); }
 .dw.tv .t-menu .hd .t { margin: 0; color: #fff; font-size: 27px; font-weight: 600; line-height: 35px; }
 .dw.tv .t-menu .hd .a { color: var(--t2); font-size: 23px; line-height: 30px; }
+.dw.tv .t-menu .hd .q { color: #fff; font-size: 27px; font-weight: 500; line-height: 35px; }
 .dw.tv .t-menu .t-row:last-child { border-bottom-color: transparent; }
 
 /* what the remote is on */

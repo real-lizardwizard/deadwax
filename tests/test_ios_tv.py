@@ -454,7 +454,7 @@ def test_the_tvs_own_code_is_the_tvs_alone():
     assert sorted(tv) == ["TVAlbumPage.swift", "TVAlbums.swift", "TVApp.swift", "TVArtistPage.swift", "TVArtists.swift",
                           "TVChoices.swift", "TVFrame.swift", "TVHome.swift", "TVInfo.swift", "TVKeeper.swift", "TVLetters.swift", "TVLook.swift", "TVLyrics.swift", "TVNavigation.swift",
                           "TVNowPlaying.swift",
-                          "TVPlatform.swift", "TVPlaying.swift", "TVPlaylistPage.swift", "TVPlaylists.swift", "TVQueue.swift", "TVScreen.swift",
+                          "TVPlatform.swift", "TVPlaying.swift", "TVPlaylistPage.swift", "TVPlaylistPick.swift", "TVPlaylists.swift", "TVQueue.swift", "TVScreen.swift",
                           "TVSearch.swift", "TVSearchModel.swift", "TVSettings.swift", "TVSignIn.swift"]
     everything = "".join(tv.values())
     #? no switch by platform: the target is the switch
@@ -480,12 +480,13 @@ def test_the_tvs_own_code_is_the_tvs_alone():
         assert start.count(line) == 1, line
     #? the pins are read and drawn, never changed: a TV has no control for one
     assert set(re.findall(r"\bpins\.(\w+)", everything)) == {"pins", "ask", "reset"}
-    #? nor is a playlist: the list is asked for and read, a page's answer kept for the page and let go (a long press's), and of a page's
-    #? model nothing of its Edit, its Delete or its picture
+    #? of a playlist: the list is asked for and read, a page's answer kept for the page and let go (a long press's), songs added by the
+    #? phone's picker's own model (T7), whose write out is read here - and of a page's model nothing of its Edit, its Delete or its picture
     assert set(re.findall(r"(?<![.\w])playlists\.(\w+)", everything)) == {"list", "failure", "ask", "reset", "kept", "keep", "forget",
-                                                                          "generation"}
+                                                                          "generation", "writes", "lastChange"}
+    assert set(re.findall(r"\bplaylists\.writes\.(\w+)", everything)) == {"adding", "busy"}
     assert set(re.findall(r"\bmodel\.(\w+)", tv["TVPlaylistPage.swift"])) == {
-        "answer", "failure", "gone", "hidden", "load", "name", "online", "playlist", "songs"}
+        "answer", "changedHere", "failure", "gone", "hidden", "load", "name", "online", "playlist", "songs"}
 
 
 def test_what_is_played_is_kept_and_sent_by_the_phones_own_rules():
@@ -592,7 +593,7 @@ def test_back_goes_to_the_bar_and_from_the_bar_leaves_the_app():
     brings the screen back."""
     everything = "".join(tv_code().values())
     assert everything.count("onExitCommand") == 5 and struct("TVNowPlaying").count("onExitCommand") == 1
-    assert ".onExitCommand { opened.close() }" in struct("TVChoicesPanel")
+    assert ".onExitCommand { opened.back() }" in struct("TVChoicesPanel")
     assert ".onExitCommand(perform: no)" in struct("TVSignOutAsk")
     frame = struct("TVFrame")
     assert ("TVBar(stop: $bar) tab .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading) "
@@ -1442,11 +1443,12 @@ def test_a_long_presss_choices_are_done_in_the_press_and_none_is_remembered():
     does nothing, then or later. Asked for as they open, never as the remote comes by."""
     panel, thing = struct("TVChoicesPanel"), struct("TVThing")
     assert ("private func press(_ choice: TVChoice) { guard !opened.closing, ready(choice) else { return } "
+            "if choice == .addToPlaylist, let pick = opened.thing.playlistPick(held.songs) { return opened.list(pick) } "
             "opened.close(then: opened.thing.does(choice, songs: held.songs, player: player, navigation: navigation)) }") in panel
     assert ".opacity(ready(choice) ? 1 : DWPalette.off)" in panel
     does = thing.split("func does(", 1)[1].split("private func add(", 1)[0]
     assert "await" not in thing and "Task" not in thing
-    assert "case .play, .shuffle, .addToQueue: return TVChoice.adds(pick(songs), online: online) != nil" in thing
+    assert "case .play, .shuffle, .addToQueue, .addToPlaylist: return TVChoice.adds(pick(songs), online: online) != nil" in thing
     #? Add to Queue stays on the page, and is said even where the music began from it, in the phone's own words
     assert "case .addToQueue: add(songs, to: player) return {}" in does
     assert ("guard player.addToQueue(pick, album: album), let words = pick.notice(AddToQueue.choice, started: false), "
@@ -1464,6 +1466,67 @@ def test_a_long_presss_choices_are_done_in_the_press_and_none_is_remembered():
     #? announced by the thing's name, and each choice an action of the row's or the tile's as well
     assert ".onAppear { Notice.announce(opened.thing.name) }" in panel
     assert "ForEach(choices, id: \\.self) { (choice: TVChoice) in Button(choice.words) { asked(choice) } }" in struct("TVHoldButton")
+
+
+def test_add_to_a_playlist_is_the_phones_picker_in_the_choices_place():
+    """T7. App Design's ruling 11: the phone's model moved whole and unchanged to the folder both apps' targets take, and the TV has
+    no second one. What an answer does is Core's (PlaylistFlowTests), and so is that no row moves (TVLongPressTests)."""
+    moved = (APP / "Models" / "PlaylistPickerModel.swift").read_text(encoding="utf-8")
+    assert re.findall(r"^import (\w+)$", moved, re.M) == ["DeadwaxCore", "Observation"]
+    assert re.findall(r"^(?:final class|struct|enum|private|extension|func)\b.*$", moved, re.M) == ["final class PlaylistPickerModel {"]
+    assert moved.endswith("\n}\n") and "Platform" not in moved
+    picker = (APP / "Playlists" / "PlaylistPicker.swift").read_text(encoding="utf-8")
+    assert "class " not in bare(picker) and "model: PlaylistPickerModel" in picker
+    everything = _flat("".join(tv_code().values()))
+    assert everything.count("PlaylistPickerModel(") == 1 == everything.count("PlaylistPickerFlow(")
+    pick, opened = struct("TVPlaylistPick"), _flat(body(tv_code()["TVChoices.swift"], "final class TVOpened"))
+    #? one write, the model's; nothing here makes a playlist, edits one or deletes one
+    assert everything.count("model.add(") == 1 == pick.count("model.add(to: playlist, mode: mode,") and "admin: server.access.seesDetail" in pick
+    assert not re.search(r"\bmodel\.make|\.making|playlists\.(?:add|create|edit|delete|picture)\(", everything)
+    #? drawn or said, never both: not drawn from the moment the panel starts to go, by whichever way it goes
+    assert "private func unlisted() { adding?.shown = false }" in opened and everything.count("shown = false") == 1
+    assert "closing = true unlisted() }" in opened and "func closed() { unlisted() then()" in opened
+    assert ("func back() { guard let adding, !closing else { return close() } if adding.question != nil { return adding.back() } "
+            "unlisted() self.adding = nil start = .addToPlaylist }") in opened
+    assert ".onChange(of: model.finished) { _, finished in if finished { opened.close() } }" in pick
+    #? a press: never one going, never two adds, never in the rows' first moment
+    assert ("private func add(to playlist: Playlist) { guard !opened.closing, ready, rows.takes(at: Self.now) else { return } "
+            "pressed = playlist.id send(to: playlist, .ask) }") in pick
+    assert "private var ready: Bool { reachability.online && !playlists.writes.busy }" in pick
+    assert "guard let mode = choice.mode else { return opened.back() } if ready { send(to: playlist, mode) }" in pick
+    #? stops all, dimmed or not: disabled, tvOS would move the remote off one
+    assert ".disabled(" not in pick and ".opacity(waits ? DWPalette.off : 1)" in pick
+
+
+def test_add_to_a_playlists_remote_always_has_a_row():
+    """The page behind takes no press while the panel has the remote, so with no row of its own Back would be tvOS's."""
+    pick = struct("TVPlaylistPick")
+    offers = pick.split("private var offers: some View", 1)[1].split("private var failed", 1)[0]
+    assert re.findall(r"\} else(?: if [^{]+)? \{ row\((\w+\.\w+)", offers) == ["TVWords.noPlaylists", "PlaylistWords.tryAgain",
+                                                                                   "PlaylistWords.loading"]
+    assert "row(TVWords.noPlaylists, wraps: true, at: .empty) { opened.back() }" in offers and "at: .loading) {}" in offers
+    #? put on it as something else is drawn or its row has gone, and at no other time: a press alone moves nothing
+    assert pick.count(".task(id: Landing(drawn: drawn, moved: moved, takes: opened.takes)) { await take(list) }") == 1
+    assert "case .question: return .no" in pick and "return .playlist(ids.first { $0 == pressed } ?? ids.first ?? \"\")" in pick
+    assert ("guard let next = rows.answered(list, on: on, at: Self.now) else { return } pressed = next moved += 1 }") in pick
+    assert "if case .playlist(let id) = start { list.scrollTo(id) }" in pick
+    assert ".onChange(of: model.question != nil) { _, asking in if !asking { rows.shown(at: Self.now) } }" in pick
+    #? asked for as it opens, the rows it has drawn meanwhile, eight of them at most
+    assert ".task(id: reachability.online) { if reachability.online { await playlists.ask(fresh: true) } }" in pick
+    assert "list: playlists.list).id(ObjectIdentifier(adding))" in struct("TVChoicesPanel")
+    assert ".frame(height: TVLook.row * CGFloat(min(all.count, TVLook.menuRows)))" in offers
+    assert "static let menuRows = 8" in tv_code()["TVLook.swift"]
+    #? the question is drawn whole, in the drawing's weight
+    drawn = _drawn()[".t-menu .hd .q"]
+    assert (drawn["font-size"], drawn["font-weight"], drawn["line-height"]) == ("27px", "500", "35px")
+    head = struct("TVMenuHead")
+    assert "TVType.text(.tile, question == nil ? .semibold : .medium)" in head and ".lineLimit(question == nil ? 1 : nil)" in head
+    #? VoiceOver's action for it goes to the list, where the songs are in hand
+    asked = struct("TVHoldButton").split("private func asked(", 1)[1]
+    assert "if ready, choice != .addToPlaylist { thing.does(" in asked
+    assert "show(adding: ready ? thing.playlistPick(songs) : nil)" in asked
+    #? and the playlist's own page is asked for again, as the phone's
+    assert ("await model.changedHere(change, client: server.client, playlists: playlists)") in struct("TVPlaylistPage")
 
 
 def test_a_long_presss_choices_are_over_the_whole_page():
@@ -1619,7 +1682,7 @@ UNDRAWN = {"across", "choices", "pageTop", "foot", "hero", "heroWords", "column"
            "paneBelow", "wordGap", "lyricWrap", "lyricBreak", "lyricAnchor", "quietColumn",
            "quietWidth", "quietSung", "quietGap", "quietDot", "quietFoot", "fieldAbove", "searchTiles", "searchAcross",
            "searchGap", "settings", "settingsGap", "settingsAbove", "saysAbove", "saysGap", "said", "sign", "signIn", "signAbove",
-           "signTitle", "signLede", "signFirst", "signNext", "signButton", "signNote", "factGroup", "factWrap"}
+           "signTitle", "signLede", "signFirst", "signNext", "signButton", "signNote", "factGroup", "factWrap", "menuRows"}
 
 
 def test_every_size_is_the_drawings():

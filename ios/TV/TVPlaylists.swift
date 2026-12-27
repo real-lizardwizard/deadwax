@@ -2,8 +2,9 @@ import DeadwaxCore
 import SwiftUI
 
 /// Playlists (T4, tvPlaylists.dc.html): the phone's list, as the person signed in, in its order - each its picture, its
-/// name and how many songs - in the phone's three groups, a heading over each only when there is more than one. Read and
-/// played, never changed: there is no New Playlist here. PlaylistsModel is the phone's, unchanged.
+/// name and how many songs - in the phone's three groups, a heading over each only when there is more than one. Played, and
+/// added to by a long press on what is to be added (T7, TVPlaylistPick): there is no New Playlist here. PlaylistsModel is the
+/// phone's, unchanged.
 struct TVPlaylists: View {
     @Environment(ServerModel.self) private var server
     @Environment(PlaylistsModel.self) private var playlists

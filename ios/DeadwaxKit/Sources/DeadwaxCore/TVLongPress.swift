@@ -56,7 +56,7 @@ public struct TVHold: Sendable, Equatable {
 /// What a long press offers of a song, an album or a playlist, in the order drawn (tvSongMenu, tvAlbumMenu) and the phone's words.
 /// One Add to Queue, as the phone has (AddToQueue).
 public enum TVChoice: Sendable, Hashable, CaseIterable {
-    case play, shuffle, playNext, addToQueue, startRadio, goToAlbum, goToArtist, remove
+    case play, shuffle, playNext, addToQueue, addToPlaylist, startRadio, goToAlbum, goToArtist, remove
 
     public var words: String {
         switch self {
@@ -64,6 +64,7 @@ public enum TVChoice: Sendable, Hashable, CaseIterable {
         case .shuffle: return ShuffleWords.shuffle.titled
         case .playNext: return QueueChoice.next.label
         case .addToQueue: return AddToQueue.words
+        case .addToPlaylist: return PlaylistWords.addToAPlaylistRow.titled
         case .startRadio: return LastfmWords.startRadio.titled
         case .goToAlbum: return AboutFactWords.goToAlbum.titled
         case .goToArtist: return AboutFactWords.goToArtist.titled
@@ -71,34 +72,34 @@ public enum TVChoice: Sendable, Hashable, CaseIterable {
         }
     }
 
-    /// A song's. Add to Queue and Start Radio by the phone's rules, with no song kept here: neither while deadwax can't be reached,
-    /// nor Start Radio with Last.fm not on. No way to the album from its own page (`onAlbum`), nor to an artist from theirs
+    /// A song's. Add to Queue, Add to a Playlist and Start Radio by the phone's rules, with no song kept here: none of them while
+    /// deadwax can't be reached, nor Start Radio with Last.fm not on. No way to the album from its own page (`onAlbum`), nor to an artist from theirs
     /// (`onArtist`, whose page it is).
     public static func song(_ song: Song, lastfm: LastfmState, online: Bool, onAlbum: Bool, onArtist: String?) -> [TVChoice] {
         var all: [TVChoice] = []
-        if adds(PlaylistPlay.pick(song: song), online: online) != nil { all.append(.addToQueue) }
+        if adds(PlaylistPlay.pick(song: song), online: online) != nil { all += [.addToQueue, .addToPlaylist] }
         if radio(lastfm, online: online) { all.append(.startRadio) }
         if !onAlbum, let album = song.albumId, !album.isEmpty { all.append(.goToAlbum) }
         if leads(to: song.artistId, from: onArtist) { all.append(.goToArtist) }
         return all
     }
 
-    /// An album's: the three that need its songs are there before those are (`adds` says when each can be pressed).
+    /// An album's: the four that need its songs are there before those are (`adds` says when each can be pressed).
     public static func album(artist: String?, onArtist: String?) -> [TVChoice] {
         playlist + (leads(to: artist, from: onArtist) ? [.goToArtist] : [])
     }
 
-    public static let playlist: [TVChoice] = [.play, .shuffle, .addToQueue]
+    public static let playlist: [TVChoice] = [.play, .shuffle, .addToQueue, .addToPlaylist]
 
     /// A song waiting in the Queue: no Play Next for the one that plays next already (`next`).
     public static func waiting(next: Bool) -> [TVChoice] { next ? [.remove] : [.playNext, .remove] }
 
     /// One of the Queue's History, heard already.
-    public static func heard(online: Bool) -> [TVChoice] { online ? [.addToQueue] : [] }
+    public static func heard(online: Bool) -> [TVChoice] { online ? [.addToQueue, .addToPlaylist] : [] }
 
-    /// Where the remote goes as a row leaves the Queue from under it, by its choice: the row after it, or the one before with none
-    /// after. Nil with neither.
-    public static func beside(_ key: Int, of rows: [Int]) -> Int? {
+    /// Where the remote goes as a row leaves a list from under it - the Queue's by its choice, a playlist gone from Add to a
+    /// Playlist's: the row after it, or the one before with none after. Nil with neither.
+    public static func beside<Key: Equatable>(_ key: Key, of rows: [Key]) -> Key? {
         guard let at = rows.firstIndex(of: key) else { return nil }
         if at + 1 < rows.count { return rows[at + 1] }
         return at > 0 ? rows[at - 1] : nil
@@ -116,6 +117,46 @@ public enum TVChoice: Sendable, Hashable, CaseIterable {
         guard let artist, !artist.isEmpty else { return false }
         return artist != page
     }
+}
+
+/// Add to a Playlist's rows on the Apple TV (T7): the phone's (PlaylistRules.picker), but none that is drawn moves while they are
+/// open. The list is asked for again as it opens, the one changed last comes first, and a song can't be taken out of a playlist here:
+/// a row that moved would be another's under the remote as Select is pressed.
+public struct TVPlaylistRows: Sendable, Equatable {
+    /// How long the rows take no press once they are drawn, in seconds: the Select that opened them, pressed twice by mistake, would
+    /// add to the first.
+    public static let settles = 0.4
+
+    /// Nil until deadwax has answered.
+    public private(set) var all: [Playlist]?
+    private var since = 0.0
+
+    /// `now`, here and below: seconds of a clock that only goes on.
+    public init(_ list: [Playlist]?, at now: Double) {
+        if let list { _ = answered(list, on: nil, at: now) }
+    }
+
+    /// deadwax's answer: each row drawn stays in its place, as it is said to be now; one made since comes at the end, and one gone
+    /// goes. `on`: the row the remote is on. Where it goes, if that is one of those.
+    public mutating func answered(_ list: [Playlist], on: String?, at now: Double) -> String? {
+        let offered = PlaylistRules.picker(list)
+        guard let drawn = all, !drawn.isEmpty else {
+            all = offered
+            since = now
+            return nil
+        }
+        let stay = drawn.compactMap { (was: Playlist) -> Playlist? in offered.first { $0.id == was.id } }
+        let rows = stay + offered.filter { (one: Playlist) -> Bool in !drawn.contains { $0.id == one.id } }
+        all = rows
+        guard let on, drawn.contains(where: { $0.id == on }), !stay.contains(where: { $0.id == on }) else { return nil }
+        let near = drawn.map(\.id).filter { (id: String) -> Bool in id == on || stay.contains { $0.id == id } }
+        return TVChoice.beside(on, of: near) ?? rows.first?.id
+    }
+
+    /// Drawn again where the question was.
+    public mutating func shown(at now: Double) { since = now }
+
+    public func takes(at now: Double) -> Bool { now - since >= Self.settles }
 }
 
 /// Where the choices are drawn, in points of the screen: under a row, inside its right end, and beside a tile, level with its top.

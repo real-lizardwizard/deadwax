@@ -85,6 +85,8 @@ enum TVLook {
     static let menuGap: CGFloat = 2             // tv: .t-menu .hd gap
     static let menuTitle: CGFloat = 35          // tv: .t-menu .hd .t line-height
     static let menuLine: CGFloat = 30           // tv: .t-menu .hd .a line-height
+    /// Add to a Playlist's list is no taller than this many rows, and scrolls.
+    static let menuRows = 8
     /// Over the page behind it: the page's own ground (tv: .t-scrim background).
     static let scrim = DWPalette.bg.opacity(0.7)
 

@@ -54,7 +54,7 @@ struct TVThing {
         }
     }
 
-    /// What Play, Shuffle and Add to Queue take, as the phone's menus make it: nil until an album's or a playlist's songs are in hand.
+    /// What Play, Shuffle, Add to Queue and Add to a Playlist take, as the phone's menus make it: nil until an album's or a playlist's songs are in hand.
     private func pick(_ songs: TVHeldSongs.Songs?) -> QueuePick<Song>? {
         switch (kind, songs) {
         case (.song(let song, let album?), _): return QueuePick.song(song, of: album)
@@ -65,10 +65,12 @@ struct TVThing {
         }
     }
 
+    func playlistPick(_ songs: TVHeldSongs.Songs?) -> PlaylistPick? { pick(songs).map { PlaylistPick($0) } }
+
     /// Whether a choice can be done now.
     func ready(_ choice: TVChoice, songs: TVHeldSongs.Songs?, lastfm: LastfmState, online: Bool) -> Bool {
         switch choice {
-        case .play, .shuffle, .addToQueue: return TVChoice.adds(pick(songs), online: online) != nil
+        case .play, .shuffle, .addToQueue, .addToPlaylist: return TVChoice.adds(pick(songs), online: online) != nil
         case .startRadio: return TVChoice.radio(lastfm, online: online)
         case .playNext, .goToAlbum, .goToArtist, .remove: return true
         }
@@ -93,6 +95,9 @@ struct TVThing {
             return { navigation.played(player) }
         case .addToQueue:
             add(songs, to: player)
+            return {}
+        case .addToPlaylist:
+            // opens the list in the choices' place (TVOpened.list): nothing is done yet
             return {}
         case .goToAlbum:
             guard let route = albumRoute else { return {} }
@@ -215,7 +220,8 @@ final class TVHeldSongs {
     }
 }
 
-/// The choices open on a page, from Select held long enough until the remote is back where it was.
+/// The choices open on a page, from Select held long enough until the remote is back where it was - and, in their place, Add to a
+/// Playlist's list and its question (TVPlaylistPick).
 @MainActor
 @Observable
 final class TVOpened {
@@ -228,20 +234,44 @@ final class TVOpened {
     var takes = false
     /// One was chosen, or Back: the remote is on its way back, and they go once it is there.
     private(set) var closing = false
+    /// Add to a Playlist, the phone's: its list or its question is drawn, and not the choices.
+    private(set) var adding: PlaylistPickerModel?
+    /// The choice the remote starts on: the first, or the one that opened the list, Back from it.
+    private(set) var start: TVChoice?
     @ObservationIgnored private var then: @MainActor () -> Void = {}
 
     init(thing: TVThing, choices: [TVChoice]) {
         self.thing = thing
         self.choices = choices
+        start = choices.first
     }
+
+    func list(_ pick: PlaylistPick) {
+        guard !closing else { return }
+        adding = PlaylistPickerModel(flow: PlaylistPickerFlow(pick: pick))
+    }
+
+    /// Back: from the question to the list, from the list to the choices, and from those to the page.
+    func back() {
+        guard let adding, !closing else { return close() }
+        if adding.question != nil { return adding.back() }
+        unlisted()
+        self.adding = nil
+        start = .addToPlaylist
+    }
+
+    /// No longer drawn: what becomes of an add that is out, which nothing calls off, is for the player to say.
+    private func unlisted() { adding?.shown = false }
 
     func close(then: @escaping @MainActor () -> Void = {}) {
         guard !closing else { return }
         self.then = then
         closing = true
+        unlisted()
     }
 
     func closed() {
+        unlisted()
         then()
         then = {}
     }
@@ -329,8 +359,10 @@ struct TVHoldButton<Face: View>: View {
         show()
     }
 
-    private func show() {
+    /// `pick`: on the list, with these songs.
+    private func show(adding pick: PlaylistPick? = nil) {
         let opened = TVOpened(thing: thing, choices: choices)
+        if let pick { opened.list(pick) }
         self.opened = opened
         menu.opened = opened
         take()
@@ -365,11 +397,12 @@ struct TVHoldButton<Face: View>: View {
     private func asked(_ choice: TVChoice) {
         let songs = TVHeldSongs.kept(thing, stamp: KeptAlbumAnswers.stamp(server: server, navigation: navigation, library: library),
                                      playlists: playlists)
-        if thing.ready(choice, songs: songs, lastfm: server.access.lastfm, online: reachability.online) {
+        let ready = thing.ready(choice, songs: songs, lastfm: server.access.lastfm, online: reachability.online)
+        if ready, choice != .addToPlaylist {
             thing.does(choice, songs: songs, player: player, navigation: navigation)()
         } else if opened == nil {
             hold.show()
-            show()
+            show(adding: ready ? thing.playlistPick(songs) : nil)
         }
     }
 }
@@ -474,7 +507,7 @@ private struct TVMenuLayout: Layout {
 
 /// The choices (`.t-menu`): the thing's name with a line under it, and what can be done, a row each. The remote starts on the first;
 /// Select does one and closes, Back closes. One that can't be done yet, its songs still on their way, is dimmed and a stop all the
-/// same: pressed, it does nothing, then or later.
+/// same: pressed, it does nothing, then or later. Add to a Playlist… alone doesn't close: its list takes their place.
 private struct TVChoicesPanel: View {
     let opened: TVOpened
 
@@ -488,9 +521,31 @@ private struct TVChoicesPanel: View {
     @FocusState private var on: TVChoice?
 
     var body: some View {
+        Group {
+            if let adding = opened.adding {
+                TVPlaylistPick(opened: opened, model: adding, list: playlists.list).id(ObjectIdentifier(adding))
+            } else {
+                rows
+            }
+        }
+        .frame(width: TVLook.menu)
+        .background { Rectangle().fill(DWPalette.panel).shadow(color: DWPalette.page.opacity(0.6), radius: 18, y: 16) }
+        .overlay { Rectangle().strokeBorder(DWPalette.line, lineWidth: 1) }
+        .disabled(!opened.takes)
+        .focusSection()
+        .onExitCommand { opened.back() }
+        .task(id: reachability.online) {
+            await held.ask(opened.thing, client: server.client, online: reachability.online,
+                           stamp: KeptAlbumAnswers.stamp(server: server, navigation: navigation, library: library), playlists: playlists)
+        }
+        .onAppear { Notice.announce(opened.thing.name) }
+        .onChange(of: why) { _, why in if let why { Notice.announce(why) } }
+    }
+
+    private var rows: some View {
         let choices = self.choices
-        VStack(spacing: 0) {
-            heading
+        return VStack(spacing: 0) {
+            TVMenuHead(name: opened.thing.name, line: opened.thing.line, why: why)
             ForEach(choices, id: \.self) { (choice: TVChoice) in
                 Button { press(choice) } label: {
                     TVMenuFace(words: choice.words, last: choice == choices.last)
@@ -500,41 +555,7 @@ private struct TVChoicesPanel: View {
                 .focused($on, equals: choice)
             }
         }
-        .frame(width: TVLook.menu)
-        .background { Rectangle().fill(DWPalette.panel).shadow(color: DWPalette.page.opacity(0.6), radius: 18, y: 16) }
-        .overlay { Rectangle().strokeBorder(DWPalette.line, lineWidth: 1) }
-        .disabled(!opened.takes)
-        .focusSection()
-        .onExitCommand { opened.close() }
         .task(id: opened.takes) { await take() }
-        .task(id: reachability.online) {
-            await held.ask(opened.thing, client: server.client, online: reachability.online,
-                           stamp: KeptAlbumAnswers.stamp(server: server, navigation: navigation, library: library), playlists: playlists)
-        }
-        .onAppear { Notice.announce(opened.thing.name) }
-        .onChange(of: why) { _, why in if let why { Notice.announce(why) } }
-    }
-
-    private var heading: some View {
-        VStack(alignment: .leading, spacing: TVLook.menuGap) {
-            Text(opened.thing.name)
-                .font(TVType.text(.tile, .semibold))
-                .foregroundStyle(DWPalette.text)
-                .lineLimit(1)
-                .frame(minHeight: TVLook.menuTitle)
-                .accessibilityAddTraits(.isHeader)
-            Text(why ?? opened.thing.line)
-                .font(TVType.text(.small))
-                .foregroundStyle(DWPalette.t2)
-                .lineLimit(why == nil ? 1 : nil)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(minHeight: TVLook.menuLine)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, TVLook.menuTop)
-        .padding(.horizontal, TVLook.menuSide)
-        .padding(.bottom, TVLook.menuFoot)
-        .overlay(alignment: .bottom) { Rectangle().fill(DWPalette.line).frame(height: 1) }
     }
 
     /// Those it opened with, and under them the way to an artist only the album's answer knew.
@@ -570,6 +591,7 @@ private struct TVChoicesPanel: View {
 
     private func press(_ choice: TVChoice) {
         guard !opened.closing, ready(choice) else { return }
+        if choice == .addToPlaylist, let pick = opened.thing.playlistPick(held.songs) { return opened.list(pick) }
         opened.close(then: opened.thing.does(choice, songs: held.songs, player: player, navigation: navigation))
     }
 
@@ -577,15 +599,52 @@ private struct TVChoicesPanel: View {
     private func take() async {
         guard opened.takes else { return }
         for _ in 0 ..< 5 {
-            on = opened.choices.first
+            on = opened.start
             try? await Task.sleep(for: .milliseconds(50))
-            if Task.isCancelled || on != nil { return }
+            if Task.isCancelled || on == opened.start { return }
         }
     }
 }
 
-private struct TVMenuFace: View {
+/// The panel's head (`.hd`): a name with a line under it, or why not in the line's place. A question is its text alone, whole.
+struct TVMenuHead: View {
+    var name: String?
+    var question: String?
+    var line = ""
+    var why: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: TVLook.menuGap) {
+            Text(question ?? name ?? "")
+                .font(TVType.text(.tile, question == nil ? .semibold : .medium))
+                .foregroundStyle(DWPalette.text)
+                .lineLimit(question == nil ? 1 : nil)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(minHeight: TVLook.menuTitle)
+                .accessibilityAddTraits(.isHeader)
+            if question == nil || why != nil {
+                Text(why ?? line)
+                    .font(TVType.text(.small))
+                    .foregroundStyle(DWPalette.t2)
+                    .lineLimit(why == nil ? 1 : nil)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(minHeight: TVLook.menuLine)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, TVLook.menuTop)
+        .padding(.horizontal, TVLook.menuSide)
+        .padding(.bottom, TVLook.menuFoot)
+        .overlay(alignment: .bottom) { Rectangle().fill(DWPalette.line).frame(height: 1) }
+    }
+}
+
+/// One of the panel's rows, `value` at its right end (`.val`).
+struct TVMenuFace: View {
     let words: String
+    var value: String?
+    /// A sentence, drawn whole.
+    var wraps = false
     let last: Bool
     @Environment(\.isFocused) private var focused
 
@@ -593,7 +652,17 @@ private struct TVMenuFace: View {
         TVRow(ruled: !last) {
             Text(words)
                 .foregroundStyle(focused ? DWPalette.text : DWPalette.head)
-                .lineLimit(1)
+                .lineLimit(wraps ? nil : 1)
+                .fixedSize(horizontal: false, vertical: wraps)
+                .padding(.vertical, wraps ? TVLook.menuFoot : 0)
+            if let value {
+                Spacer(minLength: 0)
+                Text(value)
+                    .font(TVType.text(.line))
+                    .foregroundStyle(focused ? DWPalette.selt : DWPalette.t2)
+                    .fixedSize()
+            }
         }
+        .accessibilityElement(children: .combine)
     }
 }

@@ -64,6 +64,11 @@ struct TVPlaylistPage: View {
             if online { Task { await load() } }
         }
         .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await load() } } }
+        // a song added to it from here, by a long press
+        .onChange(of: playlists.lastChange) { _, change in
+            guard let change else { return }
+            Task { await model.changedHere(change, client: server.client, playlists: playlists) }
+        }
         // on nothing is a page over this one, or a moment between two stops: the songs stay as they are
         .onChange(of: on) { _, now in if let now { held = now == .songs ? songs : nil } }
     }
