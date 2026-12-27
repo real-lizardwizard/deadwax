@@ -47102,7 +47102,7 @@ ios/TV/TVLetters.swift (TVGrid and the strip) over Core's TVLetters. App Design'
 - **The phone's index, not a second one.** Which orders have letters, how long is long (50, ShelfIndex.minimum) and the 27 are
   ShelfIndex's, already in what both lists draw from (`view.index`). TVLetters adds what a run with no headers needs: the place of
   each letter's first. The phone sends an empty letter on to the next that has some; here it is dimmed and is no stop. The year
-  orders' index is decades, and no strip for now.
+  orders' index is decades ("Decades", below).
 - **Arriving moves nothing.** tvOS puts the remote on whichever letter is nearest; it is sent on to the letter the list is at, the
   one the first tile of the top row is under (`TVLetters.at`), kept by the list's own scroll position - or the letter it was last on,
   while that one's first is in the top row: a letter can begin mid-row, and after a jump to D the row begins with a C. Only a move to another letter
@@ -47124,6 +47124,26 @@ ios/TV/TVLetters.swift (TVGrid and the strip) over Core's TVLetters. App Design'
 **NOT verified**: nothing here has been seen on an Apple TV (docs/ios.md, checks 1528-1535). Least sure: that the remote passing
 from the nearest letter or tile to the right one isn't seen; whether tvOS moves the list of its own as the first tile takes the
 remote; and how fast a list of thousands goes to a letter far down it.
+
+### Decades (T6, slice C)
+
+In Albums' two year orders the strip has the phone's decades: ShelfIndex's own entries for those sorts, one for each decade there is an
+album of, in the order's direction, none for the albums with no year (always last, so the first decade is the top of the list). App
+Design's start note of 26 Dec: "every other rule the letters' own"; its ruling 10 of the 27th. The drawing is tvAlbumsDecades.dc.html,
+**which James has not approved**.
+
+- **TVLetters takes both.** It had turned the decades away; now it says which they are (`decades`), and a decade's place is that of the
+  first of its years, where a letter's own group has to bear its name. Where the remote goes, what moves the list and when are the
+  same code, the strip knowing no difference but the width.
+- **A stop is 110 wide**: "1990" is 69 at 27 px, and a letter has some 20 at each side. Sixteen fit between the page's sides,
+  back to the 1870s. More than that share the room, each narrower, and past 25 the figures are drawn smaller: a year typed wrong
+  in a file's tags makes a decade of its own, and the strip never runs off the screen for it.
+- **A decade can go**, with its last album, where a letter is only dimmed. Its button goes from under the remote, and the one tvOS puts
+  it on is an arrival, not a choice: the list stays where it is (the review's; a letter that empties is the same now). Left: the
+  album at the top going as well, the strip may take the list to be at its start until it is scrolled.
+- **Fewer than fifty albums, Recently Added and Find** have none, as with letters: the phone's rule (`view.index`).
+
+**NOT verified**: nothing here has been seen on an Apple TV (docs/ios.md, checks 1567-1571).
 
 ## The Apple TV, Now Playing's Info (26 Dec)
 

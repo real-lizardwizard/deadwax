@@ -87,7 +87,7 @@ app](#the-mac-app).
 engine, the same account, in deadwax's own look at the size of a room. A bar across the top has **Home**, **Albums**,
 **Artists**, **Playlists**, **Search**, **Settings** and the song playing. Home, which it opens on, has a row each of what you pinned, what was added
 last and what you played last; Albums is your albums as covers, six across, in the order you choose, with a row of letters over
-a long list by name - move to one and the list goes there, press down and you're on its first; an album's page has
+a long list by name, or of decades over one by year - move to one and the list goes there, press down and you're on its first; an album's page has
 its cover, its facts, **Play**, **Shuffle** and its songs, with no gap between them. Artists is your artists the same way,
 and an artist's page has their albums, **Play** and **Shuffle** of all of them and, where Last.fm is set up, the **Top Songs**
 of theirs you have. Playlists is every playlist you see on your phone, yours, then those shared with you, then those made
@@ -115,8 +115,9 @@ you were](#the-apple-tv-picks-up-where-you-were-1464-1469), of [its lyrics](#the
 playlists](#the-apple-tvs-playlists-1486-1496), of [its Search](#the-apple-tvs-search-1497-1509), of [its Settings and
 sign-in](#the-apple-tvs-settings-and-sign-in-1510-1527), of [the letters over a long
 list](#the-apple-tvs-letters-1528-1535), of [its Info](#the-apple-tvs-info-1536-1544), of [its long
-press](#the-apple-tvs-long-press-1545-1559) and of [the same in its
-Queue](#the-apple-tvs-long-press-in-the-queue-1560-1566) say what to look for.
+press](#the-apple-tvs-long-press-1545-1559), of [the same in its
+Queue](#the-apple-tvs-long-press-in-the-queue-1560-1566) and of [the decades over a list by
+year](#the-apple-tvs-decades-1567-1571) say what to look for.
 
 The app talks only to deadwax, never to Navidrome, through deadwax's own routes, so the phone never
 needs the Navidrome account deadwax itself uses. With logins on, you sign in with your own Navidrome
@@ -13882,8 +13883,8 @@ isn't what you want. With fifty albums or more, in the order **Artist** or **Tit
   to them from the first row. Go to M, down to its first and up again: M. And with no letter moved to, down goes back into the
   covers where they were, not to that letter's first.
 - **1532 Up and out.** **Not done yet - nobody has seen this.** From any letter, up is the order's word, and up again the bar.
-- **1533 The orders without them.** **Not done yet - nobody has seen this.** Choose **Recently Added**, then a year order: no letters,
-  and the covers go up to where they were. Choose **Title**: letters again, by title. A library, or a side of **Yours** and
+- **1533 The orders without them.** **Not done yet - nobody has seen this.** Choose **Recently Added**: no letters,
+  and the covers go up to where they were. (A year order had none either, before the build with [decades](#the-apple-tvs-decades-1567-1571).) Choose **Title**: letters again, by title. A library, or a side of **Yours** and
   **All**, with fewer than fifty has none.
 - **1534 Artists too.** **Not done yet - nobody has seen this.** With fifty artists or more, look at 1528 to 1532 there.
 - **1535 VoiceOver on the letters.** **Not done yet - nobody has seen this.** With VoiceOver on, a letter says "Jump to M", # "Jump to
@@ -13990,6 +13991,24 @@ approved yet: say if it isn't what you want. If 1545 found that holding does not
 - **1566 The phones and the Mac are as they were.** (All three.) **Not done yet - nobody has seen this.** One new piece went into a file
   the three apps share, and nothing on a phone or the Mac uses it. After their next build, moving and removing songs in the
   Queue is as it was. On Green Anole, then on Ethan's phone (or "not done yet"), then the Mac.
+
+#### The Apple TV's decades (1567-1571)
+
+deadwax for Apple TV from the build with a row of decades over **Albums** by year, with any deadwax 3.0 or later. **Not verified
+anywhere yet, and nobody has seen any of it, nor any Apple TV screen before it.** Built from a drawing you haven't approved
+yet: say if it isn't what you want. With fifty albums or more. If 1528 to 1532 found the letters wrong, these can wait.
+
+- **1567 They are there.** **Not done yet - nobody has seen this.** In **Albums** choose **Year, Newest First**: where the letters were, a decade
+  for each you have albums from, the newest at the left ("2020", "2010"), purple, none cut short or run together. None is dim,
+  and a decade you have nothing from isn't there.
+- **1568 Oldest first.** **Not done yet - nobody has seen this.** Choose **Year, Oldest First**: the same decades the other way round.
+- **1569 A decade is a place in the list.** **Not done yet - nobody has seen this.** Go to one and stop: in a moment the covers are there,
+  its first somewhere in the top row (near the foot of the list the covers go as far as they can). Press down: the remote is on that decade's first album, by the order you chose - its newest
+  year's with the newest first, its oldest year's with the oldest first.
+- **1570 Coming to them moves nothing.** **Not done yet - nobody has seen this.** From well down the covers press Back, then down twice:
+  the remote is on the decade the covers are at, and down again goes back into the covers where they were. Among albums with no
+  year, at the foot of the list, it is the last decade, once they fill the top row.
+- **1571 VoiceOver on them.** **Not done yet - nobody has seen this.** With VoiceOver on, "1990" says "Jump to the 1990s".
 
 ## What it can't do yet
 
