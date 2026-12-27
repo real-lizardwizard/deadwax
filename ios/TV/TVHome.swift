@@ -95,24 +95,22 @@ struct TVHome: View {
     }
 
     /// A pin with its page, as the pin itself has it: an album over its artist, or an artist's picture, round.
-    private func tile(_ pin: Pin) -> some View {
-        Button { open(pin) } label: {
-            TVTile(title: pin.label, line: PinRules.line(pin, personal: server.access.hasLibrary), cover: pin.cover,
-                   side: TVLook.shelfTile, round: pin.kind == .artist)
+    @ViewBuilder private func tile(_ pin: Pin) -> some View {
+        let face = TVTile(title: pin.label, line: PinRules.line(pin, personal: server.access.hasLibrary), cover: pin.cover,
+                          side: TVLook.shelfTile, round: pin.kind == .artist)
+        if pin.kind == .album, let id = pin.navidromeId {
+            let route = AlbumRoute(id: id, name: pin.label, artist: pin.sub, coverArt: pin.cover, musicBrainzId: pin.releaseMbid)
+            TVHoldButton(thing: TVThing(kind: .album(route))) { navigation.open(.album(route)) } face: { face }
+        } else {
+            Button { open(pin) } label: { face }
+                .buttonStyle(TVPlainStyle())
         }
-        .buttonStyle(TVPlainStyle())
     }
 
     private func open(_ pin: Pin) {
-        guard let id = pin.navidromeId else { return }
-        switch pin.kind {
-        case .album:
-            navigation.open(.album(AlbumRoute(id: id, name: pin.label, artist: pin.sub, coverArt: pin.cover,
-                                              musicBrainzId: pin.releaseMbid)))
-        case .artist:
-            navigation.open(.artist(ArtistRoute(id: id, preview: Artist(id: id, name: pin.label, coverArt: pin.cover,
-                                                                        musicBrainzId: pin.mbid))))
-        }
+        guard pin.kind == .artist, let id = pin.navidromeId else { return }
+        navigation.open(.artist(ArtistRoute(id: id, preview: Artist(id: id, name: pin.label, coverArt: pin.cover,
+                                                                    musicBrainzId: pin.mbid))))
     }
 }
 

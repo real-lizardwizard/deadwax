@@ -103,7 +103,7 @@ struct TVBar: View {
     /// to say it over (an engine that couldn't be made keeps no queue), alone. Nothing to say, nothing here.
     @ViewBuilder private var playing: some View {
         let track = player.current?.track
-        let said = player.errorLine ?? player.notice
+        let said = player.notice ?? player.errorLine
         if track != nil || said != nil {
             Button { navigation.open(.playing) } label: {
                 TVNowFace(cover: track?.coverArt, title: track?.title ?? said ?? "",

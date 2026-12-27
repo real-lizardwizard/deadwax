@@ -124,7 +124,6 @@ struct TVNowPlaying: View {
     /// The song, whose it is and its facts - or, in their place, why it isn't playing.
     private func words(_ lines: [LyricLine]) -> some View {
         let track = player.current?.track
-        let said = player.errorLine ?? player.notice
         return VStack(alignment: .leading, spacing: 0) {
             if let track {
                 Text(track.title)
@@ -137,10 +136,9 @@ struct TVNowPlaying: View {
                     .foregroundStyle(DWPalette.acc)
                     .frame(height: TVLook.byLine)
             }
-            if let said {
-                Text(said)
+            if player.errorLine != nil || player.notice != nil {
+                TVPlayerSays()
                     .font(TVType.text(.line))
-                    .foregroundStyle(DWPalette.amberText)
                     .lineLimit(2)
             } else if let facts = BarDisplay.readout(player.queue) {
                 Text(facts)

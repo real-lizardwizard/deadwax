@@ -452,7 +452,7 @@ def tv_code() -> dict[str, str]:
 def test_the_tvs_own_code_is_the_tvs_alone():
     tv = tv_code()
     assert sorted(tv) == ["TVAlbumPage.swift", "TVAlbums.swift", "TVApp.swift", "TVArtistPage.swift", "TVArtists.swift",
-                          "TVFrame.swift", "TVHome.swift", "TVInfo.swift", "TVKeeper.swift", "TVLetters.swift", "TVLook.swift", "TVLyrics.swift", "TVNavigation.swift",
+                          "TVChoices.swift", "TVFrame.swift", "TVHome.swift", "TVInfo.swift", "TVKeeper.swift", "TVLetters.swift", "TVLook.swift", "TVLyrics.swift", "TVNavigation.swift",
                           "TVNowPlaying.swift",
                           "TVPlatform.swift", "TVPlaying.swift", "TVPlaylistPage.swift", "TVPlaylists.swift", "TVQueue.swift", "TVScreen.swift",
                           "TVSearch.swift", "TVSearchModel.swift", "TVSettings.swift", "TVSignIn.swift"]
@@ -480,8 +480,10 @@ def test_the_tvs_own_code_is_the_tvs_alone():
         assert start.count(line) == 1, line
     #? the pins are read and drawn, never changed: a TV has no control for one
     assert set(re.findall(r"\bpins\.(\w+)", everything)) == {"pins", "ask", "reset"}
-    #? nor is a playlist: the list is asked for and read, and of a page's model nothing of its Edit, its Delete or its picture
-    assert set(re.findall(r"(?<![.\w])playlists\.(\w+)", everything)) == {"list", "failure", "ask", "reset"}
+    #? nor is a playlist: the list is asked for and read, a page's answer kept for the page and let go (a long press's), and of a page's
+    #? model nothing of its Edit, its Delete or its picture
+    assert set(re.findall(r"(?<![.\w])playlists\.(\w+)", everything)) == {"list", "failure", "ask", "reset", "kept", "keep", "forget",
+                                                                          "generation"}
     assert set(re.findall(r"\bmodel\.(\w+)", tv["TVPlaylistPage.swift"])) == {
         "answer", "failure", "gone", "hidden", "load", "name", "online", "playlist", "songs"}
 
@@ -589,7 +591,8 @@ def test_back_goes_to_the_bar_and_from_the_bar_leaves_the_app():
     from the bar nothing here takes it, so tvOS does. In the order's choices it closes them, and with Now Playing gone quiet it
     brings the screen back."""
     everything = "".join(tv_code().values())
-    assert everything.count("onExitCommand") == 4 and struct("TVNowPlaying").count("onExitCommand") == 1
+    assert everything.count("onExitCommand") == 5 and struct("TVNowPlaying").count("onExitCommand") == 1
+    assert ".onExitCommand { opened.close() }" in struct("TVChoicesPanel")
     assert ".onExitCommand(perform: no)" in struct("TVSignOutAsk")
     frame = struct("TVFrame")
     assert ("TVBar(stop: $bar) tab .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading) "
@@ -645,9 +648,14 @@ def test_every_page_has_something_for_the_remote_to_be_on():
     playing = struct("TVNowPlaying")
     assert "quiet.pressed() if ready { press() } } label:" in playing
     assert playing.count(".disabled(") == playing.count(".disabled(quiet.on)") == 1, "under quiet, which is a stop itself"
-    #? the one place anything is: the grid and Yours | All behind the order's choices, whose own word stays
+    #? the places anything is: the grid and Yours | All behind the order's choices, whose own word stays; and a whole page behind a
+    #? long press's, which have a stop from then on, and none until then
     albums = struct("TVAlbums")
-    assert "".join(tv_code().values()).count(".disabled(") - "".join(tv_code()["TVSignIn.swift"]).count(".disabled(") == 3
+    assert "".join(tv_code().values()).count(".disabled(") - "".join(tv_code()["TVSignIn.swift"]).count(".disabled(") == 5
+    assert ".disabled(opened?.takes == true && opened?.closing == false)" in struct("TVHolds")
+    assert ".disabled(!opened.takes)" in struct("TVChoicesPanel")
+    #? the app left with them open closes them, as Home and Playlists let their rows change while it is away
+    assert ".onChange(of: scenePhase) { _, phase in if phase == .background { menu.opened?.close() } }" in struct("TVHolds")
     assert albums.count(".disabled(navigation.ordering)") == 2
     #? a route the TV has no page for is one of the shared models' own, and nothing here opens one
     assert "case .mbArtist, .group: EmptyView()" in struct("TVFrame")
@@ -668,17 +676,30 @@ def test_the_song_playing_is_at_the_bars_end_and_opens_its_page():
 def test_a_play_that_failed_says_so_and_why():
     #? on the bar, on its page and on an album's, an artist's and a playlist's, which have no bar; with no song - an engine that can't be made keeps no
     #? queue - it is still said
-    said = "player.errorLine ?? player.notice"
+    #? a notice first: it goes in five seconds, and a failure stands until something plays
+    said = "player.notice ?? player.errorLine"
     everything = "".join(_flat(code) for code in tv_code().values())
-    assert everything.count(said) == 6
+    assert everything.count(said) == 2
     for name in ("TVBar", "TVPlaying"):
         view = struct(name)
         assert said in view and "if track != nil || said != nil {" in view, name
         assert "PlayerWords.secondLine(error: said, artist:" in view, name
     assert 'title: track?.title ?? said ?? ""' in struct("TVBar")
-    for name, drawn in (("TVNowPlaying", "Text(said)"), ("TVAlbumPage", "Text(said)"),
-                        ("TVPlaylistPage", "Text(said)"), ("TVArtistPage", "Text(said ?? ")):
-        assert said in struct(name) and drawn in struct(name), name
+    for name in ("TVNowPlaying", "TVAlbumPage", "TVPlaylistPage", "TVArtistPage"):
+        assert struct(name).count("TVPlayerSays()") == 1, name
+    #? in amber only what failed (App Design, 26 Dec): that a song was added is no failure, and is in the page's quiet colour
+    says = struct("TVPlayerSays")
+    assert ("if let notice = player.notice { Text(notice) .foregroundStyle(DWPalette.t2) } else if let failed = player.errorLine "
+            "{ Text(failed) .foregroundStyle(DWPalette.amberText) }") in says
+    assert everything.count("DWPalette.amberText") == 1
+    #? an artist's page scrolls under it: at the screen's foot, on the page's own ground, and there only with something to say
+    artist = struct("TVArtistPage")
+    assert ".overlay(alignment: .bottom) { says }" in artist
+    assert ".contentMargins(.bottom, saying ? TVLook.foot + TVLook.line : TVLook.foot, for: .scrollContent)" in artist
+    assert "private var saying: Bool { player.errorLine != nil || player.notice != nil }" in artist
+    assert ("private var says: some View { if saying { TVPlayerSays() .font(TVType.text(.line)) "
+            ".lineLimit(1) .padding(.horizontal, TVLook.side) .frame(maxWidth: .infinity, minHeight: TVLook.line, alignment: .leading) "
+            ".padding(.bottom, TVLook.foot) .background(DWPalette.bg) } }") in artist
     #? and the engine's own words are beside Settings' Sound Out, where the phone's are on Debug
     assert "failure: player.lastFailure)" in struct("TVSettingsSays") and everything.count("player.lastFailure") == 1
 
@@ -687,7 +708,12 @@ def test_a_play_begun_by_select_opens_now_playing_and_the_remotes_play_pause_ope
     """App Design's ruling 1 (25 Dec): in the press, the play first; then the page, once there is a queue - an engine that
     couldn't be made keeps none, and the page pressed on says why."""
     everything = "".join(tv_code().values())
+    held = struct("TVThing")
+    everything = everything.replace(tv_code()["TVChoices.swift"], "")
     assert everything.count("navigation.played(player)") == 6 == len(re.findall(r"player\.play\((?:songs|artist|playlist):", everything))
+    #? and so from a long press's Play, Shuffle and Start Radio, the page once the remote is back on what was held
+    assert held.count("return { navigation.played(player) }") == 2 and held.count("navigation.played(player)") == 2
+    assert len(re.findall(r"player\.play\(", held)) == 2 and held.count("player.startRadio(song) return { navigation.played(player) }") == 1
     assert "func played(_ player: PlayerModel) { if player.hasQueue { open(.playing) } }" in _flat(tv_code()["TVNavigation.swift"])
     assert "open" not in struct("TVPlayPause") and "navigation" not in struct("TVNowPlaying")
 
@@ -1012,7 +1038,8 @@ def test_whose_albums_and_their_order_are_the_phones():
     assert "where Item.ID == String" in grid and "TVTiles { TVAcross { ForEach(items) { (item: Item) in tile(item) } } } .focusSection()" in grid
     assert "LazyVGrid(" in struct("TVAcross")
     assert "DrawnGroup" not in albums
-    assert "Button { navigation.open(.album(AlbumRoute(album))) } label:" in struct("TVAlbumTile")
+    assert ("let route = AlbumRoute(album) TVHoldButton(thing: TVThing(kind: .album(route))) { navigation.open(.album(route)) } face: {"
+            ) in struct("TVAlbumTile")
 
 
 def test_a_long_lists_letters_are_the_phones_index():
@@ -1067,7 +1094,7 @@ def test_an_albums_page_plays_in_the_press():
     assert ("private func play(at index: Int?) { guard let album = model.album, !songs.isEmpty else { return } "
             "player.play(songs: songs, album: album, at: index, shuffle: index == nil) navigation.played(player) }") in page
     assert "{ play(at: 0) }" in page and "{ play(at: nil) }" in page and "play: play(at:)" in page
-    assert "Button { play(index) } label:" in struct("TVAlbumSongs")
+    assert "TVHoldButton(thing: TVThing(kind: .song(song, of: album), onAlbum: true)) { play(index) } face:" in struct("TVAlbumSongs")
     #? the album's levels asked for as it shows and let go as it leaves, as the phone's page has it
     assert "player.albumShown(album)" in page and ".onDisappear { player.albumLeft(id: route.id) }" in page
     model = _flat(app_code()["Models/AlbumModel.swift"])
@@ -1140,12 +1167,12 @@ def test_an_artists_page_plays_in_the_press_and_lists_only_songs_you_have():
     assert "} else if model.answer == nil, let away = DownloadWords.banner(reachability.reach, device: Platform.device) {" in missing
     assert missing.count(" tryAgain }") == 2 and "} else if model.answer == nil { ProgressView()" in missing
     #? the albums that didn't come, or a kept answer out of reach, whose songs nobody asked for: Try Again is there whatever
-    #? the words say - a play that failed among them - and stays while they are asked for
+    #? the words say, and stays while they are asked for
     buttons = _flat(body(tv_code()["TVArtistPage.swift"], "private func buttons(_ rows: [ArtistPage.Row]) -> some View"))
     assert ("let away = model.answer == nil || model.asks.playable ? nil : DownloadWords.banner(reachability.reach, device: "
             "Platform.device) let short = !rows.isEmpty && (away != nil || model.asks.someMissing || asking)") in buttons
-    assert "if short || said != nil { Text(said ?? away?.line ?? model.asks.line(" in buttons
-    assert ("if short { TVWord(words: LibraryWords.tryAgain.titled) { asking = true if reachability.online { "
+    assert "if short { Text(away?.line ?? model.asks.line(" in buttons
+    assert (".lineLimit(2) TVWord(words: LibraryWords.tryAgain.titled) { asking = true if reachability.online { "
             "model.again(client: server.client, kept: kept) } else { reachability.tryNow() } } }") in buttons
     assert ".onChange(of: model.asks.settled) { _, settled in if settled { asking = false } }" in page
     model = _flat(app_code()["Models/ArtistPageModel.swift"])
@@ -1169,7 +1196,8 @@ def test_home_is_three_shelves_and_a_shelf_with_nothing_in_it_isnt_there():
     #? Recently Added is made once for each list, not at each draw
     assert "if let made, made.scope == scope, made.serial == list.serial { return made.albums }" in model
     #? a pin opens its own page, an artist's picture round
-    assert "round: pin.kind == .artist)" in home and "guard let id = pin.navidromeId else { return }" in home
+    assert "round: pin.kind == .artist)" in home and "guard pin.kind == .artist, let id = pin.navidromeId else { return }" in home
+    assert "TVHoldButton(thing: TVThing(kind: .album(route))) { navigation.open(.album(route)) } face: { face }" in home
     #? a row keeps the page's margins out of itself, Home's as an artist's
     row = struct("TVShelf")
     assert ".contentMargins(.vertical, 0, for: .scrollContent)" in row and ".scrollClipDisabled() .focusSection()" in row
@@ -1216,7 +1244,8 @@ def test_the_playlists_are_the_phones_in_its_groups():
             "{ ForEach(shown, id: \\.self) { (group: PlaylistGroup) in if shown.count > 1 "
             "{ TVHeading(words: TVWords.heading(group).titled) } TVAcross { ForEach(groups[group]) { (playlist: Playlist) in "
             "tile(playlist) } } .focusSection() } } }") in page
-    assert ("Button { navigation.open(.playlist(PlaylistRoute(playlist))) } label: { TVTile(title: playlist.name, line: "
+    assert ("TVHoldButton(thing: TVThing(kind: .playlist(playlist))) { navigation.open(.playlist(PlaylistRoute(playlist))) } face: { "
+            "TVTile(title: playlist.name, line: "
             "PlaylistRules.songCount(playlist.songCount), cover: playlist.coverArt,") in page
     assert "LibrarySwitchWords.playlistsCount(total: total, shown: total, finding: false)" in page
     #? asked afresh as it shows, as the app comes back and as deadwax does - and out of reach only with no list in hand
@@ -1239,7 +1268,7 @@ def test_no_playlists_tile_goes_from_under_the_remote():
     page = struct("TVPlaylists")
     assert "private var drawn: [Playlist]? { navigation.heldPlaylists ?? playlists.list }" in page
     assert "let list = drawn" in page and "let total = drawn?.count ?? 0" in page
-    assert ".buttonStyle(TVPlainStyle()) .focused($among) }" in page and not re.search(r"\bamong = ", page)
+    assert "mark: TVPlaylistPage.mark) } .focused($among) }" in page and not re.search(r"\bamong = ", page)
     assert ".onChange(of: among) { _, now in if now { hold() } }" in page
     assert "case .active: Task { await ask() if among { hold() } }" in page
     assert "case .background: if navigation.pages.isEmpty { navigation.heldPlaylists = nil }" in page
@@ -1256,13 +1285,13 @@ def test_a_playlists_page_plays_in_the_press_and_changes_nothing_under_the_remot
     assert ("private func play(at index: Int?) { guard !songs.isEmpty else { return } player.play(playlist: songs, at: index, "
             "shuffle: index == nil) navigation.played(player) }") in page
     assert "{ play(at: 0) } .focused($on, equals: .play)" in page and "{ play(at: nil) } .focused($on, equals: .shuffle)" in page
-    assert "Button { play(at: index) } label:" in page and ".defaultFocus($on, .play)" in page
+    assert "TVHoldButton(thing: TVThing(kind: .song(song, of: nil))) { play(at: index) } face:" in page and ".defaultFocus($on, .play)" in page
     assert "private var songs: [Song] { held ?? model.songs }" in page and page.count("model.songs") == 1
     assert ".onChange(of: on) { _, now in if let now { held = now == .songs ? songs : nil } }" in page
-    assert ".buttonStyle(TVPlainStyle()) .focused($on, equals: .songs)" in page
+    assert "pixels: CoverSize.row) } } .focused($on, equals: .songs)" in page
     #? what comes and goes is beside the songs, under the picture, never over them
     beside, column = page.split("private var beside: some View {", 1)[1].split("private var heading", 1)[0], page.split("column: {", 1)[1]
-    for words in ("PlaylistRules.hiddenWords(model.hidden)", "PlaylistWords.refreshFailed", "player.errorLine ?? player.notice",
+    for words in ("PlaylistRules.hiddenWords(model.hidden)", "PlaylistWords.refreshFailed", "TVPlayerSays()",
                   "if model.gone, !songs.isEmpty { Text(PlaylistWords.playlistGone) }"):
         assert words in beside and page.count(words) == 1, words
     assert "rows if songs.isEmpty { missing }" in column
@@ -1334,12 +1363,89 @@ def test_a_song_found_plays_its_album_in_the_press_or_opens_it():
     assert "await" not in page and "Task" not in page
 
 
+def test_a_long_press_opens_what_can_be_done_and_is_never_also_a_press():
+    """T6: Select held half a second, read off the button's own press and never by a gesture. Core has the rule (TVLongPressTests);
+    here, that the button asks it before it does anything, and that the choices take the remote only as it says."""
+    everything = "".join(tv_code().values())
+    assert not re.search(r"(?<!UI)LongPressGesture|onLongPress|\.gesture\(|simultaneousGesture|contextMenu", everything)
+    held = struct("TVHoldButton")
+    assert "Button { if hold.acts() { press() } } label: { face.environment(\\.tvHeld, hold.open) }" in held
+    assert ".buttonStyle(TVHoldStyle(open: hold.open, pressed: pressed))" in held
+    assert ".onChange(of: configuration.isPressed) { _, now in pressed(now) }" in struct("TVHoldStyle")
+    assert "private func pressed(_ down: Bool) { hold.press(down) take() }" in held
+    assert ("private func wait() async { try? await Task.sleep(for: .seconds(TVHold.time)) guard !Task.isCancelled, !choices.isEmpty, "
+            "hold.held() else { return } show() }") in held
+    assert "guard let opened, hold.takes else { return } reached = true opened.takes = true" in held
+    assert everything.count("hold.takes") == 1 and len(re.findall(r"\btakes = true", everything)) == 1
+    #? a focus of its own only from the first time it is held, and only this tile looks at its choices: a list has thousands
+    assert "if reached { button.focused($on) } else { button }" in held and everything.count("reached = ") == 1 + 1
+    assert held.count("menu.opened") == 3
+    #? the choices go once the remote is back on what was held, and only then is a page opened over it
+    assert ("private func back() async { for _ in 0 ..< 5 { on = true try? await Task.sleep(for: .milliseconds(50)) "
+            "if Task.isCancelled || on { break } } close() }") in held
+    assert "hold.close() self.opened = nil if menu.opened === opened { menu.opened = nil } opened.closed() }" in held
+    assert ".onDisappear { close() }" in held
+    #? every song's row, album's tile and playlist's, and nothing else: no artist's, no key of Now Playing's, nothing of Settings'
+    #? or the sign-in's
+    things = {name: re.findall(r"TVHoldButton\(thing: TVThing\(kind: \.(\w+)", _flat(code)) for name, code in tv_code().items()}
+    assert {name: kinds for name, kinds in things.items() if kinds} == {
+        "TVAlbumPage.swift": ["song"], "TVAlbums.swift": ["album"], "TVArtistPage.swift": ["album", "song"], "TVHome.swift": ["album"],
+        "TVPlaylistPage.swift": ["song"], "TVPlaylists.swift": ["playlist"], "TVSearch.swift": ["album", "song"]}
+    assert everything.count("onArtist: route.id") == 2 and tv_code()["TVArtistPage.swift"].count("onArtist: route.id") == 2
+
+
+def test_a_long_presss_choices_are_done_in_the_press_and_none_is_remembered():
+    """App Design's rulings of 26 Dec: they open at once, dimmed but stops until the songs come, and a press on one that isn't ready
+    does nothing, then or later. Asked for as they open, never as the remote comes by."""
+    panel, thing = struct("TVChoicesPanel"), struct("TVThing")
+    assert ("private func press(_ choice: TVChoice) { guard !opened.closing, ready(choice) else { return } "
+            "opened.close(then: opened.thing.does(choice, songs: held.songs, player: player, navigation: navigation)) }") in panel
+    assert ".opacity(ready(choice) ? 1 : DWPalette.off)" in panel
+    does = thing.split("func does(", 1)[1].split("private func add(", 1)[0]
+    assert "await" not in thing and "Task" not in thing
+    assert "case .play, .shuffle, .addToQueue: return TVChoice.adds(pick(songs), online: online) != nil" in thing
+    #? Add to Queue stays on the page, and is said even where the music began from it, in the phone's own words
+    assert "case .addToQueue: add(songs, to: player) return {}" in does
+    assert ("guard player.addToQueue(pick, album: album), let words = pick.notice(AddToQueue.choice, started: false), "
+            "player.notice != words else { return } player.say(words)") in thing
+    assert "playNext" not in thing and "playLast" not in thing
+    #? one ask, the panel's; kept answers, and VoiceOver's look for one, ask nothing
+    songs = _flat(body(tv_code()["TVChoices.swift"], "final class TVHeldSongs"))
+    assert re.findall(r"\bclient\.(\w+)\(", tv_code()["TVChoices.swift"]) == ["album", "playlist"]
+    assert songs.count("await ") == 2 and songs.count("guard !Task.isCancelled") == 3
+    assert "".join(tv_code().values()).count("held.ask(") == 1 == panel.count("held.ask(")
+    assert ".task(id: reachability.online) { await held.ask(opened.thing," in panel
+    #? none goes from under the remote: those it opened with stay, and a pinned album's artist comes in under them
+    assert "return opened.choices + now.filter { !opened.choices.contains($0) }" in panel
+    #? announced by the thing's name, and each choice an action of the row's or the tile's as well
+    assert ".onAppear { Notice.announce(opened.thing.name) }" in panel
+    assert "ForEach(choices, id: \\.self) { (choice: TVChoice) in Button(choice.words) { asked(choice) } }" in struct("TVHoldButton")
+
+
+def test_a_long_presss_choices_are_over_the_whole_page():
+    page = _flat(body(tv_code()["TVLook.swift"], "func tvPage() -> some View"))
+    assert ".background(DWPalette.bg) .modifier(TVHolds()) .ignoresSafeArea()" in page
+    over = struct("TVChoicesOver")
+    assert ".fill(TVLook.scrim, style: FillStyle(eoFill: true))" in over and "path.addRect(box)" in over
+    drawn = _drawn()
+    assert drawn[".t-scrim"]["background"] == "rgba(11, 10, 16, 0.7)" and "static let scrim = DWPalette.bg.opacity(0.7)" in (
+        IOS / "TV" / "TVLook.swift").read_text(encoding="utf-8")
+    assert re.search(r"static let bg = hex\(0x0b0a10\)", (APP / "Look" / "DWPalette.swift").read_text(encoding="utf-8")), "11, 10, 16"
+    #? what is held stays lit, washed as drawn, with no outline
+    assert drawn[".t-row.t-held"]["background"] == "rgba(168, 85, 247, 0.14)"
+    assert ".background { if held { Rectangle().fill(TVLook.wash(0.14)) } }" in struct("TVRow")
+    assert "private var focused: Bool { (on ?? inside) && !held }" in struct("TVFocus")
+    #? the drawings' own places are Core's numbers (TVLongPressTests)
+    core = (IOS / "DeadwaxKit" / "Sources" / "DeadwaxCore" / "TVLongPress.swift").read_text(encoding="utf-8")
+    assert all(line in core for line in ("static let inside = 20.0", "static let under = 8.0", "static let beside = 24.0"))
+
+
 def test_searchs_field_is_a_plain_one_with_the_tvs_own_outline():
     page = struct("TVSearch")
     assert page.count("TextField(") == 1 and ".textFieldStyle(.plain)" in page and ".searchable" not in page
     assert ".focused($typing)" in page and ".modifier(TVField(on: typing))" in page
     assert ".modifier(TVFocus(kind: .field, on: on))" in struct("TVField")
-    assert "private var focused: Bool { on ?? inside }" in struct("TVFocus")
+    assert "private var focused: Bool { (on ?? inside) && !held }" in struct("TVFocus")
     #? four across, the artists ahead of the albums, the songs in a column of their own beside them
     assert "count: TVLook.searchAcross)" in page and page.index("ForEach(found.artists)") < page.index("ForEach(found.albums)")
     assert "CGFloat = 1080" in tv_code()["TVLook.swift"].split("searchTiles", 1)[1][:20] and 4 * 240 + 3 * 40 == 1080
@@ -1505,8 +1611,10 @@ def test_no_words_are_under_23_points():
 def test_nothing_of_the_systems_focus_is_drawn():
     """No tilt, no lift and no card (App Design, 25 Dec): every button is in the TV's own style, the gates' too since T5."""
     for name, code in tv_code().items():
-        for used in re.split(r"\bButton\b(?=[ (])", _flat(code))[1:]:
-            assert ".buttonStyle(TVPlainStyle())" in used, (name, used[:80])
+        #? VoiceOver's own actions are named by buttons that are never drawn
+        drawn = _flat(code).replace("in Button(choice.words) { asked(choice) } }", "")
+        for used in re.split(r"\bButton\b(?=[ (])", drawn)[1:]:
+            assert ".buttonStyle(TVPlainStyle())" in used or ".buttonStyle(TVHoldStyle(" in used, (name, used[:80])
         assert not re.search(r"\.card\b|\.borderedProminent\b|hoverEffect|\bMenu\b", code), name
     assert ".focusEffectDisabled()" in body(tv_code()["TVLook.swift"], "func tvPage() -> some View")
 
@@ -1528,7 +1636,7 @@ def test_the_tv_says_its_words_from_core():
     #? a button's words in Title Case, as the phone's are
     for name, code in tv_code().items():
         for words in re.findall(r"Button\(((?:[^(){}]|\([^()]*\))*)\) \{", code):
-            assert ".titled" in words or "PlayerWords.playPause" in words or words in ("action: press", "action: wake"), (name, words)
+            assert ".titled" in words or "PlayerWords.playPause" in words or words in ("action: press", "action: wake", "choice.words"), (name, words)
         for words in re.findall(r"\bTV(?:Word|Button|SettingsButton)\(words: ([^,()]*(?:\([^()]*\))?[^,()]*)[,)]", code):
             assert re.search(r"\.titled$|^PlayerWords\.playPause\(|^one\.title$|^words$", words), (name, words)
 

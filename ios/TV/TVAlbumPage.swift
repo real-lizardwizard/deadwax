@@ -37,7 +37,7 @@ struct TVAlbumPage: View {
             buttons
                 .padding(.top, TVLook.playAbove)
                 .padding(.bottom, TVLook.playBelow)
-            TVAlbumSongs(songs: songs, headings: model.headings, artist: model.album?.artist, play: play(at:))
+            TVAlbumSongs(songs: songs, headings: model.headings, album: model.album, play: play(at:))
             missing
         }
         .defaultFocus($onPlay, true)
@@ -56,7 +56,7 @@ struct TVAlbumPage: View {
                          kept: kept)
     }
 
-    /// The cover's column: the cover, whose the album is, its pressing - and why a play failed, as this page has no bar to
+    /// The cover's column: the cover, whose the album is, its pressing - and what the player says, as this page has no bar to
     /// say it on.
     @ViewBuilder private var held: some View {
         TVCover(id: model.coverArt, side: TVLook.hero, pixels: CoverSize.hero)
@@ -65,10 +65,7 @@ struct TVAlbumPage: View {
         if let edition = TVWords.edition(model.store) {
             Text(edition)
         }
-        if let said = player.errorLine ?? player.notice {
-            Text(said)
-                .foregroundStyle(DWPalette.amberText)
-        }
+        TVPlayerSays()
     }
 
     private var heading: some View {
@@ -174,7 +171,7 @@ private struct TVWhose: View {
 private struct TVAlbumSongs: View {
     let songs: [Song]
     let headings: [String?]
-    let artist: String?
+    let album: Album?
     let play: (Int) -> Void
 
     @Environment(PlayerModel.self) private var player
@@ -186,13 +183,12 @@ private struct TVAlbumSongs: View {
                 if headings.indices.contains(index), let heading = headings[index] {
                     TVGroup(words: heading)
                 }
-                Button { play(index) } label: {
-                    TVSongFace(title: song.title ?? "", line: AlbumPageLines.artistShown(song, albumArtist: artist),
+                TVHoldButton(thing: TVThing(kind: .song(song, of: album), onAlbum: true)) { play(index) } face: {
+                    TVSongFace(title: song.title ?? "", line: AlbumPageLines.artistShown(song, albumArtist: album?.artist),
                                length: Format.trackTime(song.duration), playing: PlayingBars.marks(song, heard: heard)) {
                         TVSongNumber(number: AlbumPageLines.number(song))
                     }
                 }
-                .buttonStyle(TVPlainStyle())
             }
         }
     }

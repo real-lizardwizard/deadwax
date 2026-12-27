@@ -23,7 +23,7 @@ struct TVPlaying: View {
 
     var body: some View {
         let track = player.current?.track
-        let said = player.errorLine ?? player.notice
+        let said = player.notice ?? player.errorLine
         if track != nil || said != nil {
             VStack(alignment: .leading, spacing: TVLook.heroWords) {
                 if let track {

@@ -96,6 +96,16 @@
 .dw.tv .t-az > span { width: 62px; height: 56px; flex: none; display: flex; align-items: center; justify-content: center; color: var(--acc); font-size: 27px; font-weight: 500; }
 .dw.tv .t-az > span.off { color: var(--t3); opacity: 0.55; }
 
+/* a long press on a song or an album: what can be done with it, over the page (26 Dec) */
+.dw.tv .t-scrim { position: absolute; inset: 0; z-index: 1; background: rgba(11, 10, 16, 0.7); }
+.dw.tv .t-held { position: relative; z-index: 2; }
+.dw.tv .t-row.t-held { background: rgba(168, 85, 247, 0.14); border-bottom-color: transparent; }
+.dw.tv .t-menu { position: absolute; z-index: 3; width: 520px; display: flex; flex-direction: column; border: 1px solid var(--line); background: var(--panel); box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6); }
+.dw.tv .t-menu .hd { display: flex; flex-direction: column; gap: 2px; padding: 16px 20px 14px; border-bottom: 1px solid var(--line); }
+.dw.tv .t-menu .hd .t { margin: 0; color: #fff; font-size: 27px; font-weight: 600; line-height: 35px; }
+.dw.tv .t-menu .hd .a { color: var(--t2); font-size: 23px; line-height: 30px; }
+.dw.tv .t-menu .t-row:last-child { border-bottom-color: transparent; }
+
 /* what the remote is on */
 .dw.tv .t-tab.fx, .dw.tv .t-now.fx, .dw.tv .t-word.fx, .dw.tv .t-btn.fx, .dw.tv .t-row.fx, .dw.tv .t-key.fx, .dw.tv .t-kb > span.fx, .dw.tv .t-az > span.fx, .dw.tv .t-fact.fx { outline: 4px solid #e9d5ff; background: rgba(168, 85, 247, 0.26); box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6); color: #fff; }
 .dw.tv .t-row.fx, .dw.tv .t-fact.fx { outline-offset: -4px; border-bottom-color: transparent; }

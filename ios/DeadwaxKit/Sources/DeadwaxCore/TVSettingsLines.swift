@@ -69,7 +69,7 @@ public struct TVSettingsLines: Sendable, Equatable {
             return Line(label: signingOut.label, value: "", says: [SignOutRow.footnote(user: you.name)])
         case .normalization:
             return Line(label: Normalization.title, value: normalization.label,
-                        says: [TVWords.levels(normalization), YouWords.normalizationNote, YouWords.kept(.tv)])
+                        says: [normalization.note, YouWords.normalizationNote, YouWords.kept(.tv)])
         case .gapless:
             return Line(label: YouWords.gapless, value: YouWords.gaplessOn, says: [YouWords.gaplessLine])
         case .eq:

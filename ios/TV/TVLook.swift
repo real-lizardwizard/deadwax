@@ -74,6 +74,18 @@ enum TVLook {
     static let dot: CGFloat = 10                // tv: .t-dot::before width
     static let dotGap: CGFloat = 10             // tv: .t-dot gap
 
+    // MARK: what a long press opens, and its places (tvSongMenu's and tvAlbumMenu's) are Core's TVMenuPlace
+
+    static let menu: CGFloat = 520              // tv: .t-menu width
+    static let menuTop: CGFloat = 16            // tv: .t-menu .hd padding 1
+    static let menuSide: CGFloat = 20           // tv: .t-menu .hd padding 2
+    static let menuFoot: CGFloat = 14           // tv: .t-menu .hd padding 3
+    static let menuGap: CGFloat = 2             // tv: .t-menu .hd gap
+    static let menuTitle: CGFloat = 35          // tv: .t-menu .hd .t line-height
+    static let menuLine: CGFloat = 30           // tv: .t-menu .hd .a line-height
+    /// Over the page behind it: the page's own ground (tv: .t-scrim background).
+    static let scrim = DWPalette.bg.opacity(0.7)
+
     // MARK: what the remote is on
 
     static let outline: CGFloat = 4             // tv: .t-tab.fx outline
@@ -255,7 +267,8 @@ struct TVFocus: ViewModifier {
     /// Said for a field, which isn't a button's label for `isFocused` to be read in.
     var on: Bool?
     @Environment(\.isFocused) private var inside
-    private var focused: Bool { on ?? inside }
+    @Environment(\.tvHeld) private var held
+    private var focused: Bool { (on ?? inside) && !held }
 
     func body(content: Content) -> some View {
         content
@@ -318,11 +331,12 @@ struct TVShape: InsettableShape {
 extension View {
     func tvFocus(_ kind: TVFocus.Kind) -> some View { modifier(TVFocus(kind: kind)) }
 
-    /// A page of the TV's: the whole screen, its own ground, no bar of the system's nor its mark of focus - and the remote's Play/Pause, whose
-    /// press comes to the page in front.
+    /// A page of the TV's: the whole screen, its own ground, no bar of the system's nor its mark of focus - with what a long press
+    /// opens on it over it all (TVHolds), and the remote's Play/Pause, whose press comes to the page in front.
     func tvPage() -> some View {
         frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(DWPalette.bg)
+            .modifier(TVHolds())
             .ignoresSafeArea()
             .toolbar(.hidden, for: .navigationBar)
             .focusEffectDisabled()
@@ -513,6 +527,22 @@ struct TVField: ViewModifier {
     }
 }
 
+/// What the player has to say, on a page with no bar to say it on: a notice - that a song was added to the Queue - in the page's
+/// quiet colour, and what failed in amber. A failure stands until something plays, a notice for five seconds: so the notice first.
+struct TVPlayerSays: View {
+    @Environment(PlayerModel.self) private var player
+
+    var body: some View {
+        if let notice = player.notice {
+            Text(notice)
+                .foregroundStyle(DWPalette.t2)
+        } else if let failed = player.errorLine {
+            Text(failed)
+                .foregroundStyle(DWPalette.amberText)
+        }
+    }
+}
+
 /// Something that is so (`.t-dot`): a green point and what it is.
 struct TVDot: View {
     let words: String
@@ -631,11 +661,14 @@ private struct TVButtonFace: View {
     }
 }
 
-/// A row's face (`.t-row`): what is in it, on its hairline - the outline inside it when the remote is on it.
+/// A row's face (`.t-row`): what is in it, on its hairline - the outline inside it when the remote is on it, and a wash alone while
+/// what can be done with it is open (`.t-held`).
 struct TVRow<Content: View>: View {
     var tall = false
+    var ruled = true
     @ViewBuilder let content: Content
     @Environment(\.isFocused) private var focused
+    @Environment(\.tvHeld) private var held
 
     var body: some View {
         HStack(spacing: TVLook.rowGap) { content }
@@ -645,8 +678,9 @@ struct TVRow<Content: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .frame(minHeight: tall ? TVLook.rowTall : TVLook.row)
             .overlay(alignment: .bottom) {
-                if !focused { Rectangle().fill(DWPalette.rowRule).frame(height: 1) }
+                if ruled, !focused, !held { Rectangle().fill(DWPalette.rowRule).frame(height: 1) }
             }
+            .background { if held { Rectangle().fill(TVLook.wash(0.14)) } }
             .tvFocus(.row)
     }
 }

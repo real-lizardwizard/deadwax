@@ -109,11 +109,10 @@ struct TVPlaylists: View {
 
     /// Its picture as Navidrome has it: the playlist's own, else the mosaic of its covers.
     private func tile(_ playlist: Playlist) -> some View {
-        Button { navigation.open(.playlist(PlaylistRoute(playlist))) } label: {
+        TVHoldButton(thing: TVThing(kind: .playlist(playlist))) { navigation.open(.playlist(PlaylistRoute(playlist))) } face: {
             TVTile(title: playlist.name, line: PlaylistRules.songCount(playlist.songCount), cover: playlist.coverArt,
                    side: TVLook.tile, mark: TVPlaylistPage.mark)
         }
-        .buttonStyle(TVPlainStyle())
         .focused($among)
     }
 

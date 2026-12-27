@@ -56,7 +56,8 @@ struct TVArtistPage: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .contentMargins(.top, TVLook.pageTop, for: .scrollContent)
-        .contentMargins(.bottom, TVLook.foot, for: .scrollContent)
+        .contentMargins(.bottom, saying ? TVLook.foot + TVLook.line : TVLook.foot, for: .scrollContent)
+        .overlay(alignment: .bottom) { says }
         .task(id: key) { await load() }
         .task(id: [key, lastfmAsk?.key ?? "", "\(server.access.lastfm)", "\(reachability.online)"]) {
             model.askLastfm(page: key, ask: lastfmAsk, inHand: model.answered, state: server.access.lastfm, client: server.client,
@@ -76,6 +77,22 @@ struct TVArtistPage: View {
     private func load(again: Bool = false) async {
         await model.load(key: key, client: server.client, online: reachability.online, artists: artists, again: again, kept: kept)
     }
+
+    /// What the player says, at the screen's foot and over the page: there is no bar here to say it on, and a song pressed can be
+    /// far below the top. Nothing to say, no strip - and with one, the page goes up as far again, so its last line is never under it.
+    @ViewBuilder private var says: some View {
+        if saying {
+            TVPlayerSays()
+                .font(TVType.text(.line))
+                .lineLimit(1)
+                .padding(.horizontal, TVLook.side)
+                .frame(maxWidth: .infinity, minHeight: TVLook.line, alignment: .leading)
+                .padding(.bottom, TVLook.foot)
+                .background(DWPalette.bg)
+        }
+    }
+
+    private var saying: Bool { player.errorLine != nil || player.notice != nil }
 
     // MARK: whose page it is
 
@@ -105,13 +122,11 @@ struct TVArtistPage: View {
     }
 
     /// Play from the first of their newest album, Shuffle all of them - once each album's songs have come or failed, as the
-    /// phone's. Beside them, so nothing below moves: why a play failed, as this page has no bar to say it on; else why
-    /// nothing of theirs plays out of reach, or what does when some didn't come. Try Again for either is there whatever the
-    /// words say.
+    /// phone's. Beside them, so nothing below moves: why nothing of theirs plays out of reach, or what does when some didn't
+    /// come, with Try Again for either.
     private func buttons(_ rows: [ArtistPage.Row]) -> some View {
         let away = model.answer == nil || model.asks.playable ? nil : DownloadWords.banner(reachability.reach, device: Platform.device)
         let short = !rows.isEmpty && (away != nil || model.asks.someMissing || asking)
-        let said = player.errorLine ?? player.notice
         return HStack(spacing: TVLook.rowGap) {
             TVButton(words: PlayerWords.playPause(playing: false), symbol: "play.fill", filled: true, ready: model.asks.playable) {
                 player.play(artist: model.asks.answers, shuffle: false)
@@ -121,12 +136,10 @@ struct TVArtistPage: View {
                 player.play(artist: model.asks.answers, shuffle: true)
                 navigation.played(player)
             }
-            if short || said != nil {
-                Text(said ?? away?.line ?? model.asks.line(library: model.library, personal: server.access.hasLibrary))
-                    .foregroundStyle(said == nil ? DWPalette.t2 : DWPalette.amberText)
-                    .lineLimit(2)
-            }
             if short {
+                Text(away?.line ?? model.asks.line(library: model.library, personal: server.access.hasLibrary))
+                    .foregroundStyle(DWPalette.t2)
+                    .lineLimit(2)
                 TVWord(words: LibraryWords.tryAgain.titled) {
                     asking = true
                     if reachability.online { model.again(client: server.client, kept: kept) } else { reachability.tryNow() }
@@ -142,10 +155,10 @@ struct TVArtistPage: View {
     private func shelf(_ rows: [ArtistPage.Row], albums: [Album]) -> some View {
         TVShelf {
             ForEach(rows) { (row: ArtistPage.Row) in
-                Button { open(row, albums: albums) } label: {
+                let album = albumRoute(row, albums: albums)
+                TVHoldButton(thing: TVThing(kind: .album(album), onArtist: route.id)) { navigation.open(.album(album)) } face: {
                     TVTile(title: row.title, line: row.year ?? "", cover: row.coverArt, side: TVLook.shelfTile)
                 }
-                .buttonStyle(TVPlainStyle())
             }
         }
         // out of the page's sides, which its own keep
@@ -153,12 +166,12 @@ struct TVArtistPage: View {
     }
 
     /// Its page, what their answer knew of it drawn at once - the artist's name on it their link, as from the phone's.
-    private func open(_ row: ArtistPage.Row, albums: [Album]) {
+    private func albumRoute(_ row: ArtistPage.Row, albums: [Album]) -> AlbumRoute {
         var album = albums.first { $0.id == row.albumId }.map { AlbumRoute($0) }
             ?? AlbumRoute(id: row.albumId, name: row.title, coverArt: row.coverArt)
         album.artist = album.artist ?? model.name
         album.artistId = album.artistId ?? route.id
-        navigation.open(.album(album))
+        return album
     }
 
     // MARK: Top Songs
@@ -178,13 +191,12 @@ struct TVArtistPage: View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(top) { (row: TopSongs.Row) in
                 if case .have(let song, let album) = row.kind {
-                    Button { play(top, from: row.rank) } label: {
+                    TVHoldButton(thing: TVThing(kind: .song(song, of: album), onArtist: route.id)) { play(top, from: row.rank) } face: {
                         TVSongFace(title: row.title, line: album.name ?? "", length: Format.trackTime(song.duration),
                                    playing: PlayingBars.marks(song, heard: heard)) {
                             TVCover(id: album.coverArt ?? song.coverArt, side: TVLook.rowCover, pixels: CoverSize.row)
                         }
                     }
-                    .buttonStyle(TVPlainStyle())
                 }
             }
         }

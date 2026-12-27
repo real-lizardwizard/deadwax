@@ -71,6 +71,11 @@ public enum TVWords {
             .filter { !$0.isEmpty }.joined(separator: DiscHeadings.dot)
     }
 
+    /// (T6) Under a song's name over what can be done with it (tvSongMenu): "AC/DC · 3:35".
+    public static func heldLine(_ song: Song) -> String {
+        [song.artist ?? "", Format.trackTime(song.duration)].filter { !$0.isEmpty }.joined(separator: DiscHeadings.dot)
+    }
+
     // MARK: Settings (T5, tvSettings) - TVSettingsLines' own, where the phone has no words for it
 
     public static let you = "You"
@@ -87,12 +92,6 @@ public enum TVWords {
     public static let serverSays = "The deadwax this Apple TV plays from."
     public static let outputLabel = "Sound out"
     public static let outputSays = "The rate this Apple TV plays at. A song at another rate is changed to it as it plays."
-
-    /// What a choice of Normalization does: the phone's words, but for adding a song with Add to Queue, which a TV has no
-    /// button for.
-    public static func levels(_ choice: Normalization) -> String {
-        choice.note.replacingOccurrences(of: ", a song you add with \(Normalization.addedWith)", with: "")
-    }
 
     /// The rate tvOS gives the app. 0 is tvOS not having said one yet.
     public static func output(_ rate: Double) -> String { rate > 0 ? RateWords.kHz(rate) : YouWords.notKnown }

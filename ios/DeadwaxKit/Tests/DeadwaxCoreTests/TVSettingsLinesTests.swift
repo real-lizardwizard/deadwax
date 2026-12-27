@@ -64,11 +64,11 @@ import Testing
             choice = TVSettingsLines.after(choice)
         }
         #expect(seen == ["Automatic", "By Song", "By Album", "Off"] && choice == .default)
-        //? the phone's words for each, but for a button the TV hasn't: Automatic's names Add to Queue there
-        for choice in Normalization.allCases where choice != .auto { #expect(TVWords.levels(choice) == choice.note) }
-        #expect(Normalization.auto.note.contains(Normalization.addedWith))
-        #expect(TVWords.levels(.auto) == "An album you play keeps one level for the whole album, so its quiet songs stay quiet "
-            + "beside its loud ones. Anything else - a playlist, a shuffle - is levelled song by song.")
+        //? the phone's words for each, Automatic's Add to Queue among them, which a long press has (T6)
+        for choice in Normalization.allCases {
+            #expect(lines(Self.ada, normalization: choice).line(.normalization).says.first == choice.note)
+        }
+        #expect(Normalization.auto.note.contains(Normalization.addedWith) && Normalization.addedWith == TVChoice.addToQueue.words)
         #expect(lines(Self.ada).line(.normalization).says.dropFirst() == [YouWords.normalizationNote,
             "This is kept on this Apple TV. Normalization changes from the next thing you play."])
     }

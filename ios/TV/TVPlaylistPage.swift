@@ -74,7 +74,7 @@ struct TVPlaylistPage: View {
     }
 
     /// The picture's column, where what comes and goes moves nothing on the right: the songs that aren't in the library just
-    /// now, that the playlist is gone with the remote still among them, or is as it was, and why a play failed.
+    /// now, that the playlist is gone with the remote still among them, or is as it was, and what the player says.
     @ViewBuilder private var beside: some View {
         TVCover(id: model.playlist?.coverArt, side: TVLook.hero, pixels: CoverSize.hero, mark: Self.mark)
             .padding(.bottom, TVLook.heroWords - 6)
@@ -84,10 +84,7 @@ struct TVPlaylistPage: View {
             TVProblem(line: ErrorWords.of(failure, admin: server.access.seesDetail, retry: false),
                       saying: PlaylistWords.refreshFailed)
         }
-        if let said = player.errorLine ?? player.notice {
-            Text(said)
-                .foregroundStyle(DWPalette.amberText)
-        }
+        TVPlayerSays()
     }
 
     private var heading: some View {
@@ -112,13 +109,12 @@ struct TVPlaylistPage: View {
         let heard = player.current?.track
         return LazyVStack(alignment: .leading, spacing: 0) {
             ForEach(Array(songs.enumerated()), id: \.offset) { (index: Int, song: Song) in
-                Button { play(at: index) } label: {
+                TVHoldButton(thing: TVThing(kind: .song(song, of: nil))) { play(at: index) } face: {
                     TVSongFace(title: song.title ?? "", line: PlaylistRules.songLine(song),
                                length: Format.trackTime(song.duration), playing: PlayingBars.marks(song, heard: heard)) {
                         TVCover(id: song.coverArt, side: TVLook.rowCover, pixels: CoverSize.row)
                     }
                 }
-                .buttonStyle(TVPlainStyle())
                 .focused($on, equals: .songs)
             }
         }

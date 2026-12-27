@@ -125,10 +125,10 @@ struct TVSearch: View {
                 .buttonStyle(TVPlainStyle())
             }
             ForEach(found.albums) { (album: Album) in
-                Button { navigation.open(.album(AlbumRoute(album))) } label: {
+                let route = AlbumRoute(album)
+                TVHoldButton(thing: TVThing(kind: .album(route))) { navigation.open(.album(route)) } face: {
                     TVTile(title: album.name ?? "", line: TVWords.albumFacts(album), cover: album.coverArt, side: TVLook.shelfTile)
                 }
-                .buttonStyle(TVPlainStyle())
             }
         }
     }
@@ -137,13 +137,12 @@ struct TVSearch: View {
         let heard = player.current?.track
         return LazyVStack(alignment: .leading, spacing: 0) {
             ForEach(songs) { (song: Song) in
-                Button { pressed(song) } label: {
+                TVHoldButton(thing: TVThing(kind: .song(song, of: nil))) { pressed(song) } face: {
                     TVSongFace(title: song.title ?? "", line: TVWords.songFacts(song), length: Format.trackTime(song.duration),
                                playing: PlayingBars.marks(song, heard: heard)) {
                         TVCover(id: song.coverArt, side: TVLook.rowCover, pixels: CoverSize.row)
                     }
                 }
-                .buttonStyle(TVPlainStyle())
             }
         }
     }

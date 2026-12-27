@@ -81,17 +81,17 @@ struct TVAlbums: View {
     }
 }
 
-/// An album of a list: its tile, which opens its page.
+/// An album of a list: its tile, which opens its page - and held, what can be done with it.
 struct TVAlbumTile: View {
     let album: IndexAlbum
     let side: CGFloat
     @Environment(AppNavigation.self) private var navigation
 
     var body: some View {
-        Button { navigation.open(.album(AlbumRoute(album))) } label: {
+        let route = AlbumRoute(album)
+        TVHoldButton(thing: TVThing(kind: .album(route))) { navigation.open(.album(route)) } face: {
             TVTile(title: album.name ?? "", line: album.artist ?? "", cover: album.coverArt, side: side)
         }
-        .buttonStyle(TVPlainStyle())
     }
 }
 
