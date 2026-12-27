@@ -5,10 +5,16 @@ import SwiftUI
 /// The Apple TV's root: the launch's gates in the phone's order (RootView) - the sign-in, can't-reach, then the app
 /// (TVFrame). A session ended mid-use brings the sign-in in place of the app, the song playing beside it, and the music plays on.
 struct TVScreen: View {
+    let shelf: TVTopShelf
+
     @Environment(ServerModel.self) private var server
     @Environment(PlayerModel.self) private var player
     @Environment(LibraryModel.self) private var library
+    @Environment(TVHomeModel.self) private var home
+    @Environment(AppNavigation.self) private var navigation
     @Environment(\.scenePhase) private var scenePhase
+    /// An album pressed on the Top Shelf, kept while deadwax is asked who this is.
+    @State private var press = TopShelfPress()
     /// The sign-in was up when the launch went to `.checking`: its own Check, so it stays up with what is typed, and why
     /// it was up stays said (RootView's own three).
     @State private var signInUp = false
@@ -49,6 +55,10 @@ struct TVScreen: View {
                 keptReason = nil
                 keptWhy = nil
             }
+            open(press.moved(to: place))
+        }
+        .onOpenURL { (url: URL) in
+            if let album = TopShelfAddress.album(in: url) { open(press.pressed(album, in: place)) }
         }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
@@ -62,10 +72,25 @@ struct TVScreen: View {
                 AlbumScope.allCases.forEach(library.refreshIfOld)
             case .background:
                 player.movedToBackground()
+                shelf.left()
             default:
                 break
             }
         }
+    }
+
+    /// Where a press on the Top Shelf finds the app.
+    private var place: TopShelfPress.Place {
+        switch server.launch {
+        case .ready: return server.signInOver == nil ? .app : .elsewhere
+        case .checking: return .asking
+        case .needsAddress, .unreachable, .signedOut: return .elsewhere
+        }
+    }
+
+    private func open(_ album: String?) {
+        guard let album else { return }
+        navigation.openFromShelf(home.album(album).map { (known: IndexAlbum) -> AlbumRoute in AlbumRoute(known) } ?? AlbumRoute(id: album))
     }
 
     private var showsSignIn: Bool {

@@ -21,6 +21,8 @@ final class TVKeeper: PlaysKept {
     /// the other's, its send failed only now: let go, never kept as this one's.
     private var last: KeptOwner?
     private var since: Int64 = 0
+    /// A play counted, whether or not it could be sent.
+    var counted: () -> Void = {}
 
     init(server: ServerModel, reachability: Reachability) {
         self.server = server
@@ -47,7 +49,10 @@ final class TVKeeper: PlaysKept {
 
     func keepStart(_ played: Played) { sender.keep(played, owner: signedIn) }
 
-    func countStart(songID: String, at: Int64) { sender.counted(songID: songID, at: at) }
+    func countStart(songID: String, at: Int64) {
+        sender.counted(songID: songID, at: at)
+        counted()
+    }
 
     func keptStarts() -> [Played] { ((try? store?.database.keptStarts()) ?? []).map(\.played) }
 

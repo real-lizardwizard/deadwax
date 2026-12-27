@@ -12,5 +12,8 @@ TVOS_DEPLOYMENT_TARGET = 17.0
 // Info.plist with the TV's differences, which check_project.py names (TV_PLIST)
 INFOPLIST_FILE = Config/Info-TV.plist
 
+// the folder it shares with its Top Shelf's extension (DeadwaxTVShelf), and nothing else
+CODE_SIGN_ENTITLEMENTS = Config/TV.entitlements
+
 // the layered icon and the Top Shelf pictures: ios/TV/TVIcon.xcassets, TVIcon.brandassets
 ASSETCATALOG_COMPILER_APPICON_NAME = TVIcon

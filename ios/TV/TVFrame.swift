@@ -33,7 +33,8 @@ struct TVFrame: View {
             }
             .tvPage()
             .navigationDestination(for: AppRoute.self) { (route: AppRoute) in
-                page(route).tvPage()
+                // a page of its own for each: one put in another's place (openFromShelf) starts anew
+                page(route).tvPage().id(route)
             }
         }
     }

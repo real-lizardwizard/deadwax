@@ -597,6 +597,9 @@ def test_storyboards_xibs_and_entitlements_are_still_refused(tmp_path, monkeypat
     assert found == []
     for name in ("Launch.storyboard", "Cell.xib", "Deadwax.entitlements"):
         (tmp_path / "ios" / "App" / name).write_text("x", encoding="utf-8")
+    #? (27 Dec) the Apple TV's one entitlements file is let be here, by its own name in its own place, and held elsewhere
+    (tmp_path / "ios" / "Config").mkdir()
+    (tmp_path / "ios" / "Config" / "TV.entitlements").write_text("x", encoding="utf-8")
     project.check_no_storyboards(found)
     assert [p.split(":")[0] for p in found] == ["ios/App/Launch.storyboard", "ios/App/Cell.xib",
                                                 "ios/App/Deadwax.entitlements"]

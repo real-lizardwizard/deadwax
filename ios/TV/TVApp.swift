@@ -24,6 +24,7 @@ struct DeadwaxTVApp: App {
     @State private var history: HistoryModel
     /// Held here alone: the player and the history know it weakly.
     @State private var keeper: TVKeeper
+    @State private var shelf: TVTopShelf
     @State private var lyrics: LyricsModel
     @State private var navigation: AppNavigation
     @State private var reachability: Reachability
@@ -33,6 +34,8 @@ struct DeadwaxTVApp: App {
         let transport = URLSessionTransport()
         let server = ServerModel(transport: transport)
         let reachability = Reachability(server: server)
+        // before anything else that hears of another person
+        let shelf = TVTopShelf(server: server, reachability: reachability)
         transport.listen { [weak reachability] answered in reachability?.heard(answered: answered) }
         reachability.whenChanged { [weak reachability] in CoverCache.shared.reach(online: reachability?.online ?? true) }
         let player = PlayerModel(server: server, files: SongFiles())
@@ -50,6 +53,8 @@ struct DeadwaxTVApp: App {
         let search = TVSearchModel(server: server, library: library, reachability: reachability)
         let pins = PinsModel(server: server)
         let home = TVHomeModel(server: server)
+        shelf.follow(home)
+        keeper.counted = { [weak home] in home?.counted() }
         let navigation = AppNavigation()
         reachability.start()
         server.whenPersonChanges {
@@ -74,6 +79,7 @@ struct DeadwaxTVApp: App {
         _home = State(initialValue: home)
         _history = State(initialValue: history)
         _keeper = State(initialValue: keeper)
+        _shelf = State(initialValue: shelf)
         _lyrics = State(initialValue: lyrics)
         _navigation = State(initialValue: navigation)
         _reachability = State(initialValue: reachability)
@@ -81,7 +87,7 @@ struct DeadwaxTVApp: App {
 
     var body: some Scene {
         WindowGroup {
-            TVScreen()
+            TVScreen(shelf: shelf)
                 .environment(server)
                 .environment(player)
                 .environment(library)

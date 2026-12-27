@@ -124,10 +124,16 @@ final class TVHomeModel {
     /// until it is on the bar, or the app is left. An album played from here goes to the front of the last row, one unpinned
     /// elsewhere out of the first - not from under the remote.
     var held: HomeRow?
+    /// Told each answer as it comes: the Top Shelf (TVTopShelf).
+    @ObservationIgnored var answered: (([IndexAlbum]) -> Void)?
+    /// A play has been counted since the last ask that was answered went out, so Recently Played has moved on.
+    var playedSince: Bool { counts != countsAsked }
 
     private let server: ServerModel
     /// Only the newest answer counts, and none asked for the person before.
     @ObservationIgnored private var asks = 0
+    @ObservationIgnored private var counts = 0
+    @ObservationIgnored private var countsAsked = 0
     @ObservationIgnored private var drawn = HomeRows()
     @ObservationIgnored private var made: (scope: AlbumScope, serial: Int, albums: [IndexAlbum])?
 
@@ -138,10 +144,17 @@ final class TVHomeModel {
     func ask() async {
         guard let client = server.client else { return }
         asks += 1
-        let asked = asks
+        let asked = asks, counted = counts
         guard let albums = try? await client.recentlyPlayed(), asked == asks else { return }
         played = albums
+        countsAsked = counted
+        answered?(albums)
     }
+
+    /// A play counted.
+    func counted() { counts += 1 }
+
+    func album(_ id: String) -> IndexAlbum? { played.first { (album: IndexAlbum) -> Bool in album.id == id } }
 
     /// The rows to draw, of what is in hand.
     func rows(pins: [Pin]?, artists: [Artist], scope: AlbumScope, list: KeptShelf?) -> HomeRows {
@@ -162,6 +175,7 @@ final class TVHomeModel {
     /// Someone else: what the last person played and had is let go.
     func reset() {
         asks += 1
+        countsAsked = counts
         played = []
         drawn = HomeRows()
         made = nil

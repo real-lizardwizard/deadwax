@@ -135,6 +135,7 @@ def test_the_free_space_is_the_reading_it_was():
 # ------------------------------------------------------------------------------------- the target, by check_project.py
 
 project = _load(IOS / "scripts" / "check_project.py")
+SHELF = "DeadwaxKit/Sources/DeadwaxCore/Shelf"
 PBXPROJ, SCHEMES = "Deadwax.xcodeproj/project.pbxproj", "Deadwax.xcodeproj/xcshareddata/xcschemes"
 
 
@@ -149,11 +150,12 @@ def tree(tmp_path, monkeypatch):
         else:
             shutil.copy(source, to)
 
-    for folder in ("App", "Config", "TV", "Deadwax.xcodeproj"):
+    for folder in ("App", "Config", "TV", "TVShelf", "Deadwax.xcodeproj"):
         shutil.copytree(IOS / folder, tmp_path / folder, copy_function=copied, ignore=shutil.ignore_patterns(
             "Local.xcconfig", "device", "xcuserdata", ".DS_Store", "Mac", "Root", "Icon", "Turntable"))
     (tmp_path / "DeadwaxKit" / "Sources" / "DeadwaxCore").mkdir(parents=True)
     shutil.copy(IOS / "DeadwaxKit" / "Sources" / "DeadwaxCore" / "Resume.swift", tmp_path / "DeadwaxKit" / "Sources" / "DeadwaxCore")
+    shutil.copytree(IOS / SHELF, tmp_path / SHELF)
     shutil.copy(IOS / "DeadwaxKit" / "Package.swift", tmp_path / "DeadwaxKit")
     monkeypatch.setattr(project, "IOS", tmp_path)
     monkeypatch.setattr(project, "PROJECT", tmp_path / "Deadwax.xcodeproj")
@@ -163,8 +165,11 @@ def tree(tmp_path, monkeypatch):
         ids = project.check_pbxproj(found)
         project.check_schemes(found, {"Deadwax": ids["target_id"], "DeadwaxTV": ids["tv_id"]})
         project.check_tv_files(found, ids["tv_files"])
+        project.check_tv_files(found, ids["shelf_files"], "DeadwaxTVShelf")
         project.check_xcconfigs(found)
         project.check_tv_plist(found)
+        project.check_shelf_files(found)
+        project.check_no_storyboards(found)
         return found
 
     return tmp_path, problems
@@ -183,7 +188,10 @@ def test_the_apple_tvs_target_checks_out(tree):
             "App/Fonts/MPLUS1-Regular.ttf", "App/PrivacyInfo.xcprivacy"} <= files
     #? and none of what the two apps draw or ask apart: their Platform and routes, the entry point, the Mac's folder
     assert not {"App/Shared/Platform.swift", "App/Shared/Routes.swift", "App/DeadwaxApp.swift"} & files
-    assert not [name for name in files if name.startswith(("App/Mac/", "App/Phone/", "App/Root/"))]
+    assert not [name for name in files if name.startswith(("App/Mac/", "App/Phone/", "App/Root/", "TVShelf/"))]
+    #? (T8) and its Top Shelf's extension: its own folder, Core's Shelf, the privacy manifest - no page, no model, no session
+    assert {path.relative_to(root).as_posix() for path in ids["shelf_files"]} == {
+        "TVShelf/ContentProvider.swift", f"{SHELF}/TopShelf.swift", "App/PrivacyInfo.xcprivacy"}
 
 
 def _edit(name: str, old: str, new: str, count: int = 1):
@@ -194,9 +202,9 @@ def _edit(name: str, old: str, new: str, count: int = 1):
     return change
 
 
-def _plist(**changes):
+def _plist(_name="Config/Info-TV.plist", **changes):
     def change(root: Path) -> None:
-        path = root / "Config" / "Info-TV.plist"
+        path = root / _name
         info = plistlib.loads(path.read_bytes())
         for key, value in changes.items():
             if value is None:
@@ -221,13 +229,17 @@ def _write(name: str, text: str):
 
 _SET = "/* Exceptions for \"App\" folder in \"DeadwaxTV\" target */"
 _LAST = "				URLSessionTransport.swift,\n"
+_PUT = "				DA0000000000000000000040 /* DeadwaxTVShelf.appex in Embed Foundation Extensions */,\n"
+_WAITS = "				DA0000000000000000000042 /* PBXTargetDependency */,\n"
+_GROUPS = "com.apple.security.application-groups"
+_SHELF_PLIST, _ENTITLED = "Config/Info-TVShelf.plist", "Config/TV.entitlements"
 
 
 @pytest.mark.parametrize("change, words", [
     #? the targets, by name
-    (_edit(PBXPROJ, "			name = DeadwaxTV;", "			name = DeadwaxTop;"), "the targets are ['Deadwax', 'DeadwaxTop'], not"),
-    (_edit(PBXPROJ, "				DA0000000000000000000020 /* DeadwaxTV */,\n			);\n		};\n/* End PBXProject",
-           "			);\n		};\n/* End PBXProject"), "the targets are ['Deadwax'], not"),
+    (_edit(PBXPROJ, "			name = DeadwaxTV;", "			name = DeadwaxTop;"), "the targets are ['Deadwax', 'DeadwaxTop', 'DeadwaxTVShelf'], not"),
+    (_edit(PBXPROJ, "				DA0000000000000000000020 /* DeadwaxTV */,\n				DA0000000000000000000038", "				DA0000000000000000000038"),
+     "the targets are ['Deadwax', 'DeadwaxTVShelf'], not"),
     (_edit(PBXPROJ, 'productReference = DA000000000000000000001C /* Deadwax.app */;\n			productType = "com.apple.product-type.application";',
            'productReference = DA000000000000000000001C /* Deadwax.app */;\n			productType = "com.apple.product-type.tv-app-extension";'),
      "target DeadwaxTV is a com.apple.product-type.tv-app-extension"),
@@ -250,11 +262,12 @@ _LAST = "				URLSessionTransport.swift,\n"
      "lists App/Models/PlayerModel.swift, which one of its folders already gives it"),
     #? no exceptions for the iPhone's target, and no other set anywhere
     (_edit(PBXPROJ, "			target = DA0000000000000000000020 /* DeadwaxTV */;", "			target = DA000000000000000000000B /* Deadwax */;"),
-     "the project's exception sets are [('App', 'Deadwax')], not App's for DeadwaxTV alone"),
+     "the project's exception sets are [('App', 'Deadwax'), ('App', 'DeadwaxTVShelf')], not App's for DeadwaxTV and "
+     "DeadwaxTVShelf alone"),
     (_edit(PBXPROJ, "			isa = PBXFileSystemSynchronizedRootGroup;\n			path = TV;",
            "			isa = PBXFileSystemSynchronizedRootGroup;\n			exceptions = (\n				DA000000000000000000002E "
            + _SET + ",\n			);\n			path = TV;"),
-     "the project's exception sets are [('App', 'DeadwaxTV'), ('TV', 'DeadwaxTV')], not"),
+     "the project's exception sets are [('App', 'DeadwaxTV'), ('App', 'DeadwaxTVShelf'), ('TV', 'DeadwaxTV')], not"),
     (_edit(PBXPROJ, "				URLSessionTransport.swift,\n			);\n",
            "				URLSessionTransport.swift,\n			);\n			additionalCompilerFlagsByRelativePath = {\n			};\n"),
      "the DeadwaxTV list of App/'s files has"),
@@ -305,7 +318,52 @@ _LAST = "				URLSessionTransport.swift,\n"
      "DeadwaxKit/Sources/DeadwaxCore/New.swift:2 asks for (iOS 18.0, *)"),
     (lambda root: shutil.rmtree(root / "DeadwaxKit" / "Sources"), "there are no Swift files in DeadwaxKit/Sources"),
     #? two resources of one name at the bundle's root
-    (_write("TV/PrivacyInfo.xcprivacy", ""), "PrivacyInfo.xcprivacy twice in the TV's app (TV/PrivacyInfo.xcprivacy and App/PrivacyInfo.xcprivacy)"),
+    (_write("TV/PrivacyInfo.xcprivacy", ""), "PrivacyInfo.xcprivacy twice in DeadwaxTV (TV/PrivacyInfo.xcprivacy and App/PrivacyInfo.xcprivacy)"),
+    #? (T8) the Top Shelf's extension: another kind of extension (tvOS 27.2 is said to end one at once), one more link or folder
+    (_edit(PBXPROJ, '"com.apple.product-type.app-extension"', '"com.apple.product-type.tv-app-extension"'),
+     "target DeadwaxTVShelf is a com.apple.product-type.tv-app-extension, not a com.apple.product-type.app-extension"),
+    (_edit(PBXPROJ, "			packageProductDependencies = (\n			);\n			productName = DeadwaxTVShelf;",
+           "			packageProductDependencies = (\n				DA0000000000000000000016 /* DeadwaxCore */,\n			);\n			productName = DeadwaxTVShelf;"),
+     "the DeadwaxTVShelf target links ['DeadwaxCore'], not []"),
+    (_edit(PBXPROJ, "				DA000000000000000000003C /* Shelf */,\n			);\n			name = DeadwaxTVShelf;",
+           "				DA000000000000000000003C /* Shelf */,\n				DA0000000000000000000030 /* Models */,\n			);\n			name = DeadwaxTVShelf;"),
+     "the DeadwaxTVShelf target's synchronized folders are"),
+    (_edit(PBXPROJ, "				PrivacyInfo.xcprivacy,\n			);\n			target = DA0000000000000000000038",
+           "				PrivacyInfo.xcprivacy,\n				SessionStore.swift,\n			);\n			target = DA0000000000000000000038"),
+     "the DeadwaxTVShelf target's files of App/ aren't SHELF_FILES: it has ['SessionStore.swift'] more"),
+    #? put in the TV's app once, in its PlugIns, and built before it - and in the iPhone's app never
+    (_edit(PBXPROJ, _PUT, ""), "DeadwaxTV's copy phase doesn't hold DeadwaxTVShelf's product once and nothing else"),
+    (_edit(PBXPROJ, _PUT, _PUT + _PUT), "DeadwaxTV's copy phase doesn't hold DeadwaxTVShelf's product once and nothing else"),
+    (_edit(PBXPROJ, "dstSubfolderSpec = 13;", "dstSubfolderSpec = 10;"), "DeadwaxTV's copy phase isn't into PlugIns"),
+    (_edit(PBXPROJ, _WAITS, ""), "the DeadwaxTV target waits for []"),
+    (_edit(PBXPROJ, "remoteGlobalIDString = DA0000000000000000000038;", "remoteGlobalIDString = DA000000000000000000000B;"),
+     "the DeadwaxTV target waits for ['DeadwaxTVShelf']"),
+    (_edit(PBXPROJ, "			dependencies = (\n			);", "			dependencies = (\n" + _WAITS + "			);"), "the Deadwax target waits for ['DeadwaxTVShelf']"),
+    (_edit(PBXPROJ, "				DA000000000000000000000E /* Resources */,\n",
+           "				DA000000000000000000000E /* Resources */,\n				DA000000000000000000003F /* Embed Foundation Extensions */,\n"),
+     "the Deadwax target's build phases are"),
+    #? its settings and its Info.plist, line for line and key for key
+    (_edit(PBXPROJ, "			baseConfigurationReference = DA0000000000000000000034 /* TVShelf.xcconfig */;\n", ""),
+     "the DeadwaxTVShelf target's Debug configuration is based on None, not TVShelf.xcconfig"),
+    (_edit("Config/TVShelf.xcconfig", "deadwax.TopShelf", "deadwax.Other"), "TVShelf.xcconfig: PRODUCT_BUNDLE_IDENTIFIER = net.lizardlounge.deadwax.Other where"),
+    (_edit("Config/TVShelf.xcconfig", "SKIP_INSTALL = YES\n", ""), "TVShelf.xcconfig: no ASSETCATALOG_COMPILER_APPICON_NAME = "),
+    (_plist(_SHELF_PLIST, NSAppTransportSecurity={"NSAllowsArbitraryLoads": True}), "Info-TVShelf.plist: NSAppTransportSecurity isn't one it may have"),
+    (_plist(_SHELF_PLIST, NSExtension={}), "Info-TVShelf.plist: NSExtension is {}, not"),
+    (_plist(CFBundleURLTypes=[]), "Info-TV.plist: CFBundleURLTypes is [], not"),
+    #? the one entitlements file: the one group and nothing else, named by the TV's two alone
+    (_plist(_ENTITLED, **{_GROUPS: ["group.net.lizardlounge.deadwax", "group.other"]}), f"Config/TV.entitlements: {_GROUPS} is"),
+    (_plist(_ENTITLED, **{"keychain-access-groups": ["x"]}), "Config/TV.entitlements: keychain-access-groups isn't one it may have"),
+    (lambda root: (root / _ENTITLED).unlink(), "Config/TV.entitlements is missing or doesn't parse"),
+    (lambda root: shutil.copy(root / _ENTITLED, root / "App" / "Deadwax.entitlements"), "App/Deadwax.entitlements: no .entitlements anywhere under ios/"),
+    (_edit("Config/Base.xcconfig", "CODE_SIGN_STYLE = Automatic\n", "CODE_SIGN_STYLE = Automatic\nCODE_SIGN_ENTITLEMENTS = Config/TV.entitlements\n"),
+     "Base.xcconfig names an entitlements file"),
+    (_edit("Config/Release.xcconfig", '#include "Base.xcconfig"\n', '#include "Base.xcconfig"\nCODE_SIGN_ENTITLEMENTS[sdk=appletvos*] = Config/TV.entitlements\n'),
+     "Release.xcconfig names an entitlements file"),
+    (_edit(PBXPROJ, "TVShelf.xcconfig */;\n			buildSettings = {\n", "TVShelf.xcconfig */;\n			buildSettings = {\n				CODE_SIGN_ENTITLEMENTS = x;\n"),
+     "an entitlements file is named in the .pbxproj"),
+    #? iOS asked for and not tvOS, in the extension's own code; and a second privacy manifest in it
+    (_write("TVShelf/New.swift", "func f() { if #available(iOS 18.0, *) { } }\n"), "TVShelf/New.swift:1 asks for (iOS 18.0, *)"),
+    (_write("TVShelf/PrivacyInfo.xcprivacy", ""), "PrivacyInfo.xcprivacy twice in DeadwaxTVShelf ("),
 ])
 def test_a_target_that_drifted_is_said(tree, change, words):
     root, problems = tree
@@ -331,7 +389,12 @@ def test_the_apps_target_is_as_it_was():
     app = next(obj for obj in objects.values() if obj.get("name") == "Deadwax" and obj["isa"] == "PBXNativeTarget")
     assert [objects[g]["path"] for g in app["fileSystemSynchronizedGroups"]] == ["App"]
     ours = [obj for obj in objects.values() if "Exception" in obj["isa"]]
-    assert [objects[held["target"]]["name"] for held in ours] == ["DeadwaxTV"]
+    assert [objects[held["target"]]["name"] for held in ours] == ["DeadwaxTV", "DeadwaxTVShelf"]
+    #? (T8) no extension in it, nothing it waits for, no entitlements asked by any file its build reads
+    assert app["dependencies"] == [] and [objects[phase]["isa"] for phase in app["buildPhases"]] == [
+        "PBXSourcesBuildPhase", "PBXFrameworksBuildPhase", "PBXResourcesBuildPhase"]
+    for name in ("Base", "Debug", "Release"):
+        assert not [key for key in project.xcconfig(f"{name}.xcconfig") if "ENTITLEMENTS" in key]
 
 
 # ------------------------------------------------------------------------------------------ the icon and the Top Shelf
@@ -455,7 +518,7 @@ def test_the_tvs_own_code_is_the_tvs_alone():
                           "TVChoices.swift", "TVFrame.swift", "TVHome.swift", "TVInfo.swift", "TVKeeper.swift", "TVLetters.swift", "TVLook.swift", "TVLyrics.swift", "TVNavigation.swift",
                           "TVNowPlaying.swift",
                           "TVPlatform.swift", "TVPlaying.swift", "TVPlaylistPage.swift", "TVPlaylistPick.swift", "TVPlaylists.swift", "TVQueue.swift", "TVScreen.swift",
-                          "TVSearch.swift", "TVSearchModel.swift", "TVSettings.swift", "TVSignIn.swift"]
+                          "TVSearch.swift", "TVSearchModel.swift", "TVSettings.swift", "TVSignIn.swift", "TVTopShelf.swift"]
     everything = "".join(tv.values())
     #? no switch by platform: the target is the switch
     assert not re.search(r"^\s*#(?:if|elseif)\b", everything, re.M)
@@ -554,7 +617,7 @@ def test_play_pause_comes_by_both_roads_to_the_one_toggle():
     assert page.endswith(".modifier(TVPlayPause()) }")
     frame = struct("TVFrame")
     assert everything.count(".tvPage()") == 3 and frame.count(".tvPage()") == 2
-    assert "} .tvPage() .navigationDestination(for: AppRoute.self) { (route: AppRoute) in page(route).tvPage() }" in frame
+    assert "} .tvPage() .navigationDestination(for: AppRoute.self) { (route: AppRoute) in page(route).tvPage().id(route) }" in frame
     assert "NowPlayingController.swift" in project.TV_FILES
     controls = _flat(app_code()["NowPlayingController.swift"])
     for command, does in (("playCommand", "play"), ("pauseCommand", "pause"), ("togglePlayPauseCommand", "toggle")):
@@ -583,7 +646,8 @@ def test_the_scene_does_what_the_phones_does_and_asks_the_list_again():
     assert len(shared) == 3 and _phase(tv, "active", "case .background:") == shared + [
         "AlbumScope.allCases.forEach(library.refreshIfOld)"]
     left = [line for line in _phase(phone, "background", "default:") if not line.startswith("eq.")]
-    assert left == _phase(tv, "background", "default:") == ["player.movedToBackground()"]
+    #? (T8) and, on the TV, the Top Shelf's last ask
+    assert left == ["player.movedToBackground()"] and _phase(tv, "background", "default:") == left + ["shelf.left()"]
     assert "libraryShown" not in "".join(tv_code().values())
 
 
@@ -1276,7 +1340,7 @@ def test_no_tile_of_homes_goes_from_under_the_remote():
     assert not re.search(r"\bon = ", home), "read, never set: every tile of a row has the same"
     #? someone else: what the last person played and had drawn is let go, and an answer on its way with it
     reset = model.split("func reset() {", 1)[1]
-    assert reset.startswith(" asks += 1 played = [] drawn = HomeRows() made = nil held = nil }")
+    assert reset.startswith(" asks += 1 countsAsked = counts played = [] drawn = HomeRows() made = nil held = nil }")
 
 
 def test_the_playlists_are_the_phones_in_its_groups():
@@ -1748,13 +1812,80 @@ def test_the_tv_says_its_words_from_core():
                     ("TVLook.swift", "person.fill"),
                     ("TVNowPlaying.swift", "shuffle"), ("TVNowPlaying.swift", "repeat.1"), ("TVNowPlaying.swift", "repeat"),
                     ("TVPlaylistPage.swift", "music.note.list"), ("TVPlaylistPage.swift", "play.fill"), ("TVSearch.swift", "magnifyingglass"),
-                    ("TVSettings.swift", "CFBundleShortVersionString"), ("TVSettings.swift", "CFBundleVersion")]
+                    ("TVSettings.swift", "CFBundleShortVersionString"), ("TVSettings.swift", "CFBundleVersion"),
+                    # (T8) a background hold's name, which no screen shows
+                    ("TVTopShelf.swift", "Top Shelf")]
     #? a button's words in Title Case, as the phone's are
     for name, code in tv_code().items():
         for words in re.findall(r"Button\(((?:[^(){}]|\([^()]*\))*)\) \{", code):
             assert ".titled" in words or "PlayerWords.playPause" in words or words in ("action: press", "action: wake", "choice.words", "thing: thing"), (name, words)
         for words in re.findall(r"\bTV(?:Word|Button|SettingsButton)\(words: ([^,()]*(?:\([^()]*\))?[^,()]*)[,)]", code):
             assert re.search(r"\.titled$|^PlayerWords\.playPause\(|^one\.title$|^words$", words), (name, words)
+
+
+def test_the_top_shelfs_extension_knows_a_list_and_nothing_else():
+    """(T8) The Home Screen is anybody's in the room: what draws on it has no session, no address, no name, and asks nothing."""
+    extension = {path.name: bare(path.read_text(encoding="utf-8")) for path in sorted((IOS / "TVShelf").rglob("*")) if path.is_file()}
+    shared = {path.name: bare(path.read_text(encoding="utf-8")) for path in sorted((IOS / SHELF).rglob("*")) if path.is_file()}
+    assert list(extension) == ["ContentProvider.swift"] and list(shared) == ["TopShelf.swift"]
+    #? compiled into the extension for itself: nothing but the system's, so no session store or client can come with it
+    assert re.findall(r"^\s*(?:@\w+ )*import .+$", "".join(extension.values()), re.M) == ["import TVServices"]
+    assert re.findall(r"^\s*(?:@\w+ )*import .+$", "".join(shared.values()), re.M) == ["import Foundation"]
+    for word in ("URLSession", "URLRequest", "Keychain", "SecItem", "UserDefaults", "http", "session", "password", "Logger", "print("):
+        assert word not in "".join(extension.values()) + "".join(shared.values()), word
+    #? what an album on it is: an id, a name and a picture's file - and the list is only albums
+    album = re.search(r"struct Album[^{]*\{(.*?)\n    \}", shared["TopShelf.swift"], re.S).group(1)
+    assert re.findall(r"public let (\w+): ([\w?]+)", album) == [("id", "String"), ("name", "String"), ("picture", "String?")]
+    assert re.findall(r"^    public let (\w+): (\S+)", shared["TopShelf.swift"], re.M) == [("format", "Int"), ("albums", "[Album]")]
+    code = _flat(extension["ContentProvider.swift"])
+    #? no address plays: both of an item's actions carry the one that opens its page
+    assert re.findall(r"item\.(\w+Action) = TVTopShelfAction\(url: (\w+)\)", code) == [("displayAction", "address"), ("playAction", "address")]
+    assert re.findall(r"screenScale\dx", code) == ["screenScale1x", "screenScale2x"] and code.count("setImageURL(picture, for:") == 2
+
+
+def test_the_top_shelf_is_only_of_somebody_who_is_in_the_app():
+    tv = tv_code()
+    code = _flat(tv["TVTopShelf.swift"])
+    #? the one rule, looked at as the app starts, at every change of the three it is made of, and as a list takes the last one's place
+    assert "private var inTheApp: Bool { server.launch == .ready && server.signInOver == nil && server.me != nil }" in code
+    assert "server.whenPersonChanges { [weak self] in self?.remove() } watch() if !inTheApp { remove() }" in code
+    watch = code[code.index("func watch()"):code.index("func remove()")]
+    assert all(f"_ = server.{name}" in watch for name in ("launch", "me", "signInOver")) and "if !self.inTheApp { self.remove() } self.watch()" in watch
+    put = code[code.index("func put("):]
+    #? (ruling 29) another format's list goes, its covers with it, before any cover here is taken for this build's
+    assert put.index("folder.clearUnread()") < put.index("folder.holds(")
+    #? nothing awaited between that look and the list's one move
+    swap = put[put.index("guard mine == turn, inTheApp"):put.index("private enum Cover")]
+    assert "await" not in swap and "folder.write(shelf, new: new)" in swap
+    #? first of all that hears of another person
+    start = _flat(tv["TVApp.swift"])
+    assert start.index("TVTopShelf(server: server") < start.index("PlayerModel(server: server")
+    assert "whenPersonChanges" not in start[:start.index("TVTopShelf(server: server")]
+    #? it asks for covers, and Home's own ask as the app is left - nothing else, and says nothing to any log
+    assert re.findall(r"client\.(\w+)\(", code) == ["cover"] and code.count("home.ask()") == 1
+    left = code[code.index("func left()"):code.index("private var inTheApp")]
+    assert "home.playedSince, inTheApp, reachability.online" in left and "BackgroundHold(named:" in left
+    assert not re.search(r"\bprint\(|Logger|os_log|EngineLog", code)
+    assert _flat(tv["TVScreen.swift"]).count("shelf.left()") == 1
+
+
+def test_an_album_pressed_on_the_top_shelf_is_opened_and_plays_nothing():
+    tv = tv_code()
+    screen, navigation = _flat(tv["TVScreen.swift"]), _flat(tv["TVNavigation.swift"])
+    assert "if let album = TopShelfAddress.album(in: url) { open(press.pressed(album, in: place)) }" in screen
+    assert screen.count(".onOpenURL") == 1 and not [name for name, code in tv.items() if "onOpenURL" in code and name != "TVScreen.swift"]
+    opened = navigation[navigation.index("func openFromShelf"):navigation.index("func wantGet(")]
+    #? the pages alone: no player in reach of it
+    assert "pages = [.album(album)]" in opened and "player" not in opened and "play" not in opened
+    assert ("private func open(_ album: String?) { guard let album else { return } navigation.openFromShelf(" in screen)
+    #? the scheme and the group, each said in two places that must agree - and the phone's and the Mac's open no address
+    core = (IOS / SHELF / "TopShelf.swift").read_text(encoding="utf-8")
+    info = plistlib.loads((IOS / "Config" / "Info-TV.plist").read_bytes())
+    assert [f'public static let scheme = "{name}"' in core for kind in info["CFBundleURLTypes"] for name in kind["CFBundleURLSchemes"]] == [True]
+    [group] = plistlib.loads((IOS / "Config" / "TV.entitlements").read_bytes())["com.apple.security.application-groups"]
+    assert f'public static let group = "{group}"' in core
+    for name in ("Info.plist", "Info-Mac.plist", "Info-TVShelf.plist"):
+        assert "CFBundleURLTypes" not in plistlib.loads((IOS / "Config" / name).read_bytes()), name
 
 
 def test_githubs_runner_builds_the_tv_unsigned():

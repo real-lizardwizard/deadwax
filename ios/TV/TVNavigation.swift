@@ -65,6 +65,14 @@ final class AppNavigation {
     /// A play begun by Select opens the song playing over the page it was pressed on (App Design, 25 Dec) - once it has: an
     /// engine that couldn't be made keeps no queue, and the page itself says so. The remote's Play/Pause opens nothing.
     func played(_ player: PlayerModel) { if player.hasQueue { open(.playing) } }
+    /// An album pressed on the Top Shelf (T8): its page is what is seen, over the tab that was on, whatever was over that. The music
+    /// plays on. One already at the front stays as it is.
+    func openFromShelf(_ album: AlbumRoute) {
+        ordering = false
+        signingOut = false
+        if case .album(let front)? = pages.last, front.id == album.id { return }
+        pages = [.album(album)]
+    }
     /// Sources asked to start on the album you don't have's page: a TV gets no albums.
     func wantGet(_ page: GroupRoute) {}
     func wantGetAgain(_ page: GroupRoute) {}

@@ -4,8 +4,9 @@ Checks the iPhone app's project files without Xcode - what can be checked on Lin
 (ios/scripts/check-linux.sh, and ios.yml's ubuntu job). Standard library only.
 
   - the .pbxproj parses (an old-style "OpenStep" plist, which plistlib can't read - parsed here),
-    every object it names exists, its targets are the app's and (T0, below) the Apple TV's and each is an
-    app (no extensions: each would be another App ID), the synchronized folders and the local package are where it says,
+    every object it names exists, its targets are the app's, (T0, below) the Apple TV's and (T8, below) the Apple TV's
+    Top Shelf, the first two apps and the third the one extension there is (each is another App ID), the synchronized
+    folders and the local package are where it says,
     and the package makes the products the targets link;
   - each shared scheme, Deadwax and DeadwaxTV, builds its own target;
   - the xcconfigs give the bundle id, the app's version and the deployment target, include the
@@ -23,8 +24,8 @@ Checks the iPhone app's project files without Xcode - what can be checked on Lin
     Info.plist's CFBundleIconName and Base.xcconfig's ASSETCATALOG_COMPILER_APPICON_NAME give it - and no loose PNG in
     App/ of a name actool writes, nor any loose icns. An upload to Apple needs the icon in a catalog; actool compiled
     this one with no Simulator runtime on James's Mac (8 Dec), which the plan's risk R2 had feared it couldn't. Still no
-    storyboard, xib or entitlements file anywhere under ios/ (ibtool is untried without a runtime; the Mac's
-    entitlements are build settings);
+    storyboard or xib anywhere under ios/ (ibtool is untried without a runtime), nor any entitlements file but the Apple
+    TV's one (T8, below; the Mac's entitlements are build settings);
   - (TestFlight, step 2) App/PrivacyInfo.xcprivacy: no tracking, no tracking domains, no data collected, and a reason
     for each kind of required-reason API the app calls - the kinds a search of App/ and the package's linked targets
     finds (REQUIRED_REASON_APIS), each with PRIVACY_REASONS' reasons and no others, so a call added or dropped fails
@@ -50,7 +51,14 @@ Checks the iPhone app's project files without Xcode - what can be checked on Lin
     that doesn't name tvOS in the same check: on tvOS the `*` answers for it, so the branch is taken on a tvOS that
     hasn't what is in it; and its asset catalog, TV/TVIcon.xcassets, as make-tv-icon.py writes it
     (check_tv_icon): the layered icon at both its sizes and the two Top Shelf pictures, each its canvas's size to the
-    pixel, the back layers and the Top Shelf's with no alpha channel.
+    pixel, the back layers and the Top Shelf's with no alpha channel;
+  - (the Apple TV, T8 - notes/ios.md) the DeadwaxTVShelf target, its Top Shelf's extension: an app-extension put inside
+    DeadwaxTV once and inside nothing else, made of ios/TVShelf, Core's own Shelf folder and App/'s privacy manifest,
+    linking nothing of the package's (all of Core came with it, 8 MB, for the one file it reads);
+    TVShelf.xcconfig line for line (SHELF_XCCONFIG) and Info-TVShelf.plist key for key (SHELF_PLIST); and
+    Config/TV.entitlements, the one entitlements file under ios/, exactly the one group (ENTITLED) the app and the
+    extension share, named by TV.xcconfig and TVShelf.xcconfig and nowhere else - the iPhone's target has no extension,
+    no dependency and no entitlements.
 
     python3 ios/scripts/check_project.py      # exit 0 and "ok", or every problem and exit 1
 """
@@ -146,6 +154,7 @@ TV_XCCONFIG = [
     ("TARGETED_DEVICE_FAMILY", "3"),
     ("TVOS_DEPLOYMENT_TARGET", DEPLOYMENT_TARGET),
     ("INFOPLIST_FILE", "Config/Info-TV.plist"),
+    ("CODE_SIGN_ENTITLEMENTS", "Config/TV.entitlements"),
     ("ASSETCATALOG_COMPILER_APPICON_NAME", "TVIcon"),
 ]
 TV_PLIST = {
@@ -156,8 +165,57 @@ TV_PLIST = {
                "CFBundleIcons"),
     "set": {
         "UIBackgroundModes": ["audio"],                             # the music plays on behind another app; nothing else
+        # (T8) an album pressed in the Top Shelf opens as deadwax://album/<id> (Core's TopShelfAddress)
+        "CFBundleURLTypes": [{"CFBundleTypeRole": "Viewer", "CFBundleURLName": f"{BUNDLE_ID}.album",
+                              "CFBundleURLSchemes": ["deadwax"]}],
     },
 }
+# (T8) Its Top Shelf's extension: a target of its own inside the TV's app. The one entitlements file, and all it says:
+# the folder the two share
+SHELF_TARGET, SHELF_ID = "DeadwaxTVShelf", f"{BUNDLE_ID}.TopShelf"
+# (its second folder is Core's, compiled into Core for the app and into the extension for itself: it links nothing of ours)
+SHELF_FOLDERS, SHELF_FILES = ["TVShelf", "DeadwaxKit/Sources/DeadwaxCore/Shelf"], ["PrivacyInfo.xcprivacy"]
+ENTITLEMENTS, ENTITLED = "Config/TV.entitlements", {"com.apple.security.application-groups": [f"group.{BUNDLE_ID}"]}
+SHELF_XCCONFIG = [
+    ("SDKROOT", "appletvos"),
+    ("SUPPORTED_PLATFORMS", "appletvos"),
+    ("SUPPORTS_MACCATALYST", "NO"),
+    ("TARGETED_DEVICE_FAMILY", "3"),
+    ("TVOS_DEPLOYMENT_TARGET", DEPLOYMENT_TARGET),
+    ("PRODUCT_NAME", SHELF_TARGET),
+    ("PRODUCT_BUNDLE_IDENTIFIER", SHELF_ID),
+    ("INFOPLIST_FILE", "Config/Info-TVShelf.plist"),
+    ("CODE_SIGN_ENTITLEMENTS", ENTITLEMENTS),
+    ("SKIP_INSTALL", "YES"),
+    ("APPLICATION_EXTENSION_API_ONLY", "YES"),
+    ("LD_RUNPATH_SEARCH_PATHS", "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"),
+    ("ASSETCATALOG_COMPILER_APPICON_NAME", ""),
+]
+SHELF_PLIST = {
+    "CFBundleDevelopmentRegion": "en",
+    "CFBundleDisplayName": "deadwax",
+    "CFBundleExecutable": "$(EXECUTABLE_NAME)",
+    "CFBundleIdentifier": "$(PRODUCT_BUNDLE_IDENTIFIER)",
+    "CFBundleInfoDictionaryVersion": "6.0",
+    "CFBundleName": "$(PRODUCT_NAME)",
+    "CFBundlePackageType": "XPC!",
+    "CFBundleShortVersionString": "$(MARKETING_VERSION)",
+    "CFBundleVersion": "$(CURRENT_PROJECT_VERSION)",
+    "NSExtension": {"NSExtensionPointIdentifier": "com.apple.tv-top-shelf",
+                    "NSExtensionPrincipalClass": "$(PRODUCT_MODULE_NAME).ContentProvider"},
+    "UIRequiredDeviceCapabilities": ["arm64"],
+}
+# each target of the project, in its order: what it is, the folders it takes whole, what of the package it links, and the
+# xcconfig its two configurations are on (None: the project's own alone)
+KIT = {"DeadwaxCore", "DeadwaxAudio", "DeadwaxTurntable"}
+APP_KIND, SHELF_KIND = "com.apple.product-type.application", "com.apple.product-type.app-extension"
+TARGETS = {
+    APP_TARGET: (APP_KIND, ["App"], KIT, None),
+    TV_TARGET: (APP_KIND, TV_FOLDERS, KIT, "TV.xcconfig"),
+    SHELF_TARGET: (SHELF_KIND, SHELF_FOLDERS, set(), "TVShelf.xcconfig"),
+}
+# the single files of App/ each target is given beside its folders
+APP_FILES = {TV_TARGET: TV_FILES, SHELF_TARGET: SHELF_FILES}
 # its icon and Top Shelf pictures: TV.xcconfig's TVIcon, a brand assets set in the target's own catalog, as make-tv-icon.py
 # writes it - (the stack or picture, its role, its size in points, its scales); each stack's layers, the front first
 TV_CATALOG, TV_BRAND = "TV/TVIcon.xcassets", "TVIcon.brandassets"
@@ -335,15 +393,17 @@ def check_pbxproj(problems: list) -> dict:
         return {}
     targets = [objects.get(t, {}) for t in root.get("targets", [])]
     names = [t.get("name") for t in targets]
-    if names != [APP_TARGET, TV_TARGET]:
-        problems.append(f"the targets are {names}, not {APP_TARGET} (the iPhone's and the Mac's) and {TV_TARGET} (the "
-                        "Apple TV's) - and no extensions")
+    if names != list(TARGETS):
+        problems.append(f"the targets are {names}, not {APP_TARGET} (the iPhone's and the Mac's), {TV_TARGET} (the "
+                        f"Apple TV's) and {SHELF_TARGET} (its Top Shelf's extension) - and no other extension")
     natives = [t for t in objects.values() if t.get("isa") in ("PBXNativeTarget", "PBXAggregateTarget", "PBXLegacyTarget")]
     for target in natives:
-        if target.get("productType") != "com.apple.product-type.application":
-            problems.append(f"target {target.get('name')} is a {target.get('productType')}: only the app itself (each extension is another App ID)")
+        kind = TARGETS.get(target.get("name"), (APP_KIND,))[0]
+        if target.get("productType") != kind:
+            problems.append(f"target {target.get('name')} is a {target.get('productType')}, not a {kind} (each extension "
+                            "is another App ID)")
     found = {t.get("name"): (oid, t) for oid, t in zip(root.get("targets", []), targets)}
-    for name, folders in ((APP_TARGET, ["App"]), (TV_TARGET, TV_FOLDERS)):
+    for name, (_, folders, _, _) in TARGETS.items():
         groups = [objects.get(g, {}) for g in found.get(name, ("", {}))[1].get("fileSystemSynchronizedGroups", [])]
         paths = [g.get("path") for g in groups]
         if paths != folders:
@@ -352,6 +412,7 @@ def check_pbxproj(problems: list) -> dict:
             if group.get("isa") != "PBXFileSystemSynchronizedRootGroup" or not (IOS / group.get("path", "")).is_dir():
                 problems.append(f"the synchronized folder {group.get('path')} is missing")
     check_exceptions(problems, objects, found)
+    check_embedded(problems, objects, found)
 
     packages = [objects.get(p, {}) for p in root.get("packageReferences", [])]
     local = [p for p in packages if p.get("isa") == "XCLocalSwiftPackageReference"]
@@ -361,9 +422,9 @@ def check_pbxproj(problems: list) -> dict:
     products = set(re.findall(r'\.library\(name:\s*"([^"]+)"', manifest))
     for target in targets:
         linked = {objects.get(d, {}).get("productName") for d in target.get("packageProductDependencies", [])}
-        if linked != {"DeadwaxCore", "DeadwaxAudio", "DeadwaxTurntable"}:
-            problems.append(f"the {target.get('name')} target links {sorted(n for n in linked if n)}, not DeadwaxCore, "
-                            "DeadwaxAudio and DeadwaxTurntable")
+        wanted = TARGETS.get(target.get("name"), (None, None, KIT))[2]
+        if linked != wanted:
+            problems.append(f"the {target.get('name')} target links {sorted(n for n in linked if n)}, not {sorted(wanted)}")
         for name in sorted(n for n in linked - products if n):
             problems.append(f"the {target.get('name')} target links {name}, which Package.swift doesn't make")
     if f".tvOS(.v{DEPLOYMENT_TARGET.split('.')[0]})" not in manifest:
@@ -376,9 +437,10 @@ def check_pbxproj(problems: list) -> dict:
         ref = objects.get(named.get(name, {}).get("baseConfigurationReference", ""), {})
         if ref.get("path") != xcconfig or not (IOS / "Config" / xcconfig).is_file():
             problems.append(f"the project's {name} configuration isn't based on Config/{xcconfig}")
-    # (T0) each target's own two: the iPhone's with nothing of their own, the TV's on TV.xcconfig - over the project's, so
-    # Debug's and Release's settings are the TV's too - and no setting written in the .pbxproj for either
-    for target_name, xcconfig in ((APP_TARGET, None), (TV_TARGET, "TV.xcconfig")):
+    # (T0) each target's own two: the iPhone's with nothing of their own, the TV's on TV.xcconfig and (T8) its Top Shelf's
+    # on TVShelf.xcconfig - over the project's, so Debug's and Release's settings are theirs too - and no setting written
+    # in the .pbxproj for any
+    for target_name, (_, _, _, xcconfig) in TARGETS.items():
         listed = objects.get(found.get(target_name, ("", {}))[1].get("buildConfigurationList", ""), {})
         own = [objects.get(c, {}) for c in listed.get("buildConfigurations", [])]
         if sorted(c.get("name", "") for c in own) != ["Debug", "Release"]:
@@ -394,41 +456,72 @@ def check_pbxproj(problems: list) -> dict:
     for obj in objects.values():
         if obj.get("isa") == "XCBuildConfiguration" and "DEVELOPMENT_TEAM" in obj.get("buildSettings", {}):
             problems.append("a team is committed in the .pbxproj: it belongs in the gitignored Config/Local.xcconfig")
+        if obj.get("isa") == "XCBuildConfiguration" and any(key.startswith("CODE_SIGN_ENTITLEMENTS")
+                                                            for key in obj.get("buildSettings", {})):
+            problems.append("an entitlements file is named in the .pbxproj: TV.xcconfig and TVShelf.xcconfig alone name one")
     return {"target_id": found.get(APP_TARGET, ("", {}))[0], "tv_id": found.get(TV_TARGET, ("", {}))[0],
-            "tv_files": target_files(objects, found.get(TV_TARGET, ("", {})))}
+            "tv_files": target_files(objects, found.get(TV_TARGET, ("", {}))),
+            "shelf_files": target_files(objects, found.get(SHELF_TARGET, ("", {})))}
 
 
 def check_exceptions(problems: list, objects: dict, found: dict) -> None:
-    """(T0) The one exception set in the project: App/'s, for the TV's target, listing the single files it takes. None
-    for the iPhone's target - there a name would leave a file OUT of the app - and none on the TV's folders, which it
-    takes whole. A name in the set that is a folder's, or no file's, does nothing and says nothing."""
+    """(T0) The exception sets in the project: App/'s, one for the TV's target and (T8) one for its Top Shelf's, each
+    listing the single files it takes. None for the iPhone's target - there a name would leave a file OUT of the app - and
+    none on the TV's folders, which it takes whole. A name in a set that is a folder's, or no file's, does nothing and
+    says nothing."""
     kinds = {obj.get("isa") for obj in objects.values() if "Exception" in obj.get("isa", "")}
     if kinds - {"PBXFileSystemSynchronizedBuildFileExceptionSet"}:
-        problems.append(f"the project has {sorted(kinds)}: only the TV's list of App/'s files is known here")
+        problems.append(f"the project has {sorted(kinds)}: only the TV's lists of App/'s files are known here")
     sets = [(group.get("path"), objects.get(e, {})) for group in objects.values()
             if group.get("isa") == "PBXFileSystemSynchronizedRootGroup" for e in group.get("exceptions", [])]
     names = {oid: name for name, (oid, _) in found.items()}
     owners = [(path, names.get(held.get("target"))) for path, held in sets]
-    if (APP_TARGET in [owner for _, owner in owners]) or owners != [("App", TV_TARGET)]:
-        problems.append(f"the project's exception sets are {owners}, not App's for {TV_TARGET} alone (one for "
+    if owners != [("App", name) for name in APP_FILES]:
+        problems.append(f"the project's exception sets are {owners}, not App's for {' and '.join(APP_FILES)} alone (one for "
                         f"{APP_TARGET} would leave files out of the iPhone's app)")
         return
-    held = sets[0][1]
-    if set(held) - {"isa", "membershipExceptions", "target"}:
-        problems.append(f"the {TV_TARGET} list of App/'s files has {sorted(held)}: more than the files")
-    files = held.get("membershipExceptions", [])
-    if files != TV_FILES:
-        more, fewer = sorted(set(files) - set(TV_FILES)), sorted(set(TV_FILES) - set(files))
-        problems.append(f"the {TV_TARGET} target's files of App/ aren't TV_FILES: it has {more} more and {fewer} fewer"
-                        + ("" if more or fewer else ", in another order (or one twice)"))
-    for name in files:
-        if (IOS / "App" / name).is_dir():
-            problems.append(f"the {TV_TARGET} target lists the folder App/{name}: Xcode ignores a folder there without a "
-                            "word, and builds nothing in it (list its files, or give the target the folder)")
-        elif not (IOS / "App" / name).is_file():
-            problems.append(f"the {TV_TARGET} target lists App/{name}, which isn't there")
-        if any(f"App/{name}".startswith(f"{folder}/") for folder in TV_FOLDERS):
-            problems.append(f"the {TV_TARGET} target lists App/{name}, which one of its folders already gives it")
+    for (_, held), (target, wanted) in zip(sets, APP_FILES.items()):
+        if set(held) - {"isa", "membershipExceptions", "target"}:
+            problems.append(f"the {target} list of App/'s files has {sorted(held)}: more than the files")
+        files = held.get("membershipExceptions", [])
+        if files != wanted:
+            more, fewer = sorted(set(files) - set(wanted)), sorted(set(wanted) - set(files))
+            table = "TV_FILES" if target == TV_TARGET else "SHELF_FILES"
+            problems.append(f"the {target} target's files of App/ aren't {table}: it has {more} more and {fewer} fewer"
+                            + ("" if more or fewer else ", in another order (or one twice)"))
+        for name in files:
+            if (IOS / "App" / name).is_dir():
+                problems.append(f"the {target} target lists the folder App/{name}: Xcode ignores a folder there without a "
+                                "word, and builds nothing in it (list its files, or give the target the folder)")
+            elif not (IOS / "App" / name).is_file():
+                problems.append(f"the {target} target lists App/{name}, which isn't there")
+            if any(f"App/{name}".startswith(f"{folder}/") for folder in TARGETS[target][1]):
+                problems.append(f"the {target} target lists App/{name}, which one of its folders already gives it")
+
+
+def check_embedded(problems: list, objects: dict, found: dict) -> None:
+    """(T8) The Top Shelf's extension is built before the Apple TV's app and put in its PlugIns, once, signed as it is
+    copied - and in no other target's app: the iPhone's and the Mac's have no extension and wait for no target."""
+    shelf_id, shelf = found.get(SHELF_TARGET, ("", {}))
+    for name, (_, target) in found.items():
+        waits = [objects.get(d, {}) for d in target.get("dependencies", [])]
+        proxies = [objects.get(d.get("targetProxy", ""), {}).get("remoteGlobalIDString") for d in waits]
+        if [d.get("target") for d in waits] != ([shelf_id] if name == TV_TARGET else []) or \
+                proxies != ([shelf_id] if name == TV_TARGET else []):
+            problems.append(f"the {name} target waits for {[objects.get(d.get('target', ''), {}).get('name') for d in waits]}: "
+                            f"{TV_TARGET} waits for {SHELF_TARGET} alone, and nothing else waits for any")
+        phases = [objects.get(p, {}) for p in target.get("buildPhases", [])]
+        kinds = [p.get("isa") for p in phases]
+        wanted = ["PBXSourcesBuildPhase", "PBXFrameworksBuildPhase", "PBXResourcesBuildPhase"]
+        if kinds != wanted + (["PBXCopyFilesBuildPhase"] if name == TV_TARGET else []):
+            problems.append(f"the {name} target's build phases are {kinds}")
+        elif name == TV_TARGET:
+            put = [objects.get(f, {}) for f in phases[-1].get("files", [])]
+            if phases[-1].get("dstSubfolderSpec") != "13" or phases[-1].get("dstPath") != "":
+                problems.append(f"{TV_TARGET}'s copy phase isn't into PlugIns (dstSubfolderSpec 13), where tvOS looks for an "
+                                "extension")
+            if [f.get("fileRef") for f in put] != [shelf.get("productReference")]:
+                problems.append(f"{TV_TARGET}'s copy phase doesn't hold {SHELF_TARGET}'s product once and nothing else")
 
 
 def target_files(objects: dict, target: tuple) -> list:
@@ -449,14 +542,15 @@ def target_files(objects: dict, target: tuple) -> list:
     return files
 
 
-def check_tv_files(problems: list, files: list) -> None:
+def check_tv_files(problems: list, files: list, target: str = TV_TARGET) -> None:
     """(T0) What the files the project gives the TV must hold, and the package's, which it links: no availability check that
     names iOS and not tvOS (the `*` answers for tvOS: `#available(iOS 26.0, *)` is true on tvOS 17, whose lines after it
     then aren't there); and no two resources of one name, which would both land at the bundle's root."""
     if not any(path.suffix == ".swift" for path in files):
-        problems.append(f"the {TV_TARGET} target has no Swift files")
-    package = sorted((IOS / "DeadwaxKit" / "Sources").rglob("*.swift"))
-    if not package:
+        problems.append(f"the {target} target has no Swift files")
+    #? (T8) the package's looked through once, with the app's own
+    package = sorted((IOS / "DeadwaxKit" / "Sources").rglob("*.swift")) if target == TV_TARGET else []
+    if not package and target == TV_TARGET:
         problems.append("there are no Swift files in DeadwaxKit/Sources to look through")
     seen: dict = {}
     for path in files + package:
@@ -470,7 +564,7 @@ def check_tv_files(problems: list, files: list) -> None:
                     problems.append(f"{where}:{number} asks for ({named}) and names no tvOS: the Apple TV "
                                     "takes this file, and there the * says yes whatever tvOS it is")
         elif path.name in seen:
-            problems.append(f"{path.name} twice in the TV's app ({seen[path.name]} and {where}) - both land at the "
+            problems.append(f"{path.name} twice in {target} ({seen[path.name]} and {where}) - both land at the "
                             "bundle's root")
         else:
             seen[path.name] = where
@@ -550,31 +644,36 @@ def check_xcconfigs(problems: list) -> dict:
     for name in ("Base.xcconfig", "Debug.xcconfig", "Release.xcconfig"):
         if "DEVELOPMENT_TEAM" in xcconfig(name):
             problems.append(f"{name} sets DEVELOPMENT_TEAM: a team belongs in the gitignored Local.xcconfig")
+        if any(key.startswith("CODE_SIGN_ENTITLEMENTS") for key in xcconfig(name)):
+            problems.append(f"{name} names an entitlements file: it would be the iPhone's and the Mac's too, whose profiles "
+                            "have no such thing (TV.xcconfig and TVShelf.xcconfig alone name one)")
     for name in ("Debug.xcconfig", "Release.xcconfig"):
         if '#include "Base.xcconfig"' not in (IOS / "Config" / name).read_text(encoding="utf-8"):
             problems.append(f"{name} doesn't include Base.xcconfig")
     check_mac_settings(base, problems)
     check_tv_xcconfig(problems)
+    check_tv_xcconfig(problems, "TVShelf.xcconfig", SHELF_XCCONFIG, "SHELF_XCCONFIG", SHELF_TARGET)
     return base
 
 
-def check_tv_xcconfig(problems: list) -> None:
+def check_tv_xcconfig(problems: list, name: str = "TV.xcconfig", table: list = TV_XCCONFIG,
+                      called: str = "TV_XCCONFIG", target: str = TV_TARGET) -> None:
     """(T0) TV.xcconfig is TV_XCCONFIG, line for line, and includes nothing: whatever else it said would be the TV's
-    alone, and drift from the iPhone's."""
-    path = IOS / "Config" / "TV.xcconfig"
+    alone, and drift from the iPhone's. (T8) And TVShelf.xcconfig is SHELF_XCCONFIG."""
+    path = IOS / "Config" / name
     if not path.is_file():
-        problems.append("there is no Config/TV.xcconfig (the DeadwaxTV target's settings)")
+        problems.append(f"there is no Config/{name} (the {target} target's settings)")
         return
-    lines = xcconfig_lines("TV.xcconfig")
-    for line, wanted in zip(lines, TV_XCCONFIG):
+    lines = xcconfig_lines(name)
+    for line, wanted in zip(lines, table):
         if line != wanted:
-            problems.append(f"TV.xcconfig: {line[0]} = {line[1]} where {wanted[0]} = {wanted[1]} should be")
-    for key, value in lines[len(TV_XCCONFIG):]:
-        problems.append(f"TV.xcconfig: {key} = {value} is one TV_XCCONFIG doesn't name")
-    for key, value in TV_XCCONFIG[len(lines):]:
-        problems.append(f"TV.xcconfig: no {key} = {value}")
+            problems.append(f"{name}: {line[0]} = {line[1]} where {wanted[0]} = {wanted[1]} should be")
+    for key, value in lines[len(table):]:
+        problems.append(f"{name}: {key} = {value} is one {called} doesn't name")
+    for key, value in table[len(lines):]:
+        problems.append(f"{name}: no {key} = {value}")
     if re.search(r"^\s*#include", path.read_text(encoding="utf-8"), re.M):
-        problems.append("TV.xcconfig includes a file: the project's Debug or Release.xcconfig is under it already")
+        problems.append(f"{name} includes a file: the project's Debug or Release.xcconfig is under it already")
 
 
 def check_mac_settings(base: dict, problems: list) -> None:
@@ -757,6 +856,24 @@ def check_tv_plist(problems: list) -> None:
             problems.append(f"Info-TV.plist: {key} is {tv[key]!r}, not {wanted[key]!r} as {said}: the two have drifted")
 
 
+def check_shelf_files(problems: list) -> None:
+    """(T8) Info-TVShelf.plist is SHELF_PLIST, key for key - no address may be reached by it, so no ATS - and the one
+    entitlements file, Config/TV.entitlements, is ENTITLED: the one group, and nothing else asked of Apple."""
+    for name, wanted in (("Config/Info-TVShelf.plist", SHELF_PLIST), (ENTITLEMENTS, ENTITLED)):
+        try:
+            held = plistlib.loads((IOS / name).read_bytes())
+        except Exception as error:  # noqa: BLE001 - any failure is the finding
+            problems.append(f"{name} is missing or doesn't parse: {error}")
+            continue
+        for key in sorted(set(held) | set(wanted)):
+            if key not in held:
+                problems.append(f"{name}: no {key}")
+            elif key not in wanted:
+                problems.append(f"{name}: {key} isn't one it may have")
+            elif held[key] != wanted[key]:
+                problems.append(f"{name}: {key} is {held[key]!r}, not {wanted[key]!r}")
+
+
 def png_pixel(data: bytes, x: int, y: int):
     """The RGBA of (x, y) in an 8-bit RGBA PNG whose rows are all unfiltered - as make-icon.py writes them. None for
     any other PNG (the image isn't the script's then)."""
@@ -866,14 +983,15 @@ def background_identifiers(problems: list):
 
 
 def check_no_storyboards(problems: list) -> None:
-    """No storyboard, xib or entitlements file anywhere under ios/: ibtool is untried without a Simulator runtime (the
-    plan's risk R2, which actool alone has been cleared of), and the Mac's entitlements are build settings."""
+    """No storyboard or xib anywhere under ios/, and no entitlements file but (T8) the Apple TV's: ibtool is untried
+    without a Simulator runtime (the plan's risk R2, which actool alone has been cleared of), the Mac's entitlements are
+    build settings, and the iPhone's app has none."""
     for pattern in ("*.storyboard", "*.xib", "*.entitlements"):
         for found in IOS.rglob(pattern):
-            if ".build" in found.parts:
+            if ".build" in found.parts or found == IOS / ENTITLEMENTS:
                 continue
             problems.append(f"{found.relative_to(IOS.parent)}: no {pattern[1:]} anywhere under ios/ (risk R2, and the "
-                            "Mac's entitlements are build settings)")
+                            f"Mac's entitlements are build settings; {ENTITLEMENTS} is the one entitlements file)")
 
 
 def check_catalog(problems: list) -> None:
@@ -1012,8 +1130,9 @@ def swift_code(path: Path) -> str:
 
 def required_reason_calls() -> dict:
     """Each kind of required-reason API the app is built calling, with where it is first called (file:line) - from App/,
-    (T0) TV/, whose app takes the same privacy manifest, and the package's linked targets, comments left out."""
-    roots = [IOS / "App", IOS / "TV"] + [IOS / "DeadwaxKit" / "Sources" / name for name in LINKED_SOURCES]
+    (T0) TV/ and (T8) TVShelf/, whose app and extension take the same privacy manifest, and the package's linked targets,
+    comments left out."""
+    roots = [IOS / "App", IOS / "TV", IOS / "TVShelf"] + [IOS / "DeadwaxKit" / "Sources" / name for name in LINKED_SOURCES]
     found: dict = {}
     for root in roots:
         for path in sorted(root.rglob("*")):
@@ -1069,10 +1188,12 @@ def main() -> int:
     if found:
         check_schemes(problems, {APP_TARGET: found["target_id"], TV_TARGET: found["tv_id"]})
         check_tv_files(problems, found["tv_files"])
+        check_tv_files(problems, found["shelf_files"], SHELF_TARGET)
     check_xcconfigs(problems)
     check_info_plist(problems)
     check_mac_plist(problems)
     check_tv_plist(problems)
+    check_shelf_files(problems)
     check_mac_icon(problems)
     check_catalog(problems)
     check_tv_icon(problems)
@@ -1082,8 +1203,8 @@ def main() -> int:
         print("PROBLEM:", problem)
     if problems:
         return 1
-    print("ok: the project, the schemes, the xcconfigs, Info.plist, Info-Mac.plist and Info-TV.plist, the icon catalogs, "
-          "the Mac's icon, the privacy manifest and the fonts check out")
+    print("ok: the project, the schemes, the xcconfigs, Info.plist, Info-Mac.plist, Info-TV.plist and Info-TVShelf.plist, "
+          "the Apple TV's entitlements, the icon catalogs, the Mac's icon, the privacy manifest and the fonts check out")
     return 0
 
 
