@@ -1,5 +1,6 @@
 /// The letters over a long list on the Apple TV (tvAlbumsIndex.dc.html), Albums' and Artists': the phone's index - its 27, its
-/// rule for how long is long - each with where its first is in the list, which the TV draws as one run with no headers.
+/// rule for how long is long - each with where its first is in the list, which the TV draws as one run with no headers. In a year
+/// order the phone's index is the decades there are albums of (T6), and they are the letters: every rule here is theirs too.
 public struct TVLetters: Sendable, Equatable {
     public struct Letter: Sendable, Equatable, Identifiable {
         public let label: String
@@ -16,18 +17,22 @@ public struct TVLetters: Sendable, Equatable {
     public static let between = 0.1
 
     public let all: [Letter]
+    /// They are decades ("1990"), wider than a letter.
+    public let decades: Bool
 
-    /// Nil where the phone draws no index, and for the year orders, whose index is decades.
+    /// Nil where the phone draws no index.
     public init?(_ view: ShelfView, kind: ShelfIndex.Kind?) {
-        guard kind == .letters, let index = view.index, !index.isEmpty else { return nil }
+        guard let kind, let index = view.index, !index.isEmpty else { return nil }
+        decades = kind == .decades
         var starts: [Int] = [], count = 0
         for group in view.groups {
             starts.append(count)
             count += group.items.count
         }
         all = index.map { (entry: ShelfIndex.Entry) -> Letter in
-            Letter(label: entry.label, spoken: entry.accessibility,
-                   first: view.groups[entry.group].label == entry.label ? starts[entry.group] : nil)
+            // a decade is there only for the albums it has, under the first of its years; a letter always is, and may have none
+            let its = kind == .decades || view.groups[entry.group].label == entry.label
+            return Letter(label: entry.label, spoken: entry.accessibility, first: its ? starts[entry.group] : nil)
         }
     }
 

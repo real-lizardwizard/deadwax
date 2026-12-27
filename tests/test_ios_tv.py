@@ -1083,16 +1083,19 @@ def test_whose_albums_and_their_order_are_the_phones():
 
 def test_a_long_lists_letters_are_the_phones_index():
     """(26 Dec, App Design's rulings) Which orders have them, how long is long and where each goes are Core's (TVLetters, over the
-    phone's ShelfIndex). One with nothing under it is dimmed and is no stop."""
+    phone's ShelfIndex): in a year order the decades there are albums of (T6's slice C). One with nothing under it is dimmed and is
+    no stop."""
     assert "letters: drawn.flatMap { TVLetters($0.view, kind: ShelfIndex.kind($0.sort)) }" in struct("TVAlbums")
     assert "letters: TVLetters(drawn.view, kind: ShelfIndex.kind(artists.order))" in struct("TVArtists")
     strip = struct("TVLetterStrip")
-    assert "if letter.first != nil { Button { enter(letter.label) } label: { TVLetterFace(letter: letter.label) }" in strip
+    assert "if letter.first != nil { Button { enter(letter.label) } label: { TVLetterFace(letter: letter.label, year: letters.decades) }" in strip
     assert "} else { TVLetterFace(letter: letter.label, empty: true) .accessibilityHidden(true) }" in strip
-    #? 27 of them fit between the sides
+    #? 27 of them fit between the sides, and sixteen decades: more than those are narrower, never off the screen
     look = tv_code()["TVLook.swift"]
-    wide = int(re.search(r"static let letter: CGFloat = (\d+)", look)[1])
-    assert 27 * wide <= 1920 - 2 * int(re.search(r"static let side: CGFloat = (\d+)", look)[1])
+    wide, decade, side = (int(re.search(rf"static let {name}: CGFloat = (\d+)", look)[1]) for name in ("letter", "decade", "side"))
+    assert 27 * wide <= 1920 - 2 * side and 1920 - 2 * side == 16 * decade
+    assert (".lineLimit(1) .minimumScaleFactor(0.5) .frame(minWidth: year ? 0 : TVLook.letter, maxWidth: year ? TVLook.decade : TVLook.letter) "
+            ".frame(height: TVLook.letters)") in struct("TVLetterFace")
 
 
 def test_coming_to_the_letters_moves_nothing_and_a_letter_moved_to_moves_the_list():
@@ -1104,6 +1107,8 @@ def test_coming_to_the_letters_moves_nothing_and_a_letter_moved_to_moves_the_lis
     arrives, moves = moved.split("last = on guard on != at else { return }")
     assert "private var top: Int { place.top.flatMap(index) ?? 0 }" in strip
     assert "chose = false at = letters.at(top, across: TVLook.across, last: last)" in arrives
+    #? a decade goes with its last album, and a letter stops being a stop: sent on from one by tvOS is an arrival, never a choice
+    assert "guard inside, last.flatMap(letters.first) != nil else { inside = true" in arrives
     assert "if let at, at != on { self.on = at } return }" in arrives and "go(" not in arrives and "place.top =" not in arrives
     assert moves.strip(" }") == ("chose = true try? await Task.sleep(for: .seconds(TVLetters.rest)) if !Task.isCancelled { go(on)")
     assert ".task(id: on) { await moved() }" in strip and source.count("place.top = ") == 1

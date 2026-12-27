@@ -95,6 +95,7 @@
 .dw.tv .t-az { display: flex; height: 56px; flex: none; margin-bottom: 22px; }
 .dw.tv .t-az > span { width: 62px; height: 56px; flex: none; display: flex; align-items: center; justify-content: center; color: var(--acc); font-size: 27px; font-weight: 500; }
 .dw.tv .t-az > span.off { color: var(--t3); opacity: 0.55; }
+.dw.tv .t-az.yr > span { width: 110px; }
 
 /* a long press on a song or an album: what can be done with it, over the page (26 Dec) */
 .dw.tv .t-scrim { position: absolute; inset: 0; z-index: 1; background: rgba(11, 10, 16, 0.7); }

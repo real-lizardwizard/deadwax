@@ -31,10 +31,43 @@ import Testing
         #expect(ShelfIndex.minimum == 50)
     }
 
-    @Test func onlyAnOrderOfNamesHasThem() {
+    @Test func anOrderOfNamesHasLettersAndOneOfYearsDecades() {
         for sort in AlbumSort.allCases {
-            let shown = TVLetters(view(["1990": 60, "2001": 5], sort: sort), kind: ShelfIndex.kind(sort)) != nil
-            #expect(shown == (sort == .alphabeticalByArtist || sort == .alphabeticalByName), "\(sort)")
+            let letters = TVLetters(view(["1990": 60, "2001": 5], sort: sort), kind: ShelfIndex.kind(sort))
+            switch sort {
+            case .alphabeticalByArtist, .alphabeticalByName: #expect(letters?.decades == false && letters?.all.count == 27, "\(sort)")
+            case .byYearDesc, .byYearAsc: #expect(letters?.decades == true && letters?.all.map(\.label) == ["1990", "2000"], "\(sort)")
+            case .newest: #expect(letters == nil)
+            }
+        }
+        #expect(TVLetters(view(["1990": 49], sort: .byYearAsc), kind: .decades) == nil, "the letters' rule for a short list")
+    }
+
+    /// (T6) A decade begins at the first of its years there is an album of, and there is none for the albums with no year.
+    @Test func aDecadeGoesToTheFirstOfItsYears() throws {
+        let years = view(["2021": 3, "2020": 4, "1999": 10, "1994": 9, "1971": 30, Shelf.noYear: 8], sort: .byYearDesc)
+        let decades = try #require(TVLetters(years, kind: ShelfIndex.kind(.byYearDesc)))
+        #expect(decades.all.map(\.label) == ["2020", "1990", "1970"] && decades.all.map(\.first) == [0, 7, 26])
+        #expect(decades.all.map(\.spoken) == ["Jump to the 2020s", "Jump to the 1990s", "Jump to the 1970s"])
+        //? the letters' own rules: rows of six, the second begun by a 2020 and holding 1999's first
+        #expect(decades.at(6, across: 6, last: nil) == "2020" && decades.at(6, across: 6, last: "1990") == "1990")
+        #expect(decades.at(12, across: 6, last: nil) == "1990" && decades.at(60, across: 6, last: nil) == "1970", "among those with no year")
+        #expect(decades.down(from: "1970", moved: true, top: 0, across: 6) == "1970" && decades.first("1970") == 26)
+        #expect(decades.down(from: "1970", moved: false, top: 42, across: 6) == nil)
+    }
+
+    /// Those with no year come last in both orders, so the first decade is always the top of the list.
+    @Test func theFirstDecadeIsTheTopOfTheList() throws {
+        for sort in [AlbumSort.byYearDesc, .byYearAsc] {
+            let albums = (0 ..< 60).map { IndexAlbum(id: "\($0)", name: "\($0)", artist: "a", year: $0 % 7 == 0 ? nil : 1960 + $0) }
+            let shelf = Shelf(albums).view(sort, by: .collection, typed: "")
+            let decades = try #require(TVLetters(shelf, kind: ShelfIndex.kind(sort)))
+            let run = shelf.groups.flatMap(\.items).map { albums[$0].year }
+            #expect(decades.all.first?.first == 0 && Set(decades.all.map(\.label)).count == decades.all.count, "\(sort)")
+            for decade in decades.all {
+                let first = try #require(decade.first), its = try #require(Int(decade.label))
+                #expect(run[first].map { $0 / 10 * 10 } == its && (first == 0 || run[first - 1].map { $0 / 10 * 10 } != its), "\(sort) \(its)")
+            }
         }
     }
 

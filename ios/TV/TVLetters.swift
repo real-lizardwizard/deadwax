@@ -1,7 +1,8 @@
 import DeadwaxCore
 import SwiftUI
 
-/// Albums' and Artists' tiles, six across - and over a long list in the order of its names, its letters (tvAlbumsIndex.dc.html).
+/// Albums' and Artists' tiles, six across - and over a long list in the order of its names, its letters (tvAlbumsIndex.dc.html), or
+/// in the order of its years, its decades.
 /// A tile is known by its own id, its groups left out: a group is known by its place, so a new one ahead of the rest would make
 /// every tile after it anew - the one under the remote too.
 struct TVGrid<Item: Identifiable, Tile: View>: View where Item.ID == String {
@@ -93,9 +94,9 @@ private struct TVListTop: ViewModifier {
     }
 }
 
-/// The letters (`.t-az`). With the remote on one the list is there, after a rest; down, or Select, goes to its first. One with
-/// nothing under it is dimmed and no stop. Coming to them moves nothing: the remote is put on the letter the list is at, and down
-/// from there, no other letter having been moved to, goes back into the list where it was.
+/// The letters (`.t-az`), or the decades, each a letter here. With the remote on one the list is there, after a rest; down, or
+/// Select, goes to its first. One with nothing under it is dimmed and no stop. Coming to them moves nothing: the remote is put on the
+/// letter the list is at, and down from there, no other letter having been moved to, goes back into the list where it was.
 private struct TVLetterStrip: View {
     let letters: TVLetters
     /// The id of the tile at a place, and the place of an id.
@@ -119,7 +120,7 @@ private struct TVLetterStrip: View {
         HStack(spacing: 0) {
             ForEach(letters.all) { (letter: TVLetters.Letter) in
                 if letter.first != nil {
-                    Button { enter(letter.label) } label: { TVLetterFace(letter: letter.label) }
+                    Button { enter(letter.label) } label: { TVLetterFace(letter: letter.label, year: letters.decades) }
                         .buttonStyle(TVPlainStyle())
                         .focused($on, equals: letter.label)
                         .accessibilityLabel(letter.spoken)
@@ -158,7 +159,8 @@ private struct TVLetterStrip: View {
             if !Task.isCancelled { inside = false }
             return
         }
-        guard inside else {
+        // nor has the listener moved to another where the one it was on has gone, its last album with it: tvOS put the remote here
+        guard inside, last.flatMap(letters.first) != nil else {
             inside = true
             chose = false
             at = letters.at(top, across: TVLook.across, last: last)
@@ -188,6 +190,7 @@ private struct TVLetterStrip: View {
 
 private struct TVLetterFace: View {
     let letter: String
+    var year = false
     var empty = false
     @Environment(\.isFocused) private var focused
 
@@ -195,7 +198,11 @@ private struct TVLetterFace: View {
         Text(letter)
             .font(TVType.text(.tile, .medium))
             .foregroundStyle(focused ? DWPalette.text : empty ? DWPalette.t3.opacity(TVLook.letterOff) : DWPalette.acc)
-            .frame(width: TVLook.letter, height: TVLook.letters)
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+            // more decades than there is room for are narrower, every one of them, never off the screen
+            .frame(minWidth: year ? 0 : TVLook.letter, maxWidth: year ? TVLook.decade : TVLook.letter)
+            .frame(height: TVLook.letters)
             .tvFocus(.box)
     }
 }

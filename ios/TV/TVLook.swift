@@ -47,6 +47,8 @@ enum TVLook {
     static let lettersBelow: CGFloat = 22       // tv: .t-az margin-bottom
     static let letter: CGFloat = 62             // tv: .t-az > span width
     static let letterOff: CGFloat = 0.55        // tv: .t-az > span.off opacity
+    /// A letter's room at each side of a year, which is 69 wide. Sixteen fit, back to the 1870s.
+    static let decade: CGFloat = 110            // tv: .t-az.yr > span width
 
     // MARK: a heading over a part of a page, and a shelf of tiles under one
 
