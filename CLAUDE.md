@@ -442,7 +442,8 @@ ios/               the native iPhone app (SwiftUI), built on James's Mac, never 
                    committed .xcodeproj, Config/ (xcconfigs, Info.plist) and scripts/install.sh
                    - see notes/ios.md. Its own version (0.1), apart from src/__init__.py's. TV/ is the
                    Apple TV's app (24 Dec, listening only): its own target, DeadwaxTV, with its own
-                   screens over App's Models, Look, Fonts and the files check_project.py names.
+                   screens over App's Models, Look, Fonts and the files check_project.py names; TVShelf/ is
+                   its Top Shelf's extension, over Core's Shelf/ folder alone.
 ```
 
 API routes are prefixed **`/deadwax/`** (renamed from `/lidbrainz/`, then from `/jimbrainz/`

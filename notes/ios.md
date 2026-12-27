@@ -46591,6 +46591,9 @@ run sends one platform's app."). Everything it doesn't name is the iPhone's run 
 guards (ios/TV joins the folders looked through for files no commit holds, on this run alone), GitHub's checks, the version
 and build from the commit's count, the questions' machinery, the export's options key for key.
 
+(27 Dec: the archive is signed ad hoc now, and a send reads an export before it uploads - "The Apple TV, T8: the Top Shelf". What this
+section says of an unsigned archive and of `--export-only`'s stop is as it was until then.)
+
 - **The archive isn't signed** (`CODE_SIGNING_ALLOWED=NO`, scheme DeadwaxTV, `generic/platform=tvOS`). The iPhone's and the
   Mac's are signed automatically, for development; for tvOS that needs a development profile naming an Apple TV registered
   with the team, and none is - James's is reached by TestFlight alone. So the archive is left for the export to sign, with a
@@ -47294,3 +47297,60 @@ and tvPlaylistAsk.dc.html, **not approved**.
 
 **NOT verified**: nothing here has been seen on an Apple TV (docs/ios.md, checks 1572-1586). Least sure: that the remote goes to the
 first playlist, to Cancel and back again as one stage takes another's place; and how the scroll view follows it.
+
+## The Apple TV, T8: the Top Shelf (27 Dec)
+
+What was played last, over deadwax's icon on the Home Screen, for an app in its top row. James said to build it on 27 Dec, and with it to change
+the project, its checker and ios/Config for this alone. The start note, the trace and the rulings: deadwax-plans/tvos-topshelf-start-note.md,
+tvos-topshelf-trace.md and tvos-topshelf-answers.md; the drawing is tvTopShelf.dc.html. Slice A: the row, and a press that opens an
+album. **Playing from the Home Screen is not built** (ruling 23), nor any switch (ruling 19).
+
+- **The extension knows a list and nothing else** (ruling 14). ios/TVShelf/ContentProvider.swift reads `shelf.json` and gives tvOS one row of
+  square items. No session, address or person's name, and it asks nothing of anyone. Its whole code is that file and TopShelf.swift.
+- **TopShelf.swift is compiled twice.** Its folder, DeadwaxCore/Shelf, is Core's, for the app, and a synchronized folder of the extension's target
+  too. Ruled first as linking Core alone; that made an extension of 8.2 MB once stripped (15.1 as built), and this one is 95 KB. So
+  nothing in that folder may use the rest of Core - the extension wouldn't compile - and what only the app needs is
+  TopShelfRules.swift. The row's name is there again for that reason, held to TVWords' by a test (ruling 29).
+- **The list has a format number** (ruling 29), one more whenever its shape changes. Just after an update the extension and the list may be of
+  two builds: one of another number, or one that can't be read, is no list, and the app takes it away, its covers with it, before it
+  counts any cover there as its own.
+- **An `app-extension`, not a `tv-app-extension`** (ruling 27): Xcode 27.3's own template makes the first, and a developer reports the
+  second's entry point ending at once on tvOS 27.2.
+- **The app writes it** (ios/TV/TVTopShelf.swift), of what Home was answered: the first twelve, less any whose id no address can carry. Asked for
+  beyond that: each cover once, at 1024, made a square JPEG as PictureFill would show it and never scaled up; kept while its album
+  stays, removed as it leaves. The same file is given for both scales. deadwax saying there is no cover, or sending what isn't a
+  picture, is an album without one; any other failure leaves the list as it was. The covers go in, then the list in one move, then
+  what no album has is taken away.
+- **One ask more as deadwax is left** (ruling 22), only when a play has been counted since Home last asked (`TVHomeModel.playedSince`,
+  told by TVKeeper), under a BackgroundHold, with no second try.
+- **Only of somebody who is in the app** (rulings 16 and 24): `launch` ready, someone known, no sign-in over it. It hears of another person
+  before anything else does, and reads the server for the three ways a session goes that never call `whenPersonChanges`; it looks as
+  the app starts, and again with nothing awaited before the swap. A launch from the kept /me is ready at once, so the row isn't thrown
+  away at every start.
+- **The folder is the group's Library/Caches/shelf**: nothing else in a group's folder can be written on an Apple TV, developers say. tvOS may
+  empty it while deadwax isn't running, and the row is then the fixed picture until deadwax is next opened. So is it while a session
+  ended elsewhere is still up: nothing of deadwax's runs to take it away.
+- **The address** is `deadwax://album/<id>`, in Info-TV.plist alone, read letter for letter by Core (TopShelfAddress): one part of 1 to 64
+  letters, digits, `-` or `_`. Any app on the Apple TV may open it, so it opens a page and can do nothing else; both of an item's
+  actions carry the same. The pages become that one album, whatever was up (`openFromShelf`), or stay if it is at the front
+  already. A page is given its route as its identity, or one put in another's place would keep the other's songs. One press at
+  most waits while deadwax is asked who this is, the newest (TopShelfPress), and goes if that ends anywhere but in the app.
+- **The one entitlements file** is ios/Config/TV.entitlements, the one group, named by TV.xcconfig and TVShelf.xcconfig. check_project.py holds
+  it, the target, its folders, its settings and its Info.plist line for line, that it is put in the TV's app once, and that the
+  iPhone's target has no extension, no dependency and no entitlements. The scheme is DeadwaxTV's: it builds the extension with it.
+
+**The send.** An export takes what an app may do from its signature, so the unsigned archive of 24 Dec would have lost the group without a word,
+and the row would have stayed empty. Xcode won't sign a tvOS app that asks for a group without a profile: with `CODE_SIGN_IDENTITY=-` and
+`AD_HOC_CODE_SIGNING_ALLOWED=YES` it stops at "has entitlements that require signing with a development certificate" (five ways tried).
+So it still archives unsigned, and testflight.sh then signs the extension and the app with `codesign --sign -` and TV.entitlements: no
+certificate, account, device or profile. It reads both back, and stops unless each holds the group alone. **A full send is two
+exports now**: one to disk, whose app and extension must each hold the group in their entitlements and in their profile, with one
+version and one build; and only then the one that uploads, as xcodebuild signs and uploads in one go. The .ipa that was read is so
+not the one sent, but one made from the same archive, by the same options, a minute before.
+
+**Proven here**: `--tv --archive-only`, run on this in a throwaway clone: both signatures ad hoc, both holding
+`com.apple.security.application-groups: group.net.lizardlounge.deadwax` and nothing else, both verified by `codesign --verify --strict`.
+
+**NOT verified**: nothing here has been seen on an Apple TV (docs/ios.md, checks 1587-1602). Least sure: that the first signed export can make
+the group, the App ID and the profiles by itself, and that it keeps the group from an archive signed ad hoc; and that tvOS draws a
+picture from a file in the group's folder.

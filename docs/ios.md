@@ -107,7 +107,9 @@ be done with it opens beside it: a song's **Add to Queue**, **Add to a Playlist�
 first: press one and the songs are added at its end, and where some are in it already it asks first. **Settings** says who is signed in and where, has **Change Address**, **Sign Out** and
 **Normalization**, and says what each row is beside it. It opens with
 what you last played on your phone, your Mac or the web, paused where you left it, and they pick up what you played on it.
-Opening an album on it leaves the album's New mark as it was. It comes by TestFlight: its first build, on 25 Dec, was one plain
+Opening an album on it leaves the album's New mark as it was. With deadwax in the top row of the Apple TV's Home Screen, the
+**Top Shelf** above it is your **Recently Played**, twelve covers at most: press one and deadwax opens on that album. It is there for
+anyone in the room, only while you are signed in, and playing from it isn't built. It comes by TestFlight: its first build, on 25 Dec, was one plain
 screen that signs in and plays. **Nobody has said it runs yet**: the checks of [that build](#the-apple-tvs-first-build-1384-1400), of [its own
 screens](#the-apple-tvs-own-screens-1401-1418), of [its artists](#the-apple-tvs-artists-1419-1427), of [its
 Home](#the-apple-tvs-home-1428-1435), of [its Now Playing](#the-apple-tvs-now-playing-1436-1450), of [its
@@ -118,7 +120,8 @@ sign-in](#the-apple-tvs-settings-and-sign-in-1510-1527), of [the letters over a 
 list](#the-apple-tvs-letters-1528-1535), of [its Info](#the-apple-tvs-info-1536-1544), of [its long
 press](#the-apple-tvs-long-press-1545-1559), of [the same in its
 Queue](#the-apple-tvs-long-press-in-the-queue-1560-1566), of [the decades over a list by
-year](#the-apple-tvs-decades-1567-1571) and of [adding to a playlist](#the-apple-tvs-add-to-a-playlist-1572-1586) say what to look for.
+year](#the-apple-tvs-decades-1567-1571), of [adding to a playlist](#the-apple-tvs-add-to-a-playlist-1572-1586) and of [the Top
+Shelf](#the-apple-tvs-top-shelf-1587-1602) say what to look for.
 
 The app talks only to deadwax, never to Navidrome, through deadwax's own routes, so the phone never
 needs the Navidrome account deadwax itself uses. With logins on, you sign in with your own Navidrome
@@ -437,7 +440,7 @@ nothing, it only says so).
 It works in `~/Library/Caches/deadwax-build-testflight` (about 1 GB, about 2 GB once the Mac's app has been
 through it): the archives are kept in its `archives` folder and the `.ipa`s and `.pkg`s in `export`,
 `last-archive.log` and `last-export.log` are the last iPhone run's logs (`last-mac-archive.log` and
-`last-mac-export.log` the Mac's, `last-tv-archive.log` and `last-tv-export.log` the Apple TV's), and `sent.txt` lists every build sent from this Mac - keep it, as each run reads it back. It needs about 4 GB free; short of that, it
+`last-mac-export.log` the Mac's, `last-tv-archive.log`, `last-tv-read-export.log` and `last-tv-export.log` the Apple TV's), and `sent.txt` lists every build sent from this Mac - keep it, as each run reads it back. It needs about 4 GB free; short of that, it
 names what can go (old archives and exports, and Xcode's build files in `Build`). The script's own copy of the
 export's options is removed when it ends, but xcodebuild leaves its `ExportOptions.plist` and
 `DistributionSummary.plist`, with the team id in them, in the export folder - on the Mac, outside the repo. Nothing
@@ -507,18 +510,25 @@ ios/scripts/testflight.sh --tv
 The same run for the Apple TV's app, one platform a run (`--mac` and `--tv` together are refused). **Run it with
 `--export-only` first**: that uploads nothing, and says what Apple signed the app with.
 
-- **Its archive isn't signed.** An archive signed the way the iPhone's is would need an Apple TV registered with the team,
-  and none is; the export signs it for App Store Connect, which needs no device. The first export makes the team's **tvOS App
-  Store profile**.
+- **No certificate signs its archive.** An archive signed the way the iPhone's is would need an Apple TV registered with the
+  team, and none is; the export signs it for App Store Connect, which needs no device. The archive is signed on this Mac alone
+  ("ad hoc"), only so the export knows the app and its Top Shelf share a folder.
+- **The first export with the Top Shelf makes things in your Apple account**: the group the two share
+  (`group.net.lizardlounge.deadwax`), an App ID for the Top Shelf (`net.lizardlounge.deadwax.TopShelf`), App Groups switched on
+  for deadwax's own App ID, and a **tvOS App Store profile** for each. That has not been done yet, and it may be that Apple's
+  tools can't make them by themselves: the export then stops, with nothing uploaded.
 - **It checks what it made** before it asks anything: the bundle id, version and build; that it is for tvOS 17 and the Apple
-  TV alone; audio in the background; the encryption answer, NO; the privacy manifest; and its icon, in layers, with both Top
-  Shelf pictures, at every size Apple asks for.
+  TV alone; audio in the background; the encryption answer, NO; the privacy manifest; its icon, in layers, with both Top
+  Shelf pictures, at every size Apple asks for; and the Top Shelf's extension in it, of the same version and build.
 - **Its question** is the iPhone's with **for the Apple TV** in it: `Send deadwax 0.13.2345 (13.2345) for the Apple TV, ios at
-  9f6c2ab, to App Store Connect? It goes on to every internal tester's TestFlight.` While no Apple TV build has been sent from
-  this Mac it goes on: `It makes the team's tvOS App Store profile, unless an export made it already. The first upload keeps
-  the tvOS platform on the app's record for good.` Only a typed `y` sends.
-- **After `--tv --export-only`** it opens the `.ipa` and lists its entitlements and its profile, your team's id shown as
-  `<team>`. If the app wasn't given its own identifier it says so and stops - it couldn't keep a sign-in: don't send that one.
+  9f6c2ab, to App Store Connect? It goes on to every internal tester's TestFlight. It makes the group the app and its Top
+  Shelf share, the Top Shelf's own App ID and their two tvOS App Store profiles, unless an export made them already.` While no
+  Apple TV build has been sent from this Mac it goes on: `The first upload keeps the tvOS platform on the app's record for
+  good.` Only a typed `y` sends.
+- **It reads what Apple signed before it uploads**: it exports to an `.ipa` on this Mac first, opens it, and lists the
+  entitlements and the profile of the app and of its Top Shelf, your team's id shown as `<team>`. If either wasn't given its own
+  identifier (the app couldn't keep a sign-in) or the group (the Top Shelf would stay empty), it says so and stops, nothing
+  uploaded. Only then does it export again and send. `--tv --export-only` is the first half alone.
 - **Its names are its own** (`deadwax-tv-…` in `archives`, `tv-…` in `export`), and its lines in `sent.txt` end in `tvos`. Its
   build numbers must rise across all its versions, as the Mac's; no platform's lines stop another's run. What a `--tv` run
   prints has `<team>`, `<email>` and `<name>` where Xcode's words hold your team's id, your Apple Account's address or the name
@@ -14059,6 +14069,48 @@ only a phone, the Mac or the web takes them out again: a playlist made for tryin
   moved, as it stood, to where the Apple TV can use it too. After their next build: add a song to a playlist from its
   **•••**; add it to the same one again and answer the question; and make a **New Playlist…** with a song. On the Mac add one by a
   right-click too. On Green Anole, then on Ethan's phone (or "not done yet"), then the Mac.
+
+#### The Apple TV's Top Shelf (1587-1602)
+
+deadwax for Apple TV from the first build that has its own row on the Home Screen, with any deadwax 3.0 or later. **Not verified anywhere yet,
+and nobody has seen any of it, nor any Apple TV screen before it.** Put deadwax in the top row of the Home Screen first: tvOS gives that
+space only to an app there. If an update of deadwax ever hangs with it in the top row, move it out, update, and move it back.
+
+- **1587 It is there.** **Not done yet - nobody has seen this.** Open deadwax, wait for Home to show its rows, and go to the Home Screen with
+  the remote on deadwax. Above it, in place of deadwax's own picture, is **Recently Played**: the albums of Home's row of that name, in
+  its order, twelve at most.
+- **1588 Its covers.** **Not done yet - nobody has seen this, and it is what we are least sure of.** Each has its cover, sharp and square. In this
+  first build they may be missing, with only empty tiles: say so, and the rest can still be looked at.
+- **1589 Its names.** **Not done yet - nobody has seen this.** An album's name is under its cover only while the remote is on it. That is the Apple
+  TV's own way, and so is one line and no artist.
+- **1590 Pressing one.** **Not done yet - nobody has seen this.** Go up to a cover and press Select: deadwax opens on that album's page, and nothing
+  starts to play. Back goes to the tab you were on. The remote's **Play/Pause** on a cover does the same: it opens the album and plays
+  nothing.
+- **1591 With music on.** **Not done yet - nobody has seen this.** Play something, open Now Playing, and leave it until it goes quiet. Then go to the
+  Home Screen and press another album there: its page is what you see, and the music goes on as it was, its queue untouched.
+- **1592 The one already open.** **Not done yet - nobody has seen this.** Leave deadwax on an album's page, part-way down its songs, and press that same
+  album above: the page is as you left it.
+- **1593 From closed.** **Not done yet - nobody has seen this.** Close deadwax (press the remote's TV button twice and swipe it up), then press an
+  album above: deadwax opens on its page.
+- **1594 What you just played.** **Not done yet - nobody has seen this.** Play an album that isn't first in the row, a song or two of it, and go to the
+  Home Screen: within a few seconds it is first. A song you only just started may not be there yet, as a play is counted part of
+  the way through it: it is there the next time you've opened deadwax.
+- **1595 Signing out.** **Not done yet - nobody has seen this.** In Settings press **Sign Out**, then go to the Home Screen: the row is gone and
+  deadwax's own picture is back. Sign in, wait for Home, and it is there again.
+- **1596 Somebody else.** (With a second account; or "not done yet".) **Not done yet - nobody has seen this.** Sign out, and sign in as them: the row is
+  theirs, and at no moment one of yours.
+- **1597 A session ended elsewhere.** **Not done yet - nobody has seen this.** While deadwax isn't open on the Apple TV, the row stays, even if you are signed out by
+  something you did on another device; it goes when deadwax is next opened there and asks you to sign in.
+- **1598 Out of reach.** **Not done yet - nobody has seen this.** Take the Apple TV off its network: the row is as it was. Press an album: deadwax
+  opens on its page and says it can't be reached, as it does from anywhere else.
+- **1599 It may go by itself.** **Not done yet - nobody has seen this.** tvOS may throw the row away to make room while deadwax isn't open, and shows deadwax's own
+  picture until you open it again. Say if you see that, and how often.
+- **1600 Anyone can see it.** It is on the Home Screen, for whoever is in the room, signed in or not. There is no switch for it: say if you
+  want one.
+- **1601 The iPhone is as it was.** (Green Anole, then Ethan's phone, or "not done yet".) **Not done yet - nobody has seen this.** Nothing of the
+  iPhone's app was changed for this, only the project all three are built from. After its next build: it opens signed in, your
+  downloads are there, and a song plays.
+- **1602 The Mac is as it was.** **Not done yet - nobody has seen this.** The same after its next build: it opens signed in, and a song plays.
 
 ## What it can't do yet
 
