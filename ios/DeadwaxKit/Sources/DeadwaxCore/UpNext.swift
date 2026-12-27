@@ -539,6 +539,15 @@ public func withoutKey(_ queue: UpNextQueue, _ key: Int) -> UpNextQueue {
     }
 }
 
+/// (The Apple TV's long press, T6) A row of Up Next to straight after the song playing, from either group, where movedKey keeps it in
+/// its own: taken out, and queued again as Play Next queues a song. Its key is a new one, so the same asked twice moves it once.
+/// The queue as it was for a key no row waits under.
+public func toNext(_ queue: UpNextQueue, _ key: Int) -> UpNextQueue {
+    guard let place = queue.upNext?.marks.firstIndex(where: { $0.key == key }), queue.tracks.indices.contains(place) else { return queue }
+    let without = withoutKey(queue, key)
+    return without == queue ? queue : withNext(without, [queue.tracks[place]])
+}
+
 /// A row of Up Next to place `to` (0-based) of its own group - Playing Next, or the list - held inside the group,
 /// counted in rows (units: a song and its copies move together).
 public func movedKey(_ queue: UpNextQueue, _ key: Int, to: Int) -> UpNextQueue {

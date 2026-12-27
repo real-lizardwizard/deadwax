@@ -13974,11 +13974,12 @@ approved yet: say if it isn't what you want. If 1545 found that holding does not
 - **1560 Play Next.** **Not done yet - nobody has seen this.** Play an album, press **Queue**, go down to its fifth song or so and hold
   **Select**: **Play Next** and **Remove**. Press Play Next: under the song's name at the top it says "Playing next:" and the
   song, the remote is on the song that was under it, and going up, the one you chose is straight after the song playing, once.
+  In a song's last few seconds its row stays where it was until the next song begins: that is right.
 - **1561 The one that is next already.** **Not done yet - nobody has seen this.** On the first song after the one playing there is only
   **Remove**. On the song playing, holding Select does nothing.
 - **1562 Remove.** **Not done yet - nobody has seen this.** Remove a song: its row goes, the music doesn't stop, and the remote is on
   the song that was under it, so you can hold again and remove that one too. Remove the last of the list: the remote is on the
-  one above it.
+  one above it. In a song's last few seconds the row may stay until the next song begins: that is right too.
 - **1563 History.** **Not done yet - nobody has seen this.** Press **History** and hold Select on a song: **Add to Queue** alone. Press
   it: "Added to Queue:" and the song under the name of the song playing, and it is in the Queue after what you had added before
   it. Try one from further down that you played on your phone.

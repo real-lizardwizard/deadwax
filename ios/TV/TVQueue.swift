@@ -27,7 +27,7 @@ struct TVQueuePane: View {
 
     var body: some View {
         let next = player.upNext
-        let waiting = next.added + (next.list?.rows ?? [])
+        let waiting = Self.waiting(next)
         // the oldest drawn, whichever list they are in: one of them coming into view asks for the page before
         let near = Set((past.prefix(HistoryAsking.near).map(\.place)
                         + next.history.prefix(HistoryAsking.near).map { .row($0.key) }).prefix(HistoryAsking.near))
@@ -56,9 +56,7 @@ struct TVQueuePane: View {
                                 .id(TVNowStop.playing)
                         }
                         ForEach(waiting, id: \.key) { (row: UpNextRow) in
-                            let thing = TVThing(kind: .waiting(row, next: row.key == waiting.first?.key)) {
-                                stop = TVChoice.beside(row.key, of: waiting.map(\.key)).map { .row($0) } ?? .playing
-                            }
+                            let thing = TVThing(kind: .waiting(row, next: row.key == waiting.first?.key)) { leave(row.key) }
                             held(thing, row.track, .row(row.key), says: UpNextWords.playNow(row.track.title)) { play(row, list) }
                         }
                         foot(next)
@@ -99,6 +97,23 @@ struct TVQueuePane: View {
                 if ask > 0, stop == .playing { return }
                 list.scrollTo(TVNowStop.playing, anchor: .top)
                 stop = .playing
+            }
+        }
+    }
+
+    /// The songs still to come, in the order they are drawn.
+    private static func waiting(_ next: UpNextView) -> [UpNextRow] { next.added + (next.list?.rows ?? []) }
+
+    /// The remote to the row beside one about to go, by the queue as it is now: a song may have begun to play while the choices were
+    /// open. Asked again until it is there, a quarter of a second at most, as `played` asks.
+    private func leave(_ key: Int) {
+        let place = TVChoice.beside(key, of: Self.waiting(player.upNext).map(\.key)).map { TVNowStop.row($0) } ?? .playing
+        stop = place
+        Task {
+            for _ in 0 ..< 5 {
+                try? await Task.sleep(for: .milliseconds(50))
+                if stop == place { return }
+                stop = place
             }
         }
     }

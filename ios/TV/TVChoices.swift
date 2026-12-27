@@ -104,9 +104,8 @@ struct TVThing {
             guard case .waiting(let row, _) = kind else { return {} }
             return {
                 leaves()
-                player.playNext(key: row.key)
-                // the list's top, where it is now, may be out of view
-                player.say(queuedWords(.next, label: row.track.title))
+                // the list's top, where it is now, may be out of view. Not said of one that began to play as it was asked
+                if player.playNext(key: row.key) { player.say(queuedWords(.next, label: row.track.title)) }
             }
         case .remove:
             guard case .waiting(let row, _) = kind else { return {} }
@@ -299,7 +298,8 @@ struct TVHoldButton<Face: View>: View {
             }
         }
         .onDisappear {
-            if opened?.closing == false { menu.lose() }
+            // closing too: a choice that starts the music takes History's rows with it. One that is done has none open by now
+            if opened != nil { menu.lose() }
             close()
             // gone with Select down on it: drawn again, it isn't held
             hold.close()

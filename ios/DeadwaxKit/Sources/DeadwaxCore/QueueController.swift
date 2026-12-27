@@ -294,6 +294,17 @@ public final class QueueController {
 
     public func moveInQueue(key: Int, to: Int) { edit { movedKey($0, key, to: to) } }
     public func removeFromQueue(key: Int) { edit { withoutKey($0, key) } }
+
+    /// (The Apple TV's long press, T6; nothing of the phone's or the Mac's) An Up Next row to straight after the song playing
+    /// (toNext) - one edit, held for the join in a song's last moments as any is. False when it no longer waits: it has begun to play,
+    /// or a change held already moves it or takes it out.
+    public func moveToNext(key: Int) -> Bool {
+        catchUp()
+        let now = heldEdit?(queue) ?? queue
+        guard toNext(now, key) != now else { return false }
+        apply { toNext($0, key) }
+        return true
+    }
     public func clearPlayingNext() { edit { withoutAdded($0) } }
 
     /// (Part B) the library's shuffle's next page, or a fresh order - an edit like Play Last.

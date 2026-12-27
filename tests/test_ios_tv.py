@@ -818,7 +818,7 @@ def test_the_queue_plays_a_song_pressed_and_drops_nothing():
     to play next, and there only while there are any."""
     pane, panes = struct("TVQueuePane"), struct("TVPanes")
     assert "let next = player.upNext" in pane and "TVQueuePane(stop: $stop, behind: $behind, pressed: pressed)" in panes
-    assert "let waiting = next.added + (next.list?.rows ?? [])" in pane
+    assert "private static func waiting(_ next: UpNextView) -> [UpNextRow] { next.added + (next.list?.rows ?? []) }" in pane
     assert pane.index("face(playing, .playing)") < pane.index("ForEach(waiting, id: \\.key)")
     assert "ForEach(next.history.reversed()" in pane and "playing: place == .playing)" in pane
     assert set(re.findall(r"\bplayer\.(\w+)", pane)) == {"upNext", "jump", "queue", "normalization", "rollBack", "song"}
@@ -840,25 +840,33 @@ def test_a_long_press_in_the_queue_plays_a_song_next_or_removes_it():
     pane, thing, held = struct("TVQueuePane"), struct("TVThing"), struct("TVHoldButton")
     assert pane.count("TVHoldButton(") == 1 and pane.count("held(heard(row.track), row.track,") == 2 and pane.count("held(thing, row.track,") == 1
     assert ("let thing = TVThing(kind: .waiting(row, next: row.key == waiting.first?.key)) { "
-            "stop = TVChoice.beside(row.key, of: waiting.map(\\.key)).map { .row($0) } ?? .playing }") in pane
-    assert "leaves() player.playNext(key: row.key) player.say(queuedWords(.next, label: row.track.title))" in thing
+            "leave(row.key) }") in pane
+    #? by the queue as it is then, not as the choices opened: a song may have begun to play meanwhile
+    assert ("private func leave(_ key: Int) { let place = TVChoice.beside(key, of: Self.waiting(player.upNext).map(\\.key))"
+            ".map { TVNowStop.row($0) } ?? .playing stop = place Task { for _ in 0 ..< 5 { try? await Task.sleep(for: .milliseconds(50)) "
+            "if stop == place { return } stop = place } } }") in pane
+    assert "leaves() if player.playNext(key: row.key) { player.say(queuedWords(.next, label: row.track.title)) }" in thing
     assert "leaves() player.remove(key: row.key) Notice.announce(UpNextWords.removedSaid(row.track.title))" in thing
     assert thing.count("leaves()") == 2
     assert "player.song(for: QueueEntry(key: 0, track: track)) ?? Song(queued: track)" in pane
     assert "&& menu.opened == nil &&" in struct("TVNowPlaying").split("private var mayQuiet: Bool {", 1)[1].split("}", 1)[0]
-    assert ".onDisappear { if opened?.closing == false { menu.lose() } close() hold.close() }" in held
+    assert ".onDisappear { if opened != nil { menu.lose() } close() hold.close() }" in held
     assert ".onChange(of: menu.lost) { if behind { stop = .history } else { played(list) } }" in pane
 
 
 def test_play_next_by_its_row_is_the_tvs_alone():
-    """The one addition to App/Models for it: over the controller's own two, in one action, and nothing of the phone's or the Mac's
-    asks for it."""
+    """The one addition to App/Models for it, and Core's under it: one edit, so that one held for a song's end isn't made twice. Nothing
+    of the phone's or the Mac's asks for either."""
     model = _flat(app_code()["Models/PlayerModel.swift"])
-    assert ("func playNext(key: Int) { guard let controller, let track = entries.first(where: { $0.key == key })?.track else { return } "
-            "act { guard withoutKey(controller.queue, key) != controller.queue else { return } controller.removeFromQueue(key: key) "
-            "controller.playNext([track]) } }") in model
+    assert ("func playNext(key: Int) -> Bool { guard let controller else { return false } var moved = false "
+            "act { moved = controller.moveToNext(key: key) } return moved }") in model
     asks = {name for name, code in app_code().items() if "playNext(key:" in code.replace("func playNext(key:", "")}
     assert asks == set() and sum("playNext(key:" in code for code in tv_code().values()) == 1
+    assert "public func moveToNext(key: Int) -> Bool { catchUp() let now = heldEdit?(queue) ?? queue guard toNext(now, key) != now else " \
+           "{ return false } apply { toNext($0, key) } return true }" in _flat(bare(
+               (IOS / "DeadwaxKit/Sources/DeadwaxCore/QueueController.swift").read_text(encoding="utf-8")))
+    core = {name: sum(code.count(word) for word in ("moveToNext(", "toNext(")) for name, code in app_code().items()}
+    assert {name for name, asked in core.items() if asked} == {"Models/PlayerModel.swift"} and core["Models/PlayerModel.swift"] == 1
 
 
 def test_history_goes_on_back_through_everything_played():

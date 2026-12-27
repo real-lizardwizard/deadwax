@@ -179,16 +179,11 @@ private extension QueueController {
         #expect(player.after == ["7", "9", "8", "2", "3"]) // :4864's order
     }
 
-    /// PlayerModel.playNext(key:), the Apple TV's (T6): a row out and in again straight after the song playing, from the list or from
-    /// the songs added, once each - and one no longer waiting left alone, by the same look at withoutKey.
-    @Test func aRowTakenOutAndPlayedNextIsThereOnce() {
+    /// The Apple TV's Play Next on a row (T6): straight after the song playing, from the list or from the songs added, once each - and
+    /// one no longer waiting left alone.
+    @Test func aRowPlayedNextIsThereOnce() {
         let (player, engine) = rig()
-        func next(_ id: String) -> Bool {
-            let key = player.key(id)
-            guard let track = player.queue.tracks.first(where: { $0.id == id }), withoutKey(player.queue, key) != player.queue else { return false }
-            player.removeFromQueue(key: key)
-            return !player.playNext([track])
-        }
+        func next(_ id: String) -> Bool { player.moveToNext(key: player.key(id)) }
         player.playTracks(simAlbum(4), start: 1)
         #expect(next("4") && player.after == ["4", "3"] && engine.ids == ["1", "2", "4", "3"])
         player.playLast([simTrack("a"), simTrack("b")])
@@ -198,18 +193,32 @@ private extension QueueController {
         #expect(!engine.log.contains { $0.hasPrefix("skip") || $0.hasPrefix("seek") } && engine.log.filter { $0.hasPrefix("play") }.count == 1)
     }
 
-    /// In a song's last seconds the next is on its way out already: both halves wait for the join, and are made in their order.
+    /// In a song's last seconds the next is on its way out already: the change waits for the join, the row where it was meanwhile -
+    /// asked again there, it is moved once, and the song that is on its way out isn't queued a second time behind itself.
     @Test func aRowPlayedNextInASongsLastSecondsWaitsForTheJoin() {
         let (player, engine) = rig()
         player.playTracks(simAlbum(4), start: 0)
         engine.nextScheduled = true
-        let track = player.queue.tracks[3]
-        player.removeFromQueue(key: player.key("4"))
-        player.playNext([track])
-        #expect(player.holdsAnEdit && engine.ids == ["1", "2", "3"])
+        let (second, fourth) = (player.key("2"), player.key("4"))
+        #expect(player.moveToNext(key: fourth) && player.holdsAnEdit)
+        #expect(player.after == ["2", "3", "4"] && engine.ids == ["1", "2", "3", "4"])
+        #expect(!player.moveToNext(key: fourth))
+        #expect(player.moveToNext(key: second))
         engine.join()
         player.engineChanged()
         #expect(player.queue.current?.id == "2" && player.after == ["4", "3"] && !player.holdsAnEdit)
+        #expect(!player.moveToNext(key: second))
+    }
+
+    /// Under Repeat One a row is the song and its copies, and the copies of the song playing come before any other.
+    @Test func aRowPlayedNextUnderRepeatOneGoesAfterTheCopies() {
+        let (player, _) = rig()
+        player.playTracks(simAlbum(3), start: 0)
+        player.setRepeat(.one)
+        let before = player.after.filter { $0 == "1" }.count
+        #expect(player.moveToNext(key: player.key("3")))
+        #expect(player.after.filter { $0 == "1" }.count == before && player.after.drop { $0 == "1" }.first == "3")
+        #expect(player.after.filter { $0 == "3" }.count == 1 && player.view.added.map(\.track.id) == ["3"])
     }
 
     @Test func playNextWithTheNextSongScheduledIsHeldTillTheJoin() { // :5159 (D4)
