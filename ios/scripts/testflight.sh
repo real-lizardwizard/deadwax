@@ -12,10 +12,11 @@
 #                   macos. Its first export makes the team's Mac Installer Distribution certificate and the Mac's App
 #                   Store profile. One platform a run: the iPhone's is the run without it
 #   --tv            the Apple TV's app in place of the iPhone's (the DeadwaxTV scheme): its own archive and checks, an .ipa,
-#                   its own question, its rows in sent.txt marked tvos. Its archive is not signed - the export signs it -
-#                   and its first export makes the team's tvOS App Store profile; its first upload keeps the tvOS
-#                   platform on the app's record for good. With --export-only, what the .ipa was signed with is read
-#                   back and said, the team id shown as <team>
+#                   its own question, its rows in sent.txt marked tvos. Its archive is signed with no certificate (ad hoc)
+#                   - the export signs it - and its first export makes the team's tvOS App Store profile; its first upload
+#                   keeps the tvOS platform on the app's record for good. What the .ipa was signed with, its app and its Top
+#                   Shelf's extension, is read back and said, the team id shown as <team>: with --export-only, and before
+#                   an upload, which is a second export and goes only when the first was right
 #   --archive-only  the archive alone, signed as install.sh signs (your team's development signing), then what its
 #                   Info.plist and bundle hold - and stop: no export, no distribution certificate, nothing sent
 #   --export-only   the archive and the export, to an .ipa on this Mac, and no upload - for Apple's Transporter app,
@@ -90,15 +91,20 @@ if [ "$mac" = 1 ]; then
     packaged=deadwax.pkg
     checked="its icon catalog and icns, privacy manifest, category, encryption answer, macOS 14, arm64 alone and sandbox"
 fi
-# (24 Dec) and what --tv changes (notes/ios.md "The Apple TV by TestFlight"). Its archive is made UNSIGNED: signed
-# automatically, as the others' are, an archive is signed for development, which for tvOS needs a development profile
+# (24 Dec) and what --tv changes (notes/ios.md "The Apple TV by TestFlight"). Its archive is signed with no certificate:
+# signed automatically, as the others' are, an archive is signed for development, which for tvOS needs a development profile
 # naming an Apple TV registered with the team - and none is (James's is reached by TestFlight alone), so it would fail.
-# The export signs it for App Store Connect, with a profile that names no device. Never -allowProvisioningDeviceRegistration
+# The export signs it for App Store Connect, with a profile that names no device. Never -allowProvisioningDeviceRegistration.
+# (27 Dec) Ad hoc, where it was not signed at all until its Top Shelf came: the export takes what the app and its extension may
+# do from their signatures, and the group they share (Config/TV.entitlements) is written nowhere else. Xcode won't sign a tvOS
+# app that asks for a group without a profile (CODE_SIGN_IDENTITY=- and AD_HOC_CODE_SIGNING_ALLOWED=YES: "has entitlements that
+# require signing with a development certificate"), so it still archives unsigned and codesign signs the two after it (sign_ad_hoc)
 if [ "$tv" = 1 ]; then
     platform=tvos; for_mac=" for the Apple TV"; prefix=tv-; target="the Apple TV"; flag=" --tv"; offers="on the Apple TV"
     scheme=DeadwaxTV; generic='generic/platform=tvOS'; archive_signing=CODE_SIGNING_ALLOWED=NO; signing_help=""
-    sources+=(ios/TV); in_sources="ios/App, ios/TV or ios/DeadwaxKit/Sources"
-    checked="tvOS 17, the Apple TV alone, audio in the background, encryption answer, privacy manifest, its layered icon and Top Shelf pictures"
+    sources+=(ios/TV ios/TVShelf); in_sources="ios/App, ios/TV, ios/TVShelf or ios/DeadwaxKit/Sources"
+    checked="tvOS 17, the Apple TV alone, audio in the background, encryption answer, privacy manifest, its layered icon and Top Shelf pictures, its Top Shelf's extension, the group in both signatures"
+    shelf=PlugIns/DeadwaxTVShelf.appex; group="group.$BUNDLE_ID"
 fi
 
 say() { printf '%s\n' "$*"; }
@@ -122,6 +128,49 @@ shown() {
         -e 's/(Apple (Distribution|Development):) *[^ <"][^"]*/\1 <name>/g' \
         -e 's/@([123]x\.)/@@\1/g' -e 's/[^][:space:]"<>(){}[,;:=@]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+/<email>/g' -e 's/@@([123]x\.)/@\1/g' \
         -e "s/$team/$shown_team/g"
+}
+# (27 Dec) the Apple TV's, its app and its Top Shelf's extension: what each was signed with in the archive, and in the .ipa the
+# export made - every line said, and stopped at the first that isn't as it must be. Without the group in a signature and in its
+# profile the Top Shelf stays empty on the Apple TV, without a word
+sign_ad_hoc() {
+    # the extension first: the app's signature is over it
+    local part
+    for part in "/$shelf" ""; do
+        codesign --force --sign - --timestamp=none --entitlements "$config/TV.entitlements" "$app$part" 2> "$scratch/codesign.txt" \
+            || { shown < "$scratch/codesign.txt" >&2; stop "The archive's ${part#/} couldn't be signed ad hoc. Nothing was sent."; }
+    done
+}
+archived_with() {
+    local part verdict
+    for part in "" "$shelf"; do
+        codesign -d --entitlements - --xml "$app${part:+/$part}" > "$scratch/entitlements.plist" 2>/dev/null || true
+        helper archived "$scratch/entitlements.plist" "$group" > "$scratch/signed.txt"
+        verdict="$(head -1 "$scratch/signed.txt")"
+        say "${part:-Deadwax.app}:"
+        tail -n +2 "$scratch/signed.txt"
+        [ "$verdict" = ok ] || stop "The archive's ${part:-app} wasn't signed as it must be: $verdict. Nothing was sent."
+    done
+}
+exported_with() {
+    # exported_with <the .ipa>: signed only just now, from an archive that no certificate signed. Without an
+    # application-identifier of the team's own the app can't keep its sign-in (the Keychain) and Apple refuses it
+    local part id verdict signed_app="$scratch/ipa/Payload/Deadwax.app"
+    unzip -q "$1" -d "$scratch/ipa" || stop "The .ipa couldn't be opened to read what it was signed with: $1"
+    step "What the .ipa was signed with (the team id shown as <team>)"
+    verdict="$(helper shelf "$signed_app")"
+    [ "$verdict" = ok ] || stop "This .ipa's Top Shelf extension isn't as it must be: $verdict. Don't send it. Nothing was uploaded."
+    for part in "" "$shelf"; do
+        id="$BUNDLE_ID${part:+.TopShelf}"
+        rm -f "$scratch/entitlements.plist" "$scratch/profile.plist"
+        codesign -d --entitlements - --xml "$signed_app${part:+/$part}" > "$scratch/entitlements.plist" 2>/dev/null || true
+        security cms -D -i "$signed_app${part:+/$part}/embedded.mobileprovision" -o "$scratch/profile.plist" 2>/dev/null || true
+        helper signed "$scratch/entitlements.plist" "$scratch/profile.plist" "$team" "$id" "$group" > "$scratch/signed.txt"
+        say "${part:-Deadwax.app}: $(helper plist "$signed_app${part:+/$part}/Info.plist" CFBundleIdentifier) $(helper plist \
+            "$signed_app${part:+/$part}/Info.plist" CFBundleShortVersionString) ($(helper plist "$signed_app${part:+/$part}/Info.plist" CFBundleVersion))"
+        tail -n +2 "$scratch/signed.txt"
+        verdict="$(head -1 "$scratch/signed.txt")"
+        [ "$verdict" = ok ] || stop "This .ipa isn't signed as the Apple TV app must be, its ${part:-app}: $verdict. Don't send it. Nothing was uploaded."
+    done
 }
 free_space() { df -h "$HOME" | awk 'NR==2 {print $4 " free of " $2}'; }
 free_kb() { df -k "$HOME" | awk 'NR==2 {print $4}'; }
@@ -343,10 +392,12 @@ else
     question="Make the team's $certificate (the first time) and export deadwax $version ($build)$for_mac?"
     question="$question The export registers this version and build with App Store Connect, though nothing is uploaded."
 fi
-# (24 Dec) no Apple TV row in sent.txt yet (asked as the Mac's is, above): what the first export, and the first upload, make
-if [ "$tv" = 1 ] && [ -z "$(helper sent "$derived/sent.txt" "$base_version" 0 tvos)" ]; then
-    question="$question It makes the team's tvOS App Store profile, unless an export made it already."
-    [ "$destination" = export ] || question="$question The first upload keeps the tvOS platform on the app's record for good."
+# (24 Dec) what an Apple TV export makes in the team's account - (27 Dec) said every time: sent.txt can't tell whether one has made
+# the extension's - and, with no Apple TV row in sent.txt yet (asked as the Mac's is, above), what the first upload does
+if [ "$tv" = 1 ]; then
+    question="$question It makes the group the app and its Top Shelf share, the Top Shelf's own App ID and their two tvOS App"
+    question="$question Store profiles, unless an export made them already."
+    [ "$destination" = export ] || [ -n "$(helper sent "$derived/sent.txt" "$base_version" 0 tvos)" ] || question="$question The first upload keeps the tvOS platform on the app's record for good."
 fi
 
 # The export's options: for App Store Connect, signed automatically with the team (from Local.xcconfig), uploaded
@@ -380,21 +431,31 @@ cat > "$options" <<EOF
 EOF
 
 # the archive is signed as install.sh's builds are - automatically, for development, with the team - and re-signed
-# for distribution only by the export (the Apple TV's isn't signed at all until then: above)
+# for distribution only by the export (the Apple TV's with no certificate until then: above)
 archive_build=(xcodebuild -project "$ios/Deadwax.xcodeproj" -scheme "$scheme" -configuration Release
     -destination "$generic" ${archs:+"$archs"} -derivedDataPath "$derived" -archivePath "$archive"
     "$archive_signing" "MARKETING_VERSION=$version" "CURRENT_PROJECT_VERSION=$build" archive)
 export_build=(xcodebuild -exportArchive -archivePath "$archive" -exportPath "$exported"
     -exportOptionsPlist "$options" -allowProvisioningUpdates)
+# (27 Dec) the Apple TV's upload is two exports: one to disk, read back (exported_with), and only then the one that uploads - xcodebuild
+# signs and uploads in one go, with nothing to read between
+first_options="$scratch/ReadBack.plist"; first_exported="$exported-read"
+first_export=(xcodebuild -exportArchive -archivePath "$archive" -exportPath "$first_exported"
+    -exportOptionsPlist "$first_options" -allowProvisioningUpdates)
 
 if [ "$dry" = 1 ]; then
     step "Dry run ($mode)"
     would "archive: ${archive_build[*]}"
     would "check $archive: deadwax $version ($build), $BUNDLE_ID, $checked"
+    [ "$tv" = 0 ] || would "sign its app and its Top Shelf's extension ad hoc, with no certificate, for the group they share ($group)"
     if [ "$mode" = archive-only ]; then
         would "say what the archive's Info.plist and bundle hold, and stop there: no export, nothing sent"
     else
         would "ask, answered only by a typed y: $question"
+        if [ "$tv" = 1 ] && [ "$destination" = upload ]; then
+            would "export to disk: ${first_export[*]}"
+            would "read what that .ipa was signed with, and stop there, with nothing uploaded, unless it is right"
+        fi
         would "export: ${export_build[*]}"
         say "   (dry run) the export's options (the run's own copy is removed when it ends; xcodebuild leaves its"
         say "   ExportOptions.plist and DistributionSummary.plist, the team id in them, in $exported, outside the repo):"
@@ -454,8 +515,13 @@ if [ "$tv" = 1 ]; then
     xcrun assetutil --info "$app/Assets.car" > "$scratch/assets.json" 2>/dev/null || true
     icon="$(helper tv_icon "$scratch/assets.json" "$info")"
     [ "$icon" = ok ] || stop "The archive's icon and Top Shelf pictures aren't what Apple takes: $icon. Nothing was sent."
+    extension="$(helper shelf "$app")"
+    [ "$extension" = ok ] || stop "The archive's Top Shelf extension isn't as it must be: $extension. Nothing was sent."
     say "deadwax $made_version ($made_build) for the Apple TV, $made_id: tvOS 17, audio in the background, encryption"
-    say "answer, privacy manifest, its layered icon and both Top Shelf pictures in place."
+    say "answer, privacy manifest, its layered icon and both Top Shelf pictures, and its Top Shelf's extension in place."
+    sign_ad_hoc
+    say "Signed ad hoc, with no certificate (no Apple TV is registered with the team; the export signs it, for App Store Connect):"
+    archived_with
 elif [ "$mac" = 0 ]; then
     [ -f "$app/Assets.car" ] || stop "The archive has no Assets.car: Apple refuses an app whose icon isn't in an asset catalog. Nothing was sent."
     [ "$(helper plist "$info" CFBundleIconName)" = AppIcon ] \
@@ -498,9 +564,8 @@ fi
 if [ "$mode" = archive-only ]; then
     step "What the archive holds"
     helper bundle "$app"
-    if [ "$tv" = 1 ]; then
-        say "Signed: not here - no Apple TV is registered with the team, so the export signs it, for App Store Connect."
-    else
+    # the Apple TV's was said above, with what it checked
+    if [ "$tv" = 0 ]; then
         say "Signed:"
         # the first Authority is the certificate it was signed with: Apple Development, as install.sh's builds are
         signed="$(codesign -dv --verbose=2 "$app" 2>&1 || true)"
@@ -533,6 +598,20 @@ if ! asks "$question"; then
     stop "Nothing was sent. The archive is kept: $archive"
 fi
 log="$derived/last-${prefix}export.log"
+if [ "$tv" = 1 ] && [ "$destination" = upload ]; then
+    step "Exporting the .$package first, to read what it is signed with (nothing is uploaded yet)"
+    sed 's|<string>upload</string>|<string>export</string>|' "$options" > "$first_options"
+    rm -rf "$first_exported"
+    if ! "${first_export[@]}" > "$derived/last-${prefix}read-export.log" 2>&1; then
+        say "What Apple and Xcode said:" >&2
+        grep -E "error|Error|ERROR|ITMS-|refused|denied|invalid|Invalid" "$derived/last-${prefix}read-export.log" | head -25 | shown >&2 || true
+        tail -8 "$derived/last-${prefix}read-export.log" | shown >&2
+        stop "Not sent: the export failed; the whole log is $derived/last-${prefix}read-export.log. The archive is kept: $archive"
+    fi
+    ipa="$(ls "$first_exported"/*."$package" 2>/dev/null | head -1 || true)"
+    [ -n "$ipa" ] || stop "The export said it worked, but there's no .$package in $first_exported. Nothing was sent."
+    exported_with "$ipa"
+fi
 if [ "$destination" = upload ]; then
     step "Sending it to App Store Connect, through the Apple ID Xcode is signed in to"
 else
@@ -570,17 +649,7 @@ else
     say "$ipa"
     say "The export registered this version and build with App Store Connect all the same."
     if [ "$tv" = 1 ]; then
-        # (24 Dec) signed only just now, from an archive that wasn't: what with is read from the .ipa itself. Without an
-        # application-identifier of the team's own the app can't keep its sign-in (the Keychain) and Apple refuses it
-        unzip -q "$ipa" -d "$scratch/ipa" || stop "The .ipa couldn't be opened to read what it was signed with: $ipa"
-        signed_app="$scratch/ipa/Payload/Deadwax.app"
-        codesign -d --entitlements - --xml "$signed_app" > "$scratch/entitlements.plist" 2>/dev/null || true
-        security cms -D -i "$signed_app/embedded.mobileprovision" -o "$scratch/profile.plist" 2>/dev/null || true
-        helper signed "$scratch/entitlements.plist" "$scratch/profile.plist" "$team" "$BUNDLE_ID" > "$scratch/signed.txt"
-        step "What the .ipa was signed with (the team id shown as <team>)"
-        tail -n +2 "$scratch/signed.txt"
-        verdict="$(head -1 "$scratch/signed.txt")"
-        [ "$verdict" = ok ] || stop "This .ipa isn't signed as the Apple TV app must be: $verdict. Don't send it. Nothing was uploaded."
+        exported_with "$ipa"
     fi
     say "To send it: open Transporter (Mac App Store), sign in with your Apple ID, and drag the .$package onto it."
 fi

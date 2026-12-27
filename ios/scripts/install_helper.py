@@ -36,10 +36,16 @@ tests/test_ios_install_mac.py.
                                                        (24 Dec) the Apple TV's Assets.car read the same way -> "ok" when
                                                        the icon and the Top Shelf pictures its Info.plist names are in it
                                                        at every size, layered and opaque as Apple takes them, or what isn't
-    install_helper.py signed <entitlements.plist> <profile.plist> <team> <bundle id>
-                                                       (24 Dec) what the Apple TV's .ipa was signed with -> "ok" or what's
+    install_helper.py signed <entitlements.plist> <profile.plist> <team> <bundle id> <group>
+                                                       (24 Dec) what the Apple TV's .ipa was signed with, its app or
+                                                       (27 Dec) its Top Shelf's extension -> "ok" or what's
                                                        wrong with it, then its entitlements and its profile, line by line,
                                                        the team id shown as <team>
+    install_helper.py archived <entitlements.plist> <group>
+                                                       (27 Dec) what one of the two was signed with in the archive, ad hoc
+                                                       -> "ok" or what's wrong with it, then its entitlements
+    install_helper.py shelf <Deadwax.app>              (27 Dec) the Top Shelf's extension in the Apple TV's app -> "ok" or
+                                                       what's wrong with it
 """
 
 from __future__ import annotations
@@ -412,11 +418,56 @@ def tv_icon(path: str, info_path: str) -> str:
 TV_ENTITLEMENTS = ("application-identifier", "keychain-access-groups", "get-task-allow", "beta-reports-active")
 
 
-def signed(entitlements_path: str, profile_path: str, team: str, bundle_id: str) -> list[str]:
-    """(24 Dec) What the Apple TV's .ipa was signed with (testflight.sh --tv --export-only): "ok", or in a sentence what is
-    wrong with its application-identifier - the one entitlement the app relies on, as its sign-in is kept under it - then
-    every entitlement by its key, and its profile's name, platform, kind and end. The team id is shown as <team> wherever
-    it comes, and any other ten-character prefix as that."""
+# (27 Dec) the Apple TV's Top Shelf: its extension in the app, and the one group both are signed with (check_project.py holds
+# the same names in the project)
+TV_SHELF, GROUPS = "PlugIns/DeadwaxTVShelf.appex", "com.apple.security.application-groups"
+
+
+def shelf(app: str) -> str:
+    """(27 Dec) The Top Shelf's extension in an Apple TV app, an archive's or an .ipa's: "ok", or everything that isn't as
+    Apple wants an extension of that app - one of them, its bundle id under the app's, its version and build the app's own,
+    built for tvOS 17 and the Apple TV alone, a Top Shelf extension by its extension point, its privacy manifest."""
+    held = sorted(path.name for path in (Path(app) / "PlugIns").glob("*"))
+    if held != [Path(TV_SHELF).name]:
+        return f"its PlugIns hold {held or 'nothing'}, not {Path(TV_SHELF).name} alone"
+    try:
+        own = plistlib.loads((Path(app) / "Info.plist").read_bytes())
+        its = plistlib.loads((Path(app) / TV_SHELF / "Info.plist").read_bytes())
+    except Exception as error:  # noqa: BLE001 - nothing readable is the finding
+        return f"its Info.plist or the app's couldn't be read: {error}"
+    point = its.get("NSExtension")
+    found = {"CFBundleIdentifier": (its.get("CFBundleIdentifier"), f"{own.get('CFBundleIdentifier')}.TopShelf"),
+             "CFBundleShortVersionString": (its.get("CFBundleShortVersionString"), own.get("CFBundleShortVersionString")),
+             "CFBundleVersion": (its.get("CFBundleVersion"), own.get("CFBundleVersion")),
+             "DTPlatformName": (its.get("DTPlatformName"), "appletvos"), "MinimumOSVersion": (its.get("MinimumOSVersion"), "17.0"),
+             "UIDeviceFamily": (its.get("UIDeviceFamily"), [3]),
+             "NSExtensionPointIdentifier": (point.get("NSExtensionPointIdentifier") if isinstance(point, dict) else None,
+                                            "com.apple.tv-top-shelf")}
+    problems = [f"its {key} is {_said(value)}, not {_said(wanted)}" for key, (value, wanted) in found.items() if value != wanted]
+    if not (Path(app) / TV_SHELF / "PrivacyInfo.xcprivacy").is_file():
+        problems.append("it has no PrivacyInfo.xcprivacy")
+    return "; ".join(problems) or "ok"
+
+
+def archived(entitlements_path: str, group: str) -> list[str]:
+    """(27 Dec) What the Apple TV's archive was signed with, ad hoc - its app or its extension: "ok", or that it hasn't the one
+    group and nothing else, which the export would then have none to sign with; then every entitlement by its key."""
+    try:
+        read = plistlib.loads(Path(entitlements_path).read_bytes())
+    except Exception:  # noqa: BLE001 - nothing readable is the finding
+        read = None
+    if not isinstance(read, dict):
+        return ["its entitlements couldn't be read (codesign said nothing a plist could be read from)"]
+    lines = [f"  {key:<40}{_said(value)}" for key, value in sorted(read.items())]
+    return ["ok" if read == {GROUPS: [group]} else f"its entitlements aren't {group} alone"] + lines
+
+
+def signed(entitlements_path: str, profile_path: str, team: str, bundle_id: str, group: str) -> list[str]:
+    """(24 Dec) What the Apple TV's .ipa was signed with (testflight.sh --tv): "ok", or in a sentence what is
+    wrong with its application-identifier - the one entitlement the app relies on, as its sign-in is kept under it - or
+    (27 Dec) with its group, the folder the app and its Top Shelf share, which its entitlements must hold alone and its
+    profile allow - then every entitlement by its key, and its profile's name, platform, kind and end. The team id is shown
+    as <team> wherever it comes, and any other ten-character prefix as that."""
     def shown(value) -> str:
         text = _said(value).replace(team, "<team>")
         return re.sub(r"\b[A-Z0-9]{10}(?=\.)", "<another prefix>", text)
@@ -426,6 +477,11 @@ def signed(entitlements_path: str, profile_path: str, team: str, bundle_id: str)
     except Exception:  # noqa: BLE001 - nothing readable is the finding
         read = None
     held = read if isinstance(read, dict) else {}
+    try:
+        made = plistlib.loads(Path(profile_path).read_bytes())
+    except Exception:  # noqa: BLE001
+        made = None
+    allowed = made.get("Entitlements") if isinstance(made, dict) and isinstance(made.get("Entitlements"), dict) else {}
     identifier = held.get("application-identifier")
     if read is None:
         verdict = "its entitlements couldn't be read (codesign said nothing a plist could be read from)"
@@ -433,15 +489,16 @@ def signed(entitlements_path: str, profile_path: str, team: str, bundle_id: str)
         verdict = "it has no application-identifier"
     elif identifier != f"{team}.{bundle_id}":
         verdict = f"its application-identifier is {shown(identifier)}, not <team>.{bundle_id}"
+    elif held.get(GROUPS) != [group]:
+        verdict = f"its {GROUPS} is {shown(held.get(GROUPS))}, not {group}"
+    elif group not in (allowed.get(GROUPS) or []):
+        verdict = f"its profile's {GROUPS} is {shown(allowed.get(GROUPS))}, without {group}"
     else:
         verdict = "ok"
     keys = TV_ENTITLEMENTS + tuple(sorted(key for key in held if key not in TV_ENTITLEMENTS))
     lines = [verdict, "Its entitlements:"] + [f"  {key:<40}{shown(held.get(key))}" for key in keys]
-    try:
-        made = plistlib.loads(Path(profile_path).read_bytes())
-    except Exception:  # noqa: BLE001
+    if not isinstance(made, dict):
         return lines + ["Its profile: none could be read"]
-    allowed = made.get("Entitlements") if isinstance(made.get("Entitlements"), dict) else {}
     if made.get("ProvisionedDevices") or allowed.get("get-task-allow") is True:
         kind = "for named devices"
     elif made.get("ProvisionsAllDevices"):
@@ -450,7 +507,8 @@ def signed(entitlements_path: str, profile_path: str, team: str, bundle_id: str)
         kind = "for App Store Connect"
     end = made.get("ExpirationDate")
     return lines + ["Its profile:", f"  {'name':<40}{shown(made.get('Name'))}", f"  {'platform':<40}{shown(made.get('Platform'))}",
-                    f"  {'kind':<40}{kind}", f"  {'runs until':<40}{moment(end) if isinstance(end, datetime) else '(none)'}"]
+                    f"  {'kind':<40}{kind}", f"  {'runs until':<40}{moment(end) if isinstance(end, datetime) else '(none)'}",
+                    f"  {'its groups':<40}{shown(allowed.get(GROUPS))}"]
 
 
 def main(argv: list[str]) -> int:
@@ -486,8 +544,12 @@ def main(argv: list[str]) -> int:
         print(mac_icon(path))
     elif command == "tv_icon" and rest:
         print(tv_icon(path, rest[0]))
-    elif command == "signed" and len(rest) == 3:
+    elif command == "signed" and len(rest) == 4:
         print("\n".join(signed(path, *rest)))
+    elif command == "shelf":
+        print(shelf(path))
+    elif command == "archived" and rest:
+        print("\n".join(archived(path, rest[0])))
     else:
         print(__doc__, file=sys.stderr)
         return 2
