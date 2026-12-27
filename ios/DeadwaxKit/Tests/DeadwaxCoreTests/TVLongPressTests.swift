@@ -198,6 +198,25 @@ import Testing
         #expect(!late.takes(at: 105.3) && late.takes(at: 105.5))
         rows.shown(at: 200)
         #expect(!rows.takes(at: 200.3) && rows.takes(at: 200.5), "back from the question")
+        //? the row pressed gone as it is pressed: the press is the next one's, which nobody chose
+        let next = rows.answered([playlist("b")], on: "a", at: 300)
+        #expect(next == "b" && !rows.takes(at: 300.3) && rows.takes(at: 300.5))
+        _ = rows.answered([playlist("b"), playlist("c")], on: "b", at: 400)
+        _ = rows.answered([playlist("b")], on: "b", at: 401)
+        #expect(rows.takes(at: 401), "another's going")
+    }
+
+    /// Ruling 13: tvOS may put the remote on the first answer before the app has it on the other, and pressed there the songs are
+    /// in twice.
+    @Test func theAnswerThatAddsThemAgainWaitsToo() {
+        let pick = PlaylistPick(label: "Mix", songs: [.init(id: "1", title: "One"), .init(id: "2", title: "Two")])
+        for already in [1, 2] {
+            let question = PlaylistRules.duplicateQuestion(already: already, asked: 2, pick: pick, name: "Late Night")
+            var rows = TVPlaylistRows([playlist("a")], at: 0)
+            rows.shown(at: 50)
+            #expect(!rows.takes(question.yes, at: 50.3) && rows.takes(question.yes, at: 50.5))
+            #expect(rows.takes(question.no, at: 50), "Cancel, or Skip")
+        }
     }
 
     @Test func theyPlayOnceTheirSongsAreInHandAndDeadwaxInReach() {

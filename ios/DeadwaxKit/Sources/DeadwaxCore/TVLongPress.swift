@@ -123,7 +123,7 @@ public enum TVChoice: Sendable, Hashable, CaseIterable {
 /// open. The list is asked for again as it opens, the one changed last comes first, and a song can't be taken out of a playlist here:
 /// a row that moved would be another's under the remote as Select is pressed.
 public struct TVPlaylistRows: Sendable, Equatable {
-    /// How long the rows take no press once they are drawn, in seconds: the Select that opened them, pressed twice by mistake, would
+    /// How long the rows take no press once they are drawn, or the remote's has gone, in seconds: the Select that opened them, pressed twice by mistake, would
     /// add to the first.
     public static let settles = 0.4
 
@@ -149,14 +149,20 @@ public struct TVPlaylistRows: Sendable, Equatable {
         let rows = stay + offered.filter { (one: Playlist) -> Bool in !drawn.contains { $0.id == one.id } }
         all = rows
         guard let on, drawn.contains(where: { $0.id == on }), !stay.contains(where: { $0.id == on }) else { return nil }
+        // a press meant for the one gone would be the next one's
+        since = now
         let near = drawn.map(\.id).filter { (id: String) -> Bool in id == on || stay.contains { $0.id == id } }
         return TVChoice.beside(on, of: near) ?? rows.first?.id
     }
 
-    /// Drawn again where the question was.
+    /// The question is drawn in their place, or they in its.
     public mutating func shown(at now: Double) { since = now }
 
     public func takes(at now: Double) -> Bool { now - since >= Self.settles }
+
+    /// An answer to the question. The one that adds what is there already waits as a row does, since tvOS may have the remote on it
+    /// before it is sent to the other; Cancel and Skip take a press at once.
+    public func takes(_ answer: PlaylistQuestion.Choice, at now: Double) -> Bool { answer.mode != .add || takes(at: now) }
 }
 
 /// Where the choices are drawn, in points of the screen: under a row, inside its right end, and beside a tile, level with its top.

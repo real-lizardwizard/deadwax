@@ -539,7 +539,7 @@ private struct TVChoicesPanel: View {
                            stamp: KeptAlbumAnswers.stamp(server: server, navigation: navigation, library: library), playlists: playlists)
         }
         .onAppear { Notice.announce(opened.thing.name) }
-        .onChange(of: why) { _, why in if let why { Notice.announce(why) } }
+        .onChange(of: why) { _, why in if opened.adding == nil, let why { Notice.announce(why) } }
     }
 
     private var rows: some View {

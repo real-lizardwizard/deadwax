@@ -47273,8 +47273,14 @@ and tvPlaylistAsk.dc.html, **not approved**.
   the list closes, one made since is last, and one gone goes, the remote to the row beside it (`TVChoice.beside`, which takes any key now).
 - **No press for the rows' first 0.4 s** (ruling 12, `TVPlaylistRows.settles`): the Select that opened the list, pressed twice, would add to
   its first. Counted from when there are rows to press, so again after "Loading", and - ours - as they come back from the question,
-  whose Cancel pressed twice would have asked it again.
-- **The remote rests on the answer that adds nothing twice**, Cancel or Skip, for the same reason.
+  whose Cancel pressed twice would have asked it again, and (the review) as the remote's own row goes, or a press meant for it
+  would be its neighbour's.
+- **The remote rests on the answer that adds nothing twice**, Cancel or Skip, for the same reason - and the other takes no press for the
+  same 0.4 s (ruling 13): as the question comes tvOS may have the remote on it before the app sends it on.
+- **Closing, the panel lets the remote be** (the review). An answer written ends the question and closes the panel at once, and the list drawn
+  in its place asked for the remote while the row on the page did: the question stays drawn until the panel has gone.
+- **VoiceOver is told once the remote has landed** (the review): the question, or why there is no list, said as it is drawn would be cut
+  off by the row the remote comes to. Out of reach is Reachability's to say, alone.
 - **Always a row for the remote.** The page behind is disabled, so with none Back would be tvOS's and leave the app: "Loading", Try Again
   and the sentence for no playlists are rows. Pressed, the first does nothing and the last goes back.
 - **While an add is out** its row says "Adding…" in the count's place, in the question at the right of the answer; the others are dim and

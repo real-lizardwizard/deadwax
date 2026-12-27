@@ -1493,7 +1493,9 @@ def test_add_to_a_playlist_is_the_phones_picker_in_the_choices_place():
     assert ("private func add(to playlist: Playlist) { guard !opened.closing, ready, rows.takes(at: Self.now) else { return } "
             "pressed = playlist.id send(to: playlist, .ask) }") in pick
     assert "private var ready: Bool { reachability.online && !playlists.writes.busy }" in pick
-    assert "guard let mode = choice.mode else { return opened.back() } if ready { send(to: playlist, mode) }" in pick
+    assert ("guard !opened.closing else { return } guard let mode = choice.mode else { return opened.back() } "
+            "guard ready, rows.takes(choice, at: Self.now) else { return } "
+            "settled = model.question send(to: playlist, mode)") in pick
     #? stops all, dimmed or not: disabled, tvOS would move the remote off one
     assert ".disabled(" not in pick and ".opacity(waits ? DWPalette.off : 1)" in pick
 
@@ -1509,8 +1511,15 @@ def test_add_to_a_playlists_remote_always_has_a_row():
     assert pick.count(".task(id: Landing(drawn: drawn, moved: moved, takes: opened.takes)) { await take(list) }") == 1
     assert "case .question: return .no" in pick and "return .playlist(ids.first { $0 == pressed } ?? ids.first ?? \"\")" in pick
     assert ("guard let next = rows.answered(list, on: on, at: Self.now) else { return } pressed = next moved += 1 }") in pick
-    assert "if case .playlist(let id) = start { list.scrollTo(id) }" in pick
-    assert ".onChange(of: model.question != nil) { _, asking in if !asking { rows.shown(at: Self.now) } }" in pick
+    #? never once the panel is closing: what it was opened for asks for the remote then, and the question stays drawn till it has it
+    assert ("for _ in 0 ..< 5 { guard !opened.closing else { return } if case .playlist(let id) = start { list.scrollTo(id) } "
+            "on = start try? await Task.sleep(for: .milliseconds(50))") in pick
+    assert "{ model.question ?? (model.finished ? settled : nil) }" in pick
+    #? VoiceOver: said once the remote is there, and out of reach by Reachability alone
+    assert pick.count("Notice.announce(") == 1 and "if !opened.closing, let said = spoken { Notice.announce(said) }" in pick
+    assert "away" not in pick.split("private var spoken: String?", 1)[1]
+    assert ".onChange(of: why) { _, why in if opened.adding == nil, let why { Notice.announce(why) } }" in struct("TVChoicesPanel")
+    assert "_, asking in rows.shown(at: Self.now) if !asking, !model.finished { settled = nil } }" in pick
     #? asked for as it opens, the rows it has drawn meanwhile, eight of them at most
     assert ".task(id: reachability.online) { if reachability.online { await playlists.ask(fresh: true) } }" in pick
     assert "list: playlists.list).id(ObjectIdentifier(adding))" in struct("TVChoicesPanel")

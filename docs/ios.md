@@ -14035,10 +14035,10 @@ only a phone, the Mac or the web takes them out again: a playlist made for tryin
   and nothing is added. For less than half a second it takes no press. If it ever ignores one you meant, say so.
 - **1577 One that is there already.** **Not done yet - nobody has seen this.** Add the same song to the same playlist again: the panel says
   it is in it already, with **Add It Again** and **Cancel**, the remote on Cancel. Press it: the list again, the remote on that
-  playlist. Add It Again adds it a second time.
+  playlist. Add It Again adds it a second time, and the remote is on the song you held.
 - **1578 Some of an album.** **Not done yet - nobody has seen this.** Add an album to a playlist that has two of its songs: "2 of these"
-  and how many, **Add Them All** and **Skip Those 2**, the remote on the second. Press it: the rest are added, and the page says
-  so and that two were in it already.
+  and how many, **Add Them All** and **Skip Those 2**, the remote on the second. Press it: the rest are added, the page says
+  so and that two were in it already, and the remote is on the cover you held.
 - **1579 Back.** **Not done yet - nobody has seen this.** From the question Back is the list; from the list it is the choices, the remote on
   **Add to a Playlist…**; from those, the page. Nothing was added.
 - **1580 More than eight.** (Only with more than eight playlists of your own.) **Not done yet - nobody has seen this.** The list scrolls inside

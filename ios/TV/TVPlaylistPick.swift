@@ -19,6 +19,10 @@ struct TVPlaylistPick: View {
     @State private var pressed: String?
     /// One more each time the row the remote was on has gone: it goes to `pressed`, the one beside it.
     @State private var moved = 0
+    /// The question answered with an add, drawn until the panel has gone: the remote is on its answer till it is back on the page.
+    @State private var settled: PlaylistPickerFlow.Asked?
+    /// VoiceOver has said what this is.
+    @State private var named = false
     @FocusState private var on: Stop?
 
     private enum Stop: Hashable {
@@ -38,7 +42,7 @@ struct TVPlaylistPick: View {
     var body: some View {
         ScrollViewReader { (list: ScrollViewProxy) in
             VStack(spacing: 0) {
-                if let question = model.question { asks(question) } else { offers }
+                if let question { asks(question) } else { offers }
             }
             .task(id: Landing(drawn: drawn, moved: moved, takes: opened.takes)) { await take(list) }
         }
@@ -51,16 +55,17 @@ struct TVPlaylistPick: View {
             pressed = next
             moved += 1
         }
-        .onChange(of: model.question != nil) { _, asking in if !asking { rows.shown(at: Self.now) } }
+        .onChange(of: model.question != nil) { _, asking in
+            rows.shown(at: Self.now)
+            if !asking, !model.finished { settled = nil }
+        }
         .onChange(of: model.finished) { _, finished in if finished { opened.close() } }
-        .onAppear { Notice.announce(why ?? PlaylistWords.addToAPlaylist) }
-        .onChange(of: asked?.text ?? why) { _, said in if let said { Notice.announce(said) } }
     }
 
     // MARK: the list
 
     @ViewBuilder private var offers: some View {
-        TVMenuHead(name: PlaylistWords.addToAPlaylist.titled, line: PlaylistRules.pickLine(model.pick), why: refused ?? why)
+        TVMenuHead(name: PlaylistWords.addToAPlaylist.titled, line: PlaylistRules.pickLine(model.pick), why: refused ?? away ?? unlisted)
         if let all = rows.all, !all.isEmpty {
             ScrollView {
                 LazyVStack(spacing: 0) {
@@ -102,24 +107,28 @@ struct TVPlaylistPick: View {
         model.failure.map { ErrorWords.of($0, admin: server.access.seesDetail).said }
     }
 
-    /// deadwax out of reach, or the playlists not to be had.
-    private var why: String? {
-        if let away = DownloadWords.banner(reachability.reach, device: Platform.device) { return away.line }
+    /// deadwax out of reach, which Reachability has said to VoiceOver.
+    private var away: String? { DownloadWords.banner(reachability.reach, device: Platform.device)?.line }
+
+    /// Why there is no list.
+    private var unlisted: String? {
         guard failed, let failure = playlists.failure else { return nil }
         return PlaylistWords.listFailed(ErrorWords.of(failure, admin: server.access.seesDetail, retry: true).said)
     }
 
     // MARK: the question
 
+    private var question: PlaylistPickerFlow.Asked? { model.question ?? (model.finished ? settled : nil) }
+
     private var asked: PlaylistQuestion? {
-        model.question.map {
+        question.map {
             PlaylistRules.duplicateQuestion(already: $0.already, asked: $0.asked, pick: model.pick, name: $0.playlist.name)
         }
     }
 
     @ViewBuilder private func asks(_ question: PlaylistPickerFlow.Asked) -> some View {
         if let asked {
-            TVMenuHead(question: asked.text, why: why)
+            TVMenuHead(question: asked.text, why: away)
             answer(asked.yes, to: question.playlist, last: false, at: .yes)
             answer(asked.no, to: question.playlist, last: true, at: .no)
         }
@@ -132,7 +141,9 @@ struct TVPlaylistPick: View {
                    waits: choice.mode != nil && !adding && !ready, at: stop) {
             guard !opened.closing else { return }
             guard let mode = choice.mode else { return opened.back() }
-            if ready { send(to: playlist, mode) }
+            guard ready, rows.takes(choice, at: Self.now) else { return }
+            settled = model.question
+            send(to: playlist, mode)
         }
     }
 
@@ -150,7 +161,7 @@ struct TVPlaylistPick: View {
 
     private enum Drawn { case loading, again, empty, list, question }
     private var drawn: Drawn {
-        if model.question != nil { return .question }
+        if question != nil { return .question }
         guard let all = rows.all else { return failed ? .again : .loading }
         return all.isEmpty ? .empty : .list
     }
@@ -175,15 +186,29 @@ struct TVPlaylistPick: View {
         let takes: Bool
     }
 
-    /// Asked again until the remote is on it, a quarter of a second at most.
+    /// Asked again until the remote is on it, a quarter of a second at most - and never once the panel is closing, when what it was
+    /// opened for asks for the remote.
     private func take(_ list: ScrollViewProxy) async {
         guard opened.takes else { return }
         let start = self.start
-        if case .playlist(let id) = start { list.scrollTo(id) }
         for _ in 0 ..< 5 {
+            guard !opened.closing else { return }
+            if case .playlist(let id) = start { list.scrollTo(id) }
             on = start
             try? await Task.sleep(for: .milliseconds(50))
-            if Task.isCancelled || on == start { return }
+            if Task.isCancelled { return }
+            if on == start { break }
+        }
+        if !opened.closing, let said = spoken { Notice.announce(said) }
+        named = true
+    }
+
+    /// For VoiceOver once the remote is there, since its word of the row it comes to would cut this off.
+    private var spoken: String? {
+        switch drawn {
+        case .question: return asked?.text
+        case .again where unlisted != nil: return unlisted
+        case .loading, .again, .empty, .list: return refused ?? (named ? nil : PlaylistWords.addToAPlaylist)
         }
     }
 }
