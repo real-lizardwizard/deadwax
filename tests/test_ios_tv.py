@@ -787,7 +787,8 @@ def test_left_alone_now_playing_goes_quiet_and_any_press_only_brings_it_back():
     """Ruling 5: Core's ten seconds, while a song plays and never with VoiceOver on; the whole screen is then one stop whose
     press, move and Back are each the way back and nothing more. Play/Pause is the page's own, on every page."""
     page, quiet = struct("TVNowPlaying"), struct("TVQuietNow")
-    assert "private var mayQuiet: Bool { player.isPlaying && !voiceOver && !(onLine && lyrics.face == .plain) }" in page
+    assert ("private var mayQuiet: Bool { player.isPlaying && !voiceOver && menu.opened == nil && !(onLine && lyrics.face == .plain) }"
+            ) in page
     assert (".task(id: Wait(presses: quiet.presses, playing: mayQuiet)) { guard mayQuiet else { return quiet.stopped() } try? await Task.sleep(for: .seconds(TVQuiet.after)) "
             "if !Task.isCancelled { quiet.waited(playing: player.isPlaying) }") in page
     #? the screen stays under it, out of the remote's reach, and comes back as it was
@@ -817,9 +818,10 @@ def test_the_queue_plays_a_song_pressed_and_drops_nothing():
     to play next, and there only while there are any."""
     pane, panes = struct("TVQueuePane"), struct("TVPanes")
     assert "let next = player.upNext" in pane and "TVQueuePane(stop: $stop, behind: $behind, pressed: pressed)" in panes
-    assert pane.index("song(playing, .playing, says: nil) {}") < pane.index("ForEach(next.added + (next.list?.rows ?? [])")
+    assert "let waiting = next.added + (next.list?.rows ?? [])" in pane
+    assert pane.index("face(playing, .playing)") < pane.index("ForEach(waiting, id: \\.key)")
     assert "ForEach(next.history.reversed()" in pane and "playing: place == .playing)" in pane
-    assert set(re.findall(r"\bplayer\.(\w+)", pane)) == {"upNext", "jump", "queue", "normalization", "rollBack"}
+    assert set(re.findall(r"\bplayer\.(\w+)", pane)) == {"upNext", "jump", "queue", "normalization", "rollBack", "song"}
     assert "if !behind, !player.upNext.added.isEmpty { TVWord(words: UpNextWords.clear.titled) { pressed() player.clearPlayingNext()" in panes
     assert set(re.findall(r"\bplayer\.(\w+)", panes)) == {"upNext", "clearPlayingNext"}
     assert "if player.jump(to: row.key) { played(list) }" in pane and "func played(_ list: ScrollViewProxy) { behind = false" in pane
@@ -827,7 +829,36 @@ def test_the_queue_plays_a_song_pressed_and_drops_nothing():
     assert ("for ask in 0 ..< 5 { try? await Task.sleep(for: .milliseconds(50)) if ask > 0, stop == .playing { return } "
             "list.scrollTo(TVNowStop.playing, anchor: .top) stop = .playing }") in pane
     #? every press and every move of the remote in it begins the quiet's wait again: each stop is one of the screen's
-    assert pane.count(".focused($stop, equals:") == 2 and panes.count(".focused($stop, equals:") == 5 and "Button { pressed() press() } label:" in pane
+    assert pane.count(".focused($stop, equals:") == 3 and panes.count(".focused($stop, equals:") == 5
+    assert "Button { pressed() } label: { face(playing, .playing) }" in pane and "TVHoldButton(thing: thing) { pressed() press() } face:" in pane
+
+
+def test_a_long_press_in_the_queue_plays_a_song_next_or_removes_it():
+    """T6's slice B (App Design, 26 Dec): on a song waiting Play Next and Remove, on one of History's Add to Queue, on the song playing
+    nothing. The remote is off a row before it goes, on the one after it; Now Playing isn't quiet meanwhile; and a row that began to
+    play with its choices open leaves the remote on the song playing, or in History on its word."""
+    pane, thing, held = struct("TVQueuePane"), struct("TVThing"), struct("TVHoldButton")
+    assert pane.count("TVHoldButton(") == 1 and pane.count("held(heard(row.track), row.track,") == 2 and pane.count("held(thing, row.track,") == 1
+    assert ("let thing = TVThing(kind: .waiting(row, next: row.key == waiting.first?.key)) { "
+            "stop = TVChoice.beside(row.key, of: waiting.map(\\.key)).map { .row($0) } ?? .playing }") in pane
+    assert "leaves() player.playNext(key: row.key) player.say(queuedWords(.next, label: row.track.title))" in thing
+    assert "leaves() player.remove(key: row.key) Notice.announce(UpNextWords.removedSaid(row.track.title))" in thing
+    assert thing.count("leaves()") == 2
+    assert "player.song(for: QueueEntry(key: 0, track: track)) ?? Song(queued: track)" in pane
+    assert "&& menu.opened == nil &&" in struct("TVNowPlaying").split("private var mayQuiet: Bool {", 1)[1].split("}", 1)[0]
+    assert ".onDisappear { if opened?.closing == false { menu.lose() } close() hold.close() }" in held
+    assert ".onChange(of: menu.lost) { if behind { stop = .history } else { played(list) } }" in pane
+
+
+def test_play_next_by_its_row_is_the_tvs_alone():
+    """The one addition to App/Models for it: over the controller's own two, in one action, and nothing of the phone's or the Mac's
+    asks for it."""
+    model = _flat(app_code()["Models/PlayerModel.swift"])
+    assert ("func playNext(key: Int) { guard let controller, let track = entries.first(where: { $0.key == key })?.track else { return } "
+            "act { guard withoutKey(controller.queue, key) != controller.queue else { return } controller.removeFromQueue(key: key) "
+            "controller.playNext([track]) } }") in model
+    asks = {name for name, code in app_code().items() if "playNext(key:" in code.replace("func playNext(key:", "")}
+    assert asks == set() and sum("playNext(key:" in code for code in tv_code().values()) == 1
 
 
 def test_history_goes_on_back_through_everything_played():
@@ -1378,13 +1409,12 @@ def test_a_long_press_opens_what_can_be_done_and_is_never_also_a_press():
     assert "guard let opened, hold.takes else { return } reached = true opened.takes = true" in held
     assert everything.count("hold.takes") == 1 and len(re.findall(r"\btakes = true", everything)) == 1
     #? a focus of its own only from the first time it is held, and only this tile looks at its choices: a list has thousands
-    assert "if reached { button.focused($on) } else { button }" in held and everything.count("reached = ") == 1 + 1
+    assert "Group { if reached { button.focused($on) } else { button } }" in held and everything.count("reached = ") == 1 + 1
     assert held.count("menu.opened") == 3
     #? the choices go once the remote is back on what was held, and only then is a page opened over it
     assert ("private func back() async { for _ in 0 ..< 5 { on = true try? await Task.sleep(for: .milliseconds(50)) "
             "if Task.isCancelled || on { break } } close() }") in held
     assert "hold.close() self.opened = nil if menu.opened === opened { menu.opened = nil } opened.closed() }" in held
-    assert ".onDisappear { close() }" in held
     #? every song's row, album's tile and playlist's, and nothing else: no artist's, no key of Now Playing's, nothing of Settings'
     #? or the sign-in's
     things = {name: re.findall(r"TVHoldButton\(thing: TVThing\(kind: \.(\w+)", _flat(code)) for name, code in tv_code().items()}
@@ -1408,7 +1438,8 @@ def test_a_long_presss_choices_are_done_in_the_press_and_none_is_remembered():
     assert "case .addToQueue: add(songs, to: player) return {}" in does
     assert ("guard player.addToQueue(pick, album: album), let words = pick.notice(AddToQueue.choice, started: false), "
             "player.notice != words else { return } player.say(words)") in thing
-    assert "playNext" not in thing and "playLast" not in thing
+    #? never Play Next of a song or an album, only of a row that waits in the Queue already
+    assert re.findall(r"player\.play(?:Next|Last)\([^)]*\)", thing) == ["player.playNext(key: row.key)"]
     #? one ask, the panel's; kept answers, and VoiceOver's look for one, ask nothing
     songs = _flat(body(tv_code()["TVChoices.swift"], "final class TVHeldSongs"))
     assert re.findall(r"\bclient\.(\w+)\(", tv_code()["TVChoices.swift"]) == ["album", "playlist"]
@@ -1636,7 +1667,7 @@ def test_the_tv_says_its_words_from_core():
     #? a button's words in Title Case, as the phone's are
     for name, code in tv_code().items():
         for words in re.findall(r"Button\(((?:[^(){}]|\([^()]*\))*)\) \{", code):
-            assert ".titled" in words or "PlayerWords.playPause" in words or words in ("action: press", "action: wake", "choice.words"), (name, words)
+            assert ".titled" in words or "PlayerWords.playPause" in words or words in ("action: press", "action: wake", "choice.words", "thing: thing"), (name, words)
         for words in re.findall(r"\bTV(?:Word|Button|SettingsButton)\(words: ([^,()]*(?:\([^()]*\))?[^,()]*)[,)]", code):
             assert re.search(r"\.titled$|^PlayerWords\.playPause\(|^one\.title$|^words$", words), (name, words)
 

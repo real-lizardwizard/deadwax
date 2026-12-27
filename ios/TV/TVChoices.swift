@@ -9,6 +9,10 @@ struct TVThing {
         case song(Song, of: Album?)
         case album(AlbumRoute)
         case playlist(Playlist)
+        /// In the Queue: a song still to come, and whether it is the next one.
+        case waiting(UpNextRow, next: Bool)
+        /// In its History.
+        case heard(Song)
     }
 
     let kind: Kind
@@ -16,12 +20,16 @@ struct TVThing {
     var onAlbum = false
     /// Whose page it is on, an artist's.
     var onArtist: String?
+    /// Its row is about to leave the list, by its choice: the remote is to be off it.
+    var leaves: @MainActor () -> Void = {}
 
     var name: String {
         switch kind {
         case .song(let song, _): return song.title ?? ""
         case .album(let route): return route.name ?? ""
         case .playlist(let playlist): return playlist.name
+        case .waiting(let row, _): return row.track.title
+        case .heard(let song): return song.title ?? ""
         }
     }
 
@@ -30,6 +38,8 @@ struct TVThing {
         case .song(let song, _): return TVWords.heldLine(song)
         case .album(let route): return route.artist ?? ""
         case .playlist(let playlist): return PlaylistRules.songCount(playlist.songCount)
+        case .waiting(let row, _): return TVWords.heldLine(Song(queued: row.track))
+        case .heard(let song): return TVWords.heldLine(song)
         }
     }
 
@@ -39,6 +49,8 @@ struct TVThing {
         case .song(let song, _): return TVChoice.song(song, lastfm: lastfm, online: online, onAlbum: onAlbum, onArtist: onArtist)
         case .album(let route): return TVChoice.album(artist: route.artistId ?? album?.artistId, onArtist: onArtist)
         case .playlist: return TVChoice.playlist
+        case .waiting(_, let next): return TVChoice.waiting(next: next)
+        case .heard: return TVChoice.heard(online: online)
         }
     }
 
@@ -46,7 +58,7 @@ struct TVThing {
     private func pick(_ songs: TVHeldSongs.Songs?) -> QueuePick<Song>? {
         switch (kind, songs) {
         case (.song(let song, let album?), _): return QueuePick.song(song, of: album)
-        case (.song(let song, nil), _): return PlaylistPlay.pick(song: song)
+        case (.song(let song, nil), _), (.heard(let song), _): return PlaylistPlay.pick(song: song)
         case (.album, .album(let album)?): return QueuePick.album(album)
         case (.playlist(let playlist), .playlist(let songs)?): return PlaylistPlay.pick(name: playlist.name, songs: songs)
         default: return nil
@@ -58,12 +70,12 @@ struct TVThing {
         switch choice {
         case .play, .shuffle, .addToQueue: return TVChoice.adds(pick(songs), online: online) != nil
         case .startRadio: return TVChoice.radio(lastfm, online: online)
-        case .goToAlbum, .goToArtist: return true
+        case .playNext, .goToAlbum, .goToArtist, .remove: return true
         }
     }
 
-    /// Does it, in the press with nothing awaited. What comes back opens the page it leads to, for once the remote is on the row or
-    /// the tile again: so Back from that page finds it.
+    /// Does it, in the press with nothing awaited. What comes back is for once the remote is on the row or the tile again: it opens
+    /// the page a choice leads to, so Back from that page finds it, and takes a row of the Queue's from its place.
     @MainActor
     func does(_ choice: TVChoice, songs: TVHeldSongs.Songs?, player: PlayerModel, navigation: AppNavigation) -> @MainActor () -> Void {
         switch choice {
@@ -88,6 +100,21 @@ struct TVThing {
         case .goToArtist:
             guard let route = artistRoute(songs) else { return {} }
             return { navigation.open(.artist(route)) }
+        case .playNext:
+            guard case .waiting(let row, _) = kind else { return {} }
+            return {
+                leaves()
+                player.playNext(key: row.key)
+                // the list's top, where it is now, may be out of view
+                player.say(queuedWords(.next, label: row.track.title))
+            }
+        case .remove:
+            guard case .waiting(let row, _) = kind else { return {} }
+            return {
+                leaves()
+                player.remove(key: row.key)
+                Notice.announce(UpNextWords.removedSaid(row.track.title))
+            }
         }
     }
 
@@ -121,7 +148,7 @@ struct TVThing {
         case .album(let route):
             (id, name) = (route.artistId, route.artist)
             if id == nil, case .album(let album)? = songs { (id, name) = (album.artistId, album.artist) }
-        case .playlist: break
+        case .playlist, .waiting, .heard: break
         }
         guard let id, !id.isEmpty else { return nil }
         return ArtistRoute(id: id, preview: Artist(id: id, name: name))
@@ -145,7 +172,7 @@ final class TVHeldSongs {
 
     static func kept(_ thing: TVThing, stamp: KeptAnswers<Album>.Stamp, playlists: PlaylistsModel) -> Songs? {
         switch thing.kind {
-        case .song: return nil
+        case .song, .waiting, .heard: return nil
         case .album(let route): return KeptAlbumAnswers.shared.answer(route.id, stamp: stamp).map { .album($0) }
         case .playlist(let playlist): return playlists.kept(playlist.id).map { .playlist($0.songs) }
         }
@@ -156,7 +183,7 @@ final class TVHeldSongs {
         guard online, let client else { return }
         do {
             switch thing.kind {
-            case .song: return
+            case .song, .waiting, .heard: return
             case .album(let route):
                 let album = try await client.album(id: route.id)
                 guard !Task.isCancelled else { return }
@@ -179,7 +206,7 @@ final class TVHeldSongs {
 
     private func notThere(_ thing: TVThing, _ playlists: PlaylistsModel) {
         switch thing.kind {
-        case .song: break
+        case .song, .waiting, .heard: break
         case .album(let route): KeptAlbumAnswers.shared.forget(route.id)
         case .playlist(let playlist): playlists.forget(playlist.id)
         }
@@ -226,6 +253,10 @@ final class TVOpened {
 @Observable
 final class TVMenu {
     var opened: TVOpened?
+    /// One more each time what they were open for has gone, and they with it: the remote is where tvOS sent it.
+    private(set) var lost = 0
+
+    func lose() { lost += 1 }
 }
 
 /// A row or a tile that can be held (T6, tvSongMenu and tvAlbumMenu.dc.html): the button it always was, and with Select held down
@@ -253,7 +284,8 @@ struct TVHoldButton<Face: View>: View {
     private var stage: Stage { opened?.closing == true ? .back : hold.down ? .down : .still }
 
     var body: some View {
-        ZStack {
+        // not a stack: a list's own focus on this is then on the button itself, as it was before a row could be held
+        Group {
             // a focus of its own, to be sent back by, only from the first time it is held: one on each of a long list's rows is said
             // to slow an Apple TV to a crawl (TVLetters). Made anew by it as Select is let go, the button has nothing to lose
             if reached { button.focused($on) } else { button }
@@ -266,7 +298,12 @@ struct TVHoldButton<Face: View>: View {
             case .back: await back()
             }
         }
-        .onDisappear { close() }
+        .onDisappear {
+            if opened?.closing == false { menu.lose() }
+            close()
+            // gone with Select down on it: drawn again, it isn't held
+            hold.close()
+        }
     }
 
     private var button: some View {
@@ -406,8 +443,10 @@ private struct TVChoicesOver: View {
     }
 
     private var row: Bool {
-        if case .song = opened.thing.kind { return true }
-        return false
+        switch opened.thing.kind {
+        case .song, .waiting, .heard: return true
+        case .album, .playlist: return false
+        }
     }
 }
 

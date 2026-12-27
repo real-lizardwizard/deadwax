@@ -179,6 +179,39 @@ private extension QueueController {
         #expect(player.after == ["7", "9", "8", "2", "3"]) // :4864's order
     }
 
+    /// PlayerModel.playNext(key:), the Apple TV's (T6): a row out and in again straight after the song playing, from the list or from
+    /// the songs added, once each - and one no longer waiting left alone, by the same look at withoutKey.
+    @Test func aRowTakenOutAndPlayedNextIsThereOnce() {
+        let (player, engine) = rig()
+        func next(_ id: String) -> Bool {
+            let key = player.key(id)
+            guard let track = player.queue.tracks.first(where: { $0.id == id }), withoutKey(player.queue, key) != player.queue else { return false }
+            player.removeFromQueue(key: key)
+            return !player.playNext([track])
+        }
+        player.playTracks(simAlbum(4), start: 1)
+        #expect(next("4") && player.after == ["4", "3"] && engine.ids == ["1", "2", "4", "3"])
+        player.playLast([simTrack("a"), simTrack("b")])
+        #expect(player.after == ["4", "a", "b", "3"] && next("b") && player.after == ["b", "4", "a", "3"])
+        //? the song playing, and one heard
+        #expect(!next("2") && !next("1") && player.after == ["b", "4", "a", "3"] && player.queue.current?.id == "2")
+        #expect(!engine.log.contains { $0.hasPrefix("skip") || $0.hasPrefix("seek") } && engine.log.filter { $0.hasPrefix("play") }.count == 1)
+    }
+
+    /// In a song's last seconds the next is on its way out already: both halves wait for the join, and are made in their order.
+    @Test func aRowPlayedNextInASongsLastSecondsWaitsForTheJoin() {
+        let (player, engine) = rig()
+        player.playTracks(simAlbum(4), start: 0)
+        engine.nextScheduled = true
+        let track = player.queue.tracks[3]
+        player.removeFromQueue(key: player.key("4"))
+        player.playNext([track])
+        #expect(player.holdsAnEdit && engine.ids == ["1", "2", "3"])
+        engine.join()
+        player.engineChanged()
+        #expect(player.queue.current?.id == "2" && player.after == ["4", "3"] && !player.holdsAnEdit)
+    }
+
     @Test func playNextWithTheNextSongScheduledIsHeldTillTheJoin() { // :5159 (D4)
         let (player, engine) = rig()
         player.playTracks(simAlbum(3), start: 0)

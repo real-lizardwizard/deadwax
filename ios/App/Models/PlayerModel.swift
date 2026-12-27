@@ -650,6 +650,18 @@ final class PlayerModel {
         act { controller.removeFromQueue(key: key) }
     }
 
+    /// (The Apple TV's long press, T6; nothing of the phone's or the Mac's) An Up Next row to straight after the song playing, from
+    /// either group, where `move` keeps it in its own: taken out and queued again as Play Next queues, in the one action. A row that
+    /// has begun to play meanwhile, or gone, isn't there to take out, and nothing is queued.
+    func playNext(key: Int) {
+        guard let controller, let track = entries.first(where: { $0.key == key })?.track else { return }
+        act {
+            guard withoutKey(controller.queue, key) != controller.queue else { return }
+            controller.removeFromQueue(key: key)
+            controller.playNext([track])
+        }
+    }
+
     /// Up Next's Clear on Playing Next (QueueController.clearPlayingNext()).
     func clearPlayingNext() {
         guard let controller else { return }

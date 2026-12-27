@@ -7,6 +7,7 @@ import SwiftUI
 struct TVNowPlaying: View {
     @Environment(PlayerModel.self) private var player
     @Environment(LyricsModel.self) private var lyrics
+    @Environment(TVMenu.self) private var menu
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.scenePhase) private var scenePhase
     @FocusState private var stop: TVNowStop?
@@ -25,9 +26,9 @@ struct TVNowPlaying: View {
     private var lines: [LyricLine] { lyrics.shown.map { $0.synced ? Lyrics.withIntro($0.lines) : [] } ?? [] }
     /// The remote is on a line, or was as the screen went quiet.
     private var onLine: Bool { if case .line = last { true } else { false } }
-    /// Ten seconds more and it goes quiet: while a song plays, never with VoiceOver on - nor with the remote on a line of lyrics
-    /// that don't follow the song, where somebody is reading (T3's ruling 8).
-    private var mayQuiet: Bool { player.isPlaying && !voiceOver && !(onLine && lyrics.face == .plain) }
+    /// Ten seconds more and it goes quiet: while a song plays, never with VoiceOver on, nor with a song's choices open (T6) - nor
+    /// with the remote on a line of lyrics that don't follow the song, where somebody is reading (T3's ruling 8).
+    private var mayQuiet: Bool { player.isPlaying && !voiceOver && menu.opened == nil && !(onLine && lyrics.face == .plain) }
 
     private struct Wait: Hashable {
         let presses: Int

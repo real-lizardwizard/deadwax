@@ -4,7 +4,8 @@ import SwiftUI
 /// Now Playing's Queue (T2's slice B, tvNowPlayingQueue.dc.html): the song playing first, lit, and what plays after it, a
 /// song pressed playing at once with nothing dropped. History, at the right, is the songs behind it instead, the last heard
 /// first, then every song the person has played, here and on their other devices, older and older as it is gone down
-/// (HistoryModel). Nothing here moves or removes a song; its words, and Clear with them, are TVPanes'.
+/// (HistoryModel). Held, a song still to come can be played next or removed, and one of History's added again (T6). Its words, and
+/// Clear with them, are TVPanes'.
 struct TVQueuePane: View {
     @FocusState.Binding var stop: TVNowStop?
     @Binding var behind: Bool
@@ -15,6 +16,7 @@ struct TVQueuePane: View {
     @Environment(Reachability.self) private var reachability
     @Environment(ServerModel.self) private var server
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(TVMenu.self) private var menu
     /// The older plays as rows, the oldest first: read again as the plays or the queue change, not at each move of the remote.
     @State private var past: [PastRow] = []
 
@@ -25,6 +27,7 @@ struct TVQueuePane: View {
 
     var body: some View {
         let next = player.upNext
+        let waiting = next.added + (next.list?.rows ?? [])
         // the oldest drawn, whichever list they are in: one of them coming into view asks for the page before
         let near = Set((past.prefix(HistoryAsking.near).map(\.place)
                         + next.history.prefix(HistoryAsking.near).map { .row($0.key) }).prefix(HistoryAsking.near))
@@ -33,28 +36,38 @@ struct TVQueuePane: View {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     if behind {
                         ForEach(next.history.reversed(), id: \.key) { (row: UpNextRow) in
-                            song(row.track, .row(row.key), says: UpNextWords.playAgain(row.track.title)) { play(row, list) }
+                            held(heard(row.track), row.track, .row(row.key),
+                                 says: UpNextWords.playAgain(row.track.title)) { play(row, list) }
                                 .onAppear { if near.contains(.row(row.key)) { history.older() } }
                         }
                         ForEach(past.reversed(), id: \.place) { (row: PastRow) in
-                            song(row.track, row.place, says: UpNextWords.playAgain(row.track.title)) { play(row, list) }
+                            held(heard(row.track), row.track, row.place,
+                                 says: UpNextWords.playAgain(row.track.title)) { play(row, list) }
                                 .onAppear { if near.contains(row.place) { history.older() } }
                         }
                         earlier(under: past.first?.place ?? next.history.first.map { .row($0.key) } ?? .history)
                     } else {
                         if let playing = next.playing {
                             // its place is the song playing's, whichever that is: the remote stays on it from song to song
-                            song(playing, .playing, says: nil) {}
+                            Button { pressed() } label: { face(playing, .playing) }
+                                .buttonStyle(TVPlainStyle())
+                                .focused($stop, equals: .playing)
+                                .accessibilityLabel(playing.title)
                                 .id(TVNowStop.playing)
                         }
-                        ForEach(next.added + (next.list?.rows ?? []), id: \.key) { (row: UpNextRow) in
-                            song(row.track, .row(row.key), says: UpNextWords.playNow(row.track.title)) { play(row, list) }
+                        ForEach(waiting, id: \.key) { (row: UpNextRow) in
+                            let thing = TVThing(kind: .waiting(row, next: row.key == waiting.first?.key)) {
+                                stop = TVChoice.beside(row.key, of: waiting.map(\.key)).map { .row($0) } ?? .playing
+                            }
+                            held(thing, row.track, .row(row.key), says: UpNextWords.playNow(row.track.title)) { play(row, list) }
                         }
                         foot(next)
                     }
                 }
             }
             .focusSection()
+            // it began to play with its choices open, or its row went another way
+            .onChange(of: menu.lost) { if behind { stop = .history } else { played(list) } }
         }
         .onChange(of: Read(plays: history.plays, queue: player.queue), initial: true) { read() }
         // a page that added no row brings none into view to ask for the next
@@ -120,19 +133,29 @@ struct TVQueuePane: View {
         }
     }
 
-    private func song(_ track: QueueTrack, _ place: TVNowStop, says: String?, press: @escaping () -> Void) -> some View {
-        Button {
+    /// A song heard, as a song: the player's own where it still has it, else what its entry says - one played elsewhere is no more.
+    private func heard(_ track: QueueTrack) -> TVThing {
+        // the player looks it up by its id alone
+        TVThing(kind: .heard(player.song(for: QueueEntry(key: 0, track: track)) ?? Song(queued: track)))
+    }
+
+    private func held(_ thing: TVThing, _ track: QueueTrack, _ place: TVNowStop, says: String,
+                      press: @escaping () -> Void) -> some View {
+        TVHoldButton(thing: thing) {
             pressed()
             press()
-        } label: {
-            TVSongFace(title: track.title, line: UpNextWords.songLine(artist: track.artist, album: track.album),
-                       length: Format.trackTime(track.duration), playing: place == .playing) {
-                TVCover(id: track.coverArt, side: TVLook.rowCover, pixels: CoverSize.row)
-            }
+        } face: {
+            face(track, place)
         }
-        .buttonStyle(TVPlainStyle())
         .focused($stop, equals: place)
-        .accessibilityLabel(says ?? track.title)
+        .accessibilityLabel(says)
+    }
+
+    private func face(_ track: QueueTrack, _ place: TVNowStop) -> some View {
+        TVSongFace(title: track.title, line: UpNextWords.songLine(artist: track.artist, album: track.album),
+                   length: Format.trackTime(track.duration), playing: place == .playing) {
+            TVCover(id: track.coverArt, side: TVLook.rowCover, pixels: CoverSize.row)
+        }
     }
 
     /// How many more there are than are drawn, and what comes after the last.

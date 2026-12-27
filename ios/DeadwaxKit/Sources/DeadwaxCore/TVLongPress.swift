@@ -56,16 +56,18 @@ public struct TVHold: Sendable, Equatable {
 /// What a long press offers of a song, an album or a playlist, in the order drawn (tvSongMenu, tvAlbumMenu) and the phone's words.
 /// One Add to Queue, as the phone has (AddToQueue).
 public enum TVChoice: Sendable, Hashable, CaseIterable {
-    case play, shuffle, addToQueue, startRadio, goToAlbum, goToArtist
+    case play, shuffle, playNext, addToQueue, startRadio, goToAlbum, goToArtist, remove
 
     public var words: String {
         switch self {
         case .play: return PlaylistWords.play
         case .shuffle: return ShuffleWords.shuffle.titled
+        case .playNext: return QueueChoice.next.label
         case .addToQueue: return AddToQueue.words
         case .startRadio: return LastfmWords.startRadio.titled
         case .goToAlbum: return AboutFactWords.goToAlbum.titled
         case .goToArtist: return AboutFactWords.goToArtist.titled
+        case .remove: return UpNextWords.removeItem
         }
     }
 
@@ -87,6 +89,20 @@ public enum TVChoice: Sendable, Hashable, CaseIterable {
     }
 
     public static let playlist: [TVChoice] = [.play, .shuffle, .addToQueue]
+
+    /// A song waiting in the Queue: no Play Next for the one that plays next already (`next`).
+    public static func waiting(next: Bool) -> [TVChoice] { next ? [.remove] : [.playNext, .remove] }
+
+    /// One of the Queue's History, heard already.
+    public static func heard(online: Bool) -> [TVChoice] { online ? [.addToQueue] : [] }
+
+    /// Where the remote goes as a row leaves the Queue from under it, by its choice: the row after it, or the one before with none
+    /// after. Nil with neither.
+    public static func beside(_ key: Int, of rows: [Int]) -> Int? {
+        guard let at = rows.firstIndex(of: key) else { return nil }
+        if at + 1 < rows.count { return rows[at + 1] }
+        return at > 0 ? rows[at - 1] : nil
+    }
 
     /// What Add to Queue adds of these songs, and so whether they play: nil with none in hand, and out of deadwax's reach, where an
     /// Apple TV has none (AddToQueue.pick).

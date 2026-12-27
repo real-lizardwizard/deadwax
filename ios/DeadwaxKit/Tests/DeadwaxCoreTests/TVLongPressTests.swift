@@ -134,6 +134,19 @@ import Testing
         #expect(Array(TVChoice.album(artist: "joel", onArtist: nil).prefix(3)) == TVChoice.album(artist: nil, onArtist: nil))
     }
 
+    @Test func aSongWaitingIsPlayedNextOrRemovedAndOneHeardIsAdded() {
+        #expect(TVChoice.waiting(next: false) == [.playNext, .remove])
+        #expect(TVChoice.waiting(next: true) == [.remove], "it plays next already")
+        #expect(TVChoice.heard(online: true) == [.addToQueue] && TVChoice.heard(online: false).isEmpty)
+    }
+
+    /// Off a row that is about to leave the list: several can go one after another with no going back down it.
+    @Test func theRemoteGoesToTheRowAfterOrTheOneBefore() {
+        #expect(TVChoice.beside(4, of: [2, 4, 7]) == 7 && TVChoice.beside(2, of: [2, 4, 7]) == 4)
+        #expect(TVChoice.beside(7, of: [2, 4, 7]) == 4, "the last")
+        #expect(TVChoice.beside(2, of: [2]) == nil && TVChoice.beside(9, of: [2, 4]) == nil, "the song playing, then")
+    }
+
     @Test func theyPlayOnceTheirSongsAreInHandAndDeadwaxInReach() {
         let pick = PlaylistPlay.pick(name: "Mix", songs: [song()])
         #expect(TVChoice.adds(pick, online: true)?.tracks.count == 1)
@@ -141,7 +154,8 @@ import Testing
     }
 
     @Test func theirWordsAreThePhones() {
-        #expect(TVChoice.allCases.map(\.words) == ["Play", "Shuffle", "Add to Queue", "Start Radio", "Go to Album", "Go to Artist"])
+        #expect(TVChoice.allCases.map(\.words) == ["Play", "Shuffle", "Play Next", "Add to Queue", "Start Radio", "Go to Album",
+                                                         "Go to Artist", "Remove"])
         #expect(TVWords.heldLine(song()) == "AC/DC \u{00B7} 5:12")
         #expect(TVWords.heldLine(Song(id: "s", title: "Untitled")) == "")
     }
