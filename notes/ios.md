@@ -47196,3 +47196,33 @@ James has not approved**: built on his "dont stop, just keep building".
 **NOT verified**: nothing here has been seen on an Apple TV (docs/ios.md, checks 1545-1559). Least sure, in order: that tvOS tells a
 button's style of a press as long as it lasts; that the let-go doesn't press the first choice; that the remote is back on the tile
 before the panel goes; and that a list of thousands is as quick as it was.
+
+### In the Queue (slice B)
+
+A song still to come: Play Next, but not on the one that is next already, and Remove. A song of History's: Add to Queue. The song
+playing: nothing. App Design's rulings of 26 Dec, late (tvos-t6-rulings.md); the same drawings, **not approved**.
+
+- **`PlayerModel.playNext(key:)`** is the one addition to a file the three apps share, and nothing of the phone's or the Mac's calls it
+  (a test holds that). `move(key:to:)` keeps a row in its own group, the songs added or the list, so it can't bring one of the
+  list's to the top: the row is taken out and queued again as Play Next queues, by the controller's own two, in one action. It
+  looks first that Core's `withoutKey` would take the row out: one that has begun to play meanwhile would else be queued twice.
+- **The row goes from under the remote, so the remote goes first**: to the row after it, or the one before with none after, or the
+  song playing (Core's `TVChoice.beside`), for both choices. It doesn't follow the song to the top: several can be moved or
+  removed one after another.
+- **What is said**: "Playing next: ..." after Play Next, since the list's top may be out of view; nothing on the screen after Remove,
+  whose row is gone, and "... removed" for VoiceOver. All the phone's words.
+- **A row that goes with its choices open** - it began to play - takes them with it, and the remote is put on the song playing, or in
+  History on its word (`TVMenu.lost`). On the other pages the choices close the same way, and tvOS places the remote: nothing there
+  goes while they are open, the lists being held while the remote is in them.
+- **Not quiet with choices open**: the ten seconds begin again as they close.
+- **A song of History's** goes in as the player's own song where it still has it, else as its entry says (`Song(queued:)`): one played on
+  another device is only an entry here.
+
+- **Two things of slice A's, from App Design's reading of it.** A row gone with Select down on it lets go of its hold: drawn again,
+  half a second would have opened choices nobody asked for. And the button is in a Group, not a ZStack, so a list's own `.focused` is
+  on the button itself, as it was before a row could be held. Measured on this Mac (macOS 27.2, small hidden windows): neither fires its
+  `.task` or `.onDisappear` again as the `if` in it changes, and a `.focused` on either reaches the one thing in it, set or read. A TV
+  hasn't been asked.
+
+**NOT verified**: nothing here has been seen on an Apple TV (docs/ios.md, checks 1560-1566). Least sure: that the remote lands on the
+row after as the one it was on goes, in the same moment.

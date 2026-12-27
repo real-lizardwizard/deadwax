@@ -102,7 +102,8 @@ to go down and read. What you play there joins your play history, and History go
 have played, on any of your devices. **Search** looks through what **Albums** shows: your library, or everyone's on **All**; it
 finds nothing you'd still have to get. **Hold Select down** for half a second on a song, an album or a playlist and what can
 be done with it opens beside it: a song's **Add to Queue**, **Start Radio** (where Last.fm is set up), **Go to Album** and
-**Go to Artist**; an album's or a playlist's **Play**, **Shuffle** and **Add to Queue**, and an album's **Go to Artist**. **Settings** says who is signed in and where, has **Change Address**, **Sign Out** and
+**Go to Artist**; an album's or a playlist's **Play**, **Shuffle** and **Add to Queue**, and an album's **Go to Artist**. In the **Queue**, a song still to come has **Play Next** and
+**Remove**, and one in **History** **Add to Queue**. **Settings** says who is signed in and where, has **Change Address**, **Sign Out** and
 **Normalization**, and says what each row is beside it. It opens with
 what you last played on your phone, your Mac or the web, paused where you left it, and they pick up what you played on it.
 Opening an album on it leaves the album's New mark as it was. It comes by TestFlight: its first build, on 25 Dec, was one plain
@@ -113,8 +114,9 @@ Queue](#the-apple-tvs-queue-1451-1457), of [its play history](#the-apple-tvs-pla
 you were](#the-apple-tv-picks-up-where-you-were-1464-1469), of [its lyrics](#the-apple-tvs-lyrics-1470-1485), of [its
 playlists](#the-apple-tvs-playlists-1486-1496), of [its Search](#the-apple-tvs-search-1497-1509), of [its Settings and
 sign-in](#the-apple-tvs-settings-and-sign-in-1510-1527), of [the letters over a long
-list](#the-apple-tvs-letters-1528-1535), of [its Info](#the-apple-tvs-info-1536-1544) and of [its long
-press](#the-apple-tvs-long-press-1545-1559) say what to look for.
+list](#the-apple-tvs-letters-1528-1535), of [its Info](#the-apple-tvs-info-1536-1544), of [its long
+press](#the-apple-tvs-long-press-1545-1559) and of [the same in its
+Queue](#the-apple-tvs-long-press-in-the-queue-1560-1566) say what to look for.
 
 The app talks only to deadwax, never to Navidrome, through deadwax's own routes, so the phone never
 needs the Navidrome account deadwax itself uses. With logins on, you sign in with your own Navidrome
@@ -13962,6 +13964,31 @@ that Select is being held is known only from an Apple TV.
   and an opened panel is spoken by the name of the song or the album.
 - **1559 What Automatic says.** **Not done yet - nobody has seen this.** In **Settings**, **Normalization** on Automatic speaks of "a song
   you add with Add to Queue" again, as on your phone: there was nothing to add one with here until now.
+
+#### The Apple TV's long press in the Queue (1560-1566)
+
+deadwax for Apple TV from the build where **Select** held down works in Now Playing's **Queue** too, with any deadwax 3.0 or later.
+**Not verified anywhere yet, and nobody has seen any of it, nor any Apple TV screen before it.** Built from drawings you haven't
+approved yet: say if it isn't what you want. If 1545 found that holding does nothing, these can wait.
+
+- **1560 Play Next.** **Not done yet - nobody has seen this.** Play an album, press **Queue**, go down to its fifth song or so and hold
+  **Select**: **Play Next** and **Remove**. Press Play Next: under the song's name at the top it says "Playing next:" and the
+  song, the remote is on the song that was under it, and going up, the one you chose is straight after the song playing, once.
+- **1561 The one that is next already.** **Not done yet - nobody has seen this.** On the first song after the one playing there is only
+  **Remove**. On the song playing, holding Select does nothing.
+- **1562 Remove.** **Not done yet - nobody has seen this.** Remove a song: its row goes, the music doesn't stop, and the remote is on
+  the song that was under it, so you can hold again and remove that one too. Remove the last of the list: the remote is on the
+  one above it.
+- **1563 History.** **Not done yet - nobody has seen this.** Press **History** and hold Select on a song: **Add to Queue** alone. Press
+  it: "Added to Queue:" and the song under the name of the song playing, and it is in the Queue after what you had added before
+  it. Try one from further down that you played on your phone.
+- **1564 The song ending meanwhile.** **Not done yet - nobody has seen this.** Near the end of a song hold Select on the next one and
+  leave its choices open: as it begins to play they close by themselves, and the remote is on it, at the top.
+- **1565 It doesn't go quiet.** **Not done yet - nobody has seen this.** Leave a song's choices open for half a minute: the screen
+  stays as it is. Press Back and leave it alone: it goes quiet after ten seconds, as before.
+- **1566 The phones and the Mac are as they were.** (All three.) **Not done yet - nobody has seen this.** One new piece went into a file
+  the three apps share, and nothing on a phone or the Mac uses it. After their next build, moving and removing songs in the
+  Queue is as it was. On Green Anole, then on Ethan's phone (or "not done yet"), then the Mac.
 
 ## What it can't do yet
 
