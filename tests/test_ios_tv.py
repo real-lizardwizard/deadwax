@@ -232,6 +232,14 @@ _LAST = "				URLSessionTransport.swift,\n"
 _PUT = "				DA0000000000000000000040 /* DeadwaxTVShelf.appex in Embed Foundation Extensions */,\n"
 _WAITS = "				DA0000000000000000000042 /* PBXTargetDependency */,\n"
 _GROUPS = "com.apple.security.application-groups"
+
+
+def _by_hand(phase: str, kind: str, line: str):
+    start = (f"DA00000000000000000000{phase} /* {kind} */ = {{\n			isa = PBX{kind}BuildPhase;\n			buildActionMask = 2147483647;\n"
+             "			files = (\n")
+    return _edit(PBXPROJ, start, start + line)
+
+
 _SHELF_PLIST, _ENTITLED = "Config/Info-TVShelf.plist", "Config/TV.entitlements"
 
 
@@ -342,6 +350,11 @@ _SHELF_PLIST, _ENTITLED = "Config/Info-TVShelf.plist", "Config/TV.entitlements"
     (_edit(PBXPROJ, "				DA000000000000000000000E /* Resources */,\n",
            "				DA000000000000000000000E /* Resources */,\n				DA000000000000000000003F /* Embed Foundation Extensions */,\n"),
      "the Deadwax target's build phases are"),
+    #? (the review) nor put in a phase by hand, a file or a product, in the extension or the iPhone's app
+    (_by_hand("39", "Sources", _PUT), "the DeadwaxTVShelf target's phases hold more than the package's products it links"),
+    (_by_hand("3A", "Frameworks", "				DA0000000000000000000018 /* DeadwaxCore in Frameworks */,\n"),
+     "the DeadwaxTVShelf target's phases hold more than the package's products it links"),
+    (_by_hand("0E", "Resources", _PUT), "the Deadwax target's phases hold more than the package's products it links"),
     #? its settings and its Info.plist, line for line and key for key
     (_edit(PBXPROJ, "			baseConfigurationReference = DA0000000000000000000034 /* TVShelf.xcconfig */;\n", ""),
      "the DeadwaxTVShelf target's Debug configuration is based on None, not TVShelf.xcconfig"),
@@ -1850,7 +1863,8 @@ def test_the_top_shelf_is_only_of_somebody_who_is_in_the_app():
     assert "private var inTheApp: Bool { server.launch == .ready && server.signInOver == nil && server.me != nil }" in code
     assert "server.whenPersonChanges { [weak self] in self?.remove() } watch() if !inTheApp { remove() }" in code
     watch = code[code.index("func watch()"):code.index("func remove()")]
-    assert all(f"_ = server.{name}" in watch for name in ("launch", "me", "signInOver")) and "if !self.inTheApp { self.remove() } self.watch()" in watch
+    assert all(f"_ = server.{name}" in watch for name in ("launch", "me", "signInOver")) and "if !self.inTheApp { self.remove() }" in watch
+    assert "self.put(played) } self.watch()" in watch
     put = code[code.index("func put("):]
     #? (ruling 29) another format's list goes, its covers with it, before any cover here is taken for this build's
     assert put.index("folder.clearUnread()") < put.index("folder.holds(")
@@ -1864,7 +1878,16 @@ def test_the_top_shelf_is_only_of_somebody_who_is_in_the_app():
     #? it asks for covers, and Home's own ask as the app is left - nothing else, and says nothing to any log
     assert re.findall(r"client\.(\w+)\(", code) == ["cover"] and code.count("home.ask()") == 1
     left = code[code.index("func left()"):code.index("private var inTheApp")]
-    assert "home.playedSince, inTheApp, reachability.online" in left and "BackgroundHold(named:" in left
+    assert "guard folder != nil, let home, inTheApp else { return } let asks = home.playedSince && reachability.online" in left
+    #? (the review) a list being written is finished under the same hold, asked for or not, and the hold always ends
+    assert left.endswith("guard asks || writing != nil else { return } let hold = BackgroundHold(named: \" \") Task { if asks "
+                         "{ await home.ask() } while let now = writing { await now.value } hold.end() } } "), left
+    assert "writing = Task { defer { if mine == turn { writing = nil } }" in put and "if writing != nil, wanted == making { return }" in put
+    #? the covers that came are the person's: gone with their list
+    gone = code[code.index("func remove()"):code.index("func put(")]
+    assert "turn += 1 writing?.cancel() writing = nil making = [] come = [:]" in gone
+    #? the same person again has it back of what Home holds, which another's coming has emptied (TVHomeModel.reset)
+    assert "else if self.folder?.read() == nil, let played = self.home?.played, !played.isEmpty { self.put(played) }" in watch
     assert not re.search(r"\bprint\(|Logger|os_log|EngineLog", code)
     assert _flat(tv["TVScreen.swift"]).count("shelf.left()") == 1
 
@@ -1877,7 +1900,8 @@ def test_an_album_pressed_on_the_top_shelf_is_opened_and_plays_nothing():
     opened = navigation[navigation.index("func openFromShelf"):navigation.index("func wantGet(")]
     #? the pages alone: no player in reach of it
     assert "pages = [.album(album)]" in opened and "player" not in opened and "play" not in opened
-    assert ("private func open(_ album: String?) { guard let album else { return } navigation.openFromShelf(" in screen)
+    assert ("private func open(_ album: String?) { guard let album else { return } UIApplication.shared.sendAction("
+            "#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) navigation.openFromShelf(") in screen
     #? the scheme and the group, each said in two places that must agree - and the phone's and the Mac's open no address
     core = (IOS / SHELF / "TopShelf.swift").read_text(encoding="utf-8")
     info = plistlib.loads((IOS / "Config" / "Info-TV.plist").read_bytes())

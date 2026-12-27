@@ -47322,7 +47322,12 @@ album. **Playing from the Home Screen is not built** (ruling 23), nor any switch
   picture, is an album without one; any other failure leaves the list as it was. The covers go in, then the list in one move, then
   what no album has is taken away.
 - **One ask more as deadwax is left** (ruling 22), only when a play has been counted since Home last asked (`TVHomeModel.playedSince`,
-  told by TVKeeper), under a BackgroundHold, with no second try.
+  told by TVKeeper: as it is counted, and again as one kept out of reach is sent), under a BackgroundHold, with no second try.
+- **A list being written is finished then too** (the review), under the same hold. Twelve covers one after another take longer than a look at
+  Home, and tvOS stops the app as it is left: every short visit began them again, and the row might never have come. For the same
+  reason the covers that have come are kept for the next list when a newer answer puts one aside, and the same list isn't begun twice.
+- **The same person signed in again**, their session having ended or the address been looked at, has it back of what Home holds (the review):
+  Home may not be the tab that is on, and nothing else would ask.
 - **Only of somebody who is in the app** (rulings 16 and 24): `launch` ready, someone known, no sign-in over it. It hears of another person
   before anything else does, and reads the server for the three ways a session goes that never call `whenPersonChanges`; it looks as
   the app starts, and again with nothing awaited before the swap. A launch from the kept /me is ready at once, so the row isn't thrown
@@ -47334,7 +47339,8 @@ album. **Playing from the Home Screen is not built** (ruling 23), nor any switch
   letters, digits, `-` or `_`. Any app on the Apple TV may open it, so it opens a page and can do nothing else; both of an item's
   actions carry the same. The pages become that one album, whatever was up (`openFromShelf`), or stay if it is at the front
   already. A page is given its route as its identity, or one put in another's place would keep the other's songs. One press at
-  most waits while deadwax is asked who this is, the newest (TopShelfPress), and goes if that ends anywhere but in the app.
+  most waits while deadwax is asked who this is, the newest (TopShelfPress), and goes if that ends anywhere but in the app. Search's
+  keyboard, the system's own over the whole screen, is told to close first.
 - **The one entitlements file** is ios/Config/TV.entitlements, the one group, named by TV.xcconfig and TVShelf.xcconfig. check_project.py holds
   it, the target, its folders, its settings and its Info.plist line for line, that it is put in the TV's app once, and that the
   iPhone's target has no extension, no dependency and no entitlements. The scheme is DeadwaxTV's: it builds the extension with it.

@@ -522,9 +522,9 @@ The same run for the Apple TV's app, one platform a run (`--mac` and `--tv` toge
   Shelf pictures, at every size Apple asks for; and the Top Shelf's extension in it, of the same version and build.
 - **Its question** is the iPhone's with **for the Apple TV** in it: `Send deadwax 0.13.2345 (13.2345) for the Apple TV, ios at
   9f6c2ab, to App Store Connect? It goes on to every internal tester's TestFlight. It makes the group the app and its Top
-  Shelf share, the Top Shelf's own App ID and their two tvOS App Store profiles, unless an export made them already.` While no
-  Apple TV build has been sent from this Mac it goes on: `The first upload keeps the tvOS platform on the app's record for
-  good.` Only a typed `y` sends.
+  Shelf share, the Top Shelf's own App ID and their two tvOS App Store profiles, and turns on App Groups for deadwax's own App
+  ID, which the iPhone and the Mac use too, unless an export did already.` While no Apple TV build has been sent from this Mac
+  it goes on: `The first upload keeps the tvOS platform on the app's record for good.` Only a typed `y` sends.
 - **It reads what Apple signed before it uploads**: it exports to an `.ipa` on this Mac first, opens it, and lists the
   entitlements and the profile of the app and of its Top Shelf, your team's id shown as `<team>`. If either wasn't given its own
   identifier (the app couldn't keep a sign-in) or the group (the Top Shelf would stay empty), it says so and stops, nothing
@@ -14078,7 +14078,8 @@ space only to an app there. If an update of deadwax ever hangs with it in the to
 
 - **1587 It is there.** **Not done yet - nobody has seen this.** Open deadwax, wait for Home to show its rows, and go to the Home Screen with
   the remote on deadwax. Above it, in place of deadwax's own picture, is **Recently Played**: the albums of Home's row of that name, in
-  its order, twelve at most.
+  its order, twelve at most. The first time it may take a few seconds to come, while the covers are fetched. If it never does, say how
+  long you had deadwax open.
 - **1588 Its covers.** **Not done yet - nobody has seen this, and it is what we are least sure of.** Each has its cover, sharp and square. In this
   first build they may be missing, with only empty tiles: say so, and the rest can still be looked at.
 - **1589 Its names.** **Not done yet - nobody has seen this.** An album's name is under its cover only while the remote is on it. That is the Apple
@@ -14087,7 +14088,8 @@ space only to an app there. If an update of deadwax ever hangs with it in the to
   starts to play. Back goes to the tab you were on. The remote's **Play/Pause** on a cover does the same: it opens the album and plays
   nothing.
 - **1591 With music on.** **Not done yet - nobody has seen this.** Play something, open Now Playing, and leave it until it goes quiet. Then go to the
-  Home Screen and press another album there: its page is what you see, and the music goes on as it was, its queue untouched.
+  Home Screen and press another album there: its page is what you see, the remote on **Play**, and the music goes on as it was, its
+  queue untouched. The same from **Search** with the keyboard up: the keyboard is gone and the album's page is there.
 - **1592 The one already open.** **Not done yet - nobody has seen this.** Leave deadwax on an album's page, part-way down its songs, and press that same
   album above: the page is as you left it.
 - **1593 From closed.** **Not done yet - nobody has seen this.** Close deadwax (press the remote's TV button twice and swipe it up), then press an
@@ -14096,7 +14098,7 @@ space only to an app there. If an update of deadwax ever hangs with it in the to
   Home Screen: within a few seconds it is first. A song you only just started may not be there yet, as a play is counted part of
   the way through it: it is there the next time you've opened deadwax.
 - **1595 Signing out.** **Not done yet - nobody has seen this.** In Settings press **Sign Out**, then go to the Home Screen: the row is gone and
-  deadwax's own picture is back. Sign in, wait for Home, and it is there again.
+  deadwax's own picture is back. Sign in, wait for Home, and it is there again within a few seconds.
 - **1596 Somebody else.** (With a second account; or "not done yet".) **Not done yet - nobody has seen this.** Sign out, and sign in as them: the row is
   theirs, and at no moment one of yours.
 - **1597 A session ended elsewhere.** **Not done yet - nobody has seen this.** While deadwax isn't open on the Apple TV, the row stays, even if you are signed out by
@@ -14107,8 +14109,9 @@ space only to an app there. If an update of deadwax ever hangs with it in the to
   picture until you open it again. Say if you see that, and how often.
 - **1600 Anyone can see it.** It is on the Home Screen, for whoever is in the room, signed in or not. There is no switch for it: say if you
   want one.
-- **1601 The iPhone is as it was.** (Green Anole, then Ethan's phone, or "not done yet".) **Not done yet - nobody has seen this.** Nothing of the
-  iPhone's app was changed for this, only the project all three are built from. After its next build: it opens signed in, your
+- **1601 The iPhone is as it was.** (Green Anole, then Ethan's phone, or "not done yet".) **Not done yet - nobody has seen this.** None of the
+  iPhone's screens was changed for this, only the project all three are built from and the code they share, which has a part the iPhone
+  doesn't use. After its next build: it opens signed in, your
   downloads are there, and a song plays.
 - **1602 The Mac is as it was.** **Not done yet - nobody has seen this.** The same after its next build: it opens signed in, and a song plays.
 

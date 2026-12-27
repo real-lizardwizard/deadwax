@@ -102,9 +102,11 @@ def test_core_takes_the_device_as_a_value():
         code = bare(path.read_text(encoding="utf-8"))
         conditions = re.findall(r"^\s*#(?:if|elseif)\b(.*)$", code, re.M)
         # DeckMaths' libc for its maths, on each platform the package builds - no rule depends on it; (P3a, App Design's)
-        # ImageIO's strip and redraw of a picture of your own, the Apple half of OwnPicture's pure rules
+        # ImageIO's strip and redraw of a picture of your own, the Apple half of OwnPicture's pure rules; (T8) and a cover's
+        # middle square for the Apple TV's Top Shelf
         allowed = {"DeckMaths.swift": {" canImport(Darwin)", " canImport(Glibc)", " canImport(Musl)"},
-                   "OwnPicturePreparing.swift": {" canImport(ImageIO)"}}.get(path.name, set())
+                   "OwnPicturePreparing.swift": {" canImport(ImageIO)"},
+                   "TopShelfPicture.swift": {" canImport(ImageIO)"}}.get(path.name, set())
         assert set(conditions) <= allowed, f"{path.name}: {conditions} - Core takes the device as a value (Device)"
     device = (CORE / "Device.swift").read_text(encoding="utf-8")
     assert "public enum Device: String, Sendable, CaseIterable {" in device
@@ -2035,8 +2037,8 @@ def test_the_files_chosen_are_read_and_written_and_nothing_else():
     helper = _load_script("install_helper")
     assert "com.apple.security.files.user-selected.read-write" in helper.MAC_ENTITLEMENTS
     assert not any("read-only" in key for key in helper.MAC_ENTITLEMENTS)
-    for path in IOS.rglob("*.entitlements"):
-        raise AssertionError(f"{path}: the Mac's entitlements are build settings")
+    #? (T8) the one there is is the Apple TV's, which no setting of the Mac's or the iPhone's names (check_project.py)
+    assert [path.relative_to(IOS).as_posix() for path in IOS.rglob("*.entitlements")] == ["Config/TV.entitlements"], "the Mac's are build settings"
 
 # ----------------------------------------------------------------------------- managing on a big screen (slice 7)
 

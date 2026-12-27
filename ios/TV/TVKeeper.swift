@@ -21,7 +21,7 @@ final class TVKeeper: PlaysKept {
     /// the other's, its send failed only now: let go, never kept as this one's.
     private var last: KeptOwner?
     private var since: Int64 = 0
-    /// A play counted, whether or not it could be sent.
+    /// A play counted, whether or not it could be sent - and one kept meanwhile, once it is.
     var counted: () -> Void = {}
 
     init(server: ServerModel, reachability: Reachability) {
@@ -85,9 +85,11 @@ final class TVKeeper: PlaysKept {
               let owner = signedIn else { return nil }
         return KeptLine(owner: owner, sendStarts: { starts, done in
             Task { @MainActor in done(await KeptLine.status { _ = try await client.recordStarts(starts) }) }
-        }, sendPlay: { play, done in
+        }, sendPlay: { [weak self] play, done in
             Task { @MainActor in
-                done(await KeptLine.status { try await client.scrobble(songID: play.songID, submission: true, time: play.timeMs) })
+                let status = await KeptLine.status { try await client.scrobble(songID: play.songID, submission: true, time: play.timeMs) }
+                if status == 200 { self?.counted() }
+                done(status)
             }
         })
     }

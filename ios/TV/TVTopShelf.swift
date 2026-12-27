@@ -20,6 +20,9 @@ final class TVTopShelf {
     /// Only the newest list is written, and none made for the person before.
     private var turn = 0
     private var writing: Task<Void, Never>?
+    /// What is being written, and the covers that have come: there for the next list when a newer answer puts this one aside.
+    private var making: [TopShelf.Wanted] = []
+    private var come: [String: Data] = [:]
     /// The covers deadwax says there are none of, not asked for again this run.
     private var blank: Set<String> = []
 
@@ -39,13 +42,16 @@ final class TVTopShelf {
         home.answered = { [weak self] albums in self?.put(albums) }
     }
 
-    /// deadwax has left the front. One ask, held awake for as long as tvOS gives.
+    /// deadwax has left the front: one ask, where a play has been counted since the last, and a list being written is finished -
+    /// held awake for as long as tvOS gives.
     func left() {
-        guard folder != nil, let home, home.playedSince, inTheApp, reachability.online else { return }
+        guard folder != nil, let home, inTheApp else { return }
+        let asks = home.playedSince && reachability.online
+        guard asks || writing != nil else { return }
         let hold = BackgroundHold(named: "Top Shelf")
         Task {
-            await home.ask()
-            await writing?.value
+            if asks { await home.ask() }
+            while let now = writing { await now.value }
             hold.end()
         }
     }
@@ -63,7 +69,12 @@ final class TVTopShelf {
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
                     guard let self else { return }
-                    if !self.inTheApp { self.remove() }
+                    if !self.inTheApp {
+                        self.remove()
+                    } else if self.folder?.read() == nil, let played = self.home?.played, !played.isEmpty {
+                        // the same person again, their session ended meanwhile: what Home has is still theirs
+                        self.put(played)
+                    }
                     self.watch()
                 }
             }
@@ -74,6 +85,8 @@ final class TVTopShelf {
         turn += 1
         writing?.cancel()
         writing = nil
+        making = []
+        come = [:]
         guard let folder else { return }
         let drawn = folder.read() != nil
         folder.remove()
@@ -89,18 +102,21 @@ final class TVTopShelf {
             remove()
             return
         }
+        if writing != nil, wanted == making { return }
         folder.clearUnread()
         turn += 1
         let mine = turn
         writing?.cancel()
+        making = wanted
         writing = Task {
-            var new: [String: Data] = [:]
+            defer { if mine == turn { writing = nil } }
             for one in wanted {
-                guard let picture = one.album.picture, let cover = one.cover, !blank.contains(picture), !folder.holds(picture) else { continue }
+                guard let picture = one.album.picture, let cover = one.cover, come[picture] == nil, !blank.contains(picture),
+                      !folder.holds(picture) else { continue }
                 let answer = await Self.cover(cover, client: client)
                 guard mine == turn else { return }
                 switch answer {
-                case .square(let data): new[picture] = data
+                case .square(let data): come[picture] = data
                 case .blank: blank.insert(picture)
                 case .failed: return
                 }
@@ -109,9 +125,12 @@ final class TVTopShelf {
                 guard let picture = one.album.picture, blank.contains(picture) else { return one.album }
                 return TopShelf.Album(id: one.album.id, name: one.album.name)
             })
+            let new = come.filter { (picture: String, _: Data) -> Bool in shelf.albums.contains { $0.picture == picture } }
             // looked at again here, nothing awaited between this and the list in its place
             guard mine == turn, inTheApp, !new.isEmpty || shelf != folder.read() else { return }
-            if (try? folder.write(shelf, new: new)) != nil { TVTopShelfContentProvider.topShelfContentDidChange() }
+            guard (try? folder.write(shelf, new: new)) != nil else { return }
+            come = [:]
+            TVTopShelfContentProvider.topShelfContentDidChange()
         }
     }
 

@@ -90,6 +90,8 @@ struct TVScreen: View {
 
     private func open(_ album: String?) {
         guard let album else { return }
+        // Search's keyboard is the system's, the whole screen over whatever is opened under it
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         navigation.openFromShelf(home.album(album).map { (known: IndexAlbum) -> AlbumRoute in AlbumRoute(known) } ?? AlbumRoute(id: album))
     }
 

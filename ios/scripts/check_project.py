@@ -512,6 +512,13 @@ def check_embedded(problems: list, objects: dict, found: dict) -> None:
                             f"{TV_TARGET} waits for {SHELF_TARGET} alone, and nothing else waits for any")
         phases = [objects.get(p, {}) for p in target.get("buildPhases", [])]
         kinds = [p.get("isa") for p in phases]
+        #? what it is made of is its folders' and its list's: a file put in a phase by hand is in neither, and a product can be
+        #? linked by the phase alone
+        by_hand = [objects.get(f, {}) for p in phases if p.get("isa") != "PBXCopyFilesBuildPhase" for f in p.get("files", [])]
+        if [f.get("productRef") for f in by_hand] != target.get("packageProductDependencies", []) or \
+                any("fileRef" in f for f in by_hand):
+            problems.append(f"the {name} target's phases hold more than the package's products it links, or fewer: its files come "
+                            "of its folders and its list alone")
         wanted = ["PBXSourcesBuildPhase", "PBXFrameworksBuildPhase", "PBXResourcesBuildPhase"]
         if kinds != wanted + (["PBXCopyFilesBuildPhase"] if name == TV_TARGET else []):
             problems.append(f"the {name} target's build phases are {kinds}")
@@ -730,6 +737,8 @@ def check_info_plist(problems: list) -> None:
     except Exception as error:  # noqa: BLE001 - any failure is the finding
         problems.append(f"Info.plist doesn't parse: {error}")
         return
+    if "CFBundleURLTypes" in info:
+        problems.append("Info.plist: CFBundleURLTypes - only the Apple TV's app opens an address, its Top Shelf's")
     ats = info.get("NSAppTransportSecurity", {})
     if ats.get("NSAllowsArbitraryLoads") is not True:
         problems.append("Info.plist: NSAllowsArbitraryLoads isn't YES, so plain http to a dotted name would be refused")

@@ -396,7 +396,8 @@ fi
 # the extension's - and, with no Apple TV row in sent.txt yet (asked as the Mac's is, above), what the first upload does
 if [ "$tv" = 1 ]; then
     question="$question It makes the group the app and its Top Shelf share, the Top Shelf's own App ID and their two tvOS App"
-    question="$question Store profiles, unless an export made them already."
+    question="$question Store profiles, and turns on App Groups for deadwax's own App ID, which the iPhone and the Mac use too, unless an"
+    question="$question export did already."
     [ "$destination" = export ] || [ -n "$(helper sent "$derived/sent.txt" "$base_version" 0 tvos)" ] || question="$question The first upload keeps the tvOS platform on the app's record for good."
 fi
 

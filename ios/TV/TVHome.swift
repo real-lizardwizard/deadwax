@@ -119,7 +119,7 @@ struct TVHome: View {
 @Observable
 final class TVHomeModel {
     /// Empty before an answer has come. An ask that fails leaves it as it was: why is said by the list over it.
-    private var played: [IndexAlbum] = []
+    private(set) var played: [IndexAlbum] = []
     /// The row the remote is in, or went from to a page and comes back to: the rows stay as they are drawn (HomeRows.next)
     /// until it is on the bar, or the app is left. An album played from here goes to the front of the last row, one unpinned
     /// elsewhere out of the first - not from under the remote.

@@ -1291,7 +1291,7 @@ def test_apples_refusal_of_the_mac_offers_the_pkg(mac):
 # ----------------------------------------------------------------------------- --tv (24 Dec)
 
 MAKES = (" It makes the group the app and its Top Shelf share, the Top Shelf's own App ID and their two tvOS App Store profiles, "
-         "unless an export made them already.")
+         "and turns on App Groups for deadwax's own App ID, which the iPhone and the Mac use too, unless an export did already.")
 FIRST_UPLOAD = " The first upload keeps the tvOS platform on the app's record for good."
 
 

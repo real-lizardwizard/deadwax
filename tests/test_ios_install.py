@@ -715,6 +715,18 @@ def test_an_eq_file_can_be_shared_to_deadwax_and_only_as_a_copy(tmp_path, monkey
     assert any("copy" in p for p in problems(in_place))
 
 
+def test_the_iphones_app_opens_no_address(tmp_path, monkeypatch):
+    """(T8) `deadwax://` is the Apple TV's Top Shelf's alone; the Mac's plist is held to the iPhone's."""
+    real = plistlib.loads((project.IOS / "Config" / "Info.plist").read_bytes())
+    (tmp_path / "Config").mkdir()
+    monkeypatch.setattr(project, "IOS", tmp_path)
+    for held in (None, [], [{"CFBundleURLSchemes": ["deadwax"]}]):
+        (tmp_path / "Config" / "Info.plist").write_bytes(plistlib.dumps(real if held is None else dict(real, CFBundleURLTypes=held)))
+        found: list = []
+        project.check_info_plist(found)
+        assert ["CFBundleURLTypes - only the Apple TV's app opens an address" in p for p in found].count(True) == (held is not None)
+
+
 def test_your_library_may_run_in_the_background(tmp_path, monkeypatch):
     """app 0.9 (phase3-autodownload.md 2.9): UIBackgroundModes exactly audio, fetch, processing in that order (as
     ios.yml reads them), and BGTaskSchedulerPermittedIdentifiers exactly Core's two identifiers, in their order - each
