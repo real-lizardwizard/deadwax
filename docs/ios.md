@@ -91,8 +91,8 @@ a long list by name, or of decades over one by year - move to one and the list g
 its cover, its facts, **Play**, **Shuffle** and its songs, with no gap between them. Artists is your artists the same way,
 and an artist's page has their albums, **Play** and **Shuffle** of all of them and, where Last.fm is set up, the **Top Songs**
 of theirs you have. Playlists is every playlist you see on your phone, yours, then those shared with you, then those made
-from files: open one and play it, shuffle it or start it from any song. They are made and changed on your phone, your Mac or
-the web, not there. The remote's Play/Pause works on every page, and its Back goes to the bar, and from the bar out of the
+from files: open one and play it, shuffle it or start it from any song. They are made and edited on your phone, your Mac or
+the web, not there: all you can do to one on the Apple TV is add to it. The remote's Play/Pause works on every page, and its Back goes to the bar, and from the bar out of the
 app. A play opens **Now Playing**: the cover, the song, a bar to move along it and five keys - and with nothing pressed for
 ten seconds, only the cover, the song's name and, with synced lyrics, the line being sung. Beside the cover are the song's
 **Lyrics**, following it line by line where they are synced (press a line and it plays from there), and the **Queue**, with its
@@ -101,9 +101,10 @@ it plays, with nothing dropped. **Info**, beside them, says what the file is, wh
 to go down and read. What you play there joins your play history, and History goes on back through everything you
 have played, on any of your devices. **Search** looks through what **Albums** shows: your library, or everyone's on **All**; it
 finds nothing you'd still have to get. **Hold Select down** for half a second on a song, an album or a playlist and what can
-be done with it opens beside it: a song's **Add to Queue**, **Start Radio** (where Last.fm is set up), **Go to Album** and
-**Go to Artist**; an album's or a playlist's **Play**, **Shuffle** and **Add to Queue**, and an album's **Go to Artist**. In the **Queue**, a song still to come has **Play Next** and
-**Remove**, and one in **History** **Add to Queue**. **Settings** says who is signed in and where, has **Change Address**, **Sign Out** and
+be done with it opens beside it: a song's **Add to Queue**, **Add to a Playlist…**, **Start Radio** (where Last.fm is set up), **Go to Album** and
+**Go to Artist**; an album's or a playlist's **Play**, **Shuffle**, **Add to Queue** and **Add to a Playlist…**, and an album's **Go to Artist**. In the **Queue**, a song still to come has **Play Next** and
+**Remove**, and one in **History** the two that add. **Add to a Playlist…** lists your playlists there, the one changed last
+first: press one and the songs are added at its end, and where some are in it already it asks first. **Settings** says who is signed in and where, has **Change Address**, **Sign Out** and
 **Normalization**, and says what each row is beside it. It opens with
 what you last played on your phone, your Mac or the web, paused where you left it, and they pick up what you played on it.
 Opening an album on it leaves the album's New mark as it was. It comes by TestFlight: its first build, on 25 Dec, was one plain
@@ -116,8 +117,8 @@ playlists](#the-apple-tvs-playlists-1486-1496), of [its Search](#the-apple-tvs-s
 sign-in](#the-apple-tvs-settings-and-sign-in-1510-1527), of [the letters over a long
 list](#the-apple-tvs-letters-1528-1535), of [its Info](#the-apple-tvs-info-1536-1544), of [its long
 press](#the-apple-tvs-long-press-1545-1559), of [the same in its
-Queue](#the-apple-tvs-long-press-in-the-queue-1560-1566) and of [the decades over a list by
-year](#the-apple-tvs-decades-1567-1571) say what to look for.
+Queue](#the-apple-tvs-long-press-in-the-queue-1560-1566), of [the decades over a list by
+year](#the-apple-tvs-decades-1567-1571) and of [adding to a playlist](#the-apple-tvs-add-to-a-playlist-1572-1586) say what to look for.
 
 The app talks only to deadwax, never to Navidrome, through deadwax's own routes, so the phone never
 needs the Navidrome account deadwax itself uses. With logins on, you sign in with your own Navidrome
@@ -13925,7 +13926,9 @@ say if it isn't what you want.
 deadwax for Apple TV from the build where **Select** held down on a song, an album or a playlist opens what can be done with it, with
 any deadwax 3.0 or later. **Not verified anywhere yet, and nobody has seen any of it, nor any Apple TV screen before it.** Built from
 two drawings you haven't approved yet: say if it isn't what you want. The first check decides the rest: whether tvOS tells the app
-that Select is being held is known only from an Apple TV.
+that Select is being held is known only from an Apple TV. From the build with [adding to a
+playlist](#the-apple-tvs-add-to-a-playlist-1572-1586), **Add to a Playlist…** is straight after **Add to Queue** wherever these say there
+is one, and dim whenever it is.
 
 - **1545 It opens.** **Not done yet - nobody has seen this.** On an album's page hold **Select** down on a song and count to two before
   you let go: a panel opens under the song while you are still holding, with the song's name on it, and nothing plays. Let go: the
@@ -13981,8 +13984,8 @@ approved yet: say if it isn't what you want. If 1545 found that holding does not
 - **1562 Remove.** **Not done yet - nobody has seen this.** Remove a song: its row goes, the music doesn't stop, and the remote is on
   the song that was under it, so you can hold again and remove that one too. Remove the last of the list: the remote is on the
   one above it. In a song's last few seconds the row may stay until the next song begins: that is right too.
-- **1563 History.** **Not done yet - nobody has seen this.** Press **History** and hold Select on a song: **Add to Queue** alone. Press
-  it: "Added to Queue:" and the song under the name of the song playing, and it is in the Queue after what you had added before
+- **1563 History.** **Not done yet - nobody has seen this.** Press **History** and hold Select on a song: **Add to Queue** alone (and, from the
+  build with [that](#the-apple-tvs-add-to-a-playlist-1572-1586), **Add to a Playlist…**). Press Add to Queue: "Added to Queue:" and the song under the name of the song playing, and it is in the Queue after what you had added before
   it. Try one from further down that you played on your phone.
 - **1564 The song ending meanwhile.** **Not done yet - nobody has seen this.** Near the end of a song hold Select on the next one and
   leave its choices open: as it begins to play they close by themselves, and the remote is on it, at the top.
@@ -14009,6 +14012,53 @@ yet: say if it isn't what you want. With fifty albums or more. If 1528 to 1532 f
   the remote is on the decade the covers are at, and down again goes back into the covers where they were. Among albums with no
   year, at the foot of the list, it is the last decade, once they fill the top row.
 - **1571 VoiceOver on them.** **Not done yet - nobody has seen this.** With VoiceOver on, "1990" says "Jump to the 1990s".
+
+#### The Apple TV's Add to a Playlist (1572-1586)
+
+deadwax for Apple TV from the build where **Select** held down on a song has **Add to a Playlist…**, with any deadwax 3.0 or later.
+**Not verified anywhere yet, and nobody has seen any of it, nor any Apple TV screen before it.** Built from two drawings you haven't
+approved yet: say if it isn't what you want. If 1545 found that holding does nothing, these can wait. The songs are really added, and
+only a phone, the Mac or the web takes them out again: a playlist made for trying it on is best.
+
+- **1572 It is there.** **Not done yet - nobody has seen this.** Hold Select on a song: **Add to a Playlist…** is straight under **Add to
+  Queue**. So it is on a cover in **Albums**, on a playlist in **Playlists** and on a song in the Queue's **History**; a song
+  still to come in the Queue hasn't got it.
+- **1573 The list.** **Not done yet - nobody has seen this.** Press it: in the same panel, "Add to a Playlist" over the song and its
+  artist, then your playlists, the one changed last at the top, each with how many songs it has at the right. The remote is on
+  the first. One somebody shared with you, or one made from a file, isn't among them.
+- **1574 Adding a song.** **Not done yet - nobody has seen this.** Press a playlist: "Adding…" stands where its count was, for a moment, then the
+  panel closes, the remote is on the song you held, and the page says "Added", the song and "to" the playlist, in its quiet colour.
+  On your phone the song is the last of that playlist.
+- **1575 An album, and a playlist.** **Not done yet - nobody has seen this.** The same from a cover: all its songs go in, in order, and
+  the page says how many.
+- **1576 A press too many.** **Not done yet - nobody has seen this.** On **Add to a Playlist…** press Select twice, quickly: the list opens
+  and nothing is added. For less than half a second it takes no press. If it ever ignores one you meant, say so.
+- **1577 One that is there already.** **Not done yet - nobody has seen this.** Add the same song to the same playlist again: the panel says
+  it is in it already, with **Add It Again** and **Cancel**, the remote on Cancel. Press it: the list again, the remote on that
+  playlist. Add It Again adds it a second time.
+- **1578 Some of an album.** **Not done yet - nobody has seen this.** Add an album to a playlist that has two of its songs: "2 of these"
+  and how many, **Add Them All** and **Skip Those 2**, the remote on the second. Press it: the rest are added, and the page says
+  so and that two were in it already.
+- **1579 Back.** **Not done yet - nobody has seen this.** From the question Back is the list; from the list it is the choices, the remote on
+  **Add to a Playlist…**; from those, the page. Nothing was added.
+- **1580 More than eight.** (Only with more than eight playlists of your own.) **Not done yet - nobody has seen this.** The list scrolls inside
+  the panel as you go down it, and the panel grows no taller. From one far down that has the song already, Cancel in the question
+  comes back to that one.
+- **1581 One changed meanwhile.** (The Apple TV and a phone.) **Not done yet - nobody has seen this.** On the phone add a song to a playlist
+  that is low in the Apple TV's list, then open the list there: no row moves while you look at it. Open it again: that one is first.
+- **1582 On the playlist's own page.** **Not done yet - nobody has seen this.** Open a playlist of yours, hold Select on one of its songs
+  and add it to that same playlist, with Add It Again. The page keeps its place; go up to **Play**, and the song is at its end too.
+- **1583 Off the network.** **Not done yet - nobody has seen this.** With the list open take the Apple TV off its network: in a while the panel
+  says why under its name, the playlists dim, and a press on one does nothing. Put it back: they are as they were.
+- **1584 VoiceOver, and the quiet screen.** **Not done yet - nobody has seen this.** With VoiceOver on, a song has "Add to a Playlist" among its
+  actions, which opens the list; the question is spoken as it comes. And with the list open over **History** the screen doesn't go quiet.
+- **1585 What isn't there.** **Not done yet - nobody has seen this.** There is no New Playlist on the Apple TV, and nothing there takes a song out, renames or deletes. With
+  no playlist of your own the panel says "No playlists yet. Make one on your phone or your Mac." You asked for listening only:
+  that adding a song to a playlist is part of listening, and the rest isn't, is our reading of that. Say if you'd have it otherwise.
+- **1586 The phones and the Mac are as they were.** (All three.) **Not done yet - nobody has seen this.** What adds to a playlist on them was
+  moved, as it stood, to where the Apple TV can use it too. After their next build: add a song to a playlist from its
+  **•••**; add it to the same one again and answer the question; and make a **New Playlist…** with a song. On the Mac add one by a
+  right-click too. On Green Anole, then on Ethan's phone (or "not done yet"), then the Mac.
 
 ## What it can't do yet
 

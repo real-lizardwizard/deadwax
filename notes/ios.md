@@ -47253,3 +47253,38 @@ playing: nothing. App Design's rulings of 26 Dec, late (tvos-t6-rulings.md); the
 
 **NOT verified**: nothing here has been seen on an Apple TV (docs/ios.md, checks 1560-1566). Least sure: that the remote lands on the
 row after as the one it was on goes, in the same moment.
+
+### Add to a Playlist (T7, 27 Dec)
+
+ios/TV/TVPlaylistPick.swift, over the phone's PlaylistPickerModel and Core's TVPlaylistRows (TVLongPress.swift). James asked for
+listening only; that adding to a playlist is a listener's act, and making, editing and deleting one isn't, is App Design's reading, his to
+overrule. The start note and its rulings: deadwax-plans/tvos-t7-start-note.md and tvos-t7-answers.md; the drawings are tvPlaylistPick
+and tvPlaylistAsk.dc.html, **not approved**.
+
+- **One panel, three stages**: the choices, the list, the question. The stage is TVOpened's (`adding`, the picker's model, and its
+  `question`), so Now Playing stays as it is, the held row stays lit and a row that goes takes all three alike. Back is one method.
+- **PlaylistPickerModel moved** from App/Playlists/PlaylistPicker.swift to App/Models, whole and unchanged (ruling 11), the TV's target
+  not taking the first folder: one write at a time (`writes`), `.ask` first, a new person's answer dropped and what is said of each are
+  written once. Its `making` and `make(name:)` came along, unused here.
+- **Drawn or said, never both.** `shown` goes false as the panel starts to close, not once it is gone, and as the list is left for the
+  choices. An add that is out is never called off: it is the player's notice then, "Nothing added - some are in ... already" too.
+- **No row drawn moves** (`TVPlaylistRows.answered`). The list is asked for again as it opens and its order is by the last change, so one
+  changed on a phone would push the rest down as Select is pressed, and nothing here takes a song out again. A row keeps its place until
+  the list closes, one made since is last, and one gone goes, the remote to the row beside it (`TVChoice.beside`, which takes any key now).
+- **No press for the rows' first 0.4 s** (ruling 12, `TVPlaylistRows.settles`): the Select that opened the list, pressed twice, would add to
+  its first. Counted from when there are rows to press, so again after "Loading", and - ours - as they come back from the question,
+  whose Cancel pressed twice would have asked it again.
+- **The remote rests on the answer that adds nothing twice**, Cancel or Skip, for the same reason.
+- **Always a row for the remote.** The page behind is disabled, so with none Back would be tvOS's and leave the app: "Loading", Try Again
+  and the sentence for no playlists are rows. Pressed, the first does nothing and the last goes back.
+- **While an add is out** its row says "Adding…" in the count's place, in the question at the right of the answer; the others are dim and
+  still stops, refused by a guard. Disabled, tvOS would move the remote off one.
+- **Eight rows at most, then it scrolls.** Under a row there is seldom room for that many: Core's TVMenuPlace puts the panel over the row,
+  or as high as the page allows and over the row's right end. Its rows have a `.focused` each, which a list of hundreds couldn't bear
+  (above): nobody has that many playlists.
+- **A playlist's own page** hears of an add to it as the phone's does (`lastChange`, `changedHere`), its songs held under the remote until it
+  is on Play or Shuffle.
+- **New words**: "No playlists yet. Make one on your phone or your Mac." The rest are the phone's.
+
+**NOT verified**: nothing here has been seen on an Apple TV (docs/ios.md, checks 1572-1586). Least sure: that the remote goes to the
+first playlist, to Cancel and back again as one stage takes another's place; and how the scroll view follows it.
