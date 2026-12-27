@@ -100,7 +100,9 @@ ten seconds, only the cover, the song's name and, with synced lyrics, the line b
 it plays, with nothing dropped. **Info**, beside them, says what the file is, who wrote the song and who played on it, for you
 to go down and read. What you play there joins your play history, and History goes on back through everything you
 have played, on any of your devices. **Search** looks through what **Albums** shows: your library, or everyone's on **All**; it
-finds nothing you'd still have to get. **Settings** says who is signed in and where, has **Change Address**, **Sign Out** and
+finds nothing you'd still have to get. **Hold Select down** for half a second on a song, an album or a playlist and what can
+be done with it opens beside it: a song's **Add to Queue**, **Start Radio** (where Last.fm is set up), **Go to Album** and
+**Go to Artist**; an album's or a playlist's **Play**, **Shuffle** and **Add to Queue**, and an album's **Go to Artist**. **Settings** says who is signed in and where, has **Change Address**, **Sign Out** and
 **Normalization**, and says what each row is beside it. It opens with
 what you last played on your phone, your Mac or the web, paused where you left it, and they pick up what you played on it.
 Opening an album on it leaves the album's New mark as it was. It comes by TestFlight: its first build, on 25 Dec, was one plain
@@ -111,7 +113,8 @@ Queue](#the-apple-tvs-queue-1451-1457), of [its play history](#the-apple-tvs-pla
 you were](#the-apple-tv-picks-up-where-you-were-1464-1469), of [its lyrics](#the-apple-tvs-lyrics-1470-1485), of [its
 playlists](#the-apple-tvs-playlists-1486-1496), of [its Search](#the-apple-tvs-search-1497-1509), of [its Settings and
 sign-in](#the-apple-tvs-settings-and-sign-in-1510-1527), of [the letters over a long
-list](#the-apple-tvs-letters-1528-1535) and of [its Info](#the-apple-tvs-info-1536-1544) say what to look for.
+list](#the-apple-tvs-letters-1528-1535), of [its Info](#the-apple-tvs-info-1536-1544) and of [its long
+press](#the-apple-tvs-long-press-1545-1559) say what to look for.
 
 The app talks only to deadwax, never to Navidrome, through deadwax's own routes, so the phone never
 needs the Navidrome account deadwax itself uses. With logins on, you sign in with your own Navidrome
@@ -13913,6 +13916,52 @@ say if it isn't what you want.
 - **1544 The phones and the Mac are as they were.** (All three.) **Not done yet - nobody has seen this.** The file that asks for the
   credits moved to another folder, and not a word of it changed. After their next build, a song's Info has its credits as it did.
   On Green Anole, then on Ethan's phone (or "not done yet"), then the Mac.
+
+#### The Apple TV's long press (1545-1559)
+
+deadwax for Apple TV from the build where **Select** held down on a song, an album or a playlist opens what can be done with it, with
+any deadwax 3.0 or later. **Not verified anywhere yet, and nobody has seen any of it, nor any Apple TV screen before it.** Built from
+two drawings you haven't approved yet: say if it isn't what you want. The first check decides the rest: whether tvOS tells the app
+that Select is being held is known only from an Apple TV.
+
+- **1545 It opens.** **Not done yet - nobody has seen this.** On an album's page hold **Select** down on a song and count to two before
+  you let go: a panel opens under the song while you are still holding, with the song's name on it, and nothing plays. Let go: the
+  remote is on **Add to Queue**. If nothing opens, or the song plays as you let go, or a choice is pressed as you let go, say
+  which: that is all we need to know.
+- **1546 A short press is as it was.** **Not done yet - nobody has seen this.** Press Select on a song, an album and a playlist as
+  you always do: the song plays, the pages open, as quickly as before.
+- **1547 How it looks.** **Not done yet - nobody has seen this.** The page behind is dim, all but the song or the cover you held, which
+  has no outline while the panel is open. A song's panel is under it at its right end, or over it near the foot of the screen; a
+  cover's is beside it, on its right, and on its left for the last two of a row.
+- **1548 Back.** **Not done yet - nobody has seen this.** With the panel open press Back: it closes, nothing else happens, and the
+  remote is on what you held. The same on a song far down a long list, whose place on the screen doesn't move.
+- **1549 Add to Queue.** **Not done yet - nobody has seen this.** With an album playing, add a song from another: you stay on the page,
+  it says "Added to Queue:" and the song's name under the cover, in the page's quiet colour, not amber, and the song is in the
+  **Queue** after what you had added before it. With an album played to its very end, it starts to play, and says the same.
+  With one paused it is added and nothing starts.
+- **1550 On an artist's page.** **Not done yet - nobody has seen this.** Add one of their **Top Songs**: the same words are at the foot
+  of the screen, over the page and not moving with it, and go by themselves in a moment.
+- **1551 Start Radio.** **Not done yet - nobody has seen this.** With Last.fm set up, a song has it: press it and Now Playing opens on a
+  radio of songs like that one. Without Last.fm it isn't there.
+- **1552 Go to Album and Go to Artist.** **Not done yet - nobody has seen this.** On a song in **Search** or in a playlist: each opens
+  that page, and Back from it is the song you held. A song on its own album's page has no Go to Album, and one on its artist's page no
+  Go to Artist.
+- **1553 An album.** **Not done yet - nobody has seen this.** Hold Select on a cover in **Albums**: **Play**, **Shuffle**, **Add to
+  Queue** and **Go to Artist**. Play and Shuffle open Now Playing. For a moment the first three can be dim, while its songs are on
+  their way: the remote can stand on one, and a press on it does nothing, then or a moment later.
+- **1554 Everywhere it should be.** **Not done yet - nobody has seen this.** Home's rows, an artist's albums, Search's albums and songs,
+  and the covers in **Playlists** (Play, Shuffle and Add to Queue). An album pinned on Home may have only the first three at once,
+  and Go to Artist under them a moment later. An artist's picture, the keys of Now Playing and Settings have nothing to hold.
+- **1555 An empty playlist, and one that is gone.** **Not done yet - nobody has seen this.** Hold Select on a playlist with nothing in
+  it: under its name it says so, and the three stay dim.
+- **1556 Off the network.** **Not done yet - nobody has seen this.** Take the Apple TV off its network for a minute: a song in **Search** or a
+  playlist has only Go to Album and Go to Artist. An album's Play, Shuffle and Add to Queue are dim, with why under its name.
+- **1557 A long list is as quick as it was.** **Not done yet - nobody has seen this.** Run down **Albums** and a long playlist: no
+  slower than before this build. Then hold Select on a few of them, and run down it again.
+- **1558 VoiceOver.** **Not done yet - nobody has seen this.** With VoiceOver on, a song and a cover offer the same choices as actions,
+  and an opened panel is spoken by the name of the song or the album.
+- **1559 What Automatic says.** **Not done yet - nobody has seen this.** In **Settings**, **Normalization** on Automatic speaks of "a song
+  you add with Add to Queue" again, as on your phone: there was nothing to add one with here until now.
 
 ## What it can't do yet
 

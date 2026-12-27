@@ -47061,7 +47061,7 @@ are tvSettings.dc.html and tvSignIn.dc.html.
   the phone's where it has them, all of them Core's. A row's words are also its accessibility hint.
 - **Normalization** is the phone's four in its order, Select going round, set by PlayerModel's own setter: from the next thing
   played, the song playing left alone. One sentence isn't the phone's whole: Automatic's names a song added with Add to Queue,
-  which a TV has no button for, so that clause is dropped (`TVWords.levels`, a test holding the other three to the phone's).
+  which a TV has no button for, so that clause was dropped - until T6, whose long press has one.
 - **Change Address keeps you.** A sign-in still good opens the app as whose it is, whatever name is typed: the press's check gets a
   200, not an ask, so nothing may be sent. Said beside the row (the review): to sign in as somebody else, sign out first.
 - **Sign Out asks**, at the right in the words' place, the remote on Cancel: an address and a password are slow to type back.
@@ -47151,3 +47151,48 @@ tvNowPlayingInfo.dc.html, **which James has not approved**: built on his "keep b
 
 **NOT verified**: nothing here has been seen on an Apple TV (docs/ios.md, checks 1536-1544). Least sure: that the heading over the
 first fact is in view when the remote comes back up to it, and that ten seconds is long enough to read a long one.
+
+## The Apple TV, a long press (26 Dec)
+
+T6, slice A: songs, albums and playlists. ios/TV/TVChoices.swift over Core's TVLongPress.swift. The start note and App Design's seven
+rulings are deadwax-plans/tvos-t6-start-note.md and tvos-t6-rulings.md; the drawings are tvSongMenu and tvAlbumMenu.dc.html, **which
+James has not approved**: built on his "dont stop, just keep building".
+
+- **By `isPressed`, never a gesture.** A long-press gesture on a tvOS Button can take the short press from it, and `.contextMenu` is the
+  system's own look. The button's style is told as Select goes down and comes up (TVHoldStyle), and Core's `TVHold` says what that
+  makes: open at half a second; the button's action nothing while they are open, whichever side of the let-go tvOS sends it; the
+  choices given the remote only once Select is up, or the let-go would press the first of them. If tvOS tells a style nothing of a
+  hold, nothing opens and the press is as it was: it fails quietly.
+- **The remote goes back before the choices go.** The page behind is disabled while they have the remote, so tvOS would send it
+  wherever it liked as they went - on Home out of the row, whose hold lets go when the remote is on the bar. Closing is: the page
+  enabled, the tile asked to take the remote until it has (50 ms at a time, five at most), the panel gone, and only then the page a
+  choice leads to, so Back from it finds the tile.
+- **A focus of its own only once held.** A `.focused` on each row of a lazy list slows an Apple TV past a few hundred (Apple's forum,
+  thread 785201; TVLetters has the same reason), so a tile gets one as Select is first let go on it, when it has nothing to lose by
+  being made anew.
+- **Asked for as they open.** An album's or a playlist's songs, never as the remote comes by a tile. What was kept is there at once,
+  with deadwax asked behind it as the page asks. Until they come Play, Shuffle and Add to Queue are dim but stops, and a press on
+  one is not remembered.
+- **None goes from under the remote.** Those it opened with stay; Go to Artist comes in as the last when only the album's answer knew
+  the artist (a pin on Home, which keeps no artist's id).
+- **Add to Queue is said even when it began the music.** The phone says nothing then, its mini player being the notice; an album's page
+  here has no bar. The words are the phone's own (`QueuePick.notice`), so nothing new is in Core for it.
+- **The app left with them open closes them** (the review): Home and Playlists let go of the rows they hold while it is away, and the
+  remote in the choices isn't in a row to have them held again.
+- **What the player says: the notice first** (the review). A failure stands until something plays, a notice five seconds, and the
+  failure was drawn over it: added while one stood, a song was never said to be. On all six places that say either.
+- **And amber for a failure alone.** Four pages drew notices in amber too (the album's, the playlist's, the artist's,
+  Now Playing); the bar and the full player's column were quiet already. One view now, TVPlayerSays. The artist's page has no column
+  that stays, so its words are at the screen's foot over the page, on a strip of its ground: that strip isn't drawn anywhere, and is
+  ours, the height of a row over the page's foot. While it is there the page scrolls that much further, so its last line is
+  never under it.
+- **Where the panel goes** is Core's `TVMenuPlace`: the drawings' places, and what they don't draw - over a row near the foot, on the
+  left of the last two tiles of six, never past the page's foot or top.
+- **VoiceOver** has each choice as an action of the row or the tile. One whose songs aren't in hand opens the panel instead, since an
+  action has nothing to wait with.
+- **Automatic's words** in Settings are the phone's whole sentence again (T5 had left out "a song you add with Add to Queue", which a TV
+  couldn't).
+
+**NOT verified**: nothing here has been seen on an Apple TV (docs/ios.md, checks 1545-1559). Least sure, in order: that tvOS tells a
+button's style of a press as long as it lasts; that the let-go doesn't press the first choice; that the remote is back on the tile
+before the panel goes; and that a list of thousands is as quick as it was.
