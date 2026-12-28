@@ -84,8 +84,8 @@ public final class QueueController {
     /// (Q10) Repeat All has gone round to a song on this device, and nothing has been listened to, or pressed, since.
     private var wentRound = false
     /// (Q14) The key of the entry the listener picked, by its own row: Up Next's or a page's. With deadwax out of reach, or Navidrome
-    /// behind it, such a song is stopped on, never passed over (OfflinePlay.after). A key means its entry in this queue alone - every
-    /// new one numbers from nought - so it goes with the queue.
+    /// behind it, such a song is stopped on, never passed over (OfflinePlay.after). A key means its entry in this queue alone - another
+    /// uses the same numbers - so it goes with the queue.
     private var picked: Int?
 
     public init(engine: EngineLink, repeat mode: Repeat = .off, random: @escaping () -> Double = UpNext.systemRandom) {

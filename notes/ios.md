@@ -47675,7 +47675,7 @@ With deadwax out of reach, or Navidrome behind it, a song that isn't here is pas
 - Songs added, removed, moved or shuffled leave it: the queue is the same one, and so are its keys. A row's tap that moved nothing picks nothing, and leaves an earlier pick as it was.
 
 **Who says `picked`**: a song's own row, on the iPhone, the iPad and the Mac. An album's (`AlbumView.play(song:)`, the Mac's table through it), a playlist's (`PlaylistView.play(row:)`, the Mac's the same), Search's (`SearchScreen.tapped`, an artist page's own search with it), the phone's Top Songs (`TopSongRow`), and the Mac's
-Top Songs and Most Played (`ArtistView.playTop`, `playMost`). Never a page's Play or Shuffle, whose index may be the same, nor Start Radio. `test_a_songs_own_row_says_it_was_picked_and_nothing_else_does` lists every play there is, so a new row has to be put there. The Apple TV stops at such a song already, picked or not, so its pages say nothing.
+Top Songs and Most Played (`ArtistView.playTop`, `playMost`). Never a page's Play or Shuffle, whose index may be the same, nor Start Radio. `test_a_songs_own_row_says_it_was_picked_and_nothing_else_does` lists every play of an album's or a list's songs there is, so a new row has to be put there. The Apple TV stops at such a song already, picked or not, so its pages say nothing.
 
 **What somebody would notice**: with Navidrome down, a song tapped that isn't here stops with "Your music isn't available right now", where another song played. Not once deadwax itself is known to be out of reach: such a row is dimmed then, and does nothing. In the moment before that is known, it stops too.
 

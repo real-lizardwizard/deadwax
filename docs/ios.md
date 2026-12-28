@@ -5507,7 +5507,7 @@ answering, **Try Again**. It goes by itself once deadwax answers.
   another song played.) **Navidrome frozen** rather than
   down, so that it answers nothing at all, is the same from a build a little later, where it went through the queue a
   song at a time. The first song is waited for up to 45 seconds, in silence, and with nothing after it that's here the
-  player stops. Otherwise it tries the next song too, up to 20 seconds more, and then goes on to the one that's here. A
+  player stops. Otherwise, unless you tapped that song yourself, it tries the next song too, up to 20 seconds more, and then goes on to the one that's here. A
   song that is only very slow to start can be passed over or stopped at like this: press Play to ask again.
 - **Covers**: a downloaded album's is on the phone. Any other album's shows only if it was on screen
   a moment ago; otherwise it's an empty square until deadwax is back.

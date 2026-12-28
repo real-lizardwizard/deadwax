@@ -223,7 +223,7 @@ extension NavidromeGate {
 
 /// The player while deadwax can't be reached (spec 7.3): a song not on this phone is never asked for again - nothing
 /// would answer - but passed over at once to the next song that is here; with no song here still to come, or for the
-/// song the listener chose in Up Next, the player stops on it, paused, and says why (`DownloadWords.stoppedNotHere`).
+/// song the listener chose by its own row, the player stops on it, paused, and says why (`DownloadWords.stoppedNotHere`).
 /// Play then asks for it again: from the stream if deadwax answers by then, else the same line.
 ///
 /// Not a `PlayerWords.Failure`: those are the audio engine's own kinds, by their raw values; this is the app's knowing

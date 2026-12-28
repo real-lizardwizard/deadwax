@@ -183,7 +183,10 @@ def test_a_songs_own_row_says_it_was_picked_and_nothing_else_does():
     found = {}
     for folder in ("App", "TV", "TVShelf"):
         for path in sorted((REPO / "ios" / folder).rglob("*.swift")):
-            plays = [flat(at) for at in re.findall(r"(?<!func )\bplay\((?:songs|playlist):[^\n{}]*?(\bat: [^\n]*)\)", code(path))]
+            text = code(path)
+            plays = [flat(at) for at in re.findall(r"(?<!func )\bplay\((?:songs|playlist):[^\n{}]*?(\bat: [^\n]*)\)", text)]
+            #? one written over two lines, or with a closure in it, isn't read above: it has to be seen here at least
+            assert len(re.findall(r"(?<!func )\bplay\(\s*(?:songs|playlist):", text)) == len(plays), path.name
             if plays:
                 found[path.relative_to(REPO / "ios").as_posix()] = plays
     assert found == PLAYS

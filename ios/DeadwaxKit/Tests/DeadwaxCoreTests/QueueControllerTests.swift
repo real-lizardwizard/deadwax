@@ -1291,6 +1291,8 @@ private extension QueueController {
         #expect(told == [.stop, .stop], "a row to come, skipped to")
         #expect(player.jumpTo(key: player.key(at: 2)))
         #expect(told == [.stop, .stop, .stop], "a row of History")
+        // songs added go after the row tapped, an edit; refused, the queue is played afresh
+        player.playNext([simTrack("x")])
         engine.seeking = true
         #expect(player.jumpTo(key: player.key("5")) && engine.log.last == "play 4")
         #expect(told == [.stop, .stop, .stop, .stop], "a row to come, played afresh")
@@ -1298,10 +1300,11 @@ private extension QueueController {
         #expect(told == [.stop, .stop, .stop, .stop, .stop] && engine.current == "old", "an older song")
     }
 
-    /// A tap that moved nothing picks nothing.
+    /// A tap that moved nothing picks nothing, and leaves an earlier pick as it was.
     @Test func aRowThatIsGonePicksNothing() {
         let (player, _) = rig()
-        player.playTracks(simAlbum(6), start: 0)
+        player.playTracks(simAlbum(6), start: 2, picked: true)
+        #expect(!player.jumpTo(key: 99) && lost(player) == .stop)
         #expect(!player.jumpTo(key: 99) && lost(player) == .skip)
     }
 }
