@@ -5497,7 +5497,8 @@ answering, **Try Again**. It goes by itself once deadwax answers.
   this phone - it plays once deadwax is back." Play tries it again. With **Repeat All** on, the songs of the list that are
   here count too, though they come before it: the music goes round to them (App 0.13, a build after 28 Dec; nobody has seen it yet). A
   short drop can do that as well, and the place you were at is gone from the player then: the song you lost comes again
-  further down the Queue - shuffled, perhaps not until the time round after. Songs you added by hand wait, next in line. With deadwax there but **Navidrome
+  further down the Queue - shuffled, perhaps not until the time round after. Songs you added by hand wait, next in line, each tried after every song
+  that plays - with only Navidrome down, a few seconds of silence each time. With deadwax there but **Navidrome
   behind it down**, it's the same, once a song has failed twice and deadwax says so: on to the next song
   that's here, or stopped on this one, paused: "Your music isn't available right now." Nothing starts by itself when
   Navidrome is back. (App 0.13, a build after 28 Dec; nobody has seen it yet.) **Navidrome frozen** rather than

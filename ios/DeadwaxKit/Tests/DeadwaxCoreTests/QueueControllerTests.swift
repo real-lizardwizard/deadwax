@@ -1008,6 +1008,36 @@ private extension QueueController {
         #expect(player.queue.current?.id == "x" && player.skipFailed(toOneHere: here) == 2)
         #expect(player.queue.current?.id == "2" && player.after == ["x", "y", "3", "4", "5", "6"])
         #expect(Set(player.queue.upNext?.marks.map(\.key) ?? []).count == player.queue.tracks.count && engine.ids == player.queue.ids)
+        // deadwax back: they play in the order they were added, once each, and the list goes on after them
+        for song in ["x", "y", "3"] {
+            player.tick(heard: 5)
+            engine.join()
+            player.engineChanged()
+            #expect(player.queue.current?.id == song)
+        }
+        #expect(player.after == ["4", "5", "6"] && player.queue.ids.filter { $0 == "x" || $0 == "y" } == ["x", "y"])
+    }
+
+    /// (Q10-14) None of the list here: stopped at once, and nothing added.
+    @Test func withNoneHereItStopsAtOnce() {
+        let (player, engine) = rig(.all)
+        player.playTracks(simAlbum(6), start: 2)
+        let was = player.queue
+        #expect(!player.hasOneHere(on()) && player.skipFailed(toOneHere: on()) == nil)
+        #expect(player.queue == was && !player.intendsToPlay && engine.log == ["play 2"])
+    }
+
+    /// (Q10-14) The Apple TV waits at the song deadwax was lost on: asking whether there is one to go on to adds nothing.
+    @Test func theAppleTVAddsNothing() {
+        let (player, engine) = rig(.all)
+        player.playTracks(simAlbum(6), start: 2)
+        let was = player.queue
+        for device in Device.allCases {
+            let after = OfflinePlay.after(intendsToPlay: player.intendsToPlay, hereAfter: player.hasOneHere(on("1")), chosen: false,
+                                          device: device)
+            #expect(after == (device == .tv ? .stop : .skip))
+        }
+        #expect(player.queue == was && engine.log == ["play 2"])
     }
 
     /// A long list with two songs here, hours out of reach: the queue is what was played, and one time round.
