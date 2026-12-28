@@ -14278,6 +14278,18 @@ check for that: nobody can make iOS refuse on purpose.
   downloaded. Turn on **Airplane Mode** and press **Next** until Now Playing says "Not on this phone - it plays once deadwax is back." Drag the scrubber a little way along. Turn **Airplane Mode** off,
   wait half a minute and press **Play**: the song plays from there, and that line goes. If it says it again instead, deadwax wasn't back yet: wait, drag the scrubber again, then press **Play**.
 
+#### Remove in a song's last seconds (1639, 1640)
+
+In a song's last two seconds the next one is on its way out already, so a change to what comes next waits for it to begin. Removing a song straight
+after one of two such changes, **Play Next** by its row on the Apple TV or turning **Shuffle** off, did nothing: the song still played. Now it's gone. App 0.13 (a build after
+28 Dec), any deadwax. **Not verified anywhere yet.** Both are tricky to time, so skip them if you like. The pause gives you all the time you need for the second half.
+
+- **1639 Play Next, then Remove.** (The Apple TV.) **Not done yet - nobody has seen this.** Play an album and move to a song's last ten seconds. Open **Queue**, hold **Select** on a song further down until its
+  choices open, and in the song's last two seconds press **Play Next**, then **Play/Pause** on the remote at once. The song is still where it was. Hold it again and press **Remove**: it goes. Press
+  **Play/Pause** and listen on: that song isn't played. If the next song had begun before you paused, start again.
+- **1640 Shuffle off, then remove a song.** (A phone or the Mac.) **Not done yet.** Shuffle an album, open **Up Next**, and in a song's last two seconds turn **Shuffle** off, then pause at once. Remove a song
+  from the list: it goes. Press **Play** and listen on: that song isn't played. If the next song had begun before you paused, start again.
+
 ## What it can't do yet
 
 These are the web app's for now - open deadwax's address in a browser for them, since nothing in the app takes you

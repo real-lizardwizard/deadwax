@@ -293,7 +293,15 @@ public final class QueueController {
     }
 
     public func moveInQueue(key: Int, to: Int) { edit { movedKey($0, key, to: to) } }
-    public func removeFromQueue(key: Int) { edit { withoutKey($0, key) } }
+    /// An Up Next row out, by the key it is drawn under: an edit as any is - unless a change held gives its song another key (Play
+    /// Next by its row, Shuffle off), and there would be nothing under this one to take out. Then it goes ahead of that change.
+    public func removeFromQueue(key: Int) {
+        catchUp()
+        func has(_ queue: UpNextQueue) -> Bool { queue.upNext?.marks.contains { $0.key == key } ?? false }
+        guard let held = heldEdit, has(queue), !has(held(queue)) else { return apply { withoutKey($0, key) } }
+        heldEdit = { held(withoutKey($0, key)) }
+        runHeld()
+    }
 
     /// (The Apple TV's long press, T6; nothing of the phone's or the Mac's) An Up Next row to straight after the song playing
     /// (toNext) - one edit, held for the join in a song's last moments as any is. False when it no longer waits: it has begun to play,

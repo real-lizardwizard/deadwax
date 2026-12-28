@@ -47231,8 +47231,8 @@ playing: nothing. App Design's rulings of 26 Dec, late (tvos-t6-rulings.md); the
   is taken out and queued again as Play Next queues (`withoutKey`, then `withNext`). **One edit, not two**, from the review: in a
   song's last ~2.5 s, or paused there, an edit is held for the join and the row stays where it was, so a second Play Next on it, by
   two calls looking at the queue as drawn, queued the song twice. It answers whether the row still waited, a held edit counted, and
-  "Playing next" is said only then. **Left**: Remove on a row just played next in those seconds does nothing - its key is a new one -
-  though VoiceOver says "removed"; after the join it can be removed as any.
+  "Playing next" is said only then. Remove on a row just played next in those seconds did nothing, its key being a new one, though
+  VoiceOver said "removed": put right since ("Remove behind a held change (28 Dec)").
 - **The row goes from under the remote, so the remote goes first**: to the row after it, or the one before with none after, or the
   song playing (Core's `TVChoice.beside`), for both choices. It doesn't follow the song to the top: several can be moved or
   removed one after another. By the queue as it is as the choice is done, since a song may have begun to play while they were open, and
@@ -47606,3 +47606,18 @@ nothing: the wish to play is dropped and the failure's words stay up. A song sti
 Left: the web's player, the same fault, and a shorter ping on the server, which would do it for the web as well. Both are James's to ask for.
 
 **NOT verified**: seen nowhere, and there is no check, since none could be made without stopping a Navidrome (Q12-7). The times are read from the code, never measured. Least sure: whether iOS ever puts the app to sleep inside the 1.5 s.
+
+## Remove behind a held change (28 Dec)
+
+App Design's queue, Q13 (the trace, deadwax-plans/q13-remove-just-played-next-trace.md; rulings Q13-1 to Q13-5), in place of ruling 9 of the Apple TV's long press.
+
+In a song's last ~2.5 s the next one is on a player node, so an edit that would change it is held for the join, and edits made meanwhile are composed behind it (D4). Two held edits give a row's song another key: Play Next by its row (`toNext`, the Apple TV's), and
+Shuffle off, all of the list's (`withShuffle`: the phone's and the Mac's too). The row stays drawn under its old key, so Remove went in behind with a key there was nothing under: the song played, and on the Apple TV VoiceOver had said it was removed.
+
+- **`QueueController.removeFromQueue(key:)` alone**: with a change held, the key in the queue as it stands and gone once that change is made, the removal goes **ahead** of it, and the engine is offered the whole. After Play Next by its row that leaves nothing of the
+  held change (`toNext` finds no such row), so the row goes at once; after Shuffle off it goes as the next song begins, with Shuffle's own change (`withoutKey` notes the song as left out of its round, which Shuffle off reads).
+- **Behind, as before, in every other case**: a drag counts places with the row there, and its key is the same after.
+- **Paused**: a pause empties the engine's lanes, so an edit made while paused is taken at once and there is no fault. One held already stays held (only a playing tick makes it), and Remove made it then: the row jumped up to Playing Next.
+- **A drag held behind such a change** finds no row under the old key after Shuffle off, as before.
+
+**NOT verified**: seen nowhere (checks 1639 and 1640, both tricky to time).

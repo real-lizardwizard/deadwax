@@ -210,6 +210,62 @@ private extension QueueController {
         #expect(!player.moveToNext(key: second))
     }
 
+    /// (Q13) Then taken out, by the key its row is still drawn under, though it has another once the change held is made: gone at
+    /// once, and nothing left to wait for the join.
+    @Test func aRowPlayedNextInASongsLastSecondsThenRemovedIsGone() {
+        let (player, engine) = rig()
+        player.playTracks(simAlbum(4), start: 0)
+        engine.nextScheduled = true
+        let fourth = player.key("4")
+        #expect(player.moveToNext(key: fourth) && player.holdsAnEdit)
+        player.removeFromQueue(key: fourth)
+        #expect(player.after == ["2", "3"] && engine.ids == ["1", "2", "3"] && !player.holdsAnEdit)
+        engine.join()
+        player.engineChanged()
+        #expect(player.queue.current?.id == "2" && player.after == ["3"] && !player.queue.ids.contains("4"))
+    }
+
+    /// (Q13) Shuffle turned off there gives every song still to come another key. The row goes with Shuffle's own change, at the join.
+    @Test func aRowRemovedAfterShuffleOffInASongsLastSecondsIsGone() {
+        /// Shuffled, Shuffle off with the next song scheduled, the row of `gone` out (nil: none), the next song begun.
+        func played(without gone: String?) -> QueueController {
+            let (player, engine) = rig(seed: 4)
+            player.playTracks(simAlbum(8), start: 0, shuffle: true)
+            engine.nextScheduled = true
+            player.setShuffle(false)
+            #expect(player.holdsAnEdit && player.shuffle)
+            if let gone {
+                player.removeFromQueue(key: player.key(gone))
+                #expect(player.holdsAnEdit)
+            }
+            engine.join()
+            player.engineChanged()
+            #expect(!player.holdsAnEdit && !player.shuffle)
+            return player
+        }
+        let kept = played(without: nil)
+        guard let gone = kept.after.last, let playing = kept.queue.current?.id else {
+            Issue.record("nothing left to come once the next song began: another seed")
+            return
+        }
+        let left = played(without: gone)
+        #expect(left.queue.current?.id == playing && left.after == Array(kept.after.dropLast()))
+        #expect(!left.queue.ids.contains(gone))
+    }
+
+    /// (Q13) A change held that keeps the row's key is made first, as it always was: a drag's place is counted with the row there.
+    @Test func aRowRemovedBehindADragHeldLeavesTheDragWhereItWas() {
+        let (player, engine) = rig()
+        player.playTracks(simAlbum(6), start: 0)
+        engine.nextScheduled = true
+        player.moveInQueue(key: player.key("6"), to: 0)
+        player.removeFromQueue(key: player.key("3"))
+        #expect(player.holdsAnEdit && player.after == ["2", "3", "4", "5", "6"])
+        engine.join()
+        player.engineChanged()
+        #expect(player.queue.current?.id == "2" && player.after == ["6", "4", "5"] && !player.holdsAnEdit)
+    }
+
     /// Under Repeat One a row is the song and its copies, and the copies of the song playing come before any other.
     @Test func aRowPlayedNextUnderRepeatOneGoesAfterTheCopies() {
         let (player, _) = rig()
