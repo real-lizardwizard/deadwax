@@ -5497,8 +5497,10 @@ answering, **Try Again**. It goes by itself once deadwax answers.
   this phone - it plays once deadwax is back." Play tries it again. With deadwax there but **Navidrome
   behind it down**, it's the same, once a song has failed twice and deadwax says so: on to the next song
   that's here, or stopped on this one, paused: "Your music isn't available right now." Nothing starts by itself when
-  Navidrome is back. (App 0.13, a build after 28 Dec; nobody has seen it yet. A Navidrome that takes more than
-  3 seconds to be given up on, rather than refusing at once, still has the queue gone through song by song.)
+  Navidrome is back. (App 0.13, a build after 28 Dec; nobody has seen it yet.) **Navidrome frozen** rather than
+  down, so that it answers nothing at all, is the same from a build a little later: the first song is waited for up
+  to 45 seconds, in silence, and then the player goes on or stops as above, where it went through the queue a song at
+  a time. A song that is only very slow to start can be taken for it: press Play to ask again.
 - **Covers**: a downloaded album's is on the phone. Any other album's shows only if it was on screen
   a moment ago; otherwise it's an empty square until deadwax is back.
 - **Opening the app** with no network: it opens at once, as last time, onto the strip and Downloaded,
@@ -14365,7 +14367,7 @@ there. Looking after deadwax isn't among them any more: every managing tool is t
 | **"The copy didn't pass its sound check."** | Its last copy failed the sound check, but not three times, so the app tries again the next time it opens - or **Try Again** in Settings > Downloads now. A file that fails three times says "Can't keep this song: the copy on the server is damaged." instead. |
 | Settings > Downloads: **"This phone couldn't read its downloads - close deadwax from the app switcher and open it again."** (on the Mac, **"This Mac couldn't read its downloads - quit deadwax and open it again."**) | Downloads are off until the app opens again; nothing is deleted, and downloaded songs stream meanwhile. If it lasts, the phone (or the Mac) may be nearly full. |
 | **"Not on this phone - it plays once deadwax is back."** | The song isn't downloaded and deadwax can't be reached. Download what you want offline before you go. |
-| The player stopped on a song: **"Your music isn't available right now"** | deadwax is there but Navidrome behind it is down. Once it's back, press Play. Songs on this phone (or this Mac) still play. |
+| The player stopped on a song: **"Your music isn't available right now"** | deadwax is there but Navidrome behind it is down, or isn't answering. Once it's back, press Play. Songs on this phone (or this Mac) still play. |
 | The beep album isn't found | Make it with `make-test-album.py` into your music library (see "What you need"), let Navidrome scan it, then Check again in Settings > This Phone > Debug (an admin's). |
 | **"Untrusted Developer"** when opening the app | The iPhone's Settings > General > VPN & Device Management > your Apple ID > Trust. |
 | The app won't open at all after a week | The free install ran out. Run `install.sh` again: nothing on the phone is lost. |

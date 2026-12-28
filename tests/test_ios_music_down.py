@@ -31,7 +31,7 @@ def test_core_says_what_to_do_about_every_failure():
 def test_the_ask_is_one_and_any_action_calls_it_off():
     ask = flat(member(PLAYER, "private func askMusic(_ failure: PlayerWords.Failure, of key: Int) {"))
     assert ask.endswith(
-        "let answer = await client?.musicStatus() guard let self, !Task.isCancelled else { return } self.cancelRetry() "
+        "let answer = await client?.musicStatus() ?? .other guard let self, !Task.isCancelled else { return } self.cancelRetry() "
         "guard self.heardEntry == key, let controller = self.controller, controller.intendsToPlay else { return } "
         "if MusicDown.tooLate(after: Monotonic.seconds() - since) { return controller.intendsToPlay = false } "
         "self.after(MusicDown.after(asking: answer), failure, of: key, controller) }")
@@ -43,6 +43,17 @@ def test_the_ask_is_one_and_any_action_calls_it_off():
     assert "case .playing: retrying = false musicDown.over()" in flat(PLAYER)
     assert "sleptSincePlay = false musicDown.over() link.resume()" in flat(member(PLAYER, "private func playOn() {"))
     assert flat(PLAYER).count("playOn()") == 3
+
+
+def test_a_retry_hours_late_starts_nothing():
+    """Q12-6: the app put to sleep with the retry's 1.5 s out. By a clock that counts the sleep, which asyncAfter's own doesn't."""
+    retry = flat(member(PLAYER, "private func scheduleRetry(of key: Int) {"))
+    assert retry.startswith("private func scheduleRetry(of key: Int) { retryWork?.cancel() let since = Monotonic.seconds() let work = ")
+    late = ("guard self.heardEntry == key, let controller = self.controller, controller.intendsToPlay, let link = self.link else { return } "
+            "if MusicDown.tooLate(after: Monotonic.seconds() - since) { return controller.intendsToPlay = false } ")
+    #? so its words stay up and nothing is asked for: both come after
+    assert late in retry and retry.index("errorLine = nil") > retry.index(late) < retry.index("link.resume()")
+    assert PLAYER.count("MusicDown.tooLate(") == 2 and "ContinuousClock.now" in (APP / "Models" / "PlayerModel+Engine.swift").read_text()
 
 
 def test_no_line_but_a_skips_stands_over_a_song_that_plays():

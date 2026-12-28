@@ -47544,12 +47544,12 @@ fails, which is a join. The rest of the run have none.
 - **Only a song after this one is a way on** (the review's), here and out of reach alike: with Repeat All on, a song before it counted too, but `skipFailed` never adds the next
   round, so the queue was gone through to its last song and stopped there (ruling Q8-10; check 1637). Going round to it is for later.
 - **An answer hours late starts nothing** (the review's, Q8-7): more than 5 s after the ask, the app was put to sleep with it out, so the queue stops at the song (`MusicDown.tooLate`). The
-  retry's 1.5 s has no such guard, as before.
+  retry's 1.5 s has it too since Q12-6.
 - **While it is asked**, Play shows busy with the failure's words, as while a retry waits, and Next, Previous, Pause, a tap or another play call it off.
 - **Nothing starts by itself** when Navidrome is back (Q8-7).
 
-Known, left: deadwax gives Navidrome 10 s to take its connection, so one that hangs rather than refuses (its machine off, not the container) outlasts the 3 s,
-and the songs are passed over as before, only slower. The web's player has the same fault and keeps it (Q8-2).
+Known, left: the web's player has the same fault and keeps it (Q8-2). A Navidrome that hangs outlasted the 3 s, and had the songs passed over as before, only slower: put right
+since ("A Navidrome that hangs, and a retry hours late" below).
 
 **NOT verified**: seen nowhere, and Navidrome being down has no check, since it would ask James to stop Navidrome (Q8-9). Least sure: whether a locked iPhone, its audio stopped, gives
 the app the seconds the ask takes; the 1.5 s before the retry already needed that, and nobody has watched it either.
@@ -47573,3 +47573,36 @@ OfflinePlay.waits). The song then played to its end with why it had stopped over
   `refusalSaid` is that act's own: the song change inside it takes away any other.
 
 **NOT verified**: seen nowhere (check 1638). A refusal has no check, since nobody can make iOS refuse on purpose.
+
+## A Navidrome that hangs, and a retry hours late (28 Dec)
+
+App Design's queue, Q12, after Q8 (the trace, deadwax-plans/q12-hanging-navidrome-trace.md; rulings Q12-1 to Q12-8, q12-q13-rulings.md). James didn't ask for it by
+name. No server change, nothing of the audio engine's.
+
+**The fault.** Q8 asks deadwax about Navidrome after a second 502 or 503, and acts on its plain word alone. A Navidrome that hangs gives neither in time:
+
+- **A. Nothing takes deadwax's connection** (its machine off, packets dropped). deadwax gives up after 10 s, a 502, twice over; then the ask, its own ping waiting the same
+  10 s, outlasts the app's 3. No answer was no word, so the song was passed over: 24.5 s of silence a song, to the queue's end.
+- **B. It takes the connection and says nothing** (paused, its disk stuck). deadwax waits 60 s for a first byte, the app's fetch 20: a failure of the network's with no status, and
+  that was never asked about at all. 41.5 s a song. The Apple TV stopped at the first such song already (OfflinePlay.waits), with the failure's own words.
+
+**Now** (Core's `MusicDown`; the two changes amend Q8-3 and Q8-4):
+
+- The ask is made after a second failure of the network's with no status too.
+- It has three answers. **deadwax's word** (`.said`): down is away, up is the skip there always was. **Silence**, `APIFailure.offline` and `.timeout` and nothing else, is away. **Any
+  other answer** is the skip: `.answered` with any status that isn't the route's 200, a sign-in that has ended (401) among them, `.other` (an answer that can't be read, a
+  certificate's failure), and an ask let go.
+- Silence is right for either of the two: were it deadwax that had gone, `notOnPhone` is what being out of reach does, and "Your music isn't available right now" is as true.
+- So there is one song's silence, 24.5 s in A and 44.5 s in B, less what was fetched ahead while the song before it played. Asking after the first failure would save the second wait, and
+  change what every failure does (Q12-5: not done).
+
+**A known cost** (Q12-4): a Navidrome that is well but so slow that a song fails twice, its ping getting no answer in 3 s, is taken for one that hangs. With logins on a very slow song can do it alone: a login not confirmed
+in the last 5 s has its calls sent one at a time (navidrome_endpoint.py `_gate`), so the ping waits behind the song. Play asks again.
+
+**The retry's turn** (Q12-6). A failed song is asked for again after 1.5 s, by `asyncAfter`, whose clock stops while the device sleeps; and work that came due while the app was put to sleep runs as it wakes. The output is stopped by
+then, so iOS may put the app to sleep in those 1.5 s, and the song would have started by itself, hours later, as the app was opened. By Q8-12's rule and its number (`MusicDown.tooLate`, a clock that counts sleep), such a retry starts
+nothing: the wish to play is dropped and the failure's words stay up. A song still loading isn't open to it: the engine's output runs then. On a Mac `willSleep` calls the retry off already.
+
+Left: the web's player, the same fault, and a shorter ping on the server, which would do it for the web as well. Both are James's to ask for.
+
+**NOT verified**: seen nowhere, and there is no check, since none could be made without stopping a Navidrome (Q12-7). The times are read from the code, never measured. Least sure: whether iOS ever puts the app to sleep inside the 1.5 s.

@@ -1144,7 +1144,7 @@ final class PlayerModel {
     /// A song that won't play (D7): its raw words to Debug, who is signed in asked again (a stream's 401 brings the
     /// sign-in), and then PlayerWords.afterEngineFailure - asked for again once after 1.5 s, passed over to the next
     /// song (its notice where the artist goes, for 5 s), or the queue stopped at it with the words. (28 Dec) Before it is
-    /// passed over for an answer Navidrome being down gives, deadwax is asked whether it is (Core's MusicDown).
+    /// passed over for an answer Navidrome being down gives, or for none, deadwax is asked whether it is (Core's MusicDown).
     private func failed(_ state: EngineState, words: String) {
         lastFailure = words
         guard let controller, let key = state.key, key == heardEntry else { return }
@@ -1202,7 +1202,7 @@ final class PlayerModel {
         let client = server.client
         let since = Monotonic.seconds()
         askingMusic = Task { [weak self] in
-            let answer = await client?.musicStatus()
+            let answer = await client?.musicStatus() ?? .other
             guard let self, !Task.isCancelled else { return }
             self.cancelRetry()
             guard self.heardEntry == key, let controller = self.controller, controller.intendsToPlay else { return }
@@ -1245,16 +1245,19 @@ final class PlayerModel {
     }
 
     /// The song asked for again from where it stopped, after the retry's delay - the same listen - unless the
-    /// listener moved or paused meanwhile.
+    /// listener moved or paused meanwhile, or its turn comes too late.
     private func scheduleRetry(of key: Int) {
         retryWork?.cancel()
+        let since = Monotonic.seconds()
         let work = DispatchWorkItem { [weak self] in
             MainActor.assumeIsolated {
                 guard let self else { return }
                 self.retryWork = nil
                 guard self.retrying else { return }
                 self.retrying = false
-                guard self.heardEntry == key, self.controller?.intendsToPlay == true, let link = self.link else { return }
+                guard self.heardEntry == key, let controller = self.controller, controller.intendsToPlay, let link = self.link else { return }
+                // the app was put to sleep with the retry waiting: its failure stays said, and nothing starts by itself
+                if MusicDown.tooLate(after: Monotonic.seconds() - since) { return controller.intendsToPlay = false }
                 self.reporter.seeked()
                 // asked for again: its words go (the web's reload()); failing again says so again
                 self.errorLine = nil
