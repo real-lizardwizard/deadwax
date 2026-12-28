@@ -47451,8 +47451,9 @@ have's credit and a Similar Artists tile do look, and were wrong only when the l
   The bar is inline from the start, so the page that follows doesn't move.
 - **ArtistView's phone init takes `ownedWaited`** too, or an artist's rows would wait the 1.5 s a second time.
 
-Known, left: a name pressed in Credits over that person's own page, reached from Artists, pushes it a second time, on both devices (Q4-3: Info's guard
-knows only `.mbArtist`), and the other way about, Go to Artist over their page reached from Credits; a page that opened as MBArtistView because the
+Known, left: a name pressed in Credits over that person's own page, reached from Artists, pushed it a second time, on both devices (Q4-3: Info's guard
+knows only `.mbArtist`), and the other way about, Go to Artist over their page reached from Credits - both mended the next day ("An artist's page
+never twice over itself (28 Dec)"); a page that opened as MBArtistView because the
 library was late becomes their own when it is next shown, coming back to it included, and with it go its place and its search's words (Q4-1);
 opened first while out of reach with no list in hand, it can take until the third showing; an MBID in the library that is another artist's, or two of yours carrying one, still gets MusicBrainz's page (Q4-6).
 
@@ -47480,3 +47481,25 @@ drawn only when the list or `/library/owned` isn't in hand, so mostly just after
 
 **NOT verified**: read and tested as rules, not seen on a phone, a Mac or an Apple TV (docs/ios.md, checks 1628-1632). Least sure: that iOS leaves an ask
 hanging in a short drop, and doesn't fail it at once; either way it is asked again.
+
+## An artist's page never twice over itself (28 Dec)
+
+What Q4 left (Q4-3, Q4-8). App Design's queue of 27 Dec, Q5; the trace, deadwax-plans/artist-page-twice-trace.md; rulings Q5-1 to Q5-5,
+q5-q6-rulings.md. An artist's page is known by Navidrome's id or by MusicBrainz's, and Info's guards each compared their own kind alone. A pin
+in the Mac's sidebar did it too: it compared whole routes, and one opened from a list carries what the list knew.
+
+- **Asked once, in navigation** (Q5-1): `AppNavigation.open` and `macOpenPin` ask `sameArtist`, set in DeadwaxApp. No door and no opener changed, Info's guards
+  included, and a door added later is right without asking. It is asked for an artist over an artist alone (Q5-3); unset, never the same.
+- **The opener's own rule** (Q5-2, Core's `ArtistOpen.same`): the MusicBrainz artist is the library artist where `SearchAlbums.libraryArtist` says so, by the list and
+  `/library/owned` as they are in hand at the press. So it says "the same" just where the opener would draw that artist's own page.
+- **With no list in hand** - an artist reached from an album just after the app is opened, since their page doesn't ask for it - the page's own
+  answer says it, where it carries a MusicBrainz id. Only then: with a list, its word is the opener's, and two artists carrying one id open
+  MusicBrainz's page, which is neither's own. What can't be told opens, as before.
+- **A pin's click on the page it is of** stays there, as a playlist's row does.
+
+Known, left (Q5-5): a MusicBrainz page drawn for an artist you have, the library having come late, and still on top when the library has come. Go to Artist
+there closes Now Playing and leaves that page; so does their pin. Coming back to the page puts it right, as it always did. Only the opener telling
+navigation what it drew would mend it, and that wasn't built. There is no check: no way is known to make it happen on purpose.
+
+**NOT verified**: not seen on a phone or a Mac (docs/ios.md, checks 1633-1636). Least sure: that nobody wanted the second page - a press that leaves you where you are
+is quieter than one that slides a page in.

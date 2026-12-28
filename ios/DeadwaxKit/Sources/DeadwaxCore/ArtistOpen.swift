@@ -17,4 +17,28 @@ public enum ArtistOpen {
         let found = SearchAlbums.libraryArtist(artists ?? [], mbid: mbid, index: index, name: name)
         return found.map { (artist: Artist) -> Page in .library(artist) } ?? .theirs
     }
+
+    /// (28 Dec - notes/ios.md "An artist's page never twice over itself (28 Dec)") An artist's page as it was asked for: by
+    /// Navidrome's id, or by MusicBrainz's.
+    public enum Asked: Equatable, Sendable {
+        case library(id: String)
+        case musicBrainz(mbid: String, name: String)
+    }
+
+    /// Whether `asked` is the artist whose page `top` is, so that it isn't pushed over itself: the same id, or - one by each
+    /// kind of id - the MusicBrainz artist being, by the rule above, that library artist. By what is in hand as it is
+    /// asked: with no list, by the MusicBrainz id of the library page's own answer (`kept`, by Navidrome's id), else it
+    /// can't be told, and isn't the same.
+    public static func same(_ top: Asked, _ asked: Asked, artists: [Artist]?, index: OwnedIndex?,
+                            kept: (String) -> String?) -> Bool {
+        switch (top, asked) {
+        case (.library(let one), .library(let other)):
+            return one == other
+        case (.musicBrainz(let one, _), .musicBrainz(let other, _)):
+            return one == other || (MBID.of(one) != nil && MBID.of(one) == MBID.of(other))
+        case (.library(let id), .musicBrainz(let mbid, let name)), (.musicBrainz(let mbid, let name), .library(let id)):
+            guard let artists else { return MBID.of(mbid) != nil && MBID.of(kept(id)) == MBID.of(mbid) }
+            return SearchAlbums.libraryArtist(artists, mbid: mbid, index: index, name: name)?.id == id
+        }
+    }
 }

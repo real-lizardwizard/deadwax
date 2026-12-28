@@ -126,8 +126,12 @@ def test_the_phone_looks_in_the_library_first_too():
 
 def test_one_view_decides_for_both():
     # a second copy would be a second rule: ArtistOpen is asked in ArtistOpener alone, and each device draws from it once
-    asks = [path for path in sorted(APP.rglob("*.swift")) if "ArtistOpen." in code(path)]
+    asks = [path for path in sorted(APP.rglob("*.swift")) if "ArtistOpen.page(" in code(path)]
     assert asks == [OPENER], asks
+    # (28 Dec) navigation asks it whether two ids are one artist, and never what to draw (test_ios_artist_twice.py)
+    others = [path for path in sorted(APP.rglob("*.swift")) if "ArtistOpen." in code(path) and path != OPENER]
+    assert others == [APP / "DeadwaxApp.swift", ROUTES], others
+    assert not re.search(r"ArtistOpen\.(?!Asked\b|same\()", "".join(code(path) for path in others))
     drawn = {path.name: code(path).count("ArtistOpener(") for path in APP.rglob("*.swift") if "ArtistOpener(" in code(path)}
     assert drawn == {"MacArtist.swift": 1, "ArtistOpener.swift": 1}
     assert "ownedWaitMs" not in code(ARTIST), "one wait, the opener's"

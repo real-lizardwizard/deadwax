@@ -140,6 +140,17 @@ enum AppRoute: Hashable {
         return false
     }
 
+    /// (28 Dec) The artist an artist's page is of, as it was asked for (Core's ArtistOpen.same) - nil for any other page.
+    var askedArtist: ArtistOpen.Asked? {
+        switch self {
+        case .artist(let artist):
+            if let mbid = artist.musicBrainz { return .musicBrainz(mbid: mbid, name: artist.preview?.name ?? "") }
+            return .library(id: artist.id)
+        case .mbArtist(let artist): return .musicBrainz(mbid: artist.mbid, name: artist.name)
+        default: return nil
+        }
+    }
+
     /// One of People's pages.
     var isPeople: Bool {
         switch self {
@@ -724,7 +735,8 @@ final class AppNavigation {
         nowPlayingShown = false
         let route = followed(route)
         tab = .library
-        MacSidebar.put(route, library.last == route ? .stay : .open, on: &library, kept: kept(library))
+        let there = library.last == route || overItself(route, top: library.last)
+        MacSidebar.put(route, there ? .stay : .open, on: &library, kept: kept(library))
     }
 
     /// Where the app is, as the sidebar reads it: the tab, the Library's page, and its stacks.
@@ -894,9 +906,21 @@ final class AppNavigation {
         if !held { editingPlaylist = nil }
     }
 
-    /// `route` pushed on the tab shown - an album an apply gave a new id opened by that id (AlbumEdit.movedTo).
+    /// (28 Dec) Whether the artist asked for is the one whose page is on top (Core's ArtistOpen.same, by what the app has in
+    /// hand - DeadwaxApp). Unset, never.
+    @ObservationIgnored var sameArtist: (@MainActor (_ top: ArtistOpen.Asked, _ asked: ArtistOpen.Asked) -> Bool)?
+
+    /// `route` is an artist's page over that same artist's: never pushed twice. Any other page, or over any other: false.
+    private func overItself(_ route: AppRoute, top: AppRoute?) -> Bool {
+        guard let top = top?.askedArtist, let asked = route.askedArtist else { return false }
+        return sameArtist?(top, asked) ?? false
+    }
+
+    /// `route` pushed on the tab shown - an album an apply gave a new id opened by that id (AlbumEdit.movedTo), and an
+    /// artist not over their own page.
     func open(_ route: AppRoute) {
         let route = followed(route)
+        if overItself(route, top: shownStack.last) { return }
         switch tab {
         case .library: library.append(route)
         case .search: search.append(route)

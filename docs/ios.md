@@ -14232,6 +14232,21 @@ yet.** In each, go to a song whose lyrics you haven't seen since opening the app
 - **1632 The rest is as it was.** (A phone, the Mac and the Apple TV.) **Not done yet.** With deadwax in reach, each song's lyrics come as it starts and follow it, and a song with
   none says so as before.
 
+#### An artist's page opened once (1633-1636)
+
+Asking for an artist whose page you were already on could put the same page over itself, so **‹** showed it again before it went back. Info could
+do it both ways about, on the phone and the Mac, and a pin in the Mac's sidebar too. App 0.13 (a build after 28 Dec), any deadwax. **Not verified
+anywhere yet.**
+
+- **1633 From Credits.** (A phone.) **Not done yet.** From **Artists**, open a solo artist you have and play a song of theirs from there. In Now Playing open **Info** and tap
+  their name under Credits: Now Playing closes on their page, and **‹** goes straight back to Artists.
+- **1634 From Go to Artist.** (A phone.) **Not done yet.** From **Search**, tap a song of theirs you have so it plays, open **Info** and tap their name under Credits. On their page,
+  open Now Playing's **Info** again and tap **Go to Artist**: the same page, and **‹** goes straight back to Search.
+- **1635 The Mac.** (The Mac.) **Not done yet.** The same two there, with the side panel's **Info**. Then pin an artist, open them from **Artists**, and click them under **Pinned** in the
+  sidebar: nothing moves, and Back goes to Artists.
+- **1636 Another artist still opens.** (A phone and the Mac.) **Not done yet.** On an artist's page, open **Info** for a song by somebody else and tap that name under Credits, then
+  **Go to Artist** for another song: each opens its own page, and **‹** comes back through them.
+
 ## What it can't do yet
 
 These are the web app's for now - open deadwax's address in a browser for them, since nothing in the app takes you

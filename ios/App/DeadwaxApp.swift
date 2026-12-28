@@ -73,6 +73,12 @@ struct DeadwaxApp: App {
         // Phase 5: Search - your library's half (slice 1), MusicBrainz's albums and the album you don't have (slice 2)
         let search = SearchModel(server: server, library: library, artists: artists, reachability: reachability,
                                  navigation: navigation)
+        // (28 Dec) an artist's page never twice over itself: whether a MusicBrainz id and one of Navidrome's are one artist, by
+        // what the artist's page is decided by (ArtistOpener)
+        navigation.sameArtist = { [weak artists, weak search] (top: ArtistOpen.Asked, asked: ArtistOpen.Asked) -> Bool in
+            ArtistOpen.same(top, asked, artists: artists?.list, index: search?.ownedIndex,
+                            kept: { (id: String) -> String? in artists?.keptArtist(id)?.musicBrainzId })
+        }
         // Phase 6: Requests - the one poll of the downloads, the board, its writes and the Done rows' albums
         let requests = RequestsModel(server: server, reachability: reachability, navigation: navigation, library: library,
                                      search: search)
