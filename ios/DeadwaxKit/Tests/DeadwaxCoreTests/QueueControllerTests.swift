@@ -87,6 +87,13 @@ final class FakeEngine: EngineLink {
         entries.isEmpty ? nil : EngineHeard(index: index, seconds: seconds, ended: ended)
     }
 
+    /// Paused: the engine empties its lanes (PlaybackEngine.pauseNow), so nothing is scheduled and any edit is taken.
+    func pause() {
+        playing = false
+        nextScheduled = false
+        log.append("pause")
+    }
+
     /// The engine ran into its next entry on its own.
     func join(after seconds: Double = 0) {
         index += 1
@@ -251,6 +258,46 @@ private extension QueueController {
         let left = played(without: gone)
         #expect(left.queue.current?.id == playing && left.after == Array(kept.after.dropLast()))
         #expect(!left.queue.ids.contains(gone))
+    }
+
+    /// (Q13-6; checks 1639 and 1640) Each of the two held as the song plays, then a pause, which keeps it held, then Remove: gone at
+    /// once, and not played as the queue goes on.
+    @Test func aRowRemovedInAPauseBehindAChangeHeldIsGone() {
+        func paused(shuffled: Bool, _ change: (QueueController) -> Void) -> (QueueController, FakeEngine) {
+            let (player, engine) = rig(seed: 4)
+            player.playTracks(simAlbum(8), start: 0, shuffle: shuffled)
+            engine.nextScheduled = true
+            change(player)
+            #expect(player.holdsAnEdit)
+            engine.pause()
+            player.intendsToPlay = false
+            player.engineChanged()
+            #expect(player.holdsAnEdit, "a pause makes nothing: a tick of the song playing does, or the join")
+            return (player, engine)
+        }
+        func goesOn(_ player: QueueController, _ engine: FakeEngine, without gone: String) {
+            #expect(!player.holdsAnEdit && !player.queue.ids.contains(gone) && engine.ids == player.queue.ids)
+            engine.resume()
+            player.intendsToPlay = true
+            var heard: [String] = []
+            while engine.index + 1 < engine.ids.count {
+                player.tick(heard: 5)
+                engine.join()
+                player.engineChanged()
+                heard.append(player.queue.current?.id ?? "")
+            }
+            #expect(!heard.isEmpty && !heard.contains(gone))
+        }
+
+        var (player, engine) = paused(shuffled: false) { (playing: QueueController) in _ = playing.moveToNext(key: playing.key("5")) }
+        player.removeFromQueue(key: player.key("5"))
+        #expect(player.after == ["2", "3", "4", "6", "7", "8"])
+        goesOn(player, engine, without: "5")
+
+        (player, engine) = paused(shuffled: true) { (playing: QueueController) in playing.setShuffle(false) }
+        player.removeFromQueue(key: player.key("5"))
+        #expect(!player.shuffle && player.after == ["2", "3", "4", "6", "7", "8"])
+        goesOn(player, engine, without: "5")
     }
 
     /// (Q13) A change held that keeps the row's key is made first, as it always was: a drag's place is counted with the row there.

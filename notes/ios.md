@@ -47621,6 +47621,9 @@ Shuffle off, all of the list's (`withShuffle`: the phone's and the Mac's too). T
   held change (`toNext` finds no such row), so the row goes at once; after Shuffle off it goes as the next song begins, with Shuffle's own change (`withoutKey` notes the song as left out of its round, which Shuffle off reads).
 - **Behind, as before, in every other case**: a drag counts places with the row there, and its key is the same after.
 - **Paused**: a pause empties the engine's lanes, so an edit made while paused is taken at once and there is no fault. One held already stays held (only a playing tick makes it), and Remove made it then: the row jumped up to Playing Next.
-- **A drag held behind such a change** finds no row under the old key after Shuffle off, as before.
+- **A drag held behind such a change** (Q13-3) finds no row under the old key after Shuffle off, as before. The review followed the rest: only the song dragged can land a row off, never one the listener didn't touch, and after a
+  row's Play Next, which only the Apple TV has, there is no drag to hold. So no guard.
+- **Left**: with Repeat All on, at the last song of a round, Shuffle off held, then a pause, then Remove: the rows drawn are the next round's, which Shuffle off makes anew, so the song is back and a second Remove takes it. And a held Clear with
+  Remove put ahead of it can take one more added song, one Previous was walked back over. Both take several rare things at once.
 
 **NOT verified**: seen nowhere (checks 1639 and 1640, both tricky to time).

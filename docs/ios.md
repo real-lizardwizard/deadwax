@@ -14287,8 +14287,8 @@ after one of two such changes, **Play Next** by its row on the Apple TV or turni
 - **1639 Play Next, then Remove.** (The Apple TV.) **Not done yet - nobody has seen this.** Play an album and move to a song's last ten seconds. Open **Queue**, hold **Select** on a song further down until its
   choices open, and in the song's last two seconds press **Play Next**, then **Play/Pause** on the remote at once. The song is still where it was. Hold it again and press **Remove**: it goes. Press
   **Play/Pause** and listen on: that song isn't played. If the next song had begun before you paused, start again.
-- **1640 Shuffle off, then remove a song.** (A phone or the Mac.) **Not done yet.** Shuffle an album, open **Up Next**, and in a song's last two seconds turn **Shuffle** off, then pause at once. Remove a song
-  from the list: it goes. Press **Play** and listen on: that song isn't played. If the next song had begun before you paused, start again.
+- **1640 Shuffle off, then remove a song.** (A phone or the Mac.) **Not done yet.** With **Repeat** off, shuffle an album, open **Up Next**, and in a song's last two seconds turn **Shuffle** off, then pause at once. The list is
+  still shuffled. Remove a song that comes later on the album than the one playing: it goes, and the list turns to the album's order. Press **Play** and listen on: that song isn't played. If the next song had begun before you paused, start again.
 
 ## What it can't do yet
 
