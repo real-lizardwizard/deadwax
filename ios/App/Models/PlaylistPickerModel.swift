@@ -1,4 +1,5 @@
 import DeadwaxCore
+import Foundation
 import Observation
 
 /// The picker's state, one per opening - Core's PlaylistPickerFlow: what it adds, New playlist…'s name, the question, why
@@ -9,10 +10,13 @@ import Observation
 @Observable
 final class PlaylistPickerModel {
     private(set) var flow: PlaylistPickerFlow
+    /// What New playlist… is sent as (PlaylistsModel.create): this opening, or the page it is asked from.
+    private let form: UUID
 
     /// (U3a) An opening where its request's flow stands - on its list, with New playlist's name open, or on a question.
-    init(flow: PlaylistPickerFlow) {
+    init(flow: PlaylistPickerFlow, form: UUID = UUID()) {
         self.flow = flow
+        self.form = form
     }
 
     var pick: PlaylistPick { flow.pick }
@@ -54,14 +58,19 @@ final class PlaylistPickerModel {
         }
     }
 
-    /// New playlist… with the songs: made, said, and the sheet closed - or thrown, for the name's form to say why.
-    func make(name: String, playlists: PlaylistsModel, player: PlayerModel) async throws {
+    /// New playlist… with the songs: made, said, and the sheet closed - or thrown, for the name's form to say why; said
+    /// here when that form has closed.
+    func make(name: String, playlists: PlaylistsModel, player: PlayerModel, admin: Bool) async throws {
         guard !playlists.writes.busy else { return }
+        flow.creating()
         do {
-            let made = try await playlists.create(name: name, songIDs: flow.pick.ids, picker: true)
-            said(flow.made(made.playlist), playlists: playlists, player: player)
+            let made = try await playlists.create(name: name, songIDs: flow.pick.ids, picker: true, form: form)
+            said(flow.made(made), playlists: playlists, player: player)
         } catch is PlaylistsModel.Superseded {
             return
+        } catch {
+            guard let words = flow.notMade(name, error, admin: admin) else { throw error }
+            said(words, playlists: playlists, player: player)
         }
     }
 

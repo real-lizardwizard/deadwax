@@ -200,15 +200,20 @@ struct PlaylistsPage: View {
 
     /// New playlist's Create, from `sheet`: an empty playlist, made as the person signed in - opened once that sheet has
     /// gone (or at once, it closed meanwhile with none opened since and the page still showing), else said, closing
-    /// nothing. Refused: thrown, for the sheet to say.
+    /// nothing. Refused: thrown, for the sheet to say - in the notice, with that sheet gone.
     private func make(_ name: String, from sheet: NewSheet) async throws {
-        let new: PlaylistWithSongs
+        let new: Playlist
         do {
-            new = try await playlists.create(name: name, songIDs: [], picker: false)
+            new = try await playlists.create(name: name, songIDs: [], picker: false, form: sheet.id)
         } catch is PlaylistsModel.Superseded {
             return
+        } catch {
+            guard newSheet != sheet else { throw error }
+            // its sheet has gone, with nowhere to say why
+            player.say(ErrorWords.notice(PlaylistWords.couldntMake(name), error, admin: server.access.seesDetail))
+            return
         }
-        let route = PlaylistRoute(new.playlist)
+        let route = PlaylistRoute(new)
         switch PlaylistEdit.made(sentFrom: sheet, up: newSheet, shown: showing) {
         case .closeThenOpen:
             made = route
@@ -216,7 +221,7 @@ struct PlaylistsPage: View {
         case .open:
             navigation.open(.playlist(route))
         case .say:
-            player.say(PlaylistWords.made(new.playlist.name))
+            player.say(PlaylistWords.made(new.name))
         }
     }
 

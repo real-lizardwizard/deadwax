@@ -468,6 +468,8 @@ extension PlaylistWords {
     public static func someAlready(_ name: String) -> String { "Nothing added - some are in \(name) already" }
     /// The picker's add refused with the sheet closed: "Couldn't add to Late night." - the why after it.
     public static func couldntAdd(_ name: String) -> String { "Couldn't add to \(name)." }
+    /// A new playlist refused, or lost, with its form closed: over why, in the notice.
+    public static func couldntMake(_ name: String) -> String { "Couldn't make \(name)." }
 
     // QueueMenu.tsx
     /// The ••• menus' row.

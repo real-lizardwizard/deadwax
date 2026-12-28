@@ -1385,6 +1385,8 @@ def test_the_playlists_are_the_phones_in_its_groups():
     #? button from under the remote - and it stays while it asks, the model keeping why until an answer
     assert page.count("TVSaid {") == page.count(" tryAgain if failure != nil || away {") == 1
     assert "let away = playlists.list == nil && !reachability.online if failure != nil || away || list?.isEmpty == true { TVSaid {" in page
+    #? an ask that failed as deadwax went - a create's own, since 28 Dec - doesn't stand over the playlists in hand
+    assert page.count("playlists.failure") == 1 and "let failure = reachability.online ? playlists.failure : nil" in page
     for words in ("Text(PlaylistWords.playlistsEmpty)", "Text(PlaylistWords.offlineList)", "saying: PlaylistWords.listFailed)"):
         assert page.count(words) == 1, words
     asks = _flat(body(app_code()["Models/PlaylistsModel.swift"], "func ask(fresh: Bool) async"))
@@ -1556,7 +1558,7 @@ def test_add_to_a_playlist_is_the_phones_picker_in_the_choices_place():
     """T7. App Design's ruling 11: the phone's model moved whole and unchanged to the folder both apps' targets take, and the TV has
     no second one. What an answer does is Core's (PlaylistFlowTests), and so is that no row moves (TVLongPressTests)."""
     moved = (APP / "Models" / "PlaylistPickerModel.swift").read_text(encoding="utf-8")
-    assert re.findall(r"^import (\w+)$", moved, re.M) == ["DeadwaxCore", "Observation"]
+    assert re.findall(r"^import (\w+)$", moved, re.M) == ["DeadwaxCore", "Foundation", "Observation"]
     assert re.findall(r"^(?:final class|struct|enum|private|extension|func)\b.*$", moved, re.M) == ["final class PlaylistPickerModel {"]
     assert moved.endswith("\n}\n") and "Platform" not in moved
     picker = (APP / "Playlists" / "PlaylistPicker.swift").read_text(encoding="utf-8")
@@ -1636,11 +1638,12 @@ def test_new_playlist_is_one_page_for_both_ways_to_it():
     waits for, and the 0.4 s Create takes no press in, are Core's (TVNewPlaylistTests)."""
     page, making = struct("TVNewPlaylistPage"), struct("TVMaking")
     #? its songs are its own, from the moment the panel closes; and another opening is another page
-    assert "let pick: PlaylistPick?" in making and "one.id == other.id" in making and "private let id = UUID()" in making
+    assert "let pick: PlaylistPick?" in making and "one.id == other.id" in making and "let id = UUID()" in making
     assert not re.search(r"\bTVOpened\b|\bTVMenu\b|\bopened\b", page)
     #? the phone's two writes, each once; made with songs it goes back, with none the playlist's page takes its place
-    assert ("try await model.make(name: name, playlists: playlists, player: player) if model.finished { navigation.leave(making) }") in page
-    assert ("let made = try await playlists.create(name: name, songIDs: [], picker: true).playlist "
+    assert ("form: making.id) try await model.make(name: name, playlists: playlists, player: player, admin: server.access.seesDetail) "
+            "if model.finished { navigation.leave(making) }") in page
+    assert ("let made = try await playlists.create(name: name, songIDs: [], picker: true, form: making.id) "
             "if !navigation.leave(making, for: PlaylistRoute(made)) { player.say(PlaylistWords.made(made.name)) }") in page
     left = _flat(body(tv_code()["TVNavigation.swift"], "func leave(_ making: TVMaking, for playlist: PlaylistRoute? = nil) -> Bool"))
     assert ("guard let at = pages.lastIndex(of: .newPlaylist(making)) else { return false } if let playlist { heldPlaylists = nil "
@@ -1655,12 +1658,13 @@ def test_new_playlist_is_one_page_for_both_ways_to_it():
     assert ".task { guard !begun else { return } begun = true focused = first }" in struct("TVSignIn")
     #? one that wasn't made is said even once the page is left
     #? - or while the sign-in is where the page was, which says it beside itself (TVPlaying)
-    assert ("failure = error if server.signInOver != nil || !navigation.pages.contains(.newPlaylist(making)) { "
-            "player.say(ErrorWords.notice(TVWords.notMade(name), error, admin: server.access.seesDetail)) }") in page
+    assert ("if server.signInOver != nil || !navigation.pages.contains(.newPlaylist(making)) { "
+            "player.say(ErrorWords.notice(PlaylistWords.couldntMake(name), error, admin: server.access.seesDetail)) "
+            "} else { making.typed.failure = error }") in page
     assert ("guard let name = form.send(online: reachability.online, busy: playlists.writes.busy, at: Self.now) else { return } "
-            "failure = nil Task {") in page
+            "making.typed.failure = nil Task {") in page
     #? stops all, dim or not; the name kept, and why it wasn't made under the field, in the apps' words
-    assert ".disabled(" not in page and "form.name = " not in page and page.count("failure = error") == 1
+    assert ".disabled(" not in page and "form.name = " not in page and page.count("failure = ") == 3
     assert page.index("TVField(on:") < page.index(" said TVButton(") and "TVProblem(line: ErrorWords.of(failure, admin: server.access.seesDetail))" in page
     assert page.count(".focused($on, equals: ") == 3 and ".defaultFocus($on, .name)" in page
 
@@ -1669,9 +1673,10 @@ def test_a_name_typed_outlasts_the_sign_in_and_nobody_elses():
     """App Design's ruling Q11-1 (28 Dec): a session that ends has the sign-in in the app's place (TVScreen), and the page is made again for the
     same person, its @State gone. The name is the route's, so it is there still, and it goes with the pages."""
     page, making = struct("TVNewPlaylistPage"), struct("TVMaking")
-    assert "self.pick = pick typed = Typed()" in making and "@MainActor @Observable final class Typed { var form = TVNewPlaylist() }" in making
+    assert "self.pick = pick typed = Typed()" in making and "@MainActor @Observable final class Typed { var form = TVNewPlaylist() var failure: (any Error)? }" in making
     assert ("private var form: TVNewPlaylist { get { making.typed.form } nonmutating set { making.typed.form = newValue } }") in page
-    assert "@State private var form" not in page and "@State private var failure: (any Error)?" in page
+    #? why it wasn't made too (28 Dec): one that failed with the page made again in between was said nowhere
+    assert "@State private var form" not in page and "@State private var failure" not in page
     #? a letter typed is no other page to the stack: only the id says which this is
     assert "static func == (one: TVMaking, other: TVMaking) -> Bool { one.id == other.id }" in making
     assert "func hash(into hasher: inout Hasher) { hasher.combine(id) }" in making
@@ -1689,8 +1694,8 @@ def test_nothing_under_the_phones_app_is_new_playlists_on_the_tv():
     nothing there changed at all is the commit's to show."""
     for name, code in app_code().items():
         assert not re.search(r"\bTVMaking\b|\bTVNewPlaylist|\bnewPlaylist\(TV", code), name
-    model = body(app_code()["Models/PlaylistPickerModel.swift"], "func make(name: String, playlists: PlaylistsModel, player: PlayerModel) async throws")
-    assert _flat(model).count("playlists.create(name: name, songIDs: flow.pick.ids, picker: true)") == 1
+    model = body(app_code()["Models/PlaylistPickerModel.swift"], "func make(name: String, playlists: PlaylistsModel, player: PlayerModel, admin: Bool) async throws")
+    assert _flat(model).count("playlists.create(name: name, songIDs: flow.pick.ids, picker: true, form: form)") == 1
 
 
 def test_a_long_presss_choices_are_over_the_whole_page():

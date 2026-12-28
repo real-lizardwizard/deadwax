@@ -47395,15 +47395,15 @@ and buttons.
   another person, a press on the Top Shelf - and what it was open for with it.
 - **The writes are the phone's**: PlaylistPickerModel.make with songs, whose notice says what was made, and PlaylistsModel.create with none.
   Nothing under ios/App changed. Left while it is out, a create isn't called off: with songs the notice says so wherever you are, with
-  none "Made" and its name; and one refused, or lost, says that (`TVWords.notMade`, the one new word), or you'd take it for made.
+  none "Made" and its name; and one refused, or lost, says that (`TVWords.notMade`, the one new word; `PlaylistWords.couldntMake` since 28 Dec), or you'd take it for made.
 - **Both creates are the picker's to PlaylistsModel** (`picker: true`; the phone's Playlists has false, its sheet being up till it is
   answered). Here the page can be left and opened again while one is out, and with false nothing would dim: two of a name (the review).
 - **The name outlasts the sign-in** (28 Dec, ruling Q11-1; until then the field came back empty). A session that ends, by the create's own 401 or any other
   ask's, puts the sign-in in the app's place (TVScreen), and as the same person signs in the page is made again from its route. What is typed is the route's now,
   in an object of its own (`TVMaking.Typed`), as the songs already were, so it is there, and so is "Creating..." while one is out. The route is still told apart by
-  its id alone, or the stack would see another page at each letter. Why a create failed stays the page's, or whoever had just signed in would be told to. Nobody else sees
+  its id alone, or the stack would see another page at each letter. Why a create failed was the page's own until "Changes that may have gone through" below, and is the route's since. Nobody else sees
   the name: `whenPersonChanges` empties the pages (AppNavigation.reset) in the call that changes the person. It is written nowhere. One refused or lost while the sign-in is
-  up is said beside it (the review), as one is with the page left; only one lost after its person is back on the page is said nowhere, 8 s at most after it was sent. No check: the
+  up is said beside it (the review), as one is with the page left; one lost after its person is back on the page was said nowhere until then too. No check: the
   way to end a session while the page is open is to change your own password on another device, too much to ask for this.
 - **The keyboard's Done makes nothing** (14c), it puts the remote on Create. The phone's Return creates; there a playlist made by mistake
   can be deleted. **Create takes no press for 0.4 s from each coming of the remote** (14h), from the keyboard, the field or Cancel alike:
@@ -47698,6 +47698,19 @@ was told.
   (`ServerModel.person`), and one ANSWERED after somebody else has signed in is let go, as it was. One with no answer is kept as before, the next person's or not: James's "leave it" stands, neither wider nor narrower.
 - **When it goes**: with the next song begun (its start is sent then, and the plays after the starts), or as the app comes to the front. With Navidrome still down the oldest is refused again and the rest wait.
 - **Counted twice** is possible a little more often than it was: Navidrome may have taken a play and not said so to deadwax in time. The kept sender always had that.
+
+**A new playlist isn't sent again blind.** Navidrome makes as many of one name as it is asked for. The app gave up on a create after 8 s, where deadwax waits up to 60 for Navidrome's answer, said why, and left the name in the form with Create under it: a second press made a second playlist.
+
+- **120 s**, past the 90 deadwax's own ask of Navidrome can take (`tests/test_ios_writes_reach.py` works it out). With logins on that ask may first wait behind another of the same person's, so 120 can still be passed; the rest of this is for then.
+- **`PlaylistTries`** (Core) is what one form knows of its own sends: the ids there were before its first, and the names that ended without a refusal (`RetagFlow.outcome`'s rule: no answer, or a 5xx, since that is what deadwax says when Navidrome didn't answer it). Before such a name goes again the playlists are read, in the same write, so nothing of the picker's
+  goes between them. One of the person's, of exactly that name, not there before, is the one made: the form closes as if answered, with the words a made one has. With the playlists unread nothing is sent, and the form says why.
+- **Another name typed** is another playlist, sent as it is.
+- **With no list ever read** (the page still asking as Create is pressed) the first send reads one before it goes: with nothing to compare with, an old playlist of the name would be taken for the new. That read holds the picker's gate as the send does (the review: a row tapped under it took the create's turn, and the form went back to
+  Create with nothing said).
+- **The list is asked again** once after such a failure, so Playlists shows the one that was made. The Apple TV's page draws why an ask failed over a list in hand, so out of reach it doesn't count one now (the review).
+- **The Apple TV's page says it wherever it is made again**: why the last Create failed is the route's, with the name (`TVMaking.Typed.failure`). One lost after the same person had signed in again was said nowhere, for up to 8 s; it would have been two minutes.
+- **A form is an opening**: the sheet's, the picker's, the Apple TV's page. Closed and opened again, it knows nothing of the last - the list, asked again, shows what there is.
+- **New Playlist closed while its create is out** (iPhone, Mac): a failure is in the notice now ("Couldn't make Late night." and why, the Apple TV's sentence, `PlaylistWords.couldntMake`). In the picker, Cancel on the name alone leaves the sheet up, and it is under its head, as an add's is.
 
 **Left**, on App Design's later list: a notice drawn under the sign-in; Pins' new order lost on a refusal; and a removal from your library that landed unanswered and still shows as yours.
 

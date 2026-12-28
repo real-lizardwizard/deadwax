@@ -80,6 +80,40 @@ public struct PlaylistWrites: Sendable, Equatable {
     }
 }
 
+// MARK: a new playlist that may have been made
+
+/// What one New Playlist form knows of its own sends, kept from the first one until one is made: Navidrome makes as many
+/// playlists of one name as it is asked for, so a Create that got no answer, sent again, could make a second.
+public struct PlaylistTries: Sendable, Equatable {
+    /// The playlists there were before the form's first send, by id.
+    private let before: Set<String>
+    /// The names sent that may have been made.
+    private var unsure: [String] = []
+
+    public init(before list: [Playlist]) {
+        before = Set(list.map(\.id))
+    }
+
+    /// `name` may have been made already: the playlists are read before it is sent again.
+    public func asksFirst(_ name: String) -> Bool { unsure.contains { WebText.same($0, name) } }
+
+    /// The one an earlier send of `name` made, in the playlists as they are now: the person's own, of exactly that name,
+    /// and not there before.
+    public func made(_ name: String, in now: [Playlist]) -> Playlist? {
+        guard asksFirst(name) else { return nil }
+        return now.first { $0.mine && WebText.same($0.name, name) && !before.contains($0.id) }
+    }
+
+    /// `name` wasn't answered with a playlist.
+    public mutating func failed(_ name: String, _ error: any Error) {
+        if Self.unknown(error), !asksFirst(name) { unsure.append(name) }
+    }
+
+    /// Whether a create that failed may have been made all the same, as any write's (RetagFlow.outcome): no answer, or a
+    /// 5xx, which may be Navidrome not answering deadwax.
+    public static func unknown(_ error: any Error) -> Bool { RetagFlow.outcome(of: error) == .unanswered }
+}
+
 // MARK: an opening of the picker
 
 /// One opening of Add to a playlist (PlaylistPicker.tsx), past the gate: New playlist…'s name open, the duplicate
@@ -116,7 +150,9 @@ public struct PlaylistPickerFlow: Sendable {
 
     public let pick: PlaylistPick
     /// New playlist…'s name, open in its row's place.
-    public var making = false
+    public var making = false { didSet { if !making { formClosed = true } } }
+    /// The form a create went from has closed since, whether or not another has opened.
+    private var formClosed = false
     public private(set) var question: Asked?
     /// Why the last add was refused, under the head.
     public private(set) var failure: (any Error)?
@@ -165,6 +201,23 @@ public struct PlaylistPickerFlow: Sendable {
         question = nil
         failure = error
         return Said(announce: ErrorWords.of(error, admin: admin).said, gone: gone)
+    }
+
+    /// New playlist…'s Create sent, from the form open now.
+    public mutating func creating() {
+        formClosed = false
+        failure = nil
+    }
+
+    /// ...and refused, or lost: nil while its form is open, which says why itself. Closed since, why is under the head,
+    /// or in the notice once the sheet has gone - as an add's.
+    public mutating func notMade(_ name: String, _ error: any Error, admin: Bool) -> Said? {
+        guard shown else {
+            return Said(notice: ErrorWords.notice(PlaylistWords.couldntMake(name), error, admin: admin))
+        }
+        guard formClosed else { return nil }
+        failure = error
+        return Said(announce: ErrorWords.of(error, admin: admin).said)
     }
 
     /// New playlist… made with the songs: said, and the sheet closed.

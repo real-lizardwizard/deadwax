@@ -129,7 +129,7 @@ struct PlaylistPicker: View {
         SheetRows {
             if model.making {
                 NewPlaylistFields(busyOutside: busy, typed: Platform.mac ? $nameTyped : nil) { name in
-                    try await model.make(name: name, playlists: playlists, player: player)
+                    try await model.make(name: name, playlists: playlists, player: player, admin: server.access.seesDetail)
                 } cancel: {
                     model.making = false
                     refocus(.first)

@@ -6,7 +6,7 @@ import SwiftUI
 /// Playlists. Each opening is one of its own, and what is typed there is its own too: a session that ends has the sign-in in the
 /// page's place, and the same person comes back to the page made again.
 struct TVMaking: Hashable {
-    private let id = UUID()
+    let id = UUID()
     let pick: PlaylistPick?
     let typed: Typed
 
@@ -23,6 +23,8 @@ struct TVMaking: Hashable {
     @Observable
     final class Typed {
         var form = TVNewPlaylist()
+        /// Why the last Create wasn't taken, when the page was there to say it.
+        var failure: (any Error)?
     }
 }
 
@@ -39,8 +41,6 @@ struct TVNewPlaylistPage: View {
     @Environment(PlaylistsModel.self) private var playlists
     @Environment(AppNavigation.self) private var navigation
     @Environment(Reachability.self) private var reachability
-    /// Why the last Create wasn't taken.
-    @State private var failure: (any Error)?
     /// The remote has been sent to the field, which is done once: the page may come back from under the keyboard as if it were new.
     @State private var begun = false
     @FocusState private var on: Stop?
@@ -109,7 +109,7 @@ struct TVNewPlaylistPage: View {
     /// is kept for it, so Create stays where the remote is.
     private var said: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if let failure {
+            if let failure = making.typed.failure {
                 TVProblem(line: ErrorWords.of(failure, admin: server.access.seesDetail))
                     .foregroundStyle(DWPalette.redChipText)
             } else if let away = DownloadWords.banner(reachability.reach, device: Platform.device)?.line {
@@ -127,24 +127,25 @@ struct TVNewPlaylistPage: View {
     /// made. Both are the picker's to the model (`picker`), so nothing else is sent while one is out, nor this twice by leaving and coming back.
     private func create() {
         guard let name = form.send(online: reachability.online, busy: playlists.writes.busy, at: Self.now) else { return }
-        failure = nil
+        making.typed.failure = nil
         Task { @MainActor in
             do {
                 if let pick = making.pick {
-                    let model = PlaylistPickerModel(flow: PlaylistPickerFlow(pick: pick))
-                    try await model.make(name: name, playlists: playlists, player: player)
+                    let model = PlaylistPickerModel(flow: PlaylistPickerFlow(pick: pick), form: making.id)
+                    try await model.make(name: name, playlists: playlists, player: player, admin: server.access.seesDetail)
                     if model.finished { navigation.leave(making) }
                 } else {
-                    let made = try await playlists.create(name: name, songIDs: [], picker: true).playlist
+                    let made = try await playlists.create(name: name, songIDs: [], picker: true, form: making.id)
                     if !navigation.leave(making, for: PlaylistRoute(made)) { player.say(PlaylistWords.made(made.name)) }
                 }
             } catch is PlaylistsModel.Superseded {
                 // somebody else is signed in, and this page went with whoever was
             } catch {
-                failure = error
                 // left, or with the sign-in in its place: said where it can be seen, or it would be taken for made
                 if server.signInOver != nil || !navigation.pages.contains(.newPlaylist(making)) {
-                    player.say(ErrorWords.notice(TVWords.notMade(name), error, admin: server.access.seesDetail))
+                    player.say(ErrorWords.notice(PlaylistWords.couldntMake(name), error, admin: server.access.seesDetail))
+                } else {
+                    making.typed.failure = error
                 }
             }
             form.answered()

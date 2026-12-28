@@ -83,7 +83,8 @@ struct TVPlaylists: View {
 
     @ViewBuilder private var list: some View {
         let list = drawn
-        let failure = playlists.failure
+        // out of reach, one that failed says nothing the bar's own word for it doesn't, and stood over the playlists here
+        let failure = reachability.online ? playlists.failure : nil
         let away = playlists.list == nil && !reachability.online
         // one block for every reason to ask again, so Try Again is the same button as one gives way to another
         if failure != nil || away || list?.isEmpty == true {

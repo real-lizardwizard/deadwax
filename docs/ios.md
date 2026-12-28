@@ -2239,7 +2239,8 @@ open its page. Nothing plays from the list itself.
 **New Playlist…** is at the end of the Playlists page's line, under the Library's buttons (it was the **+** at
 the top, then the Library's •••'s), offered while deadwax can be reached: type its name (up
 to 200 letters) and **Create**. It's made in Navidrome, as you, empty, and its page opens - add songs to it
-with **Add to a Playlist…**. If it can't be made, the sheet stays open and says why. **Create** and **Cancel** sit
+with **Add to a Playlist…**. If it can't be made, the sheet stays open and says why. If no answer came and it was
+made all the same, **Create** again opens that one rather than making a second. **Create** and **Cancel** sit
 side by side - one over the other at the largest text sizes.
 
 **A playlist's page** is laid out as an album's:
@@ -14191,7 +14192,7 @@ really made; delete the ones made for trying it out on your phone, your Mac or t
   and New Playlist… alone, the remote on it. And with none shared with you nor made from a file either, **Playlists** says "No playlists yet." with
   **New Playlist…** over it.
 - **1616 A create that fails.** (Only if it comes up.) **Not done yet - nobody has seen this.** Press **Create** and go Back while it says "Creating…",
-  with deadwax just gone: some seconds later whatever page you are on says "Couldn't make", the name, and why. If you had stayed, why is under the
+  with deadwax just gone: some seconds later, or two minutes at most, whatever page you are on says "Couldn't make", the name, and why. If you had stayed, why is under the
   field, the name is still in it, and the remote is on Create.
 
 In a later build a name you had typed is still there if deadwax asks you to sign in again in the middle and you do, as yourself. There is no check for it: the way to

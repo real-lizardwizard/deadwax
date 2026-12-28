@@ -75,6 +75,8 @@ final class PlaylistsModel {
     /// The pages' answers, by playlist id - oldest first in `keptOrder`.
     @ObservationIgnored private var keptPages: [String: PlaylistWithSongs] = [:]
     @ObservationIgnored private var keptOrder: [String] = []
+    /// What each New Playlist form knows of its own sends (Core's PlaylistTries), until it has made one.
+    @ObservationIgnored private var tries: [UUID: PlaylistTries] = [:]
 
     init(server: ServerModel) {
         self.server = server
@@ -151,6 +153,7 @@ final class PlaylistsModel {
         keptPages = [:]
         keptOrder = []
         lastChange = nil
+        tries = [:]
         writes.reset()
     }
 
@@ -159,12 +162,35 @@ final class PlaylistsModel {
     /// A new playlist of the person's, with `songIDs` (none from the Playlists screen), named `name` as typed - sent
     /// trimmed as the web's form sends it. Answered whole: kept as the new playlist's page. The picker's (`picker`) waits
     /// for the picker's write out, and holds the others back while it is out.
-    func create(name: String, songIDs: [String], picker: Bool) async throws -> PlaylistWithSongs {
-        let made = try await write(picker ? .create : nil) { (client: DeadwaxClient) -> PlaylistWithSongs in
-            try await client.createPlaylist(name: name, songIDs: songIDs)
+    ///
+    /// `form`: the form it is sent from. One that ended without a refusal may have been made (PlaylistTries): the list is
+    /// asked again, and before the same form sends that name again the playlists are read - the one made is taken as this
+    /// one's answer, and with them unread nothing is sent.
+    func create(name: String, songIDs: [String], picker: Bool, form: UUID) async throws -> Playlist {
+        let gate: PlaylistWrites.Write? = picker ? .create : nil
+        var tried: PlaylistTries
+        if let known = tries[form] ?? list.map({ PlaylistTries(before: $0) }) {
+            tried = known
+        } else {
+            tried = PlaylistTries(before: try await write(gate) { (client: DeadwaxClient) in try await client.playlists() })
         }
-        changed(made.playlist.id, now: made)
-        return made
+        let sent = tried
+        do {
+            let (made, answer) = try await write(gate) {
+                (client: DeadwaxClient) -> (Playlist, PlaylistWithSongs?) in
+                if sent.asksFirst(name), let made = sent.made(name, in: try await client.playlists()) { return (made, nil) }
+                let answer = try await client.createPlaylist(name: name, songIDs: songIDs)
+                return (answer.playlist, answer)
+            }
+            tries[form] = nil
+            changed(made.id, now: answer)
+            return made
+        } catch let error where !(error is Superseded) {
+            tried.failed(name, error)
+            tries[form] = tried
+            if PlaylistTries.unknown(error) { Task { await ask(fresh: true) } }
+            throw error
+        }
     }
 
     /// Songs added at a playlist's end - the picker's, one at a time. `.ask` with some there already writes nothing -

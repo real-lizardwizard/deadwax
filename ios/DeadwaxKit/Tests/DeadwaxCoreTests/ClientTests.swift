@@ -485,6 +485,8 @@ func sentJSON(_ request: HTTPRequest?) throws -> [String: SentValue] {
                                           // (P3b) a playlist's picture: whether it has one, 30 s; a set or a remove
                                           // and the key, 120 s each
                                           Routes.playlistPicture: 30, Routes.setPlaylistPicture: 120,
+                                          // (28 Dec) a new playlist: past Navidrome's own 90 s at worst
+                                          Routes.createPlaylist: 120,
                                           Routes.removePlaylistPicture: 120, Routes.navidromeKey: 120]
         #expect(Routes.timeouts == longer)
         for endpoint in Routes.all {

@@ -419,13 +419,18 @@ struct MacPlaylistsPage: View {
     /// New playlist's Create, from `sheet`: an empty playlist, made as the person signed in - its page opened once the
     /// sheet has gone (the phone's rule, PlaylistEdit.made), else said.
     private func make(_ name: String, from sheet: PlaylistsPage.NewSheet) async throws {
-        let new: PlaylistWithSongs
+        let new: Playlist
         do {
-            new = try await playlists.create(name: name, songIDs: [], picker: false)
+            new = try await playlists.create(name: name, songIDs: [], picker: false, form: sheet.id)
         } catch is PlaylistsModel.Superseded {
             return
+        } catch {
+            guard newSheet != sheet else { throw error }
+            // its sheet has gone, with nowhere to say why
+            player.say(ErrorWords.notice(PlaylistWords.couldntMake(name), error, admin: server.access.seesDetail))
+            return
         }
-        let route = PlaylistRoute(new.playlist)
+        let route = PlaylistRoute(new)
         switch PlaylistEdit.made(sentFrom: sheet, up: newSheet, shown: shown) {
         case .closeThenOpen:
             made = route
@@ -433,7 +438,7 @@ struct MacPlaylistsPage: View {
         case .open:
             navigation.open(.playlist(route))
         case .say:
-            player.say(PlaylistWords.made(new.playlist.name))
+            player.say(PlaylistWords.made(new.name))
         }
     }
 

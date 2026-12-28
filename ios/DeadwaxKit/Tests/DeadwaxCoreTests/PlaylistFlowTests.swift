@@ -185,6 +185,97 @@ struct PlaylistFlowTests {
         #expect(!closed.finished)
     }
 
+    @Test func aPlaylistNotMadeIsSaidWhereItCanBeRead() {
+        let error = Self.answered(502, "Navidrome didn't answer")
+        for admin in [false, true] {
+            // the form that sent it is open: the form says it
+            var flow = PlaylistPickerFlow(pick: Self.pick)
+            flow.making = true
+            flow.creating()
+            let open = flow.notMade("Late night", error, admin: admin)
+            #expect(open == nil && flow.failure == nil && !flow.finished)
+            // Cancel pressed while it was out - and another form opened since: under the head
+            for again in [false, true] {
+                flow.creating()
+                flow.making = false
+                flow.making = again
+                let left = flow.notMade("Late night", error, admin: admin)
+                #expect(left == PlaylistPickerFlow.Said(announce: ErrorWords.of(error, admin: admin).said))
+                #expect(flow.failure != nil && !flow.finished)
+                flow.making = true
+            }
+            // the next Create puts it away, and is its own form's
+            flow.creating()
+            #expect(flow.failure == nil)
+            let next = flow.notMade("Late night", error, admin: admin)
+            #expect(next == nil)
+            // the sheet closed, its form open or not: the notice
+            flow.shown = false
+            let closed = flow.notMade("Late night", error, admin: admin)
+            #expect(closed == PlaylistPickerFlow.Said(notice: ErrorWords.notice("Couldn't make Late night.", error, admin: admin)))
+            #expect(flow.failure == nil)
+        }
+        // the Apple TV's page has no form in a picker: it says it itself
+        var page = PlaylistPickerFlow(pick: Self.pick)
+        page.creating()
+        let thrown = page.notMade("Late night", error, admin: false)
+        #expect(thrown == nil)
+    }
+
+    // MARK: a new playlist that may have been made
+
+    static let gone = APIFailure.timeout(.init(server: ServerAddress(base: URL(string: "http://deadwax.test:8080")!),
+                                               method: "POST", path: "/navidrome/playlists", reason: "timed out", device: .iPhone))
+
+    @Test func aCreateWithNoAnswerIsLookedForBeforeItIsSentAgain() {
+        let other = Playlist(id: "pl9", name: "Running", mine: true)
+        var tries = PlaylistTries(before: [other])
+        // never sent: nothing to look for, whatever there is
+        #expect(!tries.asksFirst("Late night") && tries.made("Late night", in: [other, Self.lateNight]) == nil)
+        tries.failed("Late night", Self.gone)
+        #expect(tries.asksFirst("Late night"))
+        // made: the one of that name that wasn't there
+        #expect(tries.made("Late night", in: [other, Self.lateNight]) == Self.lateNight)
+        // not made
+        #expect(tries.made("Late night", in: [other]) == nil && tries.made("Late night", in: []) == nil)
+        // a look that failed, or a second send that did, leaves it to look for
+        tries.failed("Late night", Self.gone)
+        #expect(tries.made("Late night", in: [Self.lateNight]) == Self.lateNight)
+    }
+
+    @Test func onlyOneMadeSinceAndExactlyThatOneIsTaken() {
+        // one of that name there already is not the one made; a second one is
+        let old = Playlist(id: "old", name: "Late night", mine: true)
+        var tries = PlaylistTries(before: [old])
+        tries.failed("Late night", Self.gone)
+        #expect(tries.made("Late night", in: [old]) == nil)
+        #expect(tries.made("Late night", in: [old, Self.lateNight]) == Self.lateNight)
+        // somebody else's shared, another case, an accent written another way
+        let e = Self.scalar(0xE9), apart = "e" + Self.scalar(0x301)
+        let theirs = Playlist(id: "a", name: "Late night", mine: false)
+        let cased = Playlist(id: "b", name: "Late Night", mine: true)
+        #expect(tries.made("Late night", in: [theirs, cased]) == nil)
+        tries.failed("Caf" + e, Self.gone)
+        #expect(tries.made("Caf" + e, in: [Playlist(id: "c", name: "Caf" + apart, mine: true)]) == nil)
+        // another name typed is another playlist: not looked for, and the first still is
+        #expect(!tries.asksFirst("Later") && tries.made("Later", in: [Playlist(id: "d", name: "Later", mine: true)]) == nil)
+        #expect(tries.asksFirst("Late night"))
+    }
+
+    @Test func aRefusalIsSentAgainAsItWas() {
+        for status in [400, 401, 403, 409, 422] {
+            var tries = PlaylistTries(before: [])
+            tries.failed("Late night", Self.answered(status))
+            #expect(!tries.asksFirst("Late night"), "\(status): nothing was made")
+        }
+        // Navidrome not answering deadwax, and an answer the app couldn't read, may have made one
+        for error in [Self.answered(500), Self.answered(502), Self.answered(504), .other("not a playlist"), Self.gone] {
+            var tries = PlaylistTries(before: [])
+            tries.failed("Late night", error)
+            #expect(tries.asksFirst("Late night"), "\(error)")
+        }
+    }
+
     // MARK: a playlist page's Edit
 
     static let songs = [Song(id: "e1", title: "Roads"), Song(id: "e2", title: "Teardrop"), Song(id: "e3", title: "Angel")]

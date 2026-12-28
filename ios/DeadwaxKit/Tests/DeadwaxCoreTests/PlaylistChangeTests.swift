@@ -244,7 +244,7 @@ import Testing
         #expect(NowPlayingWords.more(hasAlbum: true) == "More: info, go to album")
         // the vocabulary: the phone's own words name nothing a listener never reads
         for line in [PlaylistWords.newPlaylistTitle, PlaylistWords.songsHeading, PlaylistWords.noPlaylistsYet,
-                     PlaylistWords.someAlready("X"), PlaylistWords.couldntAdd("X")] {
+                     PlaylistWords.someAlready("X"), PlaylistWords.couldntAdd("X"), PlaylistWords.couldntMake("X")] {
             for banned in ["Navidrome", "the store", "Browse", "everything", "sync", "cache"] {
                 #expect(!line.contains(banned), "\(line)")
             }
