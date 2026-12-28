@@ -840,6 +840,25 @@ private extension QueueController {
         #expect(skips == 3 && player.queue.tracks.count == 4 && !player.intendsToPlay)
     }
 
+    /// (28 Dec, ruling Q8-10) Why Repeat All makes a song before this one no way on (OfflinePlay.hereAfter with `repeatAll`
+    /// false, PlayerModel.notOnPhone): the skip goes forward and never adds the next round, so an album's first songs being
+    /// here only had the rest gone through to the last. A round that is in the queue already is ahead, and counts.
+    @Test func withRepeatAllTheSkipNeverComesRoundToASongBefore() {
+        let (player, _) = rig(.all)
+        let album = simAlbum(6), firstTwo = Set(album.prefix(2).map(\.id))
+        func wayOn() -> Bool {
+            OfflinePlay.hereAfter(player.queue.tracks.map { firstTwo.contains($0.id) }, index: player.queue.index, repeatAll: false)
+        }
+        player.playTracks(album, start: 2)
+        #expect(player.queue.tracks.count == 6 && !wayOn(), "stopped where it was lost")
+        var reached: [Int] = []
+        while reached.count < 20, let at = player.skipFailed() { reached.append(at) }
+        #expect(reached == [3, 4, 5] && player.queue.tracks.count == 6 && !player.intendsToPlay)
+        player.playTracks(album, start: 5)
+        #expect(player.queue.tracks.count == 12 && wayOn(), "the next round queued as it nears its end")
+        #expect(player.skipFailed() == 6 && player.queue.current?.id == album[0].id)
+    }
+
     @Test func aOneSongListThatFailsStops() { // :5117
         let (player, _) = rig(.all)
         player.playTracks([simTrack("x")], start: 0)

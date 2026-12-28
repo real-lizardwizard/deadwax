@@ -47513,3 +47513,37 @@ the time it can be pressed - as far as SwiftUI calls `onAppear` there, which is 
 
 **NOT verified**: not seen on a phone or a Mac (docs/ios.md, checks 1633-1636). Least sure: that nobody wanted the second page - a press that leaves you where you are
 is quieter than one that slides a page in.
+
+## Navidrome down: the queue isn't gone through (28 Dec)
+
+App Design's queue of 27 Dec, Q7 (the trace, deadwax-plans/navidrome-down-skipping-trace.md) and Q8 (the fix; rulings Q8-1 to Q8-9,
+q8-navidrome-down-rulings.md). James didn't ask for it by name, so it is one landing and reverts alone.
+
+**The fault**: with Navidrome down behind a deadwax that answers, each song's stream is a 502, which the engine reads as `unsupported`, a file it can't
+play. afterEngineFailure asked for each again after 1.5 s and passed it over, to the queue's end, on the iPhone, the Mac and the Apple TV
+alike (the TV waits at a dropped connection, and this isn't one). Resume then saved the queue at its last song. **No start is written to play
+history for a song passed over so**: a start is the listen's "now playing", sent from `reporter.began`, which only the engine's `.playing`
+phase calls, or from a join as the engine runs on by itself; a skip makes a new listen and no more. The song Navidrome was lost in the middle of has its one start, from
+when it began. One case writes one more: a Navidrome that hangs, its answer for the next song still out as the song before ends, has the engine run on into that song before it
+fails, which is a join. The rest of the run have none.
+
+- **Asked, never guessed** (Q8-3, Q8-4): a 502 is deadwax's answer for one bad song too. So a song that has failed twice, the second time with a 502 or
+  a 503, has deadwax asked `/navidrome/status` once, for 3 s at most (`DeadwaxClient.musicStatus`). `ok` false alone changes anything; `ok`
+  true, no answer, an error or something unread is the skip there always was. The rule is Core's `MusicDown`; PlayerModel does what it says.
+- **Down is out of reach** (Q8-5): `notOnPhone`, with the Library's words for its line (Q8-6). So the phone and the Mac go on to the next song that is
+  here, a song tapped in Up Next is stopped on, and the Apple TV stops. Songs downloaded, or whole in the stream cache, never ask deadwax at all.
+- **The word stands for the run** (`MusicDown.Word`): on the way to a song that is here, the ones between each fail once and are passed over at once,
+  neither asked for again nor asked about, where each would have taken its 1.5 s and an ask. Said again at each, gone 5 s after the last, as a song plays, or
+  as Play is pressed. Not in the rulings by name.
+- **Only a song after this one is a way on** (the review's), here and out of reach alike: with Repeat All on, a song before it counted too, but `skipFailed` never adds the next
+  round, so the queue was gone through to its last song and stopped there (ruling Q8-10; check 1637). Going round to it is for later.
+- **An answer hours late starts nothing** (the review's, Q8-7): more than 5 s after the ask, the app was put to sleep with it out, so the queue stops at the song (`MusicDown.tooLate`). The
+  retry's 1.5 s has no such guard, as before.
+- **While it is asked**, Play shows busy with the failure's words, as while a retry waits, and Next, Previous, Pause, a tap or another play call it off.
+- **Nothing starts by itself** when Navidrome is back (Q8-7).
+
+Known, left: deadwax gives Navidrome 10 s to take its connection, so one that hangs rather than refuses (its machine off, not the container) outlasts the 3 s,
+and the songs are passed over as before, only slower. The web's player has the same fault and keeps it (Q8-2).
+
+**NOT verified**: seen nowhere, and Navidrome being down has no check, since it would ask James to stop Navidrome (Q8-9). Least sure: whether a locked iPhone, its audio stopped, gives
+the app the seconds the ask takes; the 1.5 s before the retry already needed that, and nobody has watched it either.

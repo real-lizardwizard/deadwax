@@ -235,6 +235,9 @@ final class PlayerModel {
     @ObservationIgnored private var retried = false
     @ObservationIgnored private var retryWork: DispatchWorkItem?
     @ObservationIgnored private var asking: Task<Void, Never>?
+    /// (28 Dec) deadwax asked whether Navidrome is there, a song having failed twice; and its word that it isn't.
+    @ObservationIgnored private var askingMusic: Task<Void, Never>?
+    @ObservationIgnored private var musicDown = MusicDown.Word()
     /// A failure asks who is signed in once per song, not at each of its re-publishes.
     @ObservationIgnored private var askedAfterFailure = false
     /// iOS refused the session in the action just made: said once the action's song change is drawn.
@@ -500,6 +503,7 @@ final class PlayerModel {
         }
         controller.intendsToPlay = true
         sleptSincePlay = false
+        musicDown.over()
         link.resume()
         sayRefusal()
         startTicking()
@@ -1112,6 +1116,9 @@ final class PlayerModel {
         switch state.phase {
         case .playing:
             retrying = false
+            musicDown.over()
+            // a seek since it stopped on that line leaves it standing, and it would no longer be so
+            if errorLine == NavidromeGate.musicUnavailable { errorLine = nil }
             if let key = state.key { reporter.began(entry: key) }
         case .ended where was.phase != .ended:
             // the queue played out: the listen counted to its end, then Repeat's next time round, or the music stops
@@ -1133,7 +1140,8 @@ final class PlayerModel {
 
     /// A song that won't play (D7): its raw words to Debug, who is signed in asked again (a stream's 401 brings the
     /// sign-in), and then PlayerWords.afterEngineFailure - asked for again once after 1.5 s, passed over to the next
-    /// song (its notice where the artist goes, for 5 s), or the queue stopped at it with the words.
+    /// song (its notice where the artist goes, for 5 s), or the queue stopped at it with the words. (28 Dec) Before it is
+    /// passed over for an answer Navidrome being down gives, deadwax is asked whether it is (Core's MusicDown).
     private func failed(_ state: EngineState, words: String) {
         lastFailure = words
         guard let controller, let key = state.key, key == heardEntry else { return }
@@ -1147,14 +1155,20 @@ final class PlayerModel {
             Task { await server.refreshMe() }
         }
         let failure = PlayerWords.Failure(rawValue: state.failure?.kind.rawValue ?? "") ?? .other
-        switch PlayerWords.afterEngineFailure(failure, intendsToPlay: controller.intendsToPlay, retried: retried,
-                                              device: Platform.device) {
-        case .retry:
+        after(MusicDown.after(failure, status: state.failure?.status, known: musicDown.stands(now: Monotonic.seconds()),
+                              intendsToPlay: controller.intendsToPlay, retried: retried, device: Platform.device),
+              failure, of: key, controller)
+    }
+
+    /// What Core said to do about the song heard, which won't play for `failure`.
+    private func after(_ told: MusicDown.After, _ failure: PlayerWords.Failure, of key: Int, _ controller: QueueController) {
+        switch told {
+        case .usual(.retry):
             retried = true
             errorLine = PlayerWords.words(failure)
             retrying = true
             scheduleRetry(of: key)
-        case .skip:
+        case .usual(.skip):
             let title = current?.track.title
             var skippedTo: Int?
             act { skippedTo = controller.skipFailed() }
@@ -1163,21 +1177,47 @@ final class PlayerModel {
             } else {
                 errorLine = PlayerWords.words(failure)
             }
-        case .stop:
+        case .usual(.stop):
             controller.intendsToPlay = false
             errorLine = PlayerWords.words(failure)
+        case .ask:
+            askMusic(failure, of: key)
+        case .away:
+            musicDown.said(now: Monotonic.seconds())
+            notOnPhone(controller, line: NavidromeGate.musicUnavailable)
+        }
+    }
+
+    /// Whether Navidrome is there, asked of deadwax - its 3 s at most - before the song is passed over. Play shows, busy, as
+    /// while a retry waits, and any other action calls it off (`cancelRetry`).
+    private func askMusic(_ failure: PlayerWords.Failure, of key: Int) {
+        cancelRetry()
+        errorLine = PlayerWords.words(failure)
+        retrying = true
+        let client = server.client
+        let since = Monotonic.seconds()
+        askingMusic = Task { [weak self] in
+            let answer = await client?.musicStatus()
+            guard let self, !Task.isCancelled else { return }
+            self.cancelRetry()
+            guard self.heardEntry == key, let controller = self.controller, controller.intendsToPlay else { return }
+            // the app was put to sleep with the ask out: stopped here, its failure said, and nothing starts by itself
+            if MusicDown.tooLate(after: Monotonic.seconds() - since) { return controller.intendsToPlay = false }
+            self.after(MusicDown.after(asking: answer), failure, of: key, controller)
         }
     }
 
     /// A song not on this phone, met while deadwax can't be reached (7.3, OfflinePlay): passed over at once to the next
     /// song here, said in the notice ("Skipped "Roads" - it isn't on this phone", a run counted) - or, with nothing here
     /// still to come or for the song tapped in Up Next, stopped on, paused, its line saying why. Play asks for it again.
-    private func notOnPhone(_ controller: QueueController) {
+    /// (28 Dec) The same with Navidrome down behind a deadwax that is there, its `line` the Library's own words for that.
+    private func notOnPhone(_ controller: QueueController, line: String = DownloadWords.stoppedNotHere(Platform.device)) {
         let chosen = current.map { $0.key == chosenKey } ?? false
         chosenKey = nil
+        // what the skip can reach is after this one: a next round of Repeat All's not yet in the queue is none of it
         let here = entries.map { playsHere($0.track) }
         let after = OfflinePlay.after(intendsToPlay: controller.intendsToPlay,
-                                      hereAfter: OfflinePlay.hereAfter(here, index: queue.index, repeatAll: repeatMode == .all),
+                                      hereAfter: OfflinePlay.hereAfter(here, index: queue.index, repeatAll: false),
                                       chosen: chosen, device: Platform.device)
         if after == .skip {
             let title = current?.track.title
@@ -1190,7 +1230,7 @@ final class PlayerModel {
             }
         }
         controller.intendsToPlay = false
-        errorLine = DownloadWords.stoppedNotHere(Platform.device)
+        errorLine = line
     }
 
     /// The song plays with deadwax out of reach: downloaded to this phone, or whole in the streaming cache.
@@ -1226,6 +1266,8 @@ final class PlayerModel {
         retryWork = nil
         asking?.cancel()
         asking = nil
+        askingMusic?.cancel()
+        askingMusic = nil
         retrying = false
     }
 

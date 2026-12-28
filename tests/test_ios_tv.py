@@ -818,7 +818,9 @@ def test_with_deadwax_out_of_reach_the_tv_stops_and_play_asks_first():
     that with the downloads a phone gives it, connect does what it did."""
     player = _flat(app_code()["Models/PlayerModel.swift"])
     assert "".join(app_code().values()).count("OfflinePlay.waits(on: Platform.device)") == 2
-    assert "PlayerWords.afterEngineFailure(failure, intendsToPlay: controller.intendsToPlay, retried: retried, device: Platform.device)" in player
+    #? (28 Dec) by way of MusicDown, which gives afterEngineFailure's own answer for all but Navidrome being down
+    assert ("MusicDown.after(failure, status: state.failure?.status, known: musicDown.stands(now: Monotonic.seconds()), "
+            "intendsToPlay: controller.intendsToPlay, retried: retried, device: Platform.device)") in player
     assert "chosen: chosen, device: Platform.device)" in player
     assert ("func resume() { guard OfflinePlay.waits(on: Platform.device), !isPlaying, let reachability, !reachability.online, "
             "let track = current?.track, !playsHere(track) else { return playOn() } askFirst(reachability) }") in player
@@ -827,7 +829,7 @@ def test_with_deadwax_out_of_reach_the_tv_stops_and_play_asks_first():
     assert ask.endswith("reachability.tryNow() await reachability.settled() guard let self, !Task.isCancelled else { return } "
                         "self.cancelRetry() if reachability.online { return self.playOn() } "
                         "self.errorLine = DownloadWords.stoppedNotHere(Platform.device) } }")
-    assert "asking?.cancel() asking = nil retrying = false" in _flat(body(app_code()["Models/PlayerModel.swift"], "private func cancelRetry()"))
+    assert "asking?.cancel() asking = nil askingMusic?.cancel() askingMusic = nil retrying = false" in _flat(body(app_code()["Models/PlayerModel.swift"], "private func cancelRetry()"))
     assert player.count("playOn()") == 3, "from Play alone"
     #? why it stopped goes as the song is played, though a seek since has left the engine paused; and leaving the app calls the ask
     #? off, or the answer could start the music over another app, or hours later

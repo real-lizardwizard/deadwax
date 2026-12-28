@@ -5494,7 +5494,11 @@ answering, **Try Again**. It goes by itself once deadwax answers.
   [Playlists offline](#playlists-offline)).
 - **Playing**: a song that isn't on the phone is passed over to the next one that is ("Skipped "Roads"
   - it isn't on this phone"). With nothing left that's here, the player stops on it, paused: "Not on
-  this phone - it plays once deadwax is back." Play tries it again.
+  this phone - it plays once deadwax is back." Play tries it again. With deadwax there but **Navidrome
+  behind it down**, it's the same, once a song has failed twice and deadwax says so: on to the next song
+  that's here, or stopped on this one, paused: "Your music isn't available right now." Nothing starts by itself when
+  Navidrome is back. (App 0.13, a build after 28 Dec; nobody has seen it yet. A Navidrome that takes more than
+  3 seconds to be given up on, rather than refusing at once, still has the queue gone through song by song.)
 - **Covers**: a downloaded album's is on the phone. Any other album's shows only if it was on screen
   a moment ago; otherwise it's an empty square until deadwax is back.
 - **Opening the app** with no network: it opens at once, as last time, onto the strip and Downloaded,
@@ -14248,6 +14252,16 @@ anywhere yet.**
 - **1636 Another artist still opens.** (A phone and the Mac.) **Not done yet.** On an artist's page, open **Info** for a song by somebody else and tap that name under Credits, then
   **Go to Artist** for a song by a third artist: each opens its own page, and **‹** comes back through them.
 
+#### Out of reach with Repeat All on (1637)
+
+With **Repeat All** on and an album's first songs on the phone, losing deadwax further in ran the player through the rest of the album to its
+last song. Now it stops where it was, as it does with Repeat off. App 0.13 (a build after 28 Dec), any deadwax. **Not verified anywhere yet.**
+
+- **1637 Airplane Mode with Repeat All.** (A phone.) **Not done yet.** Take an album of eight songs or more that you haven't played lately and that isn't downloaded. Download its first two
+  songs alone (each one's **•••** > **Download**), and turn **Repeat All** on. Play the fourth song, turn on **Airplane Mode** as it starts, and press **Next**. The player
+  stops on the fifth, paused: "Not on this phone - it plays once deadwax is back." If the fifth plays, it had come already: press **Next** again, and it stops on the sixth.
+  It never runs on to the album's last song.
+
 ## What it can't do yet
 
 These are the web app's for now - open deadwax's address in a browser for them, since nothing in the app takes you
@@ -14337,6 +14351,7 @@ there. Looking after deadwax isn't among them any more: every managing tool is t
 | **"The copy didn't pass its sound check."** | Its last copy failed the sound check, but not three times, so the app tries again the next time it opens - or **Try Again** in Settings > Downloads now. A file that fails three times says "Can't keep this song: the copy on the server is damaged." instead. |
 | Settings > Downloads: **"This phone couldn't read its downloads - close deadwax from the app switcher and open it again."** (on the Mac, **"This Mac couldn't read its downloads - quit deadwax and open it again."**) | Downloads are off until the app opens again; nothing is deleted, and downloaded songs stream meanwhile. If it lasts, the phone (or the Mac) may be nearly full. |
 | **"Not on this phone - it plays once deadwax is back."** | The song isn't downloaded and deadwax can't be reached. Download what you want offline before you go. |
+| The player stopped on a song: **"Your music isn't available right now"** | deadwax is there but Navidrome behind it is down. Once it's back, press Play. Songs on this phone (or this Mac) still play. |
 | The beep album isn't found | Make it with `make-test-album.py` into your music library (see "What you need"), let Navidrome scan it, then Check again in Settings > This Phone > Debug (an admin's). |
 | **"Untrusted Developer"** when opening the app | The iPhone's Settings > General > VPN & Device Management > your Apple ID > Trust. |
 | The app won't open at all after a week | The free install ran out. Run `install.sh` again: nothing on the phone is lost. |

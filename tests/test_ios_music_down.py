@@ -1,0 +1,63 @@
+"""
+Navidrome down behind a deadwax that is there: the queue isn't gone through (28 Dec) - notes/ios.md "Navidrome down: the queue
+isn't gone through (28 Dec)"; ~/Desktop/Code/deadwax-plans/q8-navidrome-down-rulings.md. The rule is Core's (MusicDownTests);
+read here is that PlayerModel asks it, does what it says and no more, and that nothing it mustn't touch changed.
+"""
+
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from tests.test_ios_mac_one_artist_page import APP, REPO, code, flat, member  # noqa: E402
+
+PLAYER = code(APP / "Models" / "PlayerModel.swift")
+
+
+def test_core_says_what_to_do_about_every_failure():
+    failed = flat(member(PLAYER, "private func failed(_ state: EngineState, words: String) {"))
+    assert failed.endswith(
+        "after(MusicDown.after(failure, status: state.failure?.status, known: musicDown.stands(now: Monotonic.seconds()), "
+        "intendsToPlay: controller.intendsToPlay, retried: retried, device: Platform.device), failure, of: key, controller)")
+    assert "PlayerWords.afterEngineFailure" not in PLAYER, "Core's MusicDown asks it"
+    told = flat(member(PLAYER, "private func after(_ told: MusicDown.After, _ failure: PlayerWords.Failure, of key: Int, "
+                               "_ controller: QueueController) {"))
+    assert re.findall(r"case ([^:]+(?:\(\.\w+\))?):", told) == [".usual(.retry)", ".usual(.skip)", ".usual(.stop)", ".ask", ".away"]
+    assert told.endswith("case .ask: askMusic(failure, of: key) case .away: musicDown.said(now: Monotonic.seconds()) "
+                         "notOnPhone(controller, line: NavidromeGate.musicUnavailable) }")
+
+
+def test_the_ask_is_one_and_any_action_calls_it_off():
+    ask = flat(member(PLAYER, "private func askMusic(_ failure: PlayerWords.Failure, of key: Int) {"))
+    assert ask.endswith(
+        "let answer = await client?.musicStatus() guard let self, !Task.isCancelled else { return } self.cancelRetry() "
+        "guard self.heardEntry == key, let controller = self.controller, controller.intendsToPlay else { return } "
+        "if MusicDown.tooLate(after: Monotonic.seconds() - since) { return controller.intendsToPlay = false } "
+        "self.after(MusicDown.after(asking: answer), failure, of: key, controller) }")
+    asks = [path.name for path in sorted((REPO / "ios" / "App").rglob("*.swift")) if "musicStatus()" in code(path)]
+    assert asks == ["PlayerModel.swift"] and PLAYER.count("musicStatus()") == 1
+    assert "askingMusic?.cancel() askingMusic = nil" in flat(member(PLAYER, "private func cancelRetry() {"))
+    #? the word goes as a song plays and as Play is pressed, and nothing else ever starts the music (Q8-7)
+    assert PLAYER.count("musicDown.over()") == 2
+    assert "case .playing: retrying = false musicDown.over()" in flat(PLAYER)
+    assert "sleptSincePlay = false musicDown.over() link.resume()" in flat(member(PLAYER, "private func playOn() {"))
+    #? and its line with it, which a seek since would leave standing over a song that plays
+    assert "musicDown.over() if errorLine == NavidromeGate.musicUnavailable { errorLine = nil }" in flat(PLAYER)
+    assert flat(PLAYER).count("playOn()") == 3
+
+
+def test_out_of_reach_says_its_own_words_still():
+    away = flat(member(PLAYER, "private func notOnPhone(_ controller: QueueController, line: String = "
+                               "DownloadWords.stoppedNotHere(Platform.device)) {"))
+    assert away.endswith("controller.intendsToPlay = false errorLine = line")
+    #? the review's: a song before this one is no way on, Repeat All or not, or the queue was gone through to its end
+    assert "OfflinePlay.hereAfter(here, index: queue.index, repeatAll: false)" in away
+    assert re.findall(r"(?<!func )notOnPhone\([^)]*\)", PLAYER) == [
+        "notOnPhone(controller)", "notOnPhone(controller, line: NavidromeGate.musicUnavailable)"]
+
+
+def test_no_check_asks_for_navidrome_to_be_stopped():
+    """Q8-9: the guide says what it does, that nobody has seen it, and nothing to try."""
+    guide = flat((REPO / "docs" / "ios.md").read_text(encoding="utf-8"))
+    assert "Your music isn\'t available right now." in guide and "nobody has seen it yet." in guide
