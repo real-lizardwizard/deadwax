@@ -800,9 +800,12 @@ final class PlayerModel {
     /// Navidrome song (its size, for the stream cache's length check; Info's fields) for when they are.
     private func startQueue(cancelsRetry: Bool = true, _ body: (QueueController) -> Void) {
         guard let controller = ensureController(), let link else { return }
-        if cancelsRetry { cancelRetry() }
+        if cancelsRetry {
+            cancelRetry()
+            // songs only added leave the word as it stands: a run being passed over goes on
+            musicDown.over()
+        }
         sleptSincePlay = false
-        musicDown.over()
         let generation = link.generation
         link.beginStart()
         act { body(controller) }
@@ -859,6 +862,7 @@ final class PlayerModel {
             made.refused = { [weak self] in MainActor.assumeIsolated { self?.refusedNow = true } }
             made.clientBox.client = server.client
             made.reach.online = reachability?.online ?? true
+            made.reach.musicDownUntil = musicDown.until
             link = made
             return made
         } catch {

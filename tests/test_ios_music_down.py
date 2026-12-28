@@ -44,6 +44,9 @@ def test_the_ask_is_one_and_any_action_calls_it_off():
     for name in ("private func startQueue(cancelsRetry: Bool = true, _ body: (QueueController) -> Void) {",
                  "func jump(to key: Int) -> Bool {", "func rollBack(_ rows: [Brought], floor: Int?) -> Bool {"):
         assert member(PLAYER, name).count("musicDown.over()") == 1, name
+    #? but not as songs are only added, a run of songs being passed over
+    assert ("if cancelsRetry { cancelRetry() musicDown.over() } sleptSincePlay = false"
+            in flat(member(PLAYER, "private func startQueue(cancelsRetry: Bool = true, _ body: (QueueController) -> Void) {")))
     assert "case .playing: retrying = false musicDown.over()" in flat(PLAYER)
     assert "sleptSincePlay = false musicDown.over() link.resume()" in flat(member(PLAYER, "private func playOn() {"))
     assert flat(PLAYER).count("playOn()") == 3
@@ -53,6 +56,9 @@ def test_while_navidrome_is_known_to_be_gone_no_song_is_waited_for():
     """Q12's review: one that hangs takes 10 to 20 s to fail a song, longer than the word lasts, so each on the way to one here would
     have had its own waits. While the word stands its open fails at once, as with deadwax out of reach."""
     assert ("private var musicDown = MusicDown.Word() { didSet { link?.reach.musicDownUntil = musicDown.until } }") in flat(PLAYER)
+    #? and a link made anew has it as it stands (Q12-10)
+    assert ("made.reach.online = reachability?.online ?? true made.reach.musicDownUntil = musicDown.until"
+            in flat(member(PLAYER, "private func ensureLink() -> PlayerEngineLink? {")))
     engine = flat(code(APP / "Models" / "PlayerModel+Engine.swift"))
     assert "var streams: Bool { online && Monotonic.seconds() > musicDownUntil }" in engine
     assert ("if let url = files.downloads.url(for: song.id) { source = try FileSource(url: url, start: start) } "

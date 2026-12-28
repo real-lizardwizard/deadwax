@@ -47595,7 +47595,7 @@ name. No server change, nothing of the audio engine's.
 - Silence is right for either of the two: were it deadwax that had gone, `notOnPhone` is what being out of reach does, and "Your music isn't available right now" is as true.
 - **The songs on the way to one that is here aren't waited for** (the review's). The word stands 5 s, and each of them would have taken 10 to 20 s to fail, so each had its own retry and its own
   ask. While it stands a song that isn't here isn't asked for at all: its open fails at once, as with deadwax out of reach (`ReachBox.streams`), and is said again at each. So the word goes as the listener
-  plays a song, too (a queue started, a row tapped, an older one), or that song would have failed unasked.
+  plays a song, too (a queue started, a row tapped, an older one), or that song would have failed unasked. Not as songs are only added (Add to Queue), and a link made anew is given the word as it stands.
 - So there is one song's silence, 24.5 s in A and 44.5 s in B, less what was fetched ahead while the song before it played; and again at the next song that isn't here, once one that is has played. Asking after
   the first failure would save the second wait, and change what every failure does (Q12-5: not done).
 
