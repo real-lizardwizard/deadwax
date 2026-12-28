@@ -1926,6 +1926,41 @@ class JobStore:
             logger.error(f"failed to look for a download of {release_mbid} in flight ({e})")
             return None
 
+    async def folder_job(self, username: str, directory: str, filing: bool = True, now: datetime | None = None,
+                         retry_pending: frozenset[int] = frozenset()) -> dict | None:
+        """
+        The newest job still bringing this very folder in from this peer, or None (3.0.21): in flight as
+        in_flight_job counts it (still_coming). For a download with no release id to be known by - a manual
+        search's - where the peer and the folder are all that say two asks are one.
+        """
+        if not self.available or not username or not directory:
+            return None
+
+        statuses = OPEN_STATUSES + ("organizing",) + (("complete",) if filing else ()) + (("failed",) if retry_pending else ())
+        at = now or datetime.now(timezone.utc)
+
+        def read():
+            placeholders = ",".join("?" for _ in statuses)
+            with self._connect() as connection:
+                rows = connection.execute(
+                    f"SELECT * FROM jobs WHERE username = ? AND directory = ? AND status IN ({placeholders}) "
+                    f"ORDER BY id DESC",
+                    (username, directory, *statuses),
+                ).fetchall()
+
+            for row in rows:
+                job = self._row_to_job(row)
+                if still_coming(job, filing=filing, now=at, retry_pending=retry_pending):
+                    return job
+            return None
+
+        try:
+            return await asyncio.to_thread(read)
+
+        except Exception as e:
+            logger.error(f"failed to look for a download of {directory} from {username} in flight ({e})")
+            return None
+
     # ---------------------------------------------------------------- album review
     #
     # Everything below backs the metadata queue. None of it records what is *wrong* with an

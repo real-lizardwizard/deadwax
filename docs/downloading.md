@@ -273,6 +273,9 @@ edition, format and availability ([matching](matching.md#a-manual-search)). An a
 blank is refused: "Type an artist and an album."
 
 Its download shows in Requests like any other, and is retried, cancelled and cleared the same way.
+With no pressing to know it by, it's known by who it's coming from and which folder: the very same
+folder already on its way from the same person is refused ("already downloading from …"), so a Get
+sent twice starts one download. The same album from somebody else, or another folder, still starts.
 When it's done it's filed **by the files' own tags**, not by the words you typed, and never into the
 folder of a pressing you've matched ([organizing](organizing.md#filed-by-its-own-tags)); **Edit →
 Release** matches it to a pressing whenever you like.

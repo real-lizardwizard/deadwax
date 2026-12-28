@@ -668,6 +668,36 @@ async def already_have(store, release: dict, excluding_job_id: int | None = None
     return None
 
 
+def folder_key(username: str | None, directory: str | None) -> str | None:
+    """
+    release_lock's key for a download with no release id (3.0.21, a manual search's): the peer and the folder,
+    which are all that say two asks are one. None - no lock, as before - with either missing.
+    """
+    username, directory = (username or "").strip(), (directory or "").strip()
+    if not username or not directory:
+        return None
+    #? the name's length first, so no peer and folder can spell another pair's key
+    return f"folder:{len(username)}:{username}{directory}"
+
+
+async def folder_coming(store, username: str, directory: str) -> str | None:
+    """
+    Why a download of this folder from this peer shouldn't start - it is downloading already, or being filed -
+    or None to go ahead (3.0.21). already_have's part for a manual search, which has no release id to be checked
+    by: its Get sent twice (the app's first answer lost) started two downloads of the same files. Under
+    release_lock by folder_key. A store that can't say refuses nothing.
+    """
+    if not _usable(store):
+        return None
+    try:
+        job = await store.folder_job(username, directory, filing=Config.organizing_enabled(),
+                                     retry_pending=retry_pending())
+    except Exception as e:
+        logger.warning(f"could not look for a download of {directory} from {username} in flight: {e}")
+        return None
+    return in_flight_words(job) if job is not None else None
+
+
 # ---------------------------------------------------------------- one at a time
 
 #? One writer to an album's folder at a time, by the album's path as the library spells it: an apply, a
