@@ -132,7 +132,7 @@ def test_each_kind_narrows_the_query_and_the_kind_in_use_is_shown():
 def test_a_songs_play_is_in_the_tap():
     code = bare(source(SCREEN))
     tapped = flat(body(code, "private func tapped(_ song: Song) {"))
-    call = tapped.index("player.play(songs: plays.songs, album: plays.album, at: plays.at)")
+    call = tapped.index("player.play(songs: plays.songs, album: plays.album, at: plays.at, picked: true)")
     assert "await" not in tapped and "Task" not in tapped
     assert tapped.index("if let plays = playable(song) {") < call
     # the phone's row: its tap is the call; the Mac's: its Play button's

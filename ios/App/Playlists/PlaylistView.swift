@@ -417,10 +417,10 @@ struct PlaylistView<Desk: View>: View {
 
     /// Play, Shuffle: the songs, from `index` (nil with Shuffle: any song first). In the tap - nothing awaited before
     /// the player is called.
-    private func play(at index: Int?, shuffle: Bool = false) {
+    private func play(at index: Int?, shuffle: Bool = false, picked: Bool = false) {
         let songs = playable
         guard !songs.isEmpty else { return }
-        player.play(playlist: songs, at: index, shuffle: shuffle)
+        player.play(playlist: songs, at: index, shuffle: shuffle, picked: picked)
     }
 
     /// A row's tap: the playlist from that row - offline, from its place among the songs on this phone (a song twice
@@ -429,11 +429,11 @@ struct PlaylistView<Desk: View>: View {
         let songs = model.songs
         guard songs.indices.contains(row) else { return }
         if reachability.online {
-            play(at: row)
+            play(at: row, picked: true)
             return
         }
         guard let start = PlaylistPlay.offlineStart(row: row, songs: songs, here: downloads.isHere) else { return }
-        play(at: start)
+        play(at: start, picked: true)
     }
 
     /// A row's VoiceOver action - the song's ••• download items.

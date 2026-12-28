@@ -2904,7 +2904,8 @@ background `URLSession`, file protection, `NWPathMonitor` and the request's netw
   answer was lost goes again. Taking a scrobble of the same song at the same `time` once would be a server-side guard,
   a 2.1.x patch on main - named, not built.
 - `chosenKey` (the Up Next song that stops on itself offline) is cleared only by the next failure or skip, not by
-  a jump that played - harmless: it names a song the listener chose.
+  a jump that played - harmless: it names a song the listener chose. (It wasn't harmless, 28 Dec: a new queue's keys begin at
+  0 again, so it named one they hadn't. "A song tapped is the one asked for" below.)
 - Several screens following progress at once each poll the session four times a second (cheap; the session answers
   from memory).
 - The album's answer, cover and loudness are asked over mobile data under Wi-Fi only: small foreground requests on
@@ -47651,8 +47652,34 @@ the list here behind it. Repeat All asks for music that doesn't stop, so now it 
 - **Navidrome down** takes the same road. **On a guess** that it is (Q12-12), the next song is asked for first, here or not: if it plays, nothing was lost but the one song; if it fails, the guess is the word, and the music goes to the next song here, ahead or round. With no next song in the queue it goes round at once. With no song here at all it stops at the first song, as before. A song that
   plays takes the word away, so a Navidrome that stays frozen has its wait again (up to 45 s, then 20 s) each time the songs here have been round.
 - **No round** for a library's own Shuffle (deadwax makes its rounds), Repeat One or Repeat off, and none to a song only added by hand.
-- **A song tapped in Up Next** is stopped on the once, as before; Play then is an ask like any other, and goes on to a song here, now round as well. One tapped on an album's page was never such a pick, so with Navidrome down behind a deadwax that is there, it can go round to the album's first song (ruling Q10-12: left for now, counting it as a pick is for later).
+- **A song tapped in Up Next** is stopped on the once, as before; Play then is an ask like any other, and goes on to a song here, now round as well. One tapped on an album's page was not such a pick until later that day ("A song tapped is the one asked for" below), so with Navidrome down behind a deadwax that is there it could go round to the album's first song.
 - **Play history and the listen** are as for any song begun: the songs passed over were never heard, and none is recorded.
 - `OfflinePlay.hereAfter` is gone: `PlayerModel.notOnPhone`, which the Apple TV's app builds too, was its one caller, and nothing in `ios/TV` or `ios/TVShelf` named it.
 
 **NOT verified**: seen nowhere (check 1637, rewritten).
+
+## A song tapped is the one asked for (28 Dec)
+
+App Design's queue, Q14, under James's "keep going" (the trace, deadwax-plans/q14-q15-traces.md; rulings Q14-1 to Q14-10, q14-q15-rulings.md). James didn't ask for it by name. The three apps' code, and nothing the Apple TV does.
+
+With deadwax out of reach, or Navidrome behind it, a song that isn't here is passed over to one that is. A row tapped in Up Next is stopped on instead, with its reason: the listener meant that one (`OfflinePlay.after(chosen:)`). Two things were wrong with how that was known.
+
+- **The pick outlived its queue** (a fault, found by reading). The player kept the tapped entry's key and let it go only at the next song not to be had. Every queue's keys begin at 0, so a row tapped in one queue named the song in the same place of the next: with deadwax out of reach, the music
+  stopped at a song nobody tapped, with songs here after it.
+- **A song tapped on a page was never a pick.** With Navidrome down it was asked for, twice, and then another song played, since Repeat All goes round to songs here perhaps one from before it on the album.
+
+**Now** the pick is `QueueController`'s, beside the keys it means something among, where tests run it (`QueueControllerPickTests`):
+
+- Set by `jumpTo`, `rollBack`, and `playTracks(picked: true)`, each before the engine is told, whose failure may come at once.
+- Gone with every new queue (`playTracks`, `restoreQueue`), and with the one question `takePick()`: is the song playing the one picked? So Play pressed after the stop goes on to a song here, as it did after Up Next's.
+- Songs added, removed, moved or shuffled leave it: the queue is the same one, and so are its keys. A row's tap that moved nothing picks nothing, and leaves an earlier pick as it was.
+
+**Who says `picked`**: a song's own row, on the iPhone, the iPad and the Mac. An album's (`AlbumView.play(song:)`, the Mac's table through it), a playlist's (`PlaylistView.play(row:)`, the Mac's the same), Search's (`SearchScreen.tapped`, an artist page's own search with it), the phone's Top Songs (`TopSongRow`), and the Mac's
+Top Songs and Most Played (`ArtistView.playTop`, `playMost`). Never a page's Play or Shuffle, whose index may be the same, nor Start Radio. `test_a_songs_own_row_says_it_was_picked_and_nothing_else_does` lists every play there is, so a new row has to be put there. The Apple TV stops at such a song already, picked or not, so its pages say nothing.
+
+**What somebody would notice**: with Navidrome down, a song tapped that isn't here stops with "Your music isn't available right now", where another song played. Not once deadwax itself is known to be out of reach: such a row is dimmed then, and does nothing. In the moment before that is known, it stops too.
+
+**Left**: a song that fails with Navidrome up (`.usual(.skip)`: a 404, a file iOS can't play) is passed over, picked or not, as it always was (Q14-6). A pick that played stays until one of the three above, so going back to it with Previous, out of reach and the song no longer here, stops there. Q15, whether a guess that Navidrome is
+gone needs an age, was traced with it and closed: it can't outlive a song that plays, Play, a row or a new queue.
+
+**NOT verified**: seen nowhere. The stale pick has a check (1641); the tap itself has none, since no check asks for Navidrome to be stopped and the moment before deadwax is known to be gone can't be timed.

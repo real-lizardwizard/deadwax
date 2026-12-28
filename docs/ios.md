@@ -5501,7 +5501,10 @@ answering, **Try Again**. It goes by itself once deadwax answers.
   that plays - with only Navidrome down, a few seconds of silence each time. With deadwax there but **Navidrome
   behind it down**, it's the same, once a song has failed twice and deadwax says so: on to the next song
   that's here, or stopped on this one, paused: "Your music isn't available right now." Nothing starts by itself when
-  Navidrome is back. (App 0.13, a build after 28 Dec; nobody has seen it yet.) **Navidrome frozen** rather than
+  Navidrome is back. (App 0.13, a build after 28 Dec; nobody has seen it yet.) **A song you tapped yourself**, in Up Next or
+  in an album, a playlist, Search or an artist's songs, is stopped on instead of passed over, since it's the one you asked
+  for; press **Play** and the music goes on to a song that's here. (In those lists from a build a little later; before it,
+  another song played.) **Navidrome frozen** rather than
   down, so that it answers nothing at all, is the same from a build a little later, where it went through the queue a
   song at a time. The first song is waited for up to 45 seconds, in silence, and with nothing after it that's here the
   player stops. Otherwise it tries the next song too, up to 20 seconds more, and then goes on to the one that's here. A
@@ -14265,12 +14268,12 @@ anywhere yet.**
 #### Out of reach with Repeat All on (1637)
 
 With **Repeat All** on, losing deadwax now takes the music round to the songs of the list that are on the phone, over and over, where it stopped before with none of them still to come. Songs you added
-by hand that aren't on the phone wait, next in line. A song you tap in Up Next is still stopped on, and the library's own **Shuffle** and the Apple TV still stop. App 0.13 (a build after 28 Dec), any deadwax. **Not verified anywhere yet.**
+by hand that aren't on the phone wait, next in line. A song you tap is stopped on, and the library's own **Shuffle** and the Apple TV still stop. App 0.13 (a build after 28 Dec), any deadwax. **Not verified anywhere yet.**
 
 - **1637 Airplane Mode with Repeat All.** (A phone.) **Not done yet.** Take an album of eight songs or more that you haven't played lately and that isn't downloaded. Download its first two
   songs alone (each one's **•••** > **Download**), and turn **Repeat All** on. Play the fourth song, turn on **Airplane Mode** as it starts, and press **Next**. "Skipped 4 songs that aren't on
-  this phone", or a number near it, and the first song plays, then the second. After it the first plays again, or first the fourth or fifth, if it had come before the network went: it comes
-  round. If the fifth plays when you press **Next**, it had come already: press **Next** again.
+  this phone" with an album of eight - it counts the songs after the fourth - and the first song plays, then the second. After it the first plays again, or first the fourth or fifth, if it had come before the network went: it comes
+  round. If the fifth plays when you press **Next**, it had come already: press **Next** again, and the count is one fewer.
   Then turn **Airplane Mode** off: the music goes on from where it is, not from the song you lost. That one comes again further down the Queue.
 
 #### The line that stayed up (1638)
@@ -14295,6 +14298,17 @@ after one of two such changes, **Play Next** by its row on the Apple TV or turni
   **Play/Pause** and listen on: that song isn't played. If the next song had begun before you paused, start again.
 - **1640 Shuffle off, then remove a song.** (A phone or the Mac.) **Not done yet.** With **Repeat** off, shuffle an album, open **Up Next**, and in a song's last two seconds turn **Shuffle** off, then pause at once. The list is
   still shuffled. Remove a song that comes later on the album than the one playing: it goes, and the list turns to the album's order. Press **Play** and listen on: that song isn't played. If the next song had begun before you paused, start again.
+
+#### A row tapped earlier (1641)
+
+A song you tap in Up Next is stopped on if it can't be played, where others are passed over. The app remembered that tap by the song's place in the list, and kept it after you
+played something else - so another album could stop at the song in the same place, one you never tapped. It forgets it now as anything new is played. App 0.13 (a build after 28 Dec), any deadwax.
+**Not verified anywhere yet.** Skip it if you like.
+
+- **1641 The third song of another album.** (A phone.) **Not done yet.** Turn **Shuffle** and **Repeat** off. Take an album of six songs or more that you haven't played lately and that isn't downloaded, and download
+  its first, second and sixth songs alone (each one's **•••** > **Download**). Then play some other album with its **Play** button, open **Up Next**, and tap the second song listed there, that album's third: it plays.
+  Go back to the first album and press its **Play** button. As its first song plays, turn on **Airplane Mode**, then press **Next** twice. "Skipped 3 songs that aren't on this phone", and the sixth song plays. Before,
+  the music stopped at the third: "Not on this phone - it plays once deadwax is back."
 
 ## What it can't do yet
 

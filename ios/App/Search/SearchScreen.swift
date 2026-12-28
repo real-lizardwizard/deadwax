@@ -1297,7 +1297,7 @@ struct SearchRowView: View {
     /// album's page (question 10).
     private func tapped(_ song: Song) {
         if let plays = playable(song) {
-            player.play(songs: plays.songs, album: plays.album, at: plays.at)
+            player.play(songs: plays.songs, album: plays.album, at: plays.at, picked: true)
         } else {
             openAlbum(of: song)
         }

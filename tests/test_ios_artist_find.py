@@ -121,7 +121,7 @@ def test_a_song_of_yours_plays_in_the_tap_from_the_albums_its_doors_hold():
     album = flat(member(screen, "private func album(of song: Song) -> Album? {"))
     assert "if let ready = doors.ready[id] { return ready }" in album
     tapped = flat(member(screen, "private func tapped(_ song: Song) {"))
-    assert tapped == ("if let plays = playable(song) { player.play(songs: plays.songs, album: plays.album, at: plays.at) } "
+    assert tapped == ("if let plays = playable(song) { player.play(songs: plays.songs, album: plays.album, at: plays.at, picked: true) } "
                       "else { openAlbum(of: song) }")
     assert "await" not in tapped and "Task" not in tapped
     # the search's own songs are Search's own rows, through the find's doors - whose albums its songs prefetch

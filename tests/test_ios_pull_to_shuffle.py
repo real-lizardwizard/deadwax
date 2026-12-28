@@ -157,10 +157,10 @@ def test_the_release_is_the_heros_shuffle_in_the_lift():
         said = pulled.index("player.say(PullShuffleWords.nothingHere(Platform.device))")
         assert pulled.index("if playable.isEmpty,") < said < pulled.index("return") < pulled.index("play(at: nil")
     # the player's own calls, unchanged: the album as the album, the playlist's songs each with its own album
-    for path, call in ((ALBUM, "player.play(songs: songs, album: album, at: index, shuffle: shuffle)"),
-                       (PLAYLIST, "player.play(playlist: songs, at: index, shuffle: shuffle)")):
+    for path, call in ((ALBUM, "player.play(songs: songs, album: album, at: index, shuffle: shuffle, picked: picked)"),
+                       (PLAYLIST, "player.play(playlist: songs, at: index, shuffle: shuffle, picked: picked)")):
         source = code(path)
-        found = list(re.finditer(r"private func play\(at index: Int\?, shuffle: Bool = false\) \{", source))
+        found = list(re.finditer(r"private func play\(at index: Int\?, shuffle: Bool = false, picked: Bool = false\) \{", source))
         assert len(found) == 1, path.name
         assert call in block(source, found[0].end() - 1), path.name
 

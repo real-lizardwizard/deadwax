@@ -20,6 +20,8 @@ final class FakeEngine: EngineLink {
     var seeking = false
     /// run as an edit arrives, before it is judged - the audio thread moving on between two calls of the main one
     var asAnEditArrives: (() -> Void)?
+    /// run as a song is started or gone to - a failure that comes at once, before the action is done
+    var asASongStarts: (() -> Void)?
     private(set) var log: [String] = []
 
     var ids: [String] { entries.map(\.track.id) }
@@ -29,6 +31,7 @@ final class FakeEngine: EngineLink {
         load(entries, index, seconds)
         playing = true
         log.append("play \(index)")
+        asASongStarts?()
     }
 
     func restore(_ entries: [QueueEntry], from index: Int, at seconds: Double) {
@@ -64,6 +67,7 @@ final class FakeEngine: EngineLink {
         ended = false
         nextScheduled = false
         log.append("skip \(index)")
+        asASongStarts?()
     }
 
     func seek(to seconds: Double) {
@@ -1183,6 +1187,122 @@ private extension QueueController {
         #expect(player.queue.index == 0 && !player.intendsToPlay && engine.log == ["play 0"])
         player.intendsToPlay = true
         #expect(player.skipFailed() == 1 && engine.log.last == "play 1")
+    }
+}
+
+/// (Q14) The song the listener picked by its own row, in Up Next or on a page: with deadwax out of reach it is stopped on where any
+/// other is passed over. Asked as PlayerModel.notOnPhone asks it, once, of a song that isn't here.
+@Suite struct QueueControllerPickTests {
+    /// What happens at the song playing, not here, with the sixth song of every list on the phone.
+    private func lost(_ player: QueueController) -> PlayerWords.AfterFailure {
+        OfflinePlay.after(intendsToPlay: player.intendsToPlay, hereAfter: player.hasOneHere { $0.id == "6" }, chosen: player.takePick(),
+                          device: .iPhone)
+    }
+
+    @Test func aRowTappedInUpNextIsStoppedOnOnce() {
+        let (player, engine) = rig()
+        player.playTracks(simAlbum(6), start: 0)
+        #expect(player.jumpTo(key: player.key("3")) && engine.current == "3")
+        #expect(lost(player) == .stop)
+        // Play asks for it again, and then goes on to the one here
+        #expect(lost(player) == .skip)
+    }
+
+    /// The fault: every queue's keys begin at 0, so the row tapped yesterday named a song of today's album.
+    @Test func aPickDoesNotOutliveANewQueue() {
+        let (player, engine) = rig()
+        player.playTracks(simAlbum(6), start: 0)
+        #expect(player.jumpTo(key: player.key("3")))
+        let tapped = engine.entries[engine.index].key
+        player.playTracks(["a", "b", "c", "d", "e", "6"].map { simTrack($0) }, start: 0)
+        player.next()
+        player.next()
+        #expect(engine.current == "c" && engine.entries[engine.index].key == tapped, "the same key, another song")
+        #expect(lost(player) == .skip)
+    }
+
+    @Test func norAQueuePutBack() {
+        let (player, engine) = rig()
+        player.playTracks(simAlbum(6), start: 0)
+        #expect(player.jumpTo(key: player.key("3")))
+        player.intendsToPlay = false
+        #expect(player.restoreQueue(startUpNext(simAlbum(6), start: 0).at(2), position: 0) != nil)
+        player.intendsToPlay = true
+        #expect(engine.current == "3" && lost(player) == .skip)
+    }
+
+    @Test func aSongTappedOnAPageIsStoppedOnAndPlayAtTheSamePlaceIsNot() {
+        for picked in [true, false] {
+            for start in [0, 2] {
+                let (player, engine) = rig()
+                player.playTracks(simAlbum(6), start: start, picked: picked)
+                #expect(engine.index == start && lost(player) == (picked ? .stop : .skip), "\(picked) \(start)")
+            }
+        }
+        // the song tapped alone: the one after it is passed over
+        let (player, _) = rig()
+        player.playTracks(simAlbum(6), start: 2, picked: true)
+        player.next()
+        #expect(lost(player) == .skip)
+    }
+
+    /// With Repeat All it doesn't go round to a song before the one tapped, either.
+    @Test func norDoesRepeatAllGoRoundFromASongTapped() {
+        let (player, _) = rig(.all)
+        player.playTracks(["6", "1", "2", "3"].map { simTrack($0) }, start: 2, picked: true)
+        #expect(lost(player) == .stop && lost(player) == .skip)
+    }
+
+    /// Add to Queue, a removal, a station's songs, Shuffle and Repeat: the same queue, and its keys.
+    @Test func songsAddedKeepThePick() {
+        let (player, engine) = rig()
+        player.playTracks(simAlbum(6), start: 2, picked: true)
+        #expect(!player.playNext([simTrack("x")]) && !player.playLast([simTrack("y")]))
+        player.removeFromQueue(key: player.key("4"))
+        player.appendStation([simTrack("z")])
+        player.setShuffle(true)
+        player.setRepeat(.all)
+        #expect(engine.current == "3" && lost(player) == .stop)
+    }
+
+    /// One added with nothing playing starts a queue of its own: nobody picked it by its row.
+    @Test func aSongAddedToNothingIsNoPick() {
+        let (player, _) = rig()
+        #expect(player.playLast([simTrack("1"), simTrack("6")]) && lost(player) == .skip)
+    }
+
+    /// An older song, rolled back to: its new entry is the one picked.
+    @Test func anOlderSongRolledBackToIsPicked() {
+        let (player, engine) = rig()
+        player.playTracks(simAlbum(6), start: 0)
+        let row = Brought(track: simTrack("old"), starts: [100], entry: nil)
+        #expect(player.rollBack([row], floor: player.key(at: 0)) && engine.current == "old")
+        #expect(lost(player) == .stop && lost(player) == .skip)
+    }
+
+    /// The failure may come before the action is done: the pick is there already, whichever way the song is begun.
+    @Test func aFailureAtOnceStillFindsThePick() {
+        let (player, engine) = rig()
+        var told: [PlayerWords.AfterFailure] = []
+        engine.asASongStarts = { told.append(self.lost(player)) }
+        player.playTracks(simAlbum(6), start: 2, picked: true)
+        #expect(told == [.stop], "a page's row")
+        #expect(player.jumpTo(key: player.key("4")) && engine.log.contains("skip 3"))
+        #expect(told == [.stop, .stop], "a row to come, skipped to")
+        #expect(player.jumpTo(key: player.key("3")))
+        #expect(told == [.stop, .stop, .stop], "a row of History")
+        engine.seeking = true
+        #expect(player.jumpTo(key: player.key("5")) && engine.log.last == "play 4")
+        #expect(told == [.stop, .stop, .stop, .stop], "a row to come, played afresh")
+        #expect(player.rollBack([Brought(track: simTrack("old"), starts: [100], entry: nil)], floor: player.key(at: 0)))
+        #expect(told == [.stop, .stop, .stop, .stop, .stop] && engine.current == "old", "an older song")
+    }
+
+    /// A tap that moved nothing picks nothing.
+    @Test func aRowThatIsGonePicksNothing() {
+        let (player, _) = rig()
+        player.playTracks(simAlbum(6), start: 0)
+        #expect(!player.jumpTo(key: 99) && lost(player) == .skip)
     }
 }
 

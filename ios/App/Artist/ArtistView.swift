@@ -1019,7 +1019,7 @@ struct ArtistView<Desk: View>: View {
         guard let plan = TopSongs.play(rows, from: row.rank, playable: { (song: Song) -> Bool in
             online || downloads.isHere(song.id)
         }) else { return }
-        player.play(playlist: plan.songs, at: plan.at)
+        player.play(playlist: plan.songs, at: plan.at, picked: true)
     }
 
     /// (R6, the Mac's Top Songs) A top song you don't have: the album you don't have, asked of MusicBrainz as
@@ -1037,7 +1037,7 @@ struct ArtistView<Desk: View>: View {
         guard let plan = MostPlayedSongs.play(rows, from: row.rank, playable: { (song: Song) -> Bool in
             online || downloads.isHere(song.id)
         }) else { return }
-        player.play(playlist: plan.songs, at: plan.at)
+        player.play(playlist: plan.songs, at: plan.at, picked: true)
     }
 
     /// (R6, the Mac's Most played) The songs of their albums in hand you have played most (MostPlayedSongs) - once every

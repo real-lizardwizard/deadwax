@@ -260,8 +260,6 @@ final class PlayerModel {
     @ObservationIgnored private weak var reachability: Reachability?
     /// The skips of songs not on this phone, counted for their notice.
     @ObservationIgnored private var skipRun = OfflinePlay.SkipRun()
-    /// The Up Next entry the listener tapped: offline, a song not here is stopped on, never passed over.
-    @ObservationIgnored private var chosenKey: Int?
     /// (Phase 4, slice 3b) The library's shuffle's feed (useShuffleFeed.ts): Core's ShuffleFeedLoop - when it looks, what
     /// each answer does to the queue, what a stop lets go - its asks made here, and its retry's timer.
     @ObservationIgnored private let feed = ShuffleFeedLoop()
@@ -315,29 +313,30 @@ final class PlayerModel {
 
     /// The album page's Play, Shuffle and a song's tap: `songs` played from `index` (nil with Shuffle: anywhere),
     /// every one at QueuePickWords.playLevel(normalization) - as an album. Call it in the tap, nothing awaited first.
-    /// QueueController.playTracks(tracks, start:, shuffle:) (upnext.md 6).
-    func play(songs: [Song], album: Album, at index: Int?, shuffle: Bool = false) {
+    /// QueueController.playTracks(tracks, start:, shuffle:) (upnext.md 6). `picked` (Q14) by a song's own row alone, never by Play or
+    /// Shuffle: that song, not to be had, is stopped on and not passed over (QueueController.takePick).
+    func play(songs: [Song], album: Album, at index: Int?, shuffle: Bool = false, picked: Bool = false) {
         let level = QueuePickWords.playLevel(normalization)
         let tracks = songs.map { QueueTrack(song: $0, albumId: album.id, albumName: album.name ?? "",
                                             albumArtist: album.artist, albumCoverArt: album.coverArt, level: level) }
         played.remember(album)
         shelve(songs)
         playsBegun += 1
-        startQueue { $0.playTracks(tracks, start: index, shuffle: shuffle) }
+        startQueue { $0.playTracks(tracks, start: index, shuffle: shuffle, picked: picked) }
     }
 
     /// A playlist's Play, Shuffle and a song's tap (phase4-library.md 2.3, PlaylistPage.tsx `play`): `songs` played from
     /// `index` (nil with Shuffle: anywhere), each with its own album, at the songs level - and the albums they are on
     /// remembered first (PlaylistPlay.plan: stubs, an album held whole kept as it is), every one of them. Call it in the
-    /// tap, nothing awaited first.
-    func play(playlist songs: [Song], at index: Int?, shuffle: Bool = false) {
+    /// tap, nothing awaited first. `picked` as an album's.
+    func play(playlist songs: [Song], at index: Int?, shuffle: Bool = false, picked: Bool = false) {
         guard !songs.isEmpty else { return }
         let plan = PlaylistPlay.plan(songs, setting: normalization) { [played] (id: String) -> Album? in played.get(id) }
         // every album the new queue names kept while it does (PlayedAlbums' `keeping`), past the 64 too
         played.rememberQueue(plan.albums, keeping: QueueAlbums.named(plan.tracks))
         shelve(songs)
         playsBegun += 1
-        startQueue { $0.playTracks(plan.tracks, start: index, shuffle: shuffle) }
+        startQueue { $0.playTracks(plan.tracks, start: index, shuffle: shuffle, picked: picked) }
     }
 
     /// (Phase 4, slice 4) An artist's Play and Shuffle (phase4-library.md 2.6, ArtistPage.tsx `play`): every song of
@@ -611,17 +610,10 @@ final class PlayerModel {
     @discardableResult
     func jump(to key: Int) -> Bool {
         guard let controller else { return false }
-        chosenKey = key
         cancelRetry()
         musicDown.over()
         var took = false
         act { took = controller.jumpTo(key: key) }
-        if took {
-            // the entry the jump plays (Phase 2's "the song tapped", OfflinePlay.chosen), read from the queue: the row's
-            // key names it, but the queue says so for every jump alike
-            let played = QueueController.entries(controller.queue)
-            if played.indices.contains(controller.queue.index) { chosenKey = played[controller.queue.index].key }
-        }
         startTicking()
         return took
     }
@@ -639,11 +631,6 @@ final class PlayerModel {
         musicDown.over()
         var took = false
         act { took = controller.rollBack(rows, floor: floor) }
-        if took {
-            // the song tapped (Phase 2's OfflinePlay.chosen): its new entry, stopped on offline rather than passed over
-            let played = QueueController.entries(controller.queue)
-            if played.indices.contains(controller.queue.index) { chosenKey = played[controller.queue.index].key }
-        }
         startTicking()
         return took
     }
@@ -1224,14 +1211,13 @@ final class PlayerModel {
 
     /// A song not on this phone, met while deadwax can't be reached (7.3, OfflinePlay): passed over at once to the next
     /// song here, said in the notice ("Skipped "Roads" - it isn't on this phone", a run counted) - or, with nothing here
-    /// still to come or for the song tapped in Up Next, stopped on, paused, its line saying why. Play asks for it again.
+    /// still to come or for the song tapped, in Up Next or on a page, stopped on, paused, its line saying why. Play asks for it again.
     /// (28 Dec) The same with Navidrome down behind a deadwax that is there, its `line` the Library's own words for that; only
     /// guessed to be (`asksNext`, MusicDown.Word), the next song is asked for, here or not. (Q10) With Repeat All a song here
     /// comes round again (QueueController.hasOneHere).
     private func notOnPhone(_ controller: QueueController, line: String = DownloadWords.stoppedNotHere(Platform.device),
                             asksNext: Bool = false) {
-        let chosen = current.map { $0.key == chosenKey } ?? false
-        chosenKey = nil
+        let chosen = controller.takePick()
         let after = OfflinePlay.after(intendsToPlay: controller.intendsToPlay, hereAfter: controller.hasOneHere { playsHere($0) },
                                       chosen: chosen, device: Platform.device)
         if after == .skip {

@@ -237,7 +237,7 @@ public enum OfflinePlay {
     public static func waits(on device: Device) -> Bool { device == .tv }
 
     /// What to do about a song not on this phone, met while deadwax can't be reached. `hereAfter`: a song still to come
-    /// is on the phone; `chosen`: the listener tapped this one in Up Next (they meant it, not the next).
+    /// is on the phone; `chosen`: the listener tapped this one, in Up Next or on a page (they meant it, not the next).
     public static func after(intendsToPlay: Bool, hereAfter: Bool, chosen: Bool, device: Device) -> PlayerWords.AfterFailure {
         guard intendsToPlay, hereAfter, !chosen, !waits(on: device) else { return .stop }
         return .skip

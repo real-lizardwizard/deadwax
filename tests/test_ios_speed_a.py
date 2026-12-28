@@ -255,9 +255,9 @@ def test_the_kept_answers_are_per_person_and_drop_on_every_write():
     assert loads and all(call.endswith("downloads: downloads, kept: kept)") for call in loads), loads
     assert ".onChange(of: navigation.albumWrites[route.id]) { _, _ in refresh() }" in view
     # Play and Shuffle take the songs drawn - a kept answer's at once - in the tap, nothing awaited first
-    play = func(view, "play", after="private func play(at index: Int?, shuffle: Bool = false)")
+    play = func(view, "play", after="private func play(at index: Int?, shuffle: Bool = false, picked: Bool = false)")
     assert "await" not in play and "Task" not in play
-    assert "player.play(songs: songs, album: album, at: index, shuffle: shuffle)" in play
+    assert "player.play(songs: songs, album: album, at: index, shuffle: shuffle, picked: picked)" in play
 
 
 def test_the_artist_pages_prefetch_fills_the_same_store():

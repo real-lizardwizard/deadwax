@@ -255,7 +255,7 @@ struct TopSongRow: View {
         guard let plan = TopSongs.play(all, from: row.rank, playable: { (song: Song) -> Bool in
             online || downloads.isHere(song.id)
         }) else { return }
-        player.play(playlist: plan.songs, at: plan.at)
+        player.play(playlist: plan.songs, at: plan.at, picked: true)
     }
 
     // MARK: a song you don't have

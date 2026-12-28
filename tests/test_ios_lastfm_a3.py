@@ -91,7 +91,7 @@ def test_start_radio_plays_in_the_tap_and_asks_after():
     assert "await" not in start and "Task" not in start
     # the play call is the playlist's tap's own: the songs level (PlaylistPlay.plan), nothing awaited in it either
     player = code(PLAYER)
-    play = body(player, "func play(playlist songs: [Song], at index: Int?, shuffle: Bool = false)")
+    play = body(player, "func play(playlist songs: [Song], at index: Int?, shuffle: Bool = false, picked: Bool = false)")
     assert "PlaylistPlay.plan(" in play and "await" not in play and "Task" not in play
     # the station made of the queue the play started, its seed the song tapped; deadwax asked at once
     started = inner(station, "func radioStarted(_ song: Song) {")

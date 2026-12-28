@@ -486,16 +486,16 @@ struct AlbumView<Desk: View>: View {
 
     /// Play, Shuffle and a row's tap: the album's songs, as the album, from `index` (nil with Shuffle: any song
     /// first). In the tap - nothing awaited before the player is called.
-    private func play(at index: Int?, shuffle: Bool = false) {
+    private func play(at index: Int?, shuffle: Bool = false, picked: Bool = false) {
         let songs = playable
         guard let album = model.album, !songs.isEmpty else { return }
-        player.play(songs: songs, album: album, at: index, shuffle: shuffle)
+        player.play(songs: songs, album: album, at: index, shuffle: shuffle, picked: picked)
     }
 
     /// A row's tap: the album from that song (among those that play, offline).
     private func play(song: Song) {
         guard let index = playable.firstIndex(where: { $0.id == song.id }) else { return }
-        play(at: index)
+        play(at: index, picked: true)
     }
 
     /// A row's VoiceOver action - the song's ••• download items.

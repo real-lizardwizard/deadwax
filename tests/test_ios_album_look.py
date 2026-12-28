@@ -269,17 +269,17 @@ def test_the_pull_and_the_rows_swipe_stay():
 
 def test_every_play_is_an_existing_call_in_the_tap():
     view = bare(source(ALBUM_VIEW))
-    play = body(view, "private func play(at index: Int?, shuffle: Bool = false) {")
-    call = play.index("player.play(songs: songs, album: album, at: index, shuffle: shuffle)")
+    play = body(view, "private func play(at index: Int?, shuffle: Bool = false, picked: Bool = false) {")
+    call = play.index("player.play(songs: songs, album: album, at: index, shuffle: shuffle, picked: picked)")
     assert "await" not in play and "Task" not in play and call > 0
     row = body(view, "private func play(song: Song) {")
-    assert "await" not in row and "Task" not in row and "play(at: index)" in row
+    assert "await" not in row and "Task" not in row and "play(at: index, picked: true)" in row
     desk = flat(view[view.index("desk(AlbumDesk("):view.index("} else {", view.index("desk(AlbumDesk("))])
     assert "play: { play(at: 0) }, shuffle: { play(at: nil, shuffle: true) }" in desk
     assert "playFrom: { (song: Song) -> Void in play(song: song) }" in desk
     playlist = bare(source(PLAYLIST_VIEW))
-    lists = body(playlist, "private func play(at index: Int?, shuffle: Bool = false) {")
-    assert "player.play(playlist: songs, at: index, shuffle: shuffle)" in lists
+    lists = body(playlist, "private func play(at index: Int?, shuffle: Bool = false, picked: Bool = false) {")
+    assert "player.play(playlist: songs, at: index, shuffle: shuffle, picked: picked)" in lists
     assert "await" not in lists and "Task" not in lists
     assert "await" not in body(playlist, "private func play(row: Int) {")
     made = playlist[playlist.index("desk(PlaylistDesk("):playlist.index("} else {", playlist.index("desk(PlaylistDesk("))]

@@ -83,6 +83,10 @@ public final class QueueController {
     private var heldEdit: ((UpNextQueue) -> UpNextQueue)?
     /// (Q10) Repeat All has gone round to a song on this device, and nothing has been listened to, or pressed, since.
     private var wentRound = false
+    /// (Q14) The key of the entry the listener picked, by its own row: Up Next's or a page's. With deadwax out of reach, or Navidrome
+    /// behind it, such a song is stopped on, never passed over (OfflinePlay.after). A key means its entry in this queue alone - every
+    /// new one numbers from nought - so it goes with the queue.
+    private var picked: Int?
 
     public init(engine: EngineLink, repeat mode: Repeat = .off, random: @escaping () -> Double = UpNext.systemRandom) {
         self.engine = engine
@@ -144,11 +148,12 @@ public final class QueueController {
 
     // MARK: starting
 
-    /// A list played - an album's Play (start 0), Shuffle (start nil, shuffled), a song's tap (its place): topped up
+    /// A list played - an album's Play (start 0), Shuffle (start nil, shuffled), a song's tap (its place, `picked`): topped up
     /// for Repeat before the engine starts, a change held for the queue before let go.
-    public func playTracks(_ tracks: [QueueTrack], start: Int?, shuffle: Bool = false, paged: Paged? = nil) {
+    public func playTracks(_ tracks: [QueueTrack], start: Int?, shuffle: Bool = false, paged: Paged? = nil, picked: Bool = false) {
         heldEdit = nil
         wentRound = false
+        self.picked = nil
         let next = toppedUp(startUpNext(tracks, start: start, shuffle: shuffle, random: random, paged: paged),
                             repeatMode, random: random)
         queue = next
@@ -159,6 +164,7 @@ public final class QueueController {
             return
         }
         intendsToPlay = true
+        if picked { pick(next.index) }
         engine.play(Self.entries(next), from: next.index, at: 0)
         changed()
     }
@@ -173,6 +179,7 @@ public final class QueueController {
         guard let track = next.current else { return nil }
         heldEdit = nil
         wentRound = false
+        picked = nil
         queue = next
         let at = position.isFinite ? max(0, track.duration > 0 ? min(position, track.duration) : position) : 0
         engine.restore(Self.entries(next), from: next.index, at: at)
@@ -267,6 +274,7 @@ public final class QueueController {
         if jump.back {
             let same = Self.entries(jump.queue) == Self.entries(queue)
             queue = jump.queue
+            pick(jump.index)
             //? a row's tap plays it, paused or not
             intendsToPlay = true
             if same {
@@ -280,6 +288,7 @@ public final class QueueController {
             return true
         }
         if replaceUpcoming(jump.queue) {
+            pick(jump.index)
             //? a row's tap plays it, paused or not - move() starts what the listener means to be playing
             intendsToPlay = true
             move(to: jump.index)
@@ -291,6 +300,7 @@ public final class QueueController {
         guard let fresh = made(queue) else { return false }
         queue = fresh.queue
         queue.index = fresh.index
+        pick(fresh.index)
         intendsToPlay = true
         engine.play(Self.entries(queue), from: fresh.index, at: 0)
         changed()
@@ -339,6 +349,22 @@ public final class QueueController {
     /// queue (withoutStation), an edit as a removal is: held for the join in a song's last moments, never a play.
     public func removeStation(from start: Int) {
         edit { withoutStation($0, from: start) }
+    }
+
+    // MARK: the song picked
+
+    /// (Q14) The entry at `place` is the one picked: said before the engine is told, whose failure may come at once.
+    private func pick(_ place: Int) {
+        let entries = Self.entries(queue)
+        picked = entries.indices.contains(place) ? entries[place].key : nil
+    }
+
+    /// (Q14) Whether the song playing is the one the listener picked, asked once: the pick goes with the answer, so Play pressed after
+    /// the stop goes on to a song here, as after any other.
+    public func takePick() -> Bool {
+        let entries = Self.entries(queue)
+        defer { picked = nil }
+        return entries.indices.contains(queue.index) && entries[queue.index].key == picked
     }
 
     // MARK: moving

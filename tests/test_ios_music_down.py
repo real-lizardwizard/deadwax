@@ -140,6 +140,65 @@ def test_out_of_reach_repeat_all_comes_round_to_a_song_here():
     assert PLAYER.count("hasOneHere") == 1 and PLAYER.count("skipFailed(toOneHere") == 1
 
 
+def test_the_song_picked_is_cores_to_remember():
+    """Q14: held by the queue it names an entry of, so a new one lets it go (QueueControllerPickTests). The player keeps none."""
+    away = flat(member(PLAYER, NOT_HERE))
+    assert away.startswith("let chosen = controller.takePick() let after = OfflinePlay.after(")
+    everywhere = "".join(code(path) for folder in ("App", "TV", "TVShelf") for path in (REPO / "ios" / folder).rglob("*.swift"))
+    assert everywhere.count("takePick()") == 1 and "chosenKey" not in everywhere
+    assert re.findall(r"playTracks\(([^)]*)\)", PLAYER) == [
+        "tracks, start: index, shuffle: shuffle, picked: picked", "plan.tracks, start: index, shuffle: shuffle, picked: picked",
+        "plan.tracks, start: plan.start, shuffle: shuffle", "taken.tracks, start: 0, shuffle: false, paged: taken.paged",
+        "tracks, start: index"]
+
+
+#? every play of an album's or a list's songs there is, and what each says. A song's own row says `picked`: with that song not to be
+#? had, the music stops there. A page's Play and Shuffle never do, nor anything of the Apple TV's, which stops already. A new one is
+#? put here by whoever writes it, so that a row isn't forgotten (Q14-5)
+PLAYS = {
+    "App/Album/AlbumInfoView.swift": ["at: nil", "at: nil, shuffle: true"],
+    "App/Album/AlbumView.swift": ["at: index, shuffle: shuffle, picked: picked"],
+    "App/Artist/ArtistView.swift": ["at: 0", "at: plan.at, picked: true", "at: plan.at, picked: true"],
+    "App/Artist/TopSongsSection.swift": ["at: plan.at, picked: true"],
+    "App/Library/LibraryView.swift": ["at: nil, shuffle: true", "at: 0, shuffle: false"],
+    "App/Library/SongsScreen.swift": ["at: nil, shuffle: true"],
+    "App/Mac/Library/MacAlbumsPage.swift": ["at: nil", "at: nil, shuffle: true"],
+    "App/Mac/Library/MacArtistsPage.swift": ["at: nil, shuffle: true"],
+    "App/Mac/Library/MacPlaylistsPage.swift": ["at: 0, shuffle: false", "at: nil, shuffle: true"],
+    "App/Mac/Requests/MacRequestsPage.swift": ["at: 0"],
+    "App/Models/PlayerModel+Station.swift": ["at: 0"],
+    "App/Player/QueueMenu.swift": ["at: shuffle ? nil : 0, shuffle: shuffle"],
+    "App/Playlists/PlaylistView.swift": ["at: index, shuffle: shuffle, picked: picked"],
+    "App/Requests/RequestsScreen.swift": ["at: 0"],
+    "App/Search/SearchScreen.swift": ["at: plays.at, picked: true"],
+    "TV/TVAlbumPage.swift": ["at: index, shuffle: index == nil"],
+    "TV/TVArtistPage.swift": ["at: plan.at"],
+    "TV/TVChoices.swift": ["at: shuffle ? nil : 0, shuffle: shuffle", "at: shuffle ? nil : 0, shuffle: shuffle"],
+    "TV/TVPlaylistPage.swift": ["at: index, shuffle: index == nil"],
+    "TV/TVSearch.swift": ["at: plays.at"],
+}
+
+
+def test_a_songs_own_row_says_it_was_picked_and_nothing_else_does():
+    found = {}
+    for folder in ("App", "TV", "TVShelf"):
+        for path in sorted((REPO / "ios" / folder).rglob("*.swift")):
+            plays = [flat(at) for at in re.findall(r"(?<!func )\bplay\((?:songs|playlist):[^\n{}]*?(\bat: [^\n]*)\)", code(path))]
+            if plays:
+                found[path.relative_to(REPO / "ios").as_posix()] = plays
+    assert found == PLAYS
+    #? the two pages whose Play, Shuffle and rows share one call: the rows alone say it
+    for name, rows in (("Album/AlbumView.swift", ["at: index, picked: true"]),
+                       ("Playlists/PlaylistView.swift", ["at: row, picked: true", "at: start, picked: true"])):
+        calls = re.findall(r"(?<!func )\bplay\((at: [^)]*)\)", code(APP / name))
+        assert [call for call in calls if "picked" in call] == rows, name
+        assert set(calls) - set(rows) == {"at: 0", "at: nil, shuffle: true"}, name
+    #? a row not to be had isn't tapped at all once deadwax is known to be out of reach, on the pages with a Mac table of their own too
+    for name, opened in (("MacAlbumPage.swift", "desk.playFrom(line.song)"), ("MacPlaylistPage.swift", "desk.playRow(line.index)")):
+        row = flat(member(code(APP / "Mac" / "Album" / name), "private func open(_ line: Line) {"))
+        assert row.startswith("guard !dimmed(line.song) else { return }") and row.endswith(opened), name
+
+
 def test_no_check_asks_for_navidrome_to_be_stopped():
     """Q8-9: the guide says what it does, that nobody has seen it, and nothing to try."""
     guide = flat((REPO / "docs" / "ios.md").read_text(encoding="utf-8"))

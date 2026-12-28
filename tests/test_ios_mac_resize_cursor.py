@@ -220,8 +220,8 @@ def test_the_ask_out_is_a_task_that_answers_its_failure():
 
 def test_the_players_plays_are_its_four_plays_alone():
     assert "@ObservationIgnored private(set) var playsBegun = 0" in PLAYER
-    for opening in ("func play(songs: [Song], album: Album, at index: Int?, shuffle: Bool = false)",
-                    "func play(playlist songs: [Song], at index: Int?, shuffle: Bool = false)",
+    for opening in ("func play(songs: [Song], album: Album, at index: Int?, shuffle: Bool = false, picked: Bool = false)",
+                    "func play(playlist songs: [Song], at index: Int?, shuffle: Bool = false, picked: Bool = false)",
                     "func play(artist albums: [Album], shuffle: Bool)",
                     "func play(shuffled taken: ShuffleAhead.Taken)"):
         play = body(PLAYER, opening)

@@ -332,7 +332,7 @@ def test_every_play_is_an_existing_call_in_the_tap():
     # a top song's tap (the phone's row) - the list in hand, from the row, nothing awaited
     row = body(bare(source(SECTION)), "struct TopSongRow: View {")
     tap = body(row, "private func play() {")
-    assert "TopSongs.play(all, from: row.rank, playable:" in tap and "player.play(playlist: plan.songs, at: plan.at)" in tap
+    assert "TopSongs.play(all, from: row.rank, playable:" in tap and "player.play(playlist: plan.songs, at: plan.at, picked: true)" in tap
     assert "await" not in tap and "Task" not in tap
     assert flat(row).count("Button { play() }") == 1
     # and the Mac's, ArtistView's own: a top song's (as TopSongRow's) and a most-played one's
@@ -341,7 +341,7 @@ def test_every_play_is_an_existing_call_in_the_tap():
                           ("private func playMost(_ rows: [MostPlayedSongs.Row], from row: MostPlayedSongs.Row) {",
                            "MostPlayedSongs.play(rows, from: row.rank, playable:")):
         tap = body(view, opening)
-        assert plan in tap and "player.play(playlist: plan.songs, at: plan.at)" in tap, opening
+        assert plan in tap and "player.play(playlist: plan.songs, at: plan.at, picked: true)" in tap, opening
         assert "await" not in tap and "Task" not in tap, opening
     for call in ("playTop: { (rows: [TopSongs.Row], row: TopSongs.Row) -> Void in playTop(rows, from: row) }",
                  "openTop: { (row: TopSongs.Row) -> Void in openTop(row) }",

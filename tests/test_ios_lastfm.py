@@ -168,7 +168,7 @@ def test_a_row_does_only_what_its_kind_allows():
     assert "case .unknown:" in waiting and ".opacity(DWPalette.off)" in waiting[waiting.index("case .unknown:"):]
     # a song you have: played in the tap, nothing awaited first (the gesture rule)
     play = block(row, "private func play() {")
-    assert "player.play(playlist: plan.songs, at: plan.at)" in play
+    assert "player.play(playlist: plan.songs, at: plan.at, picked: true)" in play
     assert "await" not in play and "Task" not in play
     assert "guard let plan = TopSongs.play(all, from: row.rank, playable:" in play
     # offline only a song on the device plays
