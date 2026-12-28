@@ -907,10 +907,13 @@ def test_a_folder_that_cant_be_listed_is_read_as_empty(tmp_path, monkeypatch):
             raise PermissionError(13, "Permission denied")
         return real(path)
 
-    monkeypatch.setattr(os, "scandir", refused)
-    assert kept.get(key(1)) is None
-    assert kept.put(key(1), front(1))
-    assert kept.get(key(1))[0] == front(1)
+    # the stand-in ends with the test's own lines: left in place, whatever tidies tmp_path afterwards (pytest
+    # itself, with tmp_path_retention_policy=failed) lists folders through it, by a number it can't read
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "scandir", refused)
+        assert kept.get(key(1)) is None
+        assert kept.put(key(1), front(1))
+        assert kept.get(key(1))[0] == front(1)
 
 
 def test_the_folder_is_refused_when_it_isnt_deadwaxs_own(env):
