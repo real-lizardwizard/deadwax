@@ -47568,5 +47568,8 @@ OfflinePlay.waits). The song then played to its end with why it had stopped over
   already, or another song than the one shown, so it takes nothing. Next, Previous and any other row are not so: the engine goes on to the song by itself and only the play after it
   is refused, so if the song does play the refusal's line goes, being untrue.
 - On the Apple TV nothing changes: `playOn` had taken the line away already.
+- **A refusal as a skip plays the next song is what is said** (Q9-5, the review's; older than all this). A song fails or isn't here, `skipFailed` plays the next, and iOS refuses the
+  session: `act` said so, and at once "Skipped ..." went over it for 5 s, or nothing did, the player sitting paused with no reason given. The skip's words are left out then.
+  `refusalSaid` is that act's own: the song change inside it takes away any other.
 
-**NOT verified**: seen nowhere (check 1638).
+**NOT verified**: seen nowhere (check 1638). A refusal has no check, since nobody can make iOS refuse on purpose.

@@ -63,6 +63,21 @@ def test_no_line_but_a_skips_stands_over_a_song_that_plays():
         "PlayerWords.words(failure)", "line", "words"])
 
 
+def test_a_refusal_as_the_next_song_starts_is_not_said_over():
+    """Q9-5: iOS refusing the session as a skip plays the next song is said by the act itself, and the skip's own words went over it at once."""
+    told = flat(member(PLAYER, "private func after(_ told: MusicDown.After, _ failure: PlayerWords.Failure, of key: Int, "
+                               "_ controller: QueueController) {"))
+    away = flat(member(PLAYER, "private func notOnPhone(_ controller: QueueController, line: String = "
+                               "DownloadWords.stoppedNotHere(Platform.device)) {"))
+    skips = "act { skippedTo = controller.skipFailed() } if skippedTo != nil { if refusalSaid { return } "
+    assert skips + "showSkipped(" in told and skips + "errorLine = nil say(" in away
+    assert PLAYER.count("skipFailed()") == 2
+    #? the flag is that act's own: the song change in it takes any other away, and the refusal is said as the act ends
+    assert "refusalSaid = false" in flat(member(PLAYER, "private func songChanged(to entry: Int?) {"))
+    assert flat(member(PLAYER, "private func act(_ body: () -> Void) {")).endswith("body() acting = false sayRefusal()")
+    assert PLAYER.count("refusalSaid = true") == 1
+
+
 def test_out_of_reach_says_its_own_words_still():
     away = flat(member(PLAYER, "private func notOnPhone(_ controller: QueueController, line: String = "
                                "DownloadWords.stoppedNotHere(Platform.device)) {"))

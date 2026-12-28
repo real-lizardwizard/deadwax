@@ -14269,6 +14269,8 @@ last song. Now it stops where it was, as it does with Repeat off. App 0.13 (a bu
 
 Stopped on a song that isn't on this phone, moving along it before pressing Play left "Not on this phone" up while it played. It goes now as the
 song plays, and so does any other line that says why a song stopped. App 0.13 (a build after 28 Dec), any deadwax. **Not verified anywhere yet.**
+In the same build, if a song is passed over and iOS won't let the next one start, "Something went wrong" stays up in place of "Skipped". There is no
+check for that: nobody can make iOS refuse on purpose.
 
 - **1638 Airplane Mode, then the scrubber.** (A phone, and a Mac with its Wi-Fi off and any network cable out instead, which says "Not on this Mac" in the player bar.) **Not done yet.** Play an album you haven't played lately and that isn't
   downloaded. Turn on **Airplane Mode** and press **Next** until Now Playing says "Not on this phone - it plays once deadwax is back." Drag the scrubber a little way along. Turn **Airplane Mode** off,

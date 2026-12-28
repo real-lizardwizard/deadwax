@@ -1176,6 +1176,8 @@ final class PlayerModel {
             var skippedTo: Int?
             act { skippedTo = controller.skipFailed() }
             if skippedTo != nil {
+                // iOS wouldn't play it: that is what is said, and the queue stands at it
+                if refusalSaid { return }
                 showSkipped(PlayerWords.skipped(title: title?.isEmpty == false ? title : nil, failure: failure))
             } else {
                 errorLine = PlayerWords.words(failure)
@@ -1227,6 +1229,7 @@ final class PlayerModel {
             var skippedTo: Int?
             act { skippedTo = controller.skipFailed() }
             if skippedTo != nil {
+                if refusalSaid { return }
                 errorLine = nil
                 say(skipRun.skipped(title: title, now: Monotonic.seconds(), device: Platform.device))
                 return
@@ -1301,7 +1304,8 @@ final class PlayerModel {
         }
     }
 
-    /// iOS refused the session in the action just made: nothing plays, and the song says so.
+    /// iOS refused the session in the action just made: nothing plays, and the song says so. `refusalSaid` goes with each song
+    /// change, so straight after an action that made one it is that action's own.
     private func sayRefusal() {
         guard refusedNow else { return }
         refusedNow = false
