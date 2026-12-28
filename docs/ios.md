@@ -13836,7 +13836,7 @@ comes last, so you sign out only once.
   right while the remote is on the bar. Down from the bar goes to your name. Every row can be moved to, and at the right is
   what that row is, changing as you move. No words are cut off.
 - **1511 You.** **Not done yet - nobody has seen this.** Your name with its letter in a circle, the address under it and **Signed In**
-  at the end; then **Change Address** and **Sign Out** in purple. At the right of your name: your sign-in is kept, never your
+  at the end; then **Change Address** and **Sign Out** in purple (and from the build of 1617 the Home Screen's switch between them). At the right of your name: your sign-in is kept, never your
   password.
 - **1512 Normalization.** **Not done yet - nobody has seen this.** Press it again and again: By Song, By Album, Off, Automatic, the
   words at the right changing each time. The song playing doesn't change; the next thing you play does. Close the app and open it

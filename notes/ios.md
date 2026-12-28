@@ -47424,7 +47424,9 @@ of 27 Dec, since the row shows what somebody plays to anyone in the room. No dra
 - **One gate** (TVTopShelf.swift). A list is only ever written by `put`, which stops first at `shown`; turning it off is `remove`, which takes
   the list and its covers away, puts aside the one being written and tells tvOS. A launch with it off removes too, whatever was left.
 - **On puts it back at once** of what Home holds, by the rule there was: somebody in the app. What was played meanwhile is there once
-  deadwax is left, Home being asked again then for a play counted since (`left`), which it isn't while the row is off.
+  deadwax is left, Home being asked again then for a play counted since (`left`), which it isn't while the row is off. Off took the covers
+  too, so all twelve are fetched again, and one that doesn't come leaves no list: as deadwax is left with none there it is tried once more
+  of what Home holds (the review).
 - **The Apple TV's own** (`TVHomeScreenRow`, in its defaults, in words as the phone's Autoplay is): the Home Screen is everybody's, so signing
   out, or somebody else signing in, leaves it as it was. It says so beside the row.
 - **In the You group**, between Change Address and Sign Out, a press turning it over and VoiceOver told "On" or "Off". By the drawings'

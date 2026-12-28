@@ -57,9 +57,11 @@ final class TVTopShelf {
     }
 
     /// deadwax has left the front: one ask, where a play has been counted since the last, and a list being written is finished -
-    /// held awake for as long as tvOS gives.
+    /// held awake for as long as tvOS gives. With none there, one is begun of what Home holds: turned on again, a cover that
+    /// didn't come would otherwise leave the row missing until Home next asked.
     func left() {
-        guard folder != nil, shown, let home, inTheApp else { return }
+        guard let folder, shown, let home, inTheApp else { return }
+        if writing == nil, folder.read() == nil { put(home.played) }
         let asks = home.playedSince && reachability.online
         guard asks || writing != nil else { return }
         let hold = BackgroundHold(named: "Top Shelf")

@@ -1934,7 +1934,8 @@ def test_the_top_shelf_is_only_of_somebody_who_is_in_the_app():
     #? it asks for covers, and Home's own ask as the app is left - nothing else, and says nothing to any log
     assert re.findall(r"client\.(\w+)\(", code) == ["cover"] and code.count("home.ask()") == 1
     left = code[code.index("func left()"):code.index("private var inTheApp")]
-    assert "guard folder != nil, shown, let home, inTheApp else { return } let asks = home.playedSince && reachability.online" in left
+    #? with no list there (one turned on again, a cover that didn't come) what Home holds is tried once more
+    assert "guard let folder, shown, let home, inTheApp else { return } if writing == nil, folder.read() == nil { put(home.played) } let asks = home.playedSince && reachability.online" in left
     #? (the review) a list being written is finished under the same hold, asked for or not, and the hold always ends
     assert left.endswith("guard asks || writing != nil else { return } let hold = BackgroundHold(named: \" \") Task { if asks "
                          "{ await home.ask() } while let now = writing { await now.value } hold.end() } } "), left
@@ -1962,10 +1963,12 @@ def test_nothing_is_written_for_the_home_screen_while_its_row_is_off():
     gone = code[code.index("func remove()"):code.index("func put(")]
     assert "folder.remove() if drawn { TVTopShelfContentProvider.topShelfContentDidChange() }" in gone and "shown" not in gone
     #? as deadwax leaves the front nothing is asked for a row there isn't
-    assert "guard folder != nil, shown," in code[code.index("func left()"):]
+    assert code[code.index("func left()"):].startswith("func left() { guard let folder, shown,")
     settings = struct("TVSettings")
     assert "case .homeScreen: shelf.show(!shelf.shown) Notice.announce(shelf.shown ? TVWords.on : TVWords.off)" in settings
     assert set(re.findall(r"\bshelf\.(\w+)", settings)) == {"show", "shown"}
+    #? the one there is, handed down: without it Settings would end the app as it opened
+    assert "TVScreen(shelf: shelf)" in _flat(tv_code()["TVApp.swift"]) and ".environment(shelf)" in tv_code()["TVApp.swift"]
     #? the TV's, not the person's: nothing that hears of another touches it
     assert "storageKey" not in "".join(text for name, text in tv_code().items() if name != "TVTopShelf.swift")
 

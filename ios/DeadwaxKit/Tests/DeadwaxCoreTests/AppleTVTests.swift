@@ -53,14 +53,14 @@ import Testing
         ]
     }
 
-    /// Every row's words, signed in and with logins off, for each choice of Normalization.
+    /// Every row's words, signed in and with logins off, for each choice of Normalization, the Home Screen's row on and off.
     static func settings() -> String {
         var said = [TVWords.signOutAsks, TVWords.cancel, SignOutRow.unreached] + TVSettingsLines.Group.allCases.map(\.title)
             + TVWords.outputFacts(rate: 48000, buffer: 0.02, song: nil, failure: "none")
         for me in [Me(user: "sam", admin: false, auth: "on", version: "3.0.19"), Me(user: "local", admin: true, auth: "off")] {
             for choice in Normalization.allCases {
-                let lines = TVSettingsLines(me: me, you: YouLines(me: me, failed: false, access: Access(me: me)), signOut: SignOutRow(),
-                                            normalization: choice, app: "0.13 (13)")
+                let lines = TVSettingsLines(me: me, you: YouLines(me: me, failed: false, access: Access(me: me)),
+                                            homeScreen: choice == .default, signOut: SignOutRow(), normalization: choice, app: "0.13 (13)")
                 for line in TVSettingsLines.Group.allCases.flatMap(lines.rows).map(lines.line) {
                     said += [line.label, line.value] + line.says
                 }
