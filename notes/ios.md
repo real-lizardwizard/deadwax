@@ -47294,6 +47294,7 @@ and tvPlaylistAsk.dc.html, **not approved**.
 - **A playlist's own page** hears of an add to it as the phone's does (`lastChange`, `changedHere`), its songs held under the remote until it
   is on Play or Shuffle.
 - **New words**: "No playlists yet. Make one on your phone or your Mac." The rest are the phone's.
+  (It went the same day, with New Playlist: this file's "The Apple TV, New Playlist (27 Dec)".)
 
 **NOT verified**: nothing here has been seen on an Apple TV (docs/ios.md, checks 1572-1586). Least sure: that the remote goes to the
 first playlist, to Cancel and back again as one stage takes another's place; and how the scroll view follows it.
@@ -47377,3 +47378,34 @@ not downloaded. (With the panel elsewhere there is no way to it: Lyrics is dimme
 - Back in reach, `LyricsModel` asks by itself, as before (`reachability.whenChanged`).
 
 **NOT verified**: not seen on a Mac (docs/ios.md, checks 1603-1604).
+
+## The Apple TV, New Playlist (27 Dec)
+
+ios/TV/TVNewPlaylistPage.swift, over the phone's own writes, and Core's TVNewPlaylist. T7 had left it out as no listener's act; App Design
+took it into listening for its queue of 27 Dec, James's to overrule. The trace and its rulings (14a to 14i):
+deadwax-plans/tvos-new-playlist-trace.md and tvos-new-playlist-rulings.md. **There is no drawing**: it has the sign-in's column, fields
+and buttons.
+
+- **One page for both ways to it** (14a): from the first row of Add to a Playlist's list, with the songs, and from the line over Playlists, with
+  none. Not a form in the panel: tvOS types on a keyboard over the whole screen, a row that is held closes its panel from its own
+  onDisappear, and whether that keyboard sets it off can't be told from here. The panel closes first, the remote goes back to the row,
+  and the page opens over it (`TVOpened.close(then:)`, as Go to Album has it).
+- **The page has its own songs** (`TVMaking`, in the route itself), so it leans on nothing of the panel. Its route goes with the pages -
+  another person, a press on the Top Shelf - and what it was open for with it.
+- **The writes are the phone's**: PlaylistPickerModel.make with songs, whose notice says what was made, and PlaylistsModel.create with none.
+  Nothing under ios/App changed. Left while it is out, a create isn't called off: with songs the notice says so wherever you are, with
+  none "Made" and its name. One refused after you left isn't said, as it isn't on the phone.
+- **The keyboard's Done makes nothing** (14c), it puts the remote on Create. The phone's Return creates; there a playlist made by mistake
+  can be deleted. **Create takes no press for 0.4 s from each coming of the remote** (14h), from the keyboard, the field or Cancel alike:
+  one rule (`reached`), no way round it, and TVPlaylistRows' own number. The trace had asked for it on the field, where tvOS opens the
+  keyboard by itself and only a disabled field would refuse, which sends the remote off it; a second press there only opens the keyboard.
+- **The list still opens on the first playlist** (14b), New Playlist… a press up. With none, the row is alone, the remote is on it and the head
+  says "No playlists yet.", so `TVWords.noPlaylists` went, and with it TVMenuFace's way of drawing a sentence.
+- **On Playlists it follows the count** (14i), as the phone's does and as Albums has its order: always there and dimmed out of reach, so
+  it is the first stop under the bar with no playlists too, and the block with Try Again wasn't touched.
+- **Made with none, the tiles may change**: `heldPlaylists` goes as the playlist's page takes this one's place, since the remote comes back
+  to the word, not to a tile. Made with songs it stays: the remote comes back to what was held, which may be one of those tiles.
+- **The Top Shelf's press closes this page's keyboard** by the line that closes Search's: it is told to whoever has it, by no name.
+
+**NOT verified**: nothing here has been seen on an Apple TV (docs/ios.md, checks 1605-1615). Least sure: where the remote goes as tvOS's
+keyboard closes; and whether it finds New Playlist… on its way between the bar and the covers.

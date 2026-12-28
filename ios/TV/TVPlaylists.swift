@@ -2,9 +2,9 @@ import DeadwaxCore
 import SwiftUI
 
 /// Playlists (T4, tvPlaylists.dc.html): the phone's list, as the person signed in, in its order - each its picture, its
-/// name and how many songs - in the phone's three groups, a heading over each only when there is more than one. Played, and
-/// added to by a long press on what is to be added (T7, TVPlaylistPick): there is no New Playlist here. PlaylistsModel is the
-/// phone's, unchanged.
+/// name and how many songs - in the phone's three groups, a heading over each only when there is more than one. Played,
+/// added to by a long press on what is to be added (T7, TVPlaylistPick), and one made (TVNewPlaylistPage): none is edited or deleted
+/// here. PlaylistsModel is the phone's, unchanged.
 struct TVPlaylists: View {
     @Environment(ServerModel.self) private var server
     @Environment(PlaylistsModel.self) private var playlists
@@ -23,11 +23,7 @@ struct TVPlaylists: View {
     var body: some View {
         let total = drawn?.count ?? 0
         VStack(alignment: .leading, spacing: 0) {
-            Text(LibrarySwitchWords.playlistsCount(total: total, shown: total, finding: false))
-                .font(TVType.text(.line))
-                .foregroundStyle(DWPalette.t2)
-                .padding(.horizontal, TVLook.side)
-                .frame(height: TVLook.line)
+            line(LibrarySwitchWords.playlistsCount(total: total, shown: total, finding: false))
             list
         }
         .task(id: Look(person: server.person, online: reachability.online)) { await ask() }
@@ -48,6 +44,30 @@ struct TVPlaylists: View {
                 break
             }
         }
+    }
+
+    /// How many, and New Playlist… after it, as Albums has its order: always there, dimmed out of reach, so with no playlists it is the
+    /// first thing under the bar.
+    private func line(_ count: String) -> some View {
+        HStack(spacing: TVLook.lineGap) {
+            if !count.isEmpty {
+                Text(count)
+                Text(verbatim: "\u{00B7}")
+                    .accessibilityHidden(true)
+            }
+            TVWord(words: PlaylistWords.newPlaylistRow.titled) {
+                if reachability.online { navigation.open(.newPlaylist(TVMaking(pick: nil))) }
+            }
+            .opacity(reachability.online ? 1 : DWPalette.off)
+            // with no count before it, its own padding is what it stands in by
+            .padding(.leading, count.isEmpty ? -TVLook.wordSide : 0)
+            Spacer(minLength: TVLook.lineGap)
+        }
+        .font(TVType.text(.line))
+        .foregroundStyle(DWPalette.t2)
+        .padding(.horizontal, TVLook.side)
+        .frame(height: TVLook.line)
+        .focusSection()
     }
 
     /// Asked afresh each time. Out of reach only where there is no list yet: the one in hand stays as it is till deadwax is

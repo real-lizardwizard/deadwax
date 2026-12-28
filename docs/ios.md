@@ -91,8 +91,9 @@ a long list by name, or of decades over one by year - move to one and the list g
 its cover, its facts, **Play**, **Shuffle** and its songs, with no gap between them. Artists is your artists the same way,
 and an artist's page has their albums, **Play** and **Shuffle** of all of them and, where Last.fm is set up, the **Top Songs**
 of theirs you have. Playlists is every playlist you see on your phone, yours, then those shared with you, then those made
-from files: open one and play it, shuffle it or start it from any song. They are made and edited on your phone, your Mac or
-the web, not there: all you can do to one on the Apple TV is add to it. The remote's Play/Pause works on every page, and its Back goes to the bar, and from the bar out of the
+from files: open one and play it, shuffle it or start it from any song. **New Playlist…**, over them, makes one: a name, typed with the
+Apple TV's own keyboard, and **Create**. You can add to one there too, but its songs are taken out, and it is renamed, given a picture or
+deleted, on your phone, your Mac or the web. The remote's Play/Pause works on every page, and its Back goes to the bar, and from the bar out of the
 app. A play opens **Now Playing**: the cover, the song, a bar to move along it and five keys - and with nothing pressed for
 ten seconds, only the cover, the song's name and, with synced lyrics, the line being sung. Beside the cover are the song's
 **Lyrics**, following it line by line where they are synced (press a line and it plays from there), and the **Queue**, with its
@@ -104,7 +105,8 @@ finds nothing you'd still have to get. **Hold Select down** for half a second on
 be done with it opens beside it: a song's **Add to Queue**, **Add to a Playlist…**, **Start Radio** (where Last.fm is set up), **Go to Album** and
 **Go to Artist**; an album's or a playlist's **Play**, **Shuffle**, **Add to Queue** and **Add to a Playlist…**, and an album's **Go to Artist**. In the **Queue**, a song still to come has **Play Next** and
 **Remove**, and one in **History** the two that add. **Add to a Playlist…** lists your playlists there, the one changed last
-first: press one and the songs are added at its end, and where some are in it already it asks first. **Settings** says who is signed in and where, has **Change Address**, **Sign Out** and
+first: press one and the songs are added at its end, and where some are in it already it asks first. **New Playlist…**, over the first of
+them, makes one with the songs in it. **Settings** says who is signed in and where, has **Change Address**, **Sign Out** and
 **Normalization**, and says what each row is beside it. It opens with
 what you last played on your phone, your Mac or the web, paused where you left it, and they pick up what you played on it.
 Opening an album on it leaves the album's New mark as it was. With deadwax in the top row of the Apple TV's Home Screen, the
@@ -120,8 +122,8 @@ sign-in](#the-apple-tvs-settings-and-sign-in-1510-1527), of [the letters over a 
 list](#the-apple-tvs-letters-1528-1535), of [its Info](#the-apple-tvs-info-1536-1544), of [its long
 press](#the-apple-tvs-long-press-1545-1559), of [the same in its
 Queue](#the-apple-tvs-long-press-in-the-queue-1560-1566), of [the decades over a list by
-year](#the-apple-tvs-decades-1567-1571), of [adding to a playlist](#the-apple-tvs-add-to-a-playlist-1572-1586) and of [the Top
-Shelf](#the-apple-tvs-top-shelf-1587-1602) say what to look for.
+year](#the-apple-tvs-decades-1567-1571), of [adding to a playlist](#the-apple-tvs-add-to-a-playlist-1572-1586), of [the Top
+Shelf](#the-apple-tvs-top-shelf-1587-1602) and of [making a playlist](#the-apple-tvs-new-playlist-1605-1615) say what to look for.
 
 The app talks only to deadwax, never to Navidrome, through deadwax's own routes, so the phone never
 needs the Navidrome account deadwax itself uses. With logins on, you sign in with your own Navidrome
@@ -14063,9 +14065,9 @@ only a phone, the Mac or the web takes them out again: a playlist made for tryin
   says why under its name, the playlists dim, and a press on one does nothing. Put it back: they are as they were.
 - **1584 VoiceOver, and the quiet screen.** **Not done yet - nobody has seen this.** With VoiceOver on, a song has "Add to a Playlist" among its
   actions, which opens the list; the question is spoken as it comes. And with the list open over **History** the screen doesn't go quiet.
-- **1585 What isn't there.** **Not done yet - nobody has seen this.** There is no New Playlist on the Apple TV, and nothing there takes a song out, renames or deletes. With
-  no playlist of your own the panel says "No playlists yet. Make one on your phone or your Mac." You asked for listening only:
-  that adding a song to a playlist is part of listening, and the rest isn't, is our reading of that. Say if you'd have it otherwise.
+- **1585 What isn't there.** **Not done yet - nobody has seen this.** Nothing on the Apple TV takes a song out of a playlist, renames one or deletes one. You asked
+  for listening only: that adding to a playlist and making one are part of listening, and the rest isn't, is our reading of that. Say
+  if you'd have it otherwise. (Until the build of 1605 there is no New Playlist… either.)
 - **1586 The phones and the Mac are as they were.** (All three.) **Not done yet - nobody has seen this.** What adds to a playlist on them was
   moved, as it stood, to where the Apple TV can use it too. After their next build: add a song to a playlist from its
   **•••**; add it to the same one again and answer the question; and make a **New Playlist…** with a song. On the Mac add one by a
@@ -14130,6 +14132,37 @@ being asked. The iPhone and the Apple TV never did: the iPhone shows the cover t
 - **1604 The rest is as it was.** **Not done yet - nobody has seen this.** On the Mac with deadwax in reach, a song's lyrics come and follow it, a song with
   none says "No lyrics for this song.", and a downloaded album's songs show their lyrics with Wi-Fi off. On the iPhone, lyrics on
   and in Airplane Mode, a song with none kept shows its cover.
+
+#### The Apple TV's New Playlist (1605-1615)
+
+deadwax for Apple TV from the build where **Playlists** has **New Playlist…** over its covers, with any deadwax 3.0 or later. **Not verified
+anywhere yet, and nobody has seen any of it.** There is no drawing of this page either: say if it isn't what you want. The playlists are
+really made; delete the ones made for trying it out on your phone, your Mac or the web.
+
+- **1605 It is there.** **Not done yet - nobody has seen this.** On **Playlists** the line over the covers says how many there are, then **New
+  Playlist…** in purple. Press down from the bar: is the remote on it? Down again is the first cover, and up from there is New Playlist… again.
+- **1606 Its page.** **Not done yet - nobody has seen this.** Press it: a page with "New Playlist" at the top, **Name** over an empty field with the remote on
+  it, a wide **Create**, dim, and **Cancel** under it.
+- **1607 Typing.** **Not done yet - nobody has seen this.** Press Select on the field: the Apple TV's keyboard, the whole screen of it. Type a name
+  (your iPhone may offer its own keyboard) and press **done**: you're back on the page, the name in the field, and the remote on
+  **Create**, no longer dim. This is what we are least sure of: say where the remote is.
+- **1608 Making it.** **Not done yet - nobody has seen this.** Press **Create**: "Creating…" for a moment, then the new playlist's own page, saying
+  there is nothing in it yet. Press Back: the covers, and it is among yours. It is on your phone too.
+- **1609 A press too many.** **Not done yet - nobody has seen this.** Press the keyboard's **done** twice, quickly: nothing is made, and the page is
+  still there. For less than half a second after the remote comes to it, Create takes no press. If it ever ignores one you meant, say so.
+- **1610 With a song.** **Not done yet - nobody has seen this.** Hold Select on a song and press **Add to a Playlist…**: **New Playlist…** is over your
+  playlists, and the remote is on the first of those, not on it. Go up and press it: the same page, with the song and its artist under "New
+  Playlist". Name it and press Create: you're back on the song you held, and the page says "Made", the name and "with" the song.
+- **1611 With an album, and over Now Playing.** **Not done yet - nobody has seen this.** The same from a cover: the page says the album and how many
+  songs, and all of them are in it, in order. And from a song in the Queue's **History**: you come back to Now Playing.
+- **1612 Changing your mind.** **Not done yet - nobody has seen this.** On the page press **Cancel**, and another time Back: you're where you were, and
+  nothing was made. With the keyboard up, Back closes only the keyboard.
+- **1613 Off the network.** **Not done yet - nobody has seen this.** With a name typed take the Apple TV off its network: in a while the page says why under
+  the field and Create is dim, a stop all the same, and a press on it does nothing. Put it back: the name is still there and Create works.
+- **1614 From the Home Screen.** **Not done yet - nobody has seen this.** With its keyboard up, press the TV button, then press an album on the Top Shelf: the album's
+  page opens, with no keyboard over it, and no playlist was made.
+- **1615 With no playlists.** (Only with none of your own.) **Not done yet - nobody has seen this.** **Playlists** says "No playlists yet." with **New
+  Playlist…** over it, and **Add to a Playlist…** opens with New Playlist… alone, the remote on it.
 
 ## What it can't do yet
 

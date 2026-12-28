@@ -529,7 +529,7 @@ def test_the_tvs_own_code_is_the_tvs_alone():
     tv = tv_code()
     assert sorted(tv) == ["TVAlbumPage.swift", "TVAlbums.swift", "TVApp.swift", "TVArtistPage.swift", "TVArtists.swift",
                           "TVChoices.swift", "TVFrame.swift", "TVHome.swift", "TVInfo.swift", "TVKeeper.swift", "TVLetters.swift", "TVLook.swift", "TVLyrics.swift", "TVNavigation.swift",
-                          "TVNowPlaying.swift",
+                          "TVNewPlaylistPage.swift", "TVNowPlaying.swift",
                           "TVPlatform.swift", "TVPlaying.swift", "TVPlaylistPage.swift", "TVPlaylistPick.swift", "TVPlaylists.swift", "TVQueue.swift", "TVScreen.swift",
                           "TVSearch.swift", "TVSearchModel.swift", "TVSettings.swift", "TVSignIn.swift", "TVTopShelf.swift"]
     everything = "".join(tv.values())
@@ -557,9 +557,9 @@ def test_the_tvs_own_code_is_the_tvs_alone():
     #? the pins are read and drawn, never changed: a TV has no control for one
     assert set(re.findall(r"\bpins\.(\w+)", everything)) == {"pins", "ask", "reset"}
     #? of a playlist: the list is asked for and read, a page's answer kept for the page and let go (a long press's), songs added by the
-    #? phone's picker's own model (T7), whose write out is read here - and of a page's model nothing of its Edit, its Delete or its picture
+    #? phone's picker's own model (T7), whose write out is read here, and one made with none (New Playlist's page) - and of a page's model nothing of its Edit, its Delete or its picture
     assert set(re.findall(r"(?<![.\w])playlists\.(\w+)", everything)) == {"list", "failure", "ask", "reset", "kept", "keep", "forget",
-                                                                          "generation", "writes", "lastChange"}
+                                                                          "generation", "writes", "lastChange", "create"}
     assert set(re.findall(r"\bplaylists\.writes\.(\w+)", everything)) == {"adding", "busy"}
     assert set(re.findall(r"\bmodel\.(\w+)", tv["TVPlaylistPage.swift"])) == {
         "answer", "changedHere", "failure", "gone", "hidden", "load", "name", "online", "playlist", "songs"}
@@ -737,7 +737,7 @@ def test_every_page_has_something_for_the_remote_to_be_on():
     assert albums.count(".disabled(navigation.ordering)") == 2
     #? a route the TV has no page for is one of the shared models' own, and nothing here opens one
     assert "case .mbArtist, .group: EmptyView()" in struct("TVFrame")
-    assert set(re.findall(r"navigation\.open\(\.(\w+)", "".join(tv_code().values()))) == {"album", "artist", "playlist", "playing"}
+    assert set(re.findall(r"navigation\.open\(\.(\w+)", "".join(tv_code().values()))) == {"album", "artist", "playlist", "newPlaylist", "playing"}
 
 
 def test_the_song_playing_is_at_the_bars_end_and_opens_its_page():
@@ -1369,7 +1369,12 @@ def test_the_playlists_are_the_phones_in_its_groups():
     assert ("TVHoldButton(thing: TVThing(kind: .playlist(playlist))) { navigation.open(.playlist(PlaylistRoute(playlist))) } face: { "
             "TVTile(title: playlist.name, line: "
             "PlaylistRules.songCount(playlist.songCount), cover: playlist.coverArt,") in page
-    assert "LibrarySwitchWords.playlistsCount(total: total, shown: total, finding: false)" in page
+    assert "line(LibrarySwitchWords.playlistsCount(total: total, shown: total, finding: false))" in page
+    #? New Playlist… straight after the count and never gone, so with none it is the first thing under the bar; dim out of reach
+    line = page.split("private func line(_ count: String)", 1)[1].split("private func ask()", 1)[0]
+    assert ("TVWord(words: PlaylistWords.newPlaylistRow.titled) { if reachability.online { navigation.open(.newPlaylist(TVMaking(pick: nil))) } } "
+            ".opacity(reachability.online ? 1 : DWPalette.off)") in line and ".focusSection()" in line
+    assert line.count("if ") == 2 and line.index("Text(count)") < line.index("TVWord(")
     #? asked afresh as it shows, as the app comes back and as deadwax does - and out of reach only with no list in hand
     assert page.count("await ask()") == 3 and page.count("playlists.ask(") == 1
     assert "guard reachability.online || playlists.list == nil else { return } await playlists.ask(fresh: true)" in page
@@ -1555,11 +1560,13 @@ def test_add_to_a_playlist_is_the_phones_picker_in_the_choices_place():
     picker = (APP / "Playlists" / "PlaylistPicker.swift").read_text(encoding="utf-8")
     assert "class " not in bare(picker) and "model: PlaylistPickerModel" in picker
     everything = _flat("".join(tv_code().values()))
-    assert everything.count("PlaylistPickerModel(") == 1 == everything.count("PlaylistPickerFlow(")
+    #? one for the list, and one for New Playlist's page, which outlives the panel it was opened from
+    assert everything.count("PlaylistPickerModel(") == 2 == everything.count("PlaylistPickerFlow(")
     pick, opened = struct("TVPlaylistPick"), _flat(body(tv_code()["TVChoices.swift"], "final class TVOpened"))
-    #? one write, the model's; nothing here makes a playlist, edits one or deletes one
+    #? one add, the model's; one made is New Playlist's page's; nothing here edits one or deletes one
     assert everything.count("model.add(") == 1 == pick.count("model.add(to: playlist, mode: mode,") and "admin: server.access.seesDetail" in pick
-    assert not re.search(r"\bmodel\.make|\.making|playlists\.(?:add|create|edit|delete|picture)\(", everything)
+    assert not re.search(r"\.making = |playlists\.(?:add|edit|delete|picture)\(", everything)
+    assert len(re.findall(r"\bmodel\.make\(|playlists\.create\(", everything)) == 2 and "make(name:" not in pick
     #? drawn or said, never both: not drawn from the moment the panel starts to go, by whichever way it goes
     assert "private func unlisted() { adding?.shown = false }" in opened and everything.count("shown = false") == 1
     assert "closing = true unlisted() }" in opened and "func closed() { unlisted() then()" in opened
@@ -1581,9 +1588,16 @@ def test_add_to_a_playlists_remote_always_has_a_row():
     """The page behind takes no press while the panel has the remote, so with no row of its own Back would be tvOS's."""
     pick = struct("TVPlaylistPick")
     offers = pick.split("private var offers: some View", 1)[1].split("private var failed", 1)[0]
-    assert re.findall(r"\} else(?: if [^{]+)? \{ row\((\w+\.\w+)", offers) == ["TVWords.noPlaylists", "PlaylistWords.tryAgain",
-                                                                                   "PlaylistWords.loading"]
-    assert "row(TVWords.noPlaylists, wraps: true, at: .empty) { opened.back() }" in offers and "at: .loading) {}" in offers
+    assert re.findall(r"\} else(?: if [^{]+)? \{ row\((\w+\.\w+)", offers) == ["PlaylistWords.tryAgain", "PlaylistWords.loading"]
+    assert "at: .loading) {}" in offers
+    #? New Playlist… over the playlists, there with none of them too, when the remote starts on it - and else on the first of them
+    assert ("if let all = rows.all { ScrollView { LazyVStack(spacing: 0) { row(PlaylistWords.newPlaylistRow.titled, last: all.isEmpty, "
+            "waits: !ready, at: .new) { make() } ForEach(all)") in offers
+    assert "case .empty: return .new" in pick and pick.count("return .new") == 1
+    assert "why: refused ?? away ?? unlisted ?? empty)" in offers and "rows.all?.isEmpty == true ? PlaylistWords.playlistsEmpty : nil" in pick
+    #? it waits as they do, and opens its page only once the remote is back on what was held
+    assert ("private func make() { guard !opened.closing, ready, rows.takes(at: Self.now) else { return } let making = TVMaking(pick: model.pick) "
+            "opened.close { navigation.open(.newPlaylist(making)) } }") in pick
     #? put on it as something else is drawn or its row has gone, and at no other time: a press alone moves nothing
     assert pick.count(".task(id: Landing(drawn: drawn, moved: moved, takes: opened.takes)) { await take(list) }") == 1
     assert "case .question: return .no" in pick and "return .playlist(ids.first { $0 == pressed } ?? ids.first ?? \"\")" in pick
@@ -1600,7 +1614,7 @@ def test_add_to_a_playlists_remote_always_has_a_row():
     #? asked for as it opens, the rows it has drawn meanwhile, eight of them at most
     assert ".task(id: reachability.online) { if reachability.online { await playlists.ask(fresh: true) } }" in pick
     assert "list: playlists.list).id(ObjectIdentifier(adding))" in struct("TVChoicesPanel")
-    assert ".frame(height: TVLook.row * CGFloat(min(all.count, TVLook.menuRows)))" in offers
+    assert ".frame(height: TVLook.row * CGFloat(min(all.count + 1, TVLook.menuRows)))" in offers
     assert "static let menuRows = 8" in tv_code()["TVLook.swift"]
     #? the question is drawn whole, in the drawing's weight
     drawn = _drawn()[".t-menu .hd .q"]
@@ -1613,6 +1627,39 @@ def test_add_to_a_playlists_remote_always_has_a_row():
     assert "show(adding: ready ? thing.playlistPick(songs) : nil)" in asked
     #? and the playlist's own page is asked for again, as the phone's
     assert ("await model.changedHere(change, client: server.client, playlists: playlists)") in struct("TVPlaylistPage")
+
+
+def test_new_playlist_is_one_page_for_both_ways_to_it():
+    """App Design's rulings 14a to 14i (27 Dec): a page, since tvOS's keyboard is the whole screen and might close the panel. What it
+    waits for, and the 0.4 s Create takes no press in, are Core's (TVNewPlaylistTests)."""
+    page, making = struct("TVNewPlaylistPage"), struct("TVMaking")
+    #? its songs are its own, from the moment the panel closes; and another opening is another page
+    assert "let pick: PlaylistPick?" in making and "one.id == other.id" in making and "private let id = UUID()" in making
+    assert not re.search(r"\bTVOpened\b|\bTVMenu\b|\bopened\b", page)
+    #? the phone's two writes, each once; made with songs it goes back, with none the playlist's page takes its place
+    assert ("try await model.make(name: name, playlists: playlists, player: player) if model.finished { navigation.leave(making) }") in page
+    assert ("let made = try await playlists.create(name: name, songIDs: [], picker: false).playlist "
+            "if !navigation.leave(making, for: PlaylistRoute(made)) { player.say(PlaylistWords.made(made.name)) }") in page
+    left = _flat(body(tv_code()["TVNavigation.swift"], "func leave(_ making: TVMaking, for playlist: PlaylistRoute? = nil) -> Bool"))
+    assert ("guard let at = pages.lastIndex(of: .newPlaylist(making)) else { return false } if let playlist { heldPlaylists = nil "
+            "pages[at] = .playlist(playlist) } else { pages.remove(at: at) } return true") in left
+    #? the keyboard's Done goes to Create and makes nothing; Create's wait begins at every coming of the remote, whence it may
+    assert ".onSubmit { on = .create }" in page and page.count("create()") == 2
+    assert ".onChange(of: on) { _, now in if now == .create { form.reached(at: Self.now) } }" in page
+    assert ("guard let name = form.send(online: reachability.online, busy: playlists.writes.busy, at: Self.now) else { return } "
+            "failure = nil Task {") in page
+    #? stops all, dim or not; the name kept, and why it wasn't made under the field, in the apps' words
+    assert ".disabled(" not in page and "form.name = " not in page and page.count("failure = error") == 1
+    assert page.index("TVField(on:") < page.index(" said TVButton(") and "TVProblem(line: ErrorWords.of(failure, admin: server.access.seesDetail))" in page
+    assert page.count(".focused($on, equals: ") == 3 and ".defaultFocus($on, .name)" in page
+
+
+def test_nothing_under_the_phones_app_is_new_playlists_on_the_tv():
+    """Ruling 14g: over the shared models as they stand."""
+    for name, code in app_code().items():
+        assert not re.search(r"\bTVMaking\b|\bTVNewPlaylist|\bnewPlaylist\(TV", code), name
+    model = body(app_code()["Models/PlaylistPickerModel.swift"], "func make(name: String, playlists: PlaylistsModel, player: PlayerModel) async throws")
+    assert _flat(model).count("playlists.create(name: name, songIDs: flow.pick.ids, picker: true)") == 1
 
 
 def test_a_long_presss_choices_are_over_the_whole_page():
@@ -1897,11 +1944,15 @@ def test_an_album_pressed_on_the_top_shelf_is_opened_and_plays_nothing():
     screen, navigation = _flat(tv["TVScreen.swift"]), _flat(tv["TVNavigation.swift"])
     assert "if let album = TopShelfAddress.album(in: url) { open(press.pressed(album, in: place)) }" in screen
     assert screen.count(".onOpenURL") == 1 and not [name for name, code in tv.items() if "onOpenURL" in code and name != "TVScreen.swift"]
-    opened = navigation[navigation.index("func openFromShelf"):navigation.index("func wantGet(")]
+    opened = navigation[navigation.index("func openFromShelf"):navigation.index("func leave(")]
     #? the pages alone: no player in reach of it
     assert "pages = [.album(album)]" in opened and "player" not in opened and "play" not in opened
     assert ("private func open(_ album: String?) { guard let album else { return } UIApplication.shared.sendAction("
             "#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) navigation.openFromShelf(") in screen
+    #? whichever field the keyboard is up for, Search's or New Playlist's: told to nobody by name, it is whoever has it that hears
+    fields = {name for name, code in tv.items() if re.search(r"\bTextField\(", code)}
+    assert fields == {"TVNewPlaylistPage.swift", "TVSearch.swift", "TVSignIn.swift"}
+    assert "resignFirstResponder" not in "".join(code for name, code in tv.items() if name != "TVScreen.swift")
     #? the scheme and the group, each said in two places that must agree - and the phone's and the Mac's open no address
     core = (IOS / SHELF / "TopShelf.swift").read_text(encoding="utf-8")
     info = plistlib.loads((IOS / "Config" / "Info-TV.plist").read_bytes())

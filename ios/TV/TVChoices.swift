@@ -643,8 +643,6 @@ struct TVMenuHead: View {
 struct TVMenuFace: View {
     let words: String
     var value: String?
-    /// A sentence, drawn whole.
-    var wraps = false
     let last: Bool
     @Environment(\.isFocused) private var focused
 
@@ -652,9 +650,7 @@ struct TVMenuFace: View {
         TVRow(ruled: !last) {
             Text(words)
                 .foregroundStyle(focused ? DWPalette.text : DWPalette.head)
-                .lineLimit(wraps ? nil : 1)
-                .fixedSize(horizontal: false, vertical: wraps)
-                .padding(.vertical, wraps ? TVLook.menuFoot : 0)
+                .lineLimit(1)
             if let value {
                 Spacer(minLength: 0)
                 Text(value)

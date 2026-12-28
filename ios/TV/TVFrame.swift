@@ -55,6 +55,7 @@ struct TVFrame: View {
         case .album(let album): TVAlbumPage(route: album)
         case .artist(let artist): TVArtistPage(route: artist)
         case .playlist(let playlist): TVPlaylistPage(route: playlist)
+        case .newPlaylist(let making): TVNewPlaylistPage(making: making)
         case .playing: TVNowPlaying()
         case .mbArtist, .group: EmptyView()
         }

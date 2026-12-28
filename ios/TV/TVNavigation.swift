@@ -29,6 +29,8 @@ enum AppRoute: Hashable {
     case album(AlbumRoute)
     case artist(ArtistRoute)
     case playlist(PlaylistRoute)
+    /// New Playlist, from Add to a Playlist's list or from Playlists - the TV's own.
+    case newPlaylist(TVMaking)
     /// Now Playing, from the bar's right end or a play begun by Select - the TV's own.
     case playing
     // the shared models' own ways to a page the TV hasn't: nothing here opens one
@@ -72,6 +74,19 @@ final class AppNavigation {
         signingOut = false
         if case .album(let front)? = pages.last, front.id == album.id { return }
         pages = [.album(album)]
+    }
+    /// New Playlist's page left: by Cancel, or its playlist made with songs. One made with none (`playlist`) has its own page in that
+    /// one's place, and the tiles of Playlists, which it comes back to, may change. False when it had been left already.
+    @discardableResult
+    func leave(_ making: TVMaking, for playlist: PlaylistRoute? = nil) -> Bool {
+        guard let at = pages.lastIndex(of: .newPlaylist(making)) else { return false }
+        if let playlist {
+            heldPlaylists = nil
+            pages[at] = .playlist(playlist)
+        } else {
+            pages.remove(at: at)
+        }
+        return true
     }
     /// Sources asked to start on the album you don't have's page: a TV gets no albums.
     func wantGet(_ page: GroupRoute) {}

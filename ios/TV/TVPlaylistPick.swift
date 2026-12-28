@@ -3,9 +3,9 @@ import SwiftUI
 
 /// Add to a Playlist (T7, tvPlaylistPick and tvPlaylistAsk), in the long press's panel where its choices were: your playlists, a row
 /// each, and the question where some of the songs are in one already. PlaylistPickerModel is the phone's and does all of it; what is
-/// said once this isn't drawn is the player's to say. There is no New Playlist here.
+/// said once this isn't drawn is the player's to say. New Playlist… is over them, and a page of its own (TVNewPlaylistPage).
 ///
-/// The remote always has a row: "Loading", Try Again, or that there are none. And no row moves under it (Core's TVPlaylistRows).
+/// The remote always has a row: "Loading", Try Again, or New Playlist… alone. And no row moves under it (Core's TVPlaylistRows).
 struct TVPlaylistPick: View {
     let opened: TVOpened
     let model: PlaylistPickerModel
@@ -13,6 +13,7 @@ struct TVPlaylistPick: View {
     @Environment(ServerModel.self) private var server
     @Environment(PlayerModel.self) private var player
     @Environment(PlaylistsModel.self) private var playlists
+    @Environment(AppNavigation.self) private var navigation
     @Environment(Reachability.self) private var reachability
     @State private var rows: TVPlaylistRows
     /// The playlist pressed last: the remote comes back to it from the question.
@@ -26,7 +27,7 @@ struct TVPlaylistPick: View {
     @FocusState private var on: Stop?
 
     private enum Stop: Hashable {
-        case loading, again, empty, yes, no
+        case loading, again, new, yes, no
         case playlist(String)
     }
 
@@ -65,10 +66,11 @@ struct TVPlaylistPick: View {
     // MARK: the list
 
     @ViewBuilder private var offers: some View {
-        TVMenuHead(name: PlaylistWords.addToAPlaylist.titled, line: PlaylistRules.pickLine(model.pick), why: refused ?? away ?? unlisted)
-        if let all = rows.all, !all.isEmpty {
+        TVMenuHead(name: PlaylistWords.addToAPlaylist.titled, line: PlaylistRules.pickLine(model.pick), why: refused ?? away ?? unlisted ?? empty)
+        if let all = rows.all {
             ScrollView {
                 LazyVStack(spacing: 0) {
+                    row(PlaylistWords.newPlaylistRow.titled, last: all.isEmpty, waits: !ready, at: .new) { make() }
                     ForEach(all) { (playlist: Playlist) in
                         let adding = playlists.writes.adding(playlist.id) != nil
                         row(playlist.name, value: adding ? PlaylistWords.adding : PlaylistRules.songCount(playlist.songCount),
@@ -76,9 +78,7 @@ struct TVPlaylistPick: View {
                     }
                 }
             }
-            .frame(height: TVLook.row * CGFloat(min(all.count, TVLook.menuRows)))
-        } else if rows.all != nil {
-            row(TVWords.noPlaylists, wraps: true, at: .empty) { opened.back() }
+            .frame(height: TVLook.row * CGFloat(min(all.count + 1, TVLook.menuRows)))
         } else if failed {
             row(PlaylistWords.tryAgain.titled, at: .again) { Task { await playlists.ask(fresh: true) } }
         } else {
@@ -98,6 +98,13 @@ struct TVPlaylistPick: View {
         send(to: playlist, .ask)
     }
 
+    /// New Playlist's page over this one, with these songs, once the remote is back on what they were held on.
+    private func make() {
+        guard !opened.closing, ready, rows.takes(at: Self.now) else { return }
+        let making = TVMaking(pick: model.pick)
+        opened.close { navigation.open(.newPlaylist(making)) }
+    }
+
     private func send(to playlist: Playlist, _ mode: PlaylistDuplicates) {
         model.add(to: playlist, mode: mode, playlists: playlists, player: player, admin: server.access.seesDetail)
     }
@@ -115,6 +122,9 @@ struct TVPlaylistPick: View {
         guard failed, let failure = playlists.failure else { return nil }
         return PlaylistWords.listFailed(ErrorWords.of(failure, admin: server.access.seesDetail, retry: true).said)
     }
+
+    /// That there are none, New Playlist… being all there is to press.
+    private var empty: String? { rows.all?.isEmpty == true ? PlaylistWords.playlistsEmpty : nil }
 
     // MARK: the question
 
@@ -149,10 +159,10 @@ struct TVPlaylistPick: View {
 
     // MARK: a row, and the remote
 
-    private func row(_ words: String, value: String? = nil, wraps: Bool = false, last: Bool = true, waits: Bool = false, at stop: Stop,
+    private func row(_ words: String, value: String? = nil, last: Bool = true, waits: Bool = false, at stop: Stop,
                      press: @escaping () -> Void) -> some View {
         Button(action: press) {
-            TVMenuFace(words: words, value: value, wraps: wraps, last: last)
+            TVMenuFace(words: words, value: value, last: last)
                 .opacity(waits ? DWPalette.off : 1)
         }
         .buttonStyle(TVPlainStyle())
@@ -166,13 +176,13 @@ struct TVPlaylistPick: View {
         return all.isEmpty ? .empty : .list
     }
 
-    /// Where the remote goes as something else is drawn, and only then: the first playlist, or the one pressed - and of the
-    /// question's two answers the one that adds nothing twice.
+    /// Where the remote goes as something else is drawn, and only then: the first playlist, or the one pressed, New Playlist… being a
+    /// press up from it - and of the question's two answers the one that adds nothing twice.
     private var start: Stop {
         switch drawn {
         case .loading: return .loading
         case .again: return .again
-        case .empty: return .empty
+        case .empty: return .new
         case .question: return .no
         case .list:
             let ids = (rows.all ?? []).map(\.id)
@@ -208,6 +218,7 @@ struct TVPlaylistPick: View {
         switch drawn {
         case .question: return asked?.text
         case .again where unlisted != nil: return unlisted
+        case .empty where !named: return empty
         case .loading, .again, .empty, .list: return refused ?? (named ? nil : PlaylistWords.addToAPlaylist)
         }
     }

@@ -10,7 +10,7 @@ import SwiftUI
 /// deadwax is out of reach, a new person starting from nothing. Not made, so nothing of theirs is asked or written: the
 /// downloads (what of them play history needs is TVKeeper's), the EQ, the turntable's deck, the phone's
 /// Search (TVSearchModel asks the library alone), Requests and everything that manages: playlists are read, played and
-/// added to (TVPlaylistPick), and nothing here makes one, edits one or deletes one. The saved play queue is picked up and saved as the phone's is, by PlayerModel.
+/// added to (TVPlaylistPick) and made (TVNewPlaylistPage), and nothing here edits one or deletes one. The saved play queue is picked up and saved as the phone's is, by PlayerModel.
 @main
 struct DeadwaxTVApp: App {
     @State private var server: ServerModel

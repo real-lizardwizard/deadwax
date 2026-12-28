@@ -230,7 +230,7 @@ import Testing
                                                          "Go to Artist", "Remove"])
         #expect(TVWords.heldLine(song()) == "AC/DC \u{00B7} 5:12")
         #expect(TVWords.heldLine(Song(id: "s", title: "Untitled")) == "")
-        #expect(TVWords.noPlaylists == "No playlists yet. Make one on your phone or your Mac.")
+        #expect(PlaylistWords.playlistsEmpty == "No playlists yet.")
     }
 
     // MARK: where

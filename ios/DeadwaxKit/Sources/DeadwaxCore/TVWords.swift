@@ -61,9 +61,6 @@ public enum TVWords {
     /// •••, which isn't here.
     public static let playlistEmpty = "Nothing in this playlist yet."
 
-    /// (T7) Add to a Playlist with none to add to: a TV makes none.
-    public static let noPlaylists = "No playlists yet. Make one on your phone or your Mac."
-
     /// (T4) Under a playlist's name (tvPlaylist): "24 songs · 1h 38m", whose it is ahead of them when that is somebody
     /// else. Until its songs come, what its tile knew.
     public static func playlistFacts(_ playlist: Playlist?, songs: [Song]?) -> String {
