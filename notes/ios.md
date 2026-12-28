@@ -47366,7 +47366,8 @@ picture from a file in the group's folder.
 With no lyrics in hand and deadwax out of reach, the Mac's side panel drew its spinner for as long as that lasted. Core's `Lyrics.face`
 knew an answer, an ask and a failure, not whether deadwax can be reached: nothing in hand, nothing asked and nothing failed was
 `.loading`. The panel's own words for it ("Lyrics - not on this Mac", R16) stood under `.cover`, which wanted an answer in hand, so they
-never showed. The common way there: deadwax opened with no network, the last queue put back, its song not downloaded.
+never showed. The common way there: deadwax quit with the panel on Lyrics and opened with no network, the last queue put back, its song
+not downloaded. (With the panel elsewhere there is no way to it: Lyrics is dimmed for such a song, in the bar and the menu.)
 
 - **`Lyrics.face` is told `online`** and gives `.cover` first of all where `have` is `.notKept` - the same rule as `Lyrics.shows`. It holds
   over an ask on its way and over a failure too: that Try again asked nothing (`LyricsModel.retry` wants reach). The panel's `.cover`

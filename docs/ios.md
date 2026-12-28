@@ -14122,10 +14122,11 @@ deadwax for Mac from the build after 1286, with any deadwax 2.1.5 or later. **No
 Lyrics showed a wheel turning, for as long as deadwax was out of reach, for a song with no lyrics kept on the Mac - though nothing was
 being asked. The iPhone and the Apple TV never did: the iPhone shows the cover there, and the Apple TV says it couldn't load them.
 
-- **1603 It says so.** **Not done yet - nobody has seen this.** On the Mac, play a song from an album that isn't downloaded, pause it, and quit deadwax. Turn
-  the Mac's Wi-Fi off (and unplug its network cable, if it has one), open deadwax and press ⌥⌘L: under the song's name the panel says "Lyrics - not
-  on this Mac", with no wheel. Turn Wi-Fi on again: within a few seconds the lyrics are there, or "No lyrics for this song.", with
-  nothing pressed.
+- **1603 It says so.** **Not done yet - nobody has seen this.** On the Mac, play a song from an album that isn't downloaded, open Lyrics (⌥⌘L),
+  pause the song, and quit deadwax with the panel still on Lyrics. Turn the Mac's Wi-Fi off (and unplug its network cable, if it has one) and
+  open deadwax again: the panel comes back on Lyrics, and under the song's name it says "Lyrics - not on this Mac", with no wheel. (With
+  Wi-Fi off, ⌥⌘L and the bar's Lyrics only close it: they don't open it for a song with none kept.) Turn Wi-Fi on again: within half a
+  minute the lyrics are there, or "No lyrics for this song.", with nothing pressed.
 - **1604 The rest is as it was.** **Not done yet - nobody has seen this.** On the Mac with deadwax in reach, a song's lyrics come and follow it, a song with
   none says "No lyrics for this song.", and a downloaded album's songs show their lyrics with Wi-Fi off. On the iPhone, lyrics on
   and in Airplane Mode, a song with none kept shows its cover.
