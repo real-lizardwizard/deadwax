@@ -943,23 +943,143 @@ private extension QueueController {
         #expect(skips == 3 && player.queue.tracks.count == 4 && !player.intendsToPlay)
     }
 
-    /// (28 Dec, ruling Q8-10) Why Repeat All makes a song before this one no way on (OfflinePlay.hereAfter with `repeatAll`
-    /// false, PlayerModel.notOnPhone): the skip goes forward and never adds the next round, so an album's first songs being
-    /// here only had the rest gone through to the last. A round that is in the queue already is ahead, and counts.
-    @Test func withRepeatAllTheSkipNeverComesRoundToASongBefore() {
+    // MARK: to a song on this device (Q10)
+
+    /// Which of the songs are on this device, by id.
+    private func on(_ ids: String...) -> (QueueTrack) -> Bool { { ids.contains($0.id) } }
+
+    /// The songs between aren't tried one by one: one move, and how many it passed over.
+    @Test func itGoesStraightToTheNextSongHere() {
+        let (player, engine) = rig()
+        player.playTracks(simAlbum(6), start: 0)
+        #expect(player.hasOneHere(on("5")))
+        #expect(player.skipFailed(toOneHere: on("5", "6")) == 4)
+        #expect(player.queue.current?.id == "5" && player.intendsToPlay && engine.log == ["play 0", "play 4"])
+        #expect(player.skipFailed(toOneHere: on("6")) == 1 && player.queue.current?.id == "6")
+    }
+
+    /// Repeat All: none still to come here, so the list comes round again to one that is - and again, once something was heard.
+    @Test func repeatAllGoesRoundToASongHere() {
+        let (player, engine) = rig(.all)
+        let here = on("1", "2")
+        player.playTracks(simAlbum(6), start: 2)
+        #expect(player.hasOneHere(here) && player.queue.tracks.count == 6, "asking adds nothing")
+        #expect(player.skipFailed(toOneHere: here) == 4, "3 to 6")
+        #expect(player.queue.current?.id == "1" && engine.log.last == "play 6" && engine.ids == player.queue.ids)
+        #expect(player.after == ["2", "3", "4", "5", "6"], "the one that was lost still to come")
+        player.tick(heard: 5)
+        engine.join()
+        player.engineChanged()
+        player.tick(heard: 5)
+        engine.join()
+        player.engineChanged()
+        #expect(player.queue.current?.id == "3" && player.hasOneHere(here))
+        #expect(player.skipFailed(toOneHere: here) == 4 && player.queue.current?.id == "1" && player.queue.index == 12)
+    }
+
+    /// A round queued already, as the list nears its end, is still to come: nothing more is added.
+    @Test func aRoundQueuedAlreadyIsUsed() {
         let (player, _) = rig(.all)
-        let album = simAlbum(6), firstTwo = Set(album.prefix(2).map(\.id))
-        func wayOn() -> Bool {
-            OfflinePlay.hereAfter(player.queue.tracks.map { firstTwo.contains($0.id) }, index: player.queue.index, repeatAll: false)
+        player.playTracks(simAlbum(6), start: 5)
+        #expect(player.queue.tracks.count == 12)
+        #expect(player.skipFailed(toOneHere: on("2")) == 2 && player.queue.index == 7 && player.queue.tracks.count == 12)
+    }
+
+    /// (Q10-3) The one song here won't play either: round once, and then the music stops, as a queue whose songs all fail does.
+    @Test func aListWhoseOneSongHereIsDamagedStops() {
+        let (player, _) = rig(.all)
+        let here = on("2")
+        player.playTracks(simAlbum(6), start: 2)
+        var steps = 0
+        //? as the player does it: a song that is here fails by itself, and is skipped as any that won't play is
+        while player.intendsToPlay, steps < 50, let song = player.queue.current {
+            if here(song) { player.skipFailed() } else { _ = player.skipFailed(toOneHere: here) }
+            steps += 1
+            player.tick(heard: 0)
         }
-        player.playTracks(album, start: 2)
-        #expect(player.queue.tracks.count == 6 && !wayOn(), "stopped where it was lost")
-        var reached: [Int] = []
-        while reached.count < 20, let at = player.skipFailed() { reached.append(at) }
-        #expect(reached == [3, 4, 5] && player.queue.tracks.count == 6 && !player.intendsToPlay)
-        player.playTracks(album, start: 5)
-        #expect(player.queue.tracks.count == 12 && wayOn(), "the next round queued as it nears its end")
-        #expect(player.skipFailed() == 6 && player.queue.current?.id == album[0].id)
+        #expect(steps == 3 && !player.intendsToPlay && player.queue.tracks.count == 12)
+        #expect(player.queue.current?.id == "3" && !player.hasOneHere(here), "stopped on the next not here")
+        // played again, or another song listened to, it may go round again
+        player.playTracks(simAlbum(6), start: 2)
+        #expect(player.hasOneHere(here))
+    }
+
+    /// (Q10-5) No round: Repeat off, Repeat One, a library's shuffle, a song added by hand, and paused.
+    @Test func nothingElseGoesRound() {
+        for mode in [Repeat.off, .one] {
+            let (player, engine) = rig(mode)
+            player.playTracks(simAlbum(3), start: 2)
+            let was = player.queue
+            #expect(!player.hasOneHere(on("1", "2")) && player.skipFailed(toOneHere: on("1", "2")) == nil)
+            #expect(player.queue == was && !player.intendsToPlay && engine.log.count == 1, "\(mode)")
+        }
+        let (library, _) = rig(.all)
+        library.playTracks(simAlbum(4), start: 0, paged: Paged(token: "t", total: 40, fetched: 4, scope: .yours))
+        #expect(!library.hasOneHere { _ in false } && library.hasOneHere(on("3")))
+        for _ in 0..<3 { library.next() }
+        let order = library.queue
+        #expect(!library.hasOneHere(on("1")) && library.skipFailed(toOneHere: on("1")) == nil && library.queue == order)
+
+        let (added, _) = rig(.all)
+        added.playTracks(simAlbum(4), start: 0)
+        #expect(!added.playNext([simTrack("9")]))
+        added.next()
+        added.next()
+        #expect(added.queue.current?.id == "2" && !added.hasOneHere(on("9")), "a song added is never copied")
+
+        let (paused, _) = rig(.all)
+        paused.playTracks(simAlbum(4), start: 2)
+        paused.intendsToPlay = false
+        let was = paused.queue
+        #expect(paused.skipFailed(toOneHere: on("1")) == nil && paused.queue == was)
+    }
+
+    /// Repeat One's copies are no song of their own, passed over or gone to.
+    @Test func copiesAreNotCounted() {
+        let (player, _) = rig(.one)
+        player.playTracks(simAlbum(4), start: 0)
+        #expect(player.queue.ids == ["1", "1", "1", "2", "3", "4"])
+        #expect(!player.hasOneHere(on("1")), "its own copies are no way on")
+        #expect(player.skipFailed(toOneHere: on("3")) == 2 && player.queue.current?.id == "3")
+    }
+
+    /// Shuffled, the new round is a new order of the whole list, and it goes to the first of it that is here.
+    @Test func shuffledItGoesToTheFirstHereOfTheNewOrder() {
+        for seed in Int64(1)...20 {
+            let (player, _) = rig(.all, seed: seed)
+            player.playTracks(simAlbum(8), start: 0, shuffle: true)
+            let first = player.queue.ids
+            // on to its third song, the two before it being the ones here
+            player.next()
+            player.next()
+            let here = { (song: QueueTrack) -> Bool in first.prefix(2).contains(song.id) }
+            #expect(player.skipFailed(toOneHere: here) != nil)
+            let round = Array(player.queue.ids.dropFirst(8))
+            #expect(player.queue.tracks.count == 16 && Set(round) == Set(first), "seed \(seed)")
+            #expect(player.queue.index == 8 + (round.firstIndex { first.prefix(2).contains($0) } ?? -1), "seed \(seed)")
+        }
+    }
+
+    /// The round is the one Repeat All queues as the list nears its end, drawn the same.
+    @Test func theRoundIsRepeatAllsOwn() {
+        for seed in Int64(1)...20 {
+            for shuffle in [false, true] {
+                var queue = startUpNext(simAlbum(5), start: 0, shuffle: shuffle, random: Seeded(seed).next)
+                queue.index = 4
+                #expect(withRound(queue, random: Seeded(seed + 100).next) == toppedUp(queue, .all, random: Seeded(seed + 100).next))
+            }
+        }
+        #expect(withRound(.empty, random: { 0 }) == .empty)
+    }
+
+    /// (Q10-4) Navidrome only guessed to be gone: the next song is asked for first, here or not. Failing too, it goes round.
+    @Test func onAGuessTheNextSongIsAskedForAndThenItGoesRound() {
+        let (player, _) = rig(.all)
+        let here = on("1")
+        player.playTracks(simAlbum(6), start: 2)
+        #expect(player.hasOneHere(here) && player.skipFailed() == 3)
+        #expect(player.queue.current?.id == "4" && player.queue.tracks.count == 6, "asked for, and nothing added")
+        #expect(player.hasOneHere(here) && player.skipFailed(toOneHere: here) == 3 && player.queue.current?.id == "1")
     }
 
     @Test func aOneSongListThatFailsStops() { // :5117

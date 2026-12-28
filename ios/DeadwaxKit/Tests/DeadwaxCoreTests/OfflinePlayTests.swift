@@ -37,17 +37,6 @@ import Testing
         }
     }
 
-    @Test func whatIsStillToCome() {
-        let here = [true, false, false, true, false]
-        #expect(OfflinePlay.hereAfter(here, index: 1, repeatAll: false), "song 4 is here")
-        #expect(!OfflinePlay.hereAfter(here, index: 3, repeatAll: false), "only song 5 is after it")
-        #expect(OfflinePlay.hereAfter(here, index: 3, repeatAll: true), "Repeat All comes round to song 1")
-        #expect(!OfflinePlay.hereAfter([true, false], index: 1, repeatAll: false))
-        #expect(OfflinePlay.hereAfter([true, false], index: 1, repeatAll: true))
-        #expect(!OfflinePlay.hereAfter([false], index: 0, repeatAll: true), "the song itself isn't still to come")
-        #expect(!OfflinePlay.hereAfter([], index: 0, repeatAll: true))
-    }
-
     // MARK: the skip's notice
 
     @Test func oneSkipIsNamed() {
@@ -63,6 +52,14 @@ import Testing
         #expect(run.skipped(title: "Humming", now: 104.9, device: .iPhone) == "Skipped 3 songs that aren't on this phone")
         //? past the notice's 5 s, a new run
         #expect(run.skipped(title: "Mysterons", now: 110, device: .iPhone) == "Skipped \"Mysterons\" - it isn't on this phone")
+    }
+
+    /// (Q10) Several passed over in one move are said at once, and counted with a run's.
+    @Test func severalAtOnceAreCounted() {
+        var run = OfflinePlay.SkipRun()
+        #expect(run.skipped(title: "Roads", songs: 1, now: 100, device: .iPhone) == "Skipped \"Roads\" - it isn't on this phone")
+        #expect(run.skipped(title: "Undenied", songs: 5, now: 104, device: .iPhone) == "Skipped 6 songs that aren't on this phone")
+        #expect(run.skipped(title: "Humming", songs: 5, now: 120, device: .mac) == "Skipped 5 songs that aren't on this Mac")
     }
 
     @Test func aSongWithNoTitleIsASong() {

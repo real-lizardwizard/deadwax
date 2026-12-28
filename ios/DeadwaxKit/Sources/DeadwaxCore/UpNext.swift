@@ -307,25 +307,42 @@ public func toppedUp(_ queue: UpNextQueue, _ mode: Repeat, random: () -> Double 
     var marks = state.marks
     var nextKey = state.nextKey
     while tracks.count - queue.index - 1 < UpNext.repeatAhead {
-        let last = lastSourceAt(marks, marks.count - 1)
-        let pass = (last < 0 ? -1 : marks[last].pass) + 1
-        let order = Array(state.source.indices)
-        var round = state.shuffle ? shuffled(order, random) : order
-        //? a new order never starts with the song that ended the round before - with any other song to start with
-        let ending: String? = last < 0 || last >= tracks.count ? nil : tracks[last].id
-        if state.shuffle && round.count > 1, let ending, state.source[round[0]].id == ending {
-            let later = round.indices.filter { $0 > 0 && state.source[round[$0]].id != ending }
-            //? the draw is made even with nothing to pick (a list of one song twice): `later[floor(r * 0)]`
-            let r = random()
-            let pick = Int((r * Double(later.count)).rounded(.down))
-            if pick < later.count { round.swapAt(0, later[pick]) }
-        }
-        for at in round {
-            tracks.append(state.source[at])
-            marks.append(Mark(key: nextKey, from: .source, at: at, pass: pass))
-            nextKey += 1
-        }
+        appendRound(of: state, to: &tracks, &marks, &nextKey, random)
     }
+    return rebuilt(queue, state, tracks, marks) { $0.nextKey = nextKey }
+}
+
+/// One more time round of the list after everything queued: toppedUp's, one at a time.
+private func appendRound(of state: UpNextState, to tracks: inout [QueueTrack], _ marks: inout [Mark], _ nextKey: inout Int,
+                         _ random: () -> Double) {
+    let last = lastSourceAt(marks, marks.count - 1)
+    let pass = (last < 0 ? -1 : marks[last].pass) + 1
+    let order = Array(state.source.indices)
+    var round = state.shuffle ? shuffled(order, random) : order
+    //? a new order never starts with the song that ended the round before - with any other song to start with
+    let ending: String? = last < 0 || last >= tracks.count ? nil : tracks[last].id
+    if state.shuffle && round.count > 1, let ending, state.source[round[0]].id == ending {
+        let later = round.indices.filter { $0 > 0 && state.source[round[$0]].id != ending }
+        //? the draw is made even with nothing to pick (a list of one song twice): `later[floor(r * 0)]`
+        let r = random()
+        let pick = Int((r * Double(later.count)).rounded(.down))
+        if pick < later.count { round.swapAt(0, later[pick]) }
+    }
+    for at in round {
+        tracks.append(state.source[at])
+        marks.append(Mark(key: nextKey, from: .source, at: at, pass: pass))
+        nextKey += 1
+    }
+}
+
+/// (Q10) The list one more time round, however much is still to come: Repeat All with deadwax out of reach and none of it on
+/// this device (QueueController.skipFailed(toOneHere:)). A library's shuffle's rounds are its feed's to add: the same queue.
+func withRound(_ queue: UpNextQueue, random: () -> Double) -> UpNextQueue {
+    guard let state = queue.upNext, state.paged == nil, !state.source.isEmpty else { return queue }
+    var tracks = queue.tracks
+    var marks = state.marks
+    var nextKey = state.nextKey
+    appendRound(of: state, to: &tracks, &marks, &nextKey, random)
     return rebuilt(queue, state, tracks, marks) { $0.nextKey = nextKey }
 }
 

@@ -243,14 +243,6 @@ public enum OfflinePlay {
         return .skip
     }
 
-    /// Whether any song still to come is on this phone: those after `index` in the order they play - and, with Repeat
-    /// All, those before it, which come round again.
-    public static func hereAfter(_ here: [Bool], index: Int, repeatAll: Bool) -> Bool {
-        guard here.indices.contains(index) else { return false }
-        if here[(index + 1)...].contains(true) { return true }
-        return repeatAll && here[..<index].contains(true)
-    }
-
     /// The skip's notice (the notice capsule's 5 s, D11): the song by name - "Skipped "Roads" - it isn't on this phone" -
     /// and, for each one more within `window` seconds of the last, how many: "Skipped 3 songs that aren't on this phone"
     /// (the plan's "one line saying how many").
@@ -262,9 +254,9 @@ public enum OfflinePlay {
 
         public init() {}
 
-        /// One more passed over at `now` (seconds on any clock that only goes forward): the notice's words.
-        public mutating func skipped(title: String?, now: Double, device: Device) -> String {
-            count = now - last <= Self.window ? count + 1 : 1
+        /// `songs` more passed over at `now` (seconds on any clock that only goes forward), `title` the first: the notice's words.
+        public mutating func skipped(title: String?, songs: Int = 1, now: Double, device: Device) -> String {
+            count = (now - last <= Self.window ? count : 0) + songs
             last = now
             guard count > 1 else {
                 let name = title.flatMap { $0.isEmpty ? nil : $0 } ?? PlayerWords.untitled

@@ -81,6 +81,8 @@ public final class QueueController {
     /// An Up Next change the engine couldn't take when it was made: made at the next song change or tick, against
     /// the queue as it is then. Changes held one after another compose, the first first: none is lost.
     private var heldEdit: ((UpNextQueue) -> UpNextQueue)?
+    /// (Q10) Repeat All has gone round to a song on this device, and nothing has been listened to since.
+    private var wentRound = false
 
     public init(engine: EngineLink, repeat mode: Repeat = .off, random: @escaping () -> Double = UpNext.systemRandom) {
         self.engine = engine
@@ -135,6 +137,7 @@ public final class QueueController {
         let songLength = length ?? track.duration
         let need = songLength > 0 ? min(UpNext.topUpHeardSeconds, songLength / 2) : UpNext.topUpHeardSeconds
         guard heard >= need else { return }
+        wentRound = false
         let mode = repeatMode
         edit { [random] in toppedUp($0, mode, random: random) }
     }
@@ -145,6 +148,7 @@ public final class QueueController {
     /// for Repeat before the engine starts, a change held for the queue before let go.
     public func playTracks(_ tracks: [QueueTrack], start: Int?, shuffle: Bool = false, paged: Paged? = nil) {
         heldEdit = nil
+        wentRound = false
         let next = toppedUp(startUpNext(tracks, start: start, shuffle: shuffle, random: random, paged: paged),
                             repeatMode, random: random)
         queue = next
@@ -168,6 +172,7 @@ public final class QueueController {
         let next = toppedUp(withRepeat(saved, repeatMode), repeatMode, random: random)
         guard let track = next.current else { return nil }
         heldEdit = nil
+        wentRound = false
         queue = next
         let at = position.isFinite ? max(0, track.duration > 0 ? min(position, track.duration) : position) : 0
         engine.restore(Self.entries(next), from: next.index, at: at)
@@ -403,7 +408,44 @@ public final class QueueController {
     public func skipFailed() -> Int? {
         catchUp()
         guard intendsToPlay else { return nil }
-        guard let index = pastCopies(queue, from: queue.index + 1) else {
+        return goOn(to: pastCopies(queue, from: queue.index + 1))
+    }
+
+    /// (Q10) With deadwax out of reach, or Navidrome behind it: whether there is a song on this device (`here`) to go on to. One still
+    /// to come - or, with Repeat All, one of the list's, which comes round again: once between two listens, so a queue whose songs
+    /// here all fail still comes to an end. A library's shuffle has only what is still to come: deadwax makes its rounds.
+    public func hasOneHere(_ here: (QueueTrack) -> Bool) -> Bool {
+        firstHere(here) != nil || comesRound(here)
+    }
+
+    /// (Q10) skipFailed, but straight to the first song on this device (`here`), the list's next time round queued first when none
+    /// still to come is and Repeat All has one (`hasOneHere`). How many songs that passed over, the failed one among them; nil - the
+    /// music stopped, or paused as it was - as skipFailed's.
+    public func skipFailed(toOneHere here: (QueueTrack) -> Bool) -> Int? {
+        catchUp()
+        guard intendsToPlay else { return nil }
+        if firstHere(here) == nil, comesRound(here) {
+            queue = withRound(queue, random: random)
+            wentRound = true
+        }
+        let from = queue.index
+        guard let index = goOn(to: firstHere(here)) else { return nil }
+        return 1 + (from + 1..<index).filter { markAt(queue.upNext?.marks ?? [], $0)?.from != .one }.count
+    }
+
+    private func firstHere(_ here: (QueueTrack) -> Bool) -> Int? {
+        guard let from = pastCopies(queue, from: queue.index + 1) else { return nil }
+        return queue.tracks[from...].firstIndex(where: here)
+    }
+
+    private func comesRound(_ here: (QueueTrack) -> Bool) -> Bool {
+        guard repeatMode == .all, !wentRound, let state = queue.upNext, state.paged == nil else { return false }
+        return state.source.contains(where: here)
+    }
+
+    /// On from a failed song: `index` played, or with none the music stopped.
+    private func goOn(to index: Int?) -> Int? {
+        guard let index else {
             intendsToPlay = false
             changed()
             return nil

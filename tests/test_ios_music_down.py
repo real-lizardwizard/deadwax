@@ -25,7 +25,11 @@ def test_core_says_what_to_do_about_every_failure():
                                "_ controller: QueueController) {"))
     assert re.findall(r"case ([^:]+(?:\(\.\w+\))?):", told) == [".usual(.retry)", ".usual(.skip)", ".usual(.stop)", ".ask", ".away(let sure)"]
     assert told.endswith("case .ask: askMusic(failure, of: key) case .away(let sure): musicDown.said(now: Monotonic.seconds(), sure: sure) "
-                         "notOnPhone(controller, line: NavidromeGate.musicUnavailable) }")
+                         "notOnPhone(controller, line: NavidromeGate.musicUnavailable, asksNext: !sure) }")
+
+
+NOT_HERE = ("private func notOnPhone(_ controller: QueueController, line: String = DownloadWords.stoppedNotHere(Platform.device),\n"
+            "                            asksNext: Bool = false) {")
 
 
 def test_the_ask_is_one_and_any_action_calls_it_off():
@@ -106,10 +110,10 @@ def test_a_refusal_as_the_next_song_starts_is_not_said_over():
     """Q9-5: iOS refusing the session as a skip plays the next song is said by the act itself, and the skip's own words went over it at once."""
     told = flat(member(PLAYER, "private func after(_ told: MusicDown.After, _ failure: PlayerWords.Failure, of key: Int, "
                                "_ controller: QueueController) {"))
-    away = flat(member(PLAYER, "private func notOnPhone(_ controller: QueueController, line: String = "
-                               "DownloadWords.stoppedNotHere(Platform.device)) {"))
+    away = flat(member(PLAYER, NOT_HERE))
     skips = "act { skippedTo = controller.skipFailed() } if skippedTo != nil { if refusalSaid { return } "
-    assert skips + "showSkipped(" in told and skips + "errorLine = nil say(" in away
+    assert skips + "showSkipped(" in told
+    assert "if let passed { if refusalSaid { return } errorLine = nil say(" in away
     assert PLAYER.count("skipFailed()") == 2
     #? the flag is that act's own: the song change in it takes any other away, and the refusal is said as the act ends
     assert "refusalSaid = false" in flat(member(PLAYER, "private func songChanged(to entry: Int?) {"))
@@ -118,13 +122,22 @@ def test_a_refusal_as_the_next_song_starts_is_not_said_over():
 
 
 def test_out_of_reach_says_its_own_words_still():
-    away = flat(member(PLAYER, "private func notOnPhone(_ controller: QueueController, line: String = "
-                               "DownloadWords.stoppedNotHere(Platform.device)) {"))
+    away = flat(member(PLAYER, NOT_HERE))
     assert away.endswith("controller.intendsToPlay = false errorLine = line")
-    #? the review's: a song before this one is no way on, Repeat All or not, or the queue was gone through to its end
-    assert "OfflinePlay.hereAfter(here, index: queue.index, repeatAll: false)" in away
     assert re.findall(r"(?<!func )notOnPhone\([^)]*\)", PLAYER) == [
-        "notOnPhone(controller)", "notOnPhone(controller, line: NavidromeGate.musicUnavailable)"]
+        "notOnPhone(controller)", "notOnPhone(controller, line: NavidromeGate.musicUnavailable, asksNext: !sure)"]
+
+
+def test_out_of_reach_repeat_all_comes_round_to_a_song_here():
+    """Q10, James's: asked first, which adds nothing, so the Apple TV and a song tapped in Up Next stop as they did. Only on a guess
+    that Navidrome is gone is the next song asked for, here or not."""
+    away = flat(member(PLAYER, NOT_HERE))
+    assert ("let after = OfflinePlay.after(intendsToPlay: controller.intendsToPlay, hereAfter: controller.hasOneHere { playsHere($0) }, "
+            "chosen: chosen, device: Platform.device) if after == .skip {") in away
+    assert ("act { passed = asksNext ? controller.skipFailed().map { _ in 1 } : controller.skipFailed(toOneHere: { playsHere($0) }) } "
+            "if let passed {") in away
+    assert "say(skipRun.skipped(title: title, songs: passed, now: Monotonic.seconds(), device: Platform.device))" in away
+    assert PLAYER.count("hasOneHere") == 1 and PLAYER.count("skipFailed(toOneHere") == 1
 
 
 def test_no_check_asks_for_navidrome_to_be_stopped():

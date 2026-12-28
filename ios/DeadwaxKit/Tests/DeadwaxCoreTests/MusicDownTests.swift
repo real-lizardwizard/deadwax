@@ -138,8 +138,7 @@ import Testing
         let told = MusicDown.after(asking: .silence)
         #expect(told == .away(sure: false))
         for device in Device.allCases {
-            #expect(OfflinePlay.after(intendsToPlay: true, hereAfter: OfflinePlay.hereAfter([true, false, false], index: 1, repeatAll: false),
-                                      chosen: false, device: device) == .stop)
+            #expect(OfflinePlay.after(intendsToPlay: true, hereAfter: false, chosen: false, device: device) == .stop)
         }
         var word = acted(told, MusicDown.Word(), now: 100)
         #expect(word.stands(now: 7200), "until a song plays or the listener plays one")
@@ -153,16 +152,13 @@ import Testing
         #expect(word.until == 105 && word.stands(now: 105) && !word.stands(now: 105.1))
     }
 
-    /// Then as with deadwax out of reach: the phone and the Mac go on to a song that is here, the Apple TV stops. Only a song
-    /// after this one counts, Repeat All or not: the queue isn't gone through on the way round to one before it.
+    /// Then as with deadwax out of reach: the phone and the Mac go on to a song that is here, the Apple TV stops.
     @Test func awayIsTheOutOfReachRule() {
-        func away(_ here: [Bool], at index: Int, on device: Device) -> PlayerWords.AfterFailure {
-            OfflinePlay.after(intendsToPlay: true, hereAfter: OfflinePlay.hereAfter(here, index: index, repeatAll: false), chosen: false,
-                              device: device)
-        }
         for device in Device.allCases {
-            #expect(away([true, false, false, true], at: 1, on: device) == (device == .tv ? .stop : .skip))
-            #expect(away([true, false, false, false], at: 1, on: device) == .stop)
+            for here in [true, false] {
+                #expect(OfflinePlay.after(intendsToPlay: true, hereAfter: here, chosen: false, device: device)
+                        == (here && device != .tv ? .skip : .stop))
+            }
         }
         #expect(NavidromeGate.musicUnavailable == "Your music isn't available right now")
     }

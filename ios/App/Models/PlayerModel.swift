@@ -1199,7 +1199,7 @@ final class PlayerModel {
             askMusic(failure, of: key)
         case .away(let sure):
             musicDown.said(now: Monotonic.seconds(), sure: sure)
-            notOnPhone(controller, line: NavidromeGate.musicUnavailable)
+            notOnPhone(controller, line: NavidromeGate.musicUnavailable, asksNext: !sure)
         }
     }
 
@@ -1225,23 +1225,25 @@ final class PlayerModel {
     /// A song not on this phone, met while deadwax can't be reached (7.3, OfflinePlay): passed over at once to the next
     /// song here, said in the notice ("Skipped "Roads" - it isn't on this phone", a run counted) - or, with nothing here
     /// still to come or for the song tapped in Up Next, stopped on, paused, its line saying why. Play asks for it again.
-    /// (28 Dec) The same with Navidrome down behind a deadwax that is there, its `line` the Library's own words for that.
-    private func notOnPhone(_ controller: QueueController, line: String = DownloadWords.stoppedNotHere(Platform.device)) {
+    /// (28 Dec) The same with Navidrome down behind a deadwax that is there, its `line` the Library's own words for that; only
+    /// guessed to be (`asksNext`, MusicDown.Word), the next song is asked for, here or not. (Q10) With Repeat All a song here
+    /// comes round again (QueueController.hasOneHere).
+    private func notOnPhone(_ controller: QueueController, line: String = DownloadWords.stoppedNotHere(Platform.device),
+                            asksNext: Bool = false) {
         let chosen = current.map { $0.key == chosenKey } ?? false
         chosenKey = nil
-        // what the skip can reach is after this one: a next round of Repeat All's not yet in the queue is none of it
-        let here = entries.map { playsHere($0.track) }
-        let after = OfflinePlay.after(intendsToPlay: controller.intendsToPlay,
-                                      hereAfter: OfflinePlay.hereAfter(here, index: queue.index, repeatAll: false),
+        let after = OfflinePlay.after(intendsToPlay: controller.intendsToPlay, hereAfter: controller.hasOneHere { playsHere($0) },
                                       chosen: chosen, device: Platform.device)
         if after == .skip {
             let title = current?.track.title
-            var skippedTo: Int?
-            act { skippedTo = controller.skipFailed() }
-            if skippedTo != nil {
+            var passed: Int?
+            act {
+                passed = asksNext ? controller.skipFailed().map { _ in 1 } : controller.skipFailed(toOneHere: { playsHere($0) })
+            }
+            if let passed {
                 if refusalSaid { return }
                 errorLine = nil
-                say(skipRun.skipped(title: title, now: Monotonic.seconds(), device: Platform.device))
+                say(skipRun.skipped(title: title, songs: passed, now: Monotonic.seconds(), device: Platform.device))
                 return
             }
         }

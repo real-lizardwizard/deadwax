@@ -47542,7 +47542,7 @@ fails, which is a join. The rest of the run have none.
   neither asked for again nor asked about, where each would have taken its 1.5 s and an ask. Said again at each, gone 5 s after the last, as a song plays, or
   as Play is pressed. Not in the rulings by name.
 - **Only a song after this one is a way on** (the review's), here and out of reach alike: with Repeat All on, a song before it counted too, but `skipFailed` never adds the next
-  round, so the queue was gone through to its last song and stopped there (ruling Q8-10; check 1637). Going round to it is for later.
+  round, so the queue was gone through to its last song and stopped there (ruling Q8-10; check 1637). It goes round to it now ("Repeat All goes round to the songs here" below).
 - **An answer hours late starts nothing** (the review's, Q8-7): more than 5 s after the ask, the app was put to sleep with it out, so the queue stops at the song (`MusicDown.tooLate`). The
   retry's 1.5 s has it too since Q12-6.
 - **While it is asked**, Play shows busy with the failure's words, as while a retry waits, and Next, Previous, Pause, a tap or another play call it off.
@@ -47630,3 +47630,25 @@ Shuffle off, all of the list's (`withShuffle`: the phone's and the Mac's too). T
   Remove put ahead of it can take one more added song, one Previous was walked back over. Both take several rare things at once.
 
 **NOT verified**: seen nowhere (checks 1639 and 1640, both tricky to time).
+
+## Repeat All goes round to the songs here (28 Dec)
+
+App Design's queue, Q10, asked for by James on 28 Dec ("build it", to App Design, after the two sides were put to him; rulings Q10-2 to Q10-9, q9-q11-rulings.md; the trace, q10-q11-traces.md). The three apps' code, and nothing the Apple TV does.
+
+With deadwax out of reach, a song that isn't here is passed over to the next that is, and with none still to come the player stopped. The next round of Repeat All joins the queue only with fewer than two songs left ahead, so anywhere else in a list it stopped with songs of
+the list here behind it. Repeat All asks for music that doesn't stop, so now it goes round to them.
+
+- **What counts as here** is a download, or a song whole in the streaming cache (`playsHere`). So an album streamed with Repeat All on has the songs already played here, and one lost at its sixth song goes back to its first. **The cost, James's to accept**: after a short drop the place is gone from the player. The song that was lost is
+  still to come, in the round added.
+- **`QueueController.hasOneHere`** asks and adds nothing: a song still to come that is here or, with Repeat All, one of the list's (`source`). `OfflinePlay.after` then says skip or stop as it did, so the Apple TV and a song tapped in Up Next stop with the queue as it was.
+- **`skipFailed(toOneHere:)`** goes straight there in one move, where the songs between used to fail one by one: a list of 300 with two here would have failed 298 times. The notice says how many it passed over, in the words there were.
+- **The round** is Repeat All's own: the loop inside `toppedUp` that makes one, taken out (`appendRound`) and used by both. Shuffled, it is a new order of the whole list, and the first song here in that order plays.
+- **A queue whose songs all fail still comes to an end**: a round is added only when a song of the list is here, and only once between two listens (`wentRound`, gone once a song has been heard its 2 s, as Repeat's own top-up waits for, and with a new queue). A list whose one song here is damaged goes round once and stops.
+- **Navidrome down** takes the same road. **On a guess** that it is (Q12-12), the next song is asked for first, here or not: if it plays, nothing was lost but the one song; if it fails, the guess is the word, and the music goes to the next song here, ahead or round. With no song here at all it stops at the first song, as before.
+- **No round** for a library's own Shuffle (deadwax makes its rounds), a song added by hand, Repeat One or Repeat off.
+- **Play history and the listen** are as for any song begun: the songs passed over were never heard, and none is recorded.
+- `OfflinePlay.hereAfter` is gone, nothing asking it any more.
+
+**The queue grows** by the list's length each time round, as it does with Repeat All in reach; out of reach a round may be only the songs here, so it comes sooner.
+
+**NOT verified**: seen nowhere (check 1637, rewritten).
