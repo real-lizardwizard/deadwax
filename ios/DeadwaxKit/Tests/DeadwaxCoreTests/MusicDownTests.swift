@@ -101,21 +101,56 @@ import Testing
         #expect(!word.stands(now: 104) && !word.stands(now: 0) && word.until < 0)
     }
 
-    /// (Q12's second look) Silence is a guess: the song after is asked for, and only its failing too shuts the rest of the way.
-    /// However long that one takes to fail, and its first failure is enough. A song that plays, or that the listener plays, ends it.
-    @Test func silenceIsAGuessUntilTheNextSongFailsToo() {
-        var word = MusicDown.Word()
-        word.said(now: 100, sure: false)
-        #expect(word.until < 0, "the next song is asked for")
-        #expect(word.stands(now: 120))
-        #expect(after(nil, failure: .network, known: word.stands(now: 120), retried: false) == .away(sure: true))
-        word.said(now: 120, sure: true)
-        #expect(word.until == 125 && word.stands(now: 121))
-        for sure in [true, false] {
-            word.said(now: 130, sure: sure)
-            word.over()
-            #expect(word == MusicDown.Word() && !word.stands(now: 130) && word.until < 0)
+    // MARK: silence is a guess (Q12-12)
+
+    /// What was told acted on, as the player does it: the word a failure at `now` leaves.
+    private func acted(_ told: MusicDown.After, _ word: MusicDown.Word, now: Double) -> MusicDown.Word {
+        var word = word
+        if case .away(let sure) = told { word.said(now: now, sure: sure) }
+        return word
+    }
+
+    /// (a) The song after a silence is asked for, and its first failure, however long it takes, is the word: no retry, no ask.
+    @Test func silenceThenTheNextSongFailingIsTheWord() {
+        let guess = acted(MusicDown.after(asking: .silence), MusicDown.Word(), now: 100)
+        #expect(guess.until < 100, "nothing refused unasked on a guess")
+        for (status, failure) in [(nil, .network), (502, .unsupported), (503, .unsupported)] as [(Int?, PlayerWords.Failure)] {
+            let told = after(status, failure: failure, known: guess.stands(now: 120), retried: false)
+            #expect(told == .away(sure: true))
+            #expect(acted(told, guess, now: 120).until == 125, "and the rest of the way isn't asked for")
         }
+        // a failure Navidrome being down doesn't give is what it was, and makes nothing of the guess
+        let other = after(404, known: guess.stands(now: 120), retried: false)
+        #expect(other == after(404, retried: false) && acted(other, guess, now: 120) == guess)
+    }
+
+    /// (b) The song after it playing leaves nothing standing: the next to fail is asked for again, and asked about.
+    @Test func silenceThenTheNextSongPlayingLeavesNothing() {
+        var word = acted(MusicDown.after(asking: .silence), MusicDown.Word(), now: 100)
+        word.over()
+        #expect(word == MusicDown.Word() && !word.stands(now: 100) && word.until < 0)
+        #expect(after(nil, failure: .network, known: word.stands(now: 101), retried: false) == .usual(.retry))
+        #expect(after(nil, failure: .network, known: word.stands(now: 101)) == .ask)
+    }
+
+    /// (c) With nothing here after it the queue stops at the song; Play takes the guess away, so it is asked for afresh.
+    @Test func silenceWithNothingHereAfterStopsAndPlayAsksAfresh() {
+        let told = MusicDown.after(asking: .silence)
+        #expect(told == .away(sure: false))
+        for device in Device.allCases {
+            #expect(OfflinePlay.after(intendsToPlay: true, hereAfter: OfflinePlay.hereAfter([true, false, false], index: 1, repeatAll: false),
+                                      chosen: false, device: device) == .stop)
+        }
+        var word = acted(told, MusicDown.Word(), now: 100)
+        #expect(word.stands(now: 7200), "until a song plays or the listener plays one")
+        word.over()
+        #expect(after(502, known: word.stands(now: 7200), retried: false) == .usual(.retry))
+    }
+
+    /// (d) deadwax's own word is no guess: the next song isn't asked for, and the word goes 5 s on.
+    @Test func downIsTheWordAtOnce() {
+        let word = acted(MusicDown.after(asking: .said(Self.down)), MusicDown.Word(), now: 100)
+        #expect(word.until == 105 && word.stands(now: 105) && !word.stands(now: 105.1))
     }
 
     /// Then as with deadwax out of reach: the phone and the Mac go on to a song that is here, the Apple TV stops. Only a song
