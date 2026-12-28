@@ -298,10 +298,13 @@ private func have(_ raw: String) throws -> LyricsHave {
 
     /// (28 Dec) An ask still out as deadwax comes back into reach isn't waited for; every other is.
     @Test func whenTheSongIsAskedFor() {
-        for (inHand, asking, before) in [(true, true, true), (true, true, false), (true, false, false), (false, true, true),
-                                         (false, true, false), (false, false, false)] {
-            // a song just come on, whatever is held of it (its answer in hand is asked about again, with its ETag)
-            #expect(Lyrics.asks(changed: true, inHand: inHand, asking: asking, sentBeforeReturn: before))
+        // a song just come on, whatever is held of it (its answer in hand is asked about again, with its ETag)
+        for inHand in [true, false] {
+            for asking in [true, false] {
+                for before in [true, false] {
+                    #expect(Lyrics.asks(changed: true, inHand: inHand, asking: asking, sentBeforeReturn: before))
+                }
+            }
         }
         // the same song: nothing in hand and nothing on its way, as after a failure
         #expect(Lyrics.asks(changed: false, inHand: false, asking: false, sentBeforeReturn: false))

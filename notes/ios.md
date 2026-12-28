@@ -47477,9 +47477,11 @@ drawn only when the list or `/library/owned` isn't in hand, so mostly just after
   the ask it sets off would otherwise keep the wheel turning over words already here.
 - **The cost, accepted**: Navidrome hanging behind a deadwax that answers, the wheel turns 16 seconds before the failure is said, not 8.
 - **The Apple TV** has it by the shared model, nothing under ios/TV changed. Its pane says "Couldn't load the lyrics." while deadwax is out of reach,
-  as before; as it comes back, the wheel and then the words, where it was the wheel and then the failure.
+  as before, and the wheel and then the words as it comes back; an ask still out at that moment no longer ends in the failure. In a drop too short for that the
+  wheel stays, with no failure and no **Try Again**, until the second ask ends.
 
-**NOT verified**: read and tested as rules, not seen on a phone, a Mac or an Apple TV (docs/ios.md, checks 1628-1632). Least sure: that iOS leaves an ask
+**NOT verified**: read and tested as rules, not seen on a phone, a Mac or an Apple TV (docs/ios.md, checks 1628-1632; only 1628 meets what
+changed, 1629-1631 what was so already, and the ask still out as deadwax comes back has no check, being hard to bring about by hand). Least sure: that iOS leaves an ask
 hanging in a short drop, and doesn't fail it at once; either way it is asked again.
 
 ## An artist's page never twice over itself (28 Dec)

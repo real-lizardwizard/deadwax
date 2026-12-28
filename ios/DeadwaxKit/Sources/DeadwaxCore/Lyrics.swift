@@ -358,7 +358,8 @@ extension Lyrics {
 
     /// (28 Dec) Whether an ask that failed is made once more, if deadwax answers the probe its failure set off: only where
     /// nothing answered it - a drop too short for deadwax to have been called out of reach - never a second time, and not
-    /// over an answer in hand, whose failed revalidation is no news. Anything deadwax answered is the answer, and said.
+    /// over an answer in hand, whose failed revalidation is no news. Anything deadwax answered is the answer, and said - as is a failure not known
+    /// for a drop (`.other`: a secure connection that failed to start).
     public static func asksOnceMore(_ error: any Error, again: Bool, inHand: Bool) -> Bool {
         guard !again, !inHand else { return false }
         switch error as? APIFailure {

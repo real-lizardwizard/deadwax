@@ -55,7 +55,8 @@ final class LyricsModel {
     @ObservationIgnored private var memory = LyricsKept<Kept>()
     /// The answer in hand's ETag, sent with the next ask of the song.
     @ObservationIgnored private var etag: String?
-    /// Counts the asks for the song playing: only the latest's answer draws.
+    /// Counts the asks for the song playing: only the latest's answer draws - or, with nothing in hand, an older one's of
+    /// the same song.
     @ObservationIgnored private var generation = 0
     /// Counts the people (reset): an answer asked for as the one before keeps nothing - in memory or with a download -
     /// when it comes back after the change.

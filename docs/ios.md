@@ -14221,14 +14221,15 @@ With lyrics showing, a short loss of the network used to end in "Couldn't load t
 again by itself. App 0.13 (a build after 28 Dec), and the Apple TV's of the same number, with any deadwax 2.1.5 or later. **Not verified anywhere
 yet.** In each, go to a song whose lyrics you haven't seen since opening the app, from an album that isn't downloaded.
 
-- **1628 A short drop, on the phone.** (A phone, away from home on WireGuard; "not done yet" otherwise.) **Not done yet.** With **Lyrics** on, turn WireGuard
-  off, press **Next**, and turn WireGuard on again within five seconds: a wheel, then the words, in some fifteen seconds at most, with nothing pressed.
-- **1629 Airplane Mode.** (A phone.) **Not done yet.** With **Lyrics** on, turn on **Airplane Mode** and press **Next**: the cover, if the song plays at all. Turn it off:
-  the words come within half a minute, with nothing pressed.
-- **1630 The Mac.** (The Mac.) **Not done yet.** With the side panel on **Lyrics**, turn Wi-Fi off, press **Next**, and turn Wi-Fi on again: the words come within half a
-  minute, with nothing pressed.
-- **1631 The Apple TV.** (The Apple TV.) **Not done yet.** On Now Playing with **Lyrics** showing, take it off its network, go to the next song, and put it back: "Couldn't load
-  the lyrics." while it is off, a wheel as it comes back, then the words, with nothing pressed.
+- **1628 A short drop, on the phone.** (A phone, away from home on WireGuard; "not done yet" otherwise.) **Not done yet.** With **Lyrics** on, and the song more than
+  twenty seconds from its end, open Control Center. Turn the VPN off there, press Next, and turn the VPN on again a few seconds later: a wheel, or the cover for a
+  moment, then the words, within a minute, with nothing else pressed.
+- **1629 Airplane Mode, still as it was.** (A phone.) **Not done yet.** With **Lyrics** on, and the song more than twenty seconds from its end, turn on **Airplane Mode** and press
+  **Next**: the cover. Turn it off: the words come within a minute, with nothing pressed.
+- **1630 The Mac, still as it was.** (The Mac, any network cable unplugged.) **Not done yet.** With the side panel on **Lyrics**, and the song more than twenty seconds from its end,
+  turn Wi-Fi off, press **Next**, and turn Wi-Fi on again: the words come within a minute, with nothing pressed.
+- **1631 The Apple TV, still as it was.** (The Apple TV.) **Not done yet.** On Now Playing with **Lyrics** showing, and the song more than twenty seconds from its end, take it off its
+  network, go to the next song, and put it back: "Couldn't load the lyrics." while it is off, and the words within a minute of its being back, with nothing pressed.
 - **1632 The rest is as it was.** (A phone, the Mac and the Apple TV.) **Not done yet.** With deadwax in reach, each song's lyrics come as it starts and follow it, and a song with
   none says so as before.
 
