@@ -346,6 +346,23 @@ func withRound(_ queue: UpNextQueue, random: () -> Double) -> UpNextQueue {
     return rebuilt(queue, state, tracks, marks) { $0.nextKey = nextKey }
 }
 
+/// (Q10) Repeat All gone on from a song that won't play to the entry at `place`: the queue there. The list's songs between are let go,
+/// coming round again as they do - left, a long list with little of it here would grow by its whole length each time round - and
+/// the songs added by hand, which don't, wait straight after it: the one that won't play too, if it is one.
+func gonePast(_ queue: UpNextQueue, to place: Int) -> UpNextQueue {
+    guard let state = queue.upNext, state.marks.indices.contains(queue.index), state.marks.indices.contains(place),
+          place > queue.index, queue.tracks.count == state.marks.count else { return queue }
+    let added = { (at: Int) -> Bool in state.marks[at].from == .added }
+    let behind = (0...queue.index).filter { $0 < queue.index || !added($0) }
+    var order = behind
+    order.append(place)
+    order += (queue.index..<place).filter(added)
+    order += (place + 1)..<state.marks.count
+    var next = rebuilt(queue, state, order.map { queue.tracks[$0] }, order.map { state.marks[$0] })
+    next.index = behind.count
+    return next
+}
+
 /// Repeat changed to `mode`: anything but One lets go of the copies after the song playing; anything but All lets
 /// go of the later times round (the list's songs after the song playing of a round later than its own), each with
 /// its own copies. The player then tops the queue up for the new mode (toppedUp).

@@ -5497,7 +5497,7 @@ answering, **Try Again**. It goes by itself once deadwax answers.
   this phone - it plays once deadwax is back." Play tries it again. With **Repeat All** on, the songs of the list that are
   here count too, though they come before it: the music goes round to them (App 0.13, a build after 28 Dec; nobody has seen it yet). A
   short drop can do that as well, and the place you were at is gone from the player then: the song you lost comes again
-  further down the Queue. With deadwax there but **Navidrome
+  further down the Queue - shuffled, perhaps not until the time round after. Songs you added by hand wait, next in line. With deadwax there but **Navidrome
   behind it down**, it's the same, once a song has failed twice and deadwax says so: on to the next song
   that's here, or stopped on this one, paused: "Your music isn't available right now." Nothing starts by itself when
   Navidrome is back. (App 0.13, a build after 28 Dec; nobody has seen it yet.) **Navidrome frozen** rather than
@@ -14264,11 +14264,12 @@ anywhere yet.**
 #### Out of reach with Repeat All on (1637)
 
 With **Repeat All** on, losing deadwax now takes the music round to the songs of the list that are on the phone, over and over, where it stopped before with none of them still to come. Songs you added
-by hand don't come round, a song you tap in Up Next is still stopped on, and the library's own **Shuffle** and the Apple TV still stop. App 0.13 (a build after 28 Dec), any deadwax. **Not verified anywhere yet.**
+by hand that aren't on the phone wait, next in line. A song you tap in Up Next is still stopped on, and the library's own **Shuffle** and the Apple TV still stop. App 0.13 (a build after 28 Dec), any deadwax. **Not verified anywhere yet.**
 
 - **1637 Airplane Mode with Repeat All.** (A phone.) **Not done yet.** Take an album of eight songs or more that you haven't played lately and that isn't downloaded. Download its first two
   songs alone (each one's **•••** > **Download**), and turn **Repeat All** on. Play the fourth song, turn on **Airplane Mode** as it starts, and press **Next**. "Skipped 4 songs that aren't on
-  this phone", or a number near it, and the first song plays, then the second, and then the first again: it comes round. If the fifth plays instead, it had come already: press **Next** again.
+  this phone", or a number near it, and the first song plays, then the second. After it the first plays again, or first the fourth or fifth, if it had come before the network went: it comes
+  round. If the fifth plays when you press **Next**, it had come already: press **Next** again.
   Then turn **Airplane Mode** off: the music goes on from where it is, not from the song you lost. That one comes again further down the Queue.
 
 #### The line that stayed up (1638)

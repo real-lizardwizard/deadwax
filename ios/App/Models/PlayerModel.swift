@@ -1238,7 +1238,8 @@ final class PlayerModel {
             let title = current?.track.title
             var passed: Int?
             act {
-                passed = asksNext ? controller.skipFailed().map { _ in 1 } : controller.skipFailed(toOneHere: { playsHere($0) })
+                passed = asksNext && onward(queue) != nil ? controller.skipFailed().map { _ in 1 }
+                    : controller.skipFailed(toOneHere: { playsHere($0) })
             }
             if let passed {
                 if refusalSaid { return }

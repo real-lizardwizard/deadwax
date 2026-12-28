@@ -134,7 +134,7 @@ def test_out_of_reach_repeat_all_comes_round_to_a_song_here():
     away = flat(member(PLAYER, NOT_HERE))
     assert ("let after = OfflinePlay.after(intendsToPlay: controller.intendsToPlay, hereAfter: controller.hasOneHere { playsHere($0) }, "
             "chosen: chosen, device: Platform.device) if after == .skip {") in away
-    assert ("act { passed = asksNext ? controller.skipFailed().map { _ in 1 } : controller.skipFailed(toOneHere: { playsHere($0) }) } "
+    assert ("act { passed = asksNext && onward(queue) != nil ? controller.skipFailed().map { _ in 1 } : controller.skipFailed(toOneHere: { playsHere($0) }) } "
             "if let passed {") in away
     assert "say(skipRun.skipped(title: title, songs: passed, now: Monotonic.seconds(), device: Platform.device))" in away
     assert PLAYER.count("hasOneHere") == 1 and PLAYER.count("skipFailed(toOneHere") == 1

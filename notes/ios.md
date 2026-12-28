@@ -47639,16 +47639,20 @@ With deadwax out of reach, a song that isn't here is passed over to the next tha
 the list here behind it. Repeat All asks for music that doesn't stop, so now it goes round to them.
 
 - **What counts as here** is a download, or a song whole in the streaming cache (`playsHere`). So an album streamed with Repeat All on has the songs already played here, and one lost at its sixth song goes back to its first. **The cost, James's to accept**: after a short drop the place is gone from the player. The song that was lost is
-  still to come, in the round added.
+  still to come, in the round added - shuffled, perhaps not until the round after, the new order being gone into at its first song here.
 - **`QueueController.hasOneHere`** asks and adds nothing: a song still to come that is here or, with Repeat All, one of the list's (`source`). `OfflinePlay.after` then says skip or stop as it did, so the Apple TV and a song tapped in Up Next stop with the queue as it was.
-- **`skipFailed(toOneHere:)`** goes straight there in one move, where the songs between used to fail one by one: a list of 300 with two here would have failed 298 times. The notice says how many it passed over, in the words there were.
+- **`skipFailed(toOneHere:)`** goes straight there in one move, where the songs between used to fail one by one: a list of 300 with two here would have failed 298 times. The notice says how many it passed over, each song once, in the words there were.
+- **The list's songs between are let go** (`gonePast`; the review's): nobody heard them, and they come round again. Left in, a list of 300 with two here grew by 300 entries every two songs, and History was all songs never played. Now the queue is what was reached, and one time round.
+  Only with Repeat All: with it off they come no more, so they stay behind the song, as they did.
+- **Songs added by hand wait**, straight after the song gone to, the lost one too if it was added: they never come round, so passing over them would have lost them for good. Each is tried again after every song played, and plays once deadwax is back. With Navidrome down instead, that try is
+  the usual failure, its second go and the ask, so a few seconds of silence between songs while any wait; on a guess the one tried is left behind, as a song that won't play is.
 - **The round** is Repeat All's own: the loop inside `toppedUp` that makes one, taken out (`appendRound`) and used by both. Shuffled, it is a new order of the whole list, and the first song here in that order plays.
-- **A queue whose songs all fail still comes to an end**: a round is added only when a song of the list is here, and only once between two listens (`wentRound`, gone once a song has been heard its 2 s, as Repeat's own top-up waits for, and with a new queue). A list whose one song here is damaged goes round once and stops.
-- **Navidrome down** takes the same road. **On a guess** that it is (Q12-12), the next song is asked for first, here or not: if it plays, nothing was lost but the one song; if it fails, the guess is the word, and the music goes to the next song here, ahead or round. With no song here at all it stops at the first song, as before.
-- **No round** for a library's own Shuffle (deadwax makes its rounds), a song added by hand, Repeat One or Repeat off.
+- **A queue whose songs all fail still comes to an end**: a round is added only when a song of the list is here, and only once between two listens (`wentRound`, gone once a song has been heard its 2 s, as Repeat's own top-up waits for, with a new queue, and at Next, Previous or a row's tap: two quick Nexts through two songs here had stopped it). A list whose one song here is damaged goes round once and stops.
+- **Navidrome down** takes the same road. **On a guess** that it is (Q12-12), the next song is asked for first, here or not: if it plays, nothing was lost but the one song; if it fails, the guess is the word, and the music goes to the next song here, ahead or round. With no next song in the queue it goes round at once. With no song here at all it stops at the first song, as before. A song that
+  plays takes the word away, so a Navidrome that stays frozen has its wait again (up to 45 s, then 20 s) each time the songs here have been round.
+- **No round** for a library's own Shuffle (deadwax makes its rounds), Repeat One or Repeat off, and none to a song only added by hand.
+- **A song tapped in Up Next** is stopped on the once, as before; Play then is an ask like any other, and goes on to a song here, now round as well. One tapped on an album's page was never such a pick, so with Navidrome down behind a deadwax that is there, it can go round to the album's first song.
 - **Play history and the listen** are as for any song begun: the songs passed over were never heard, and none is recorded.
 - `OfflinePlay.hereAfter` is gone, nothing asking it any more.
-
-**The queue grows** by the list's length each time round, as it does with Repeat All in reach; out of reach a round may be only the songs here, so it comes sooner.
 
 **NOT verified**: seen nowhere (check 1637, rewritten).

@@ -965,7 +965,7 @@ private extension QueueController {
         player.playTracks(simAlbum(6), start: 2)
         #expect(player.hasOneHere(here) && player.queue.tracks.count == 6, "asking adds nothing")
         #expect(player.skipFailed(toOneHere: here) == 4, "3 to 6")
-        #expect(player.queue.current?.id == "1" && engine.log.last == "play 6" && engine.ids == player.queue.ids)
+        #expect(player.queue.current?.id == "1" && engine.log.last == "play 3" && engine.ids == player.queue.ids)
         #expect(player.after == ["2", "3", "4", "5", "6"], "the one that was lost still to come")
         player.tick(heard: 5)
         engine.join()
@@ -974,7 +974,59 @@ private extension QueueController {
         engine.join()
         player.engineChanged()
         #expect(player.queue.current?.id == "3" && player.hasOneHere(here))
-        #expect(player.skipFailed(toOneHere: here) == 4 && player.queue.current?.id == "1" && player.queue.index == 12)
+        #expect(player.skipFailed(toOneHere: here) == 4 && player.queue.current?.id == "1")
+        // what it passed over is let go: the queue is what was reached, and one time round
+        #expect(player.queue.ids == ["1", "2", "3", "1", "2", "3", "1", "2", "3", "4", "5", "6"] && player.queue.index == 6)
+    }
+
+    /// Next, Previous and a row's tap are the listener's: pressed before anything was heard for 2 s, it may still go round.
+    @Test func aPressLetsItGoRoundAgain() {
+        for press in [{ (player: QueueController) in player.next() }, { $0.previous() }, { _ = $0.toEntryBefore() },
+                      { _ = $0.jumpTo(key: $0.key(at: $0.queue.index + 2)) }] as [(QueueController) -> Void] {
+            let (player, _) = rig(.all)
+            let here = on("1")
+            player.playTracks(simAlbum(6), start: 2)
+            #expect(player.skipFailed(toOneHere: here) == 4 && !player.hasOneHere(here))
+            press(player)
+            #expect(player.hasOneHere(here))
+        }
+    }
+
+    /// Songs added by hand never come round, so they aren't let go: they wait after the song gone to, the lost one too.
+    @Test func songsAddedByHandWait() {
+        let (player, engine) = rig(.all)
+        let here = on("1", "2")
+        player.playTracks(simAlbum(6), start: 3)
+        #expect(!player.playLast([simTrack("x"), simTrack("y")]))
+        #expect(player.after == ["x", "y", "5", "6"])
+        #expect(player.skipFailed(toOneHere: here) == 5)
+        #expect(player.queue.current?.id == "1" && player.after == ["x", "y", "2", "3", "4", "5", "6"])
+        #expect(player.from(at: player.queue.index + 1) == .added && player.from(at: player.queue.index + 3) == .source)
+        player.tick(heard: 5)
+        engine.join()
+        player.engineChanged()
+        #expect(player.queue.current?.id == "x" && player.skipFailed(toOneHere: here) == 2)
+        #expect(player.queue.current?.id == "2" && player.after == ["x", "y", "3", "4", "5", "6"])
+        #expect(Set(player.queue.upNext?.marks.map(\.key) ?? []).count == player.queue.tracks.count && engine.ids == player.queue.ids)
+    }
+
+    /// A long list with two songs here, hours out of reach: the queue is what was played, and one time round.
+    @Test func theQueueDoesNotGrowByTheListEachTimeRound() {
+        let (player, engine) = rig(.all)
+        let here = on("1", "2")
+        player.playTracks(simAlbum(300), start: 0)
+        var played = 0
+        while played < 200, let song = player.queue.current {
+            if here(song) {
+                played += 1
+                player.tick(heard: 5)
+                engine.join()
+                player.engineChanged()
+            } else if player.skipFailed(toOneHere: here) == nil {
+                break
+            }
+        }
+        #expect(played == 200 && player.queue.tracks.count < 300 + 2 * played, "\(player.queue.tracks.count)")
     }
 
     /// A round queued already, as the list nears its end, is still to come: nothing more is added.
@@ -982,7 +1034,8 @@ private extension QueueController {
         let (player, _) = rig(.all)
         player.playTracks(simAlbum(6), start: 5)
         #expect(player.queue.tracks.count == 12)
-        #expect(player.skipFailed(toOneHere: on("2")) == 2 && player.queue.index == 7 && player.queue.tracks.count == 12)
+        #expect(player.skipFailed(toOneHere: on("2")) == 2 && player.queue.index == 6 && player.queue.tracks.count == 11)
+        #expect(player.after == ["3", "4", "5", "6"])
     }
 
     /// (Q10-3) The one song here won't play either: round once, and then the music stops, as a queue whose songs all fail does.
@@ -997,7 +1050,7 @@ private extension QueueController {
             steps += 1
             player.tick(heard: 0)
         }
-        #expect(steps == 3 && !player.intendsToPlay && player.queue.tracks.count == 12)
+        #expect(steps == 3 && !player.intendsToPlay && player.queue.ids == ["1", "2", "3", "2", "3", "4", "5", "6"])
         #expect(player.queue.current?.id == "3" && !player.hasOneHere(here), "stopped on the next not here")
         // played again, or another song listened to, it may go round again
         player.playTracks(simAlbum(6), start: 2)
@@ -1053,10 +1106,12 @@ private extension QueueController {
             player.next()
             player.next()
             let here = { (song: QueueTrack) -> Bool in first.prefix(2).contains(song.id) }
-            #expect(player.skipFailed(toOneHere: here) != nil)
-            let round = Array(player.queue.ids.dropFirst(8))
-            #expect(player.queue.tracks.count == 16 && Set(round) == Set(first), "seed \(seed)")
-            #expect(player.queue.index == 8 + (round.firstIndex { first.prefix(2).contains($0) } ?? -1), "seed \(seed)")
+            let passed = player.skipFailed(toOneHere: here) ?? 0
+            let round = Array(player.queue.ids.dropFirst(3))
+            #expect(player.queue.index == 3 && first.prefix(2).contains(round.first ?? ""), "seed \(seed)")
+            #expect(Array(player.queue.ids.prefix(3)) == Array(first.prefix(3)) && Set(round).count == round.count, "seed \(seed)")
+            // each song said once, though the old round's rest and the new one's first songs may be the same
+            #expect(passed == 6 && round.count >= 2, "seed \(seed)")
         }
     }
 

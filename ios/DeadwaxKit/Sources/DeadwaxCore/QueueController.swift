@@ -81,7 +81,7 @@ public final class QueueController {
     /// An Up Next change the engine couldn't take when it was made: made at the next song change or tick, against
     /// the queue as it is then. Changes held one after another compose, the first first: none is lost.
     private var heldEdit: ((UpNextQueue) -> UpNextQueue)?
-    /// (Q10) Repeat All has gone round to a song on this device, and nothing has been listened to since.
+    /// (Q10) Repeat All has gone round to a song on this device, and nothing has been listened to, or pressed, since.
     private var wentRound = false
 
     public init(engine: EngineLink, repeat mode: Repeat = .off, random: @escaping () -> Double = UpNext.systemRandom) {
@@ -263,6 +263,7 @@ public final class QueueController {
     /// brought back: the entries before the one playing changed, which no replaceUpcoming can make) - never refused.
     private func jump(_ made: (UpNextQueue) -> Jump?) -> Bool {
         guard let jump = made(queue) else { return false }
+        wentRound = false
         if jump.back {
             let same = Self.entries(jump.queue) == Self.entries(queue)
             queue = jump.queue
@@ -346,6 +347,7 @@ public final class QueueController {
     /// the next time round queued first. Playing or paused as it was.
     public func next() {
         catchUp()
+        wentRound = false
         if repeatMode == .all && onward(queue) == nil {
             apply { [random] in toppedUp($0, .all, random: random) }
         }
@@ -358,6 +360,7 @@ public final class QueueController {
     /// follows it down (wentBack) - the same tracks.
     public func previous() {
         catchUp()
+        wentRound = false
         switch backward(queue, position: engine.heard()?.seconds ?? 0) {
         case .restart: engine.seek(to: 0)
         case .go(let index):
@@ -373,6 +376,7 @@ public final class QueueController {
     public func toEntryBefore() -> Bool {
         catchUp()
         guard let index = entryBefore(queue) else { return false }
+        wentRound = false
         queue = wentBack(queue, index)
         move(to: index)
         return true
@@ -412,15 +416,16 @@ public final class QueueController {
     }
 
     /// (Q10) With deadwax out of reach, or Navidrome behind it: whether there is a song on this device (`here`) to go on to. One still
-    /// to come - or, with Repeat All, one of the list's, which comes round again: once between two listens, so a queue whose songs
-    /// here all fail still comes to an end. A library's shuffle has only what is still to come: deadwax makes its rounds.
+    /// to come - or, with Repeat All, one of the list's, which comes round again: once between two listens, or presses, so a queue
+    /// whose songs here all fail still comes to an end. A library's shuffle has only what is still to come: deadwax makes its rounds.
     public func hasOneHere(_ here: (QueueTrack) -> Bool) -> Bool {
         firstHere(here) != nil || comesRound(here)
     }
 
     /// (Q10) skipFailed, but straight to the first song on this device (`here`), the list's next time round queued first when none
-    /// still to come is and Repeat All has one (`hasOneHere`). How many songs that passed over, the failed one among them; nil - the
-    /// music stopped, or paused as it was - as skipFailed's.
+    /// still to come is and Repeat All has one (`hasOneHere`). Repeat All lets go of the list's songs between, and those added wait
+    /// (gonePast). How many songs that passed over, the failed one among them; nil - the music stopped, or paused as it was - as
+    /// skipFailed's.
     public func skipFailed(toOneHere here: (QueueTrack) -> Bool) -> Int? {
         catchUp()
         guard intendsToPlay else { return nil }
@@ -428,9 +433,14 @@ public final class QueueController {
             queue = withRound(queue, random: random)
             wentRound = true
         }
-        let from = queue.index
-        guard let index = goOn(to: firstHere(here)) else { return nil }
-        return 1 + (from + 1..<index).filter { markAt(queue.upNext?.marks ?? [], $0)?.from != .one }.count
+        guard var index = firstHere(here) else { return goOn(to: nil) }
+        let passed = Set(queue.tracks[queue.index..<index].map(\.id)).count
+        if repeatMode == .all, queue.upNext?.paged == nil {
+            queue = gonePast(queue, to: index)
+            index = queue.index
+        }
+        _ = goOn(to: index)
+        return passed
     }
 
     private func firstHere(_ here: (QueueTrack) -> Bool) -> Int? {
