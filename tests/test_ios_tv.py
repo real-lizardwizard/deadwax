@@ -1654,7 +1654,8 @@ def test_new_playlist_is_one_page_for_both_ways_to_it():
     assert ".task { guard !begun else { return } begun = true on = .name }" in page
     assert ".task { guard !begun else { return } begun = true focused = first }" in struct("TVSignIn")
     #? one that wasn't made is said even once the page is left
-    assert ("failure = error if !navigation.pages.contains(.newPlaylist(making)) { "
+    #? - or while the sign-in is where the page was, which says it beside itself (TVPlaying)
+    assert ("failure = error if server.signInOver != nil || !navigation.pages.contains(.newPlaylist(making)) { "
             "player.say(ErrorWords.notice(TVWords.notMade(name), error, admin: server.access.seesDetail)) }") in page
     assert ("guard let name = form.send(online: reachability.online, busy: playlists.writes.busy, at: Self.now) else { return } "
             "failure = nil Task {") in page
@@ -1678,7 +1679,7 @@ def test_a_name_typed_outlasts_the_sign_in_and_nobody_elses():
     code = tv_code()
     changes = _flat(body(code["TVApp.swift"], "server.whenPersonChanges"))
     assert "navigation.reset()" in changes
-    assert _flat(body(code["TVNavigation.swift"], "func reset()")).startswith("pages = []")
+    assert _flat(body(code["TVNavigation.swift"], "func reset()")).startswith("func reset() { pages = []")
     #? and it is on no disk
     assert not re.search(r"Codable|Encodable|SceneStorage|AppStorage|UserDefaults", code["TVNewPlaylistPage.swift"] + code["TVNavigation.swift"])
 

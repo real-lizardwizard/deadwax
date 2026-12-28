@@ -142,7 +142,8 @@ struct TVNewPlaylistPage: View {
                 // somebody else is signed in, and this page went with whoever was
             } catch {
                 failure = error
-                if !navigation.pages.contains(.newPlaylist(making)) {
+                // left, or with the sign-in in its place: said where it can be seen, or it would be taken for made
+                if server.signInOver != nil || !navigation.pages.contains(.newPlaylist(making)) {
                     player.say(ErrorWords.notice(TVWords.notMade(name), error, admin: server.access.seesDetail))
                 }
             }

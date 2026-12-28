@@ -47401,8 +47401,9 @@ and buttons.
   ask's, puts the sign-in in the app's place (TVScreen), and as the same person signs in the page is made again from its route. What is typed is the route's now,
   in an object of its own (`TVMaking.Typed`), as the songs already were, so it is there, and so is "Creating..." while one is out. The route is still told apart by
   its id alone, or the stack would see another page at each letter. Why a create failed stays the page's, or whoever had just signed in would be told to. Nobody else sees
-  the name: `whenPersonChanges` empties the pages (AppNavigation.reset) in the call that changes the person. It is written nowhere. No check: the way to end a session
-  while the page is open is to change your own password on another device, too much to ask for this.
+  the name: `whenPersonChanges` empties the pages (AppNavigation.reset) in the call that changes the person. It is written nowhere. One refused or lost while the sign-in is
+  up is said beside it (the review), as one is with the page left; only one lost after its person is back on the page is said nowhere, 8 s at most after it was sent. No check: the
+  way to end a session while the page is open is to change your own password on another device, too much to ask for this.
 - **The keyboard's Done makes nothing** (14c), it puts the remote on Create. The phone's Return creates; there a playlist made by mistake
   can be deleted. **Create takes no press for 0.4 s from each coming of the remote** (14h), from the keyboard, the field or Cancel alike:
   one rule (`reached`), and TVPlaylistRows' own number. It is counted from the button's own face having the remote, not from the remote
