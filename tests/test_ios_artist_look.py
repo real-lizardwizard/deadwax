@@ -371,7 +371,8 @@ def test_the_macs_artist_is_drawn_by_the_phones_page():
     assert ("if let desk, Platform.mac { desk(artistDesk(rows: rows, shown: shown, choice: choice, similar: similar, "
             "albums: albums, mine: mine,") in view
     assert "extension ArtistView where Desk == EmptyView {" in view
-    assert "init(route: ArtistRoute) { self.route = route desk = nil" in view
+    #? (27 Dec) the phone's page may be opened by ArtistOpener, its wait then spent (`ownedWaited`): still no desk
+    assert "init(route: ArtistRoute, ownedWaited: Bool = false) { self.route = route desk = nil" in view
     # the page's one sheet and one pull, its asks, all ArtistView's: the Mac's page asks nothing itself
     mac = flat(bare(source(MAC_PAGE)))
     for asked in ("await", "Task", ".task", "client.", ".appSheet", ".pullToRefresh"):

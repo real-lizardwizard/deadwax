@@ -227,7 +227,8 @@ def test_every_page_a_tab_pushes_draws_the_apps_back():
     # the Mac's stacks never: their pages are macRoutes', its toolbars its own
     for path in sorted((APP / "Mac").rglob("*.swift")):
         assert "appBack" not in code(path.read_text(encoding="utf-8")), path.name
-    assert {"AlbumView", "ArtistView", "GroupView", "PlaylistView", "MBArtistView", "PeopleScreen", "PersonScreen",
+    #? (27 Dec) an artist known by MusicBrainz is PhoneArtistOpen's: MBArtistView or ArtistView in it, under the one back
+    assert {"AlbumView", "ArtistView", "GroupView", "PlaylistView", "PhoneArtistOpen", "PeopleScreen", "PersonScreen",
             "ChangePasswordScreen"} <= routed_pages()
 
 

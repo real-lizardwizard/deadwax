@@ -2957,7 +2957,8 @@ go.
 - **An artist you have** opens their own page, with Play, Shuffle and Top Songs, whatever you opened them from: Search,
   that link, a name in Info's Credits, a Similar Artists picture or a pin made on the web. deadwax looks for them in your
   library as the page opens, by their MusicBrainz id, else by name. When it hasn't heard from your library yet the page is
-  empty for a moment, a second and a half at most; while deadwax can't be reached it goes by what it last heard. Until a
+  empty for a moment, a second and a half at most; if it still hasn't by then, it opens as an artist you don't have, and is right the
+  next time it shows. While deadwax can't be reached it goes by what it last heard. Until a
   build of late December 2026 the phone could open the page above for them instead.
 - **An album of yours MusicBrainz finds** that Navidrome's search didn't list is drawn among yours, "in
   your library", and opens your album's page. Finding that page can take a moment (the row shows it's
@@ -14201,12 +14202,13 @@ moved, so 1627 is the Mac's. App 0.13 (a build after 27 Dec), any deadwax. **Not
   somebody you have, tapped as soon as it shows; the artist's name on an album you don't have, by somebody you have.
 - **1623 Straight after opening the app.** (A phone.) **Not done yet.** Close deadwax, open it, go straight to Search, open an album you don't have by an
   artist you have, and tap their name at once: their own page, perhaps after a moment with nothing but **‹** at the top (a second and a half at most).
-  Say whether that moment feels wrong, and whether a page ever turns into another while you look at it.
+  Say whether that moment feels wrong, and whether a page ever turns into another while you look at it. (On a slow connection it may open as an
+  artist you don't have instead, if your library hasn't answered in that time. Go back and open them again: their own page.)
 - **1624 An artist you don't have.** (A phone.) **Not done yet.** From Search and from a song's credits: the page it was, with their albums, **Studio Only** and
   **Singles & EPs**.
 - **1625 After a Get.** (A phone.) **Not done yet.** Get an album by an artist you didn't have. Once it is filed and Navidrome has scanned it, open
   them from Search a minute or more later, go back, and open them again: their own page by the second time.
-- **1626 Out of reach.** (A phone.) **Not done yet.** With an artist's page seen already, turn on **Airplane Mode** and tap somebody you have in a song's credits:
+- **1626 Out of reach.** (A phone.) **Not done yet.** Open **Artists**, then a song's **Info** with somebody you have in its credits. Without closing deadwax, turn on **Airplane Mode** and tap their name:
   their own page at once, with what's downloaded.
 - **1627 The Mac is as it was.** (The Mac.) **Not done yet.** Click an artist you have in Search's list and in a song's Credits, and a pin made on the web for
   one: their own page each time. Then an artist you don't have, from Search: the Mac's page for them, with **Get** on every album and no Play.

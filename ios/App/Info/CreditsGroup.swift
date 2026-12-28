@@ -7,7 +7,7 @@ import SwiftUI
 /// The phone's (iInfo.dc.html's Credits group, between This song and The album): a group in the flat look - no panel,
 /// its legend saying whose the credits are ("Credits · on this song", "The band in 1980"), its rows on hairlines
 /// (`.dw.ph .cr`): a performer's name white at the row's 16, what they did at the trailing side in the second colour at
-/// 14, a chevron where the row goes to their page (the app's MusicBrainz artist page, by their id); then Written by and
+/// 14, a chevron where the row goes to their page (by their MusicBrainz id: ArtistOpener); then Written by and
 /// Produced by a line each, the job in the second colour and the names white; then the note ("From MusicBrainz") with
 /// "N more credits", which opens the rest of production in place and goes. A case with nothing has its way on under
 /// the note: "Add them on MusicBrainz", opening beside the app (openURL - never inside it), or for someone who may edit
@@ -31,7 +31,7 @@ struct PhoneCreditsGroup: View {
     let state: CreditsAsk.State
     /// The person may edit the album (Managing.albumEdit), and deadwax is there.
     let canEdit: Bool
-    /// A performer's row: their MusicBrainz artist page.
+    /// A performer's row: their page.
     let goToArtist: (CreditsRow) -> Void
     /// "Choose a release in Edit album": Edit album, for the song's album.
     let chooseRelease: () -> Void

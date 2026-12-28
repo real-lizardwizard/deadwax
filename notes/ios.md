@@ -47452,7 +47452,9 @@ have's credit and a Similar Artists tile do look, and were wrong only when the l
 - **ArtistView's phone init takes `ownedWaited`** too, or an artist's rows would wait the 1.5 s a second time.
 
 Known, left: a name pressed in Credits over that person's own page, reached from Artists, pushes it a second time, on both devices (Q4-3: Info's guard
-knows only `.mbArtist`); an MBID in the library that is another artist's, or two of yours carrying one, still gets MusicBrainz's page (Q4-6).
+knows only `.mbArtist`), and the other way about, Go to Artist over their page reached from Credits; a page that opened as MBArtistView because the
+library was late becomes their own when it is next shown, coming back to it included, and with it go its place and its search's words (Q4-1);
+opened first while out of reach with no list in hand, it can take until the third showing; an MBID in the library that is another artist's, or two of yours carrying one, still gets MusicBrainz's page (Q4-6).
 
 **NOT verified**: not seen on a phone or a Mac (docs/ios.md, checks 1621-1627). Least sure: whether the empty page is seen as a flash. It is
 drawn only when the list or `/library/owned` isn't in hand, so mostly just after the app is opened.
