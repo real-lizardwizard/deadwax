@@ -47565,7 +47565,8 @@ OfflinePlay.waits). The song then played to its end with why it had stopped over
 - **Only as playing begins, and only of the song shown** (Q9-3). The engine says its states in order on the main queue, and once it has failed, ended or been put back
   it can't say `.playing` again but by a play, so a line set as it says so is safe. One isn't: iOS refusing the session is said in the press itself, and a `.playing` the engine
   said of the song before may still be on its way. That happens for a row tapped in a song's last moments, the queue played afresh in the same generation. It is a song playing
-  already, or another song than the one shown, so it takes nothing.
+  already, or another song than the one shown, so it takes nothing. Next, Previous and any other row are not so: the engine goes on to the song by itself and only the play after it
+  is refused, so if the song does play the refusal's line goes, being untrue.
 - On the Apple TV nothing changes: `playOn` had taken the line away already.
 
 **NOT verified**: seen nowhere (check 1638).
