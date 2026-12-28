@@ -47397,7 +47397,12 @@ and buttons.
   none "Made" and its name; and one refused, or lost, says that (`TVWords.notMade`, the one new word), or you'd take it for made.
 - **Both creates are the picker's to PlaylistsModel** (`picker: true`; the phone's Playlists has false, its sheet being up till it is
   answered). Here the page can be left and opened again while one is out, and with false nothing would dim: two of a name (the review).
-- **What isn't kept**: a session that ends while a create is out takes the page's name with it. The same person signs in to an empty field.
+- **The name outlasts the sign-in** (28 Dec, ruling Q11-1; until then the field came back empty). A session that ends, by the create's own 401 or any other
+  ask's, puts the sign-in in the app's place (TVScreen), and as the same person signs in the page is made again from its route. What is typed is the route's now,
+  in an object of its own (`TVMaking.Typed`), as the songs already were, so it is there, and so is "Creating..." while one is out. The route is still told apart by
+  its id alone, or the stack would see another page at each letter. Why a create failed stays the page's, or whoever had just signed in would be told to. Nobody else sees
+  the name: `whenPersonChanges` empties the pages (AppNavigation.reset) in the call that changes the person. It is written nowhere. No check: the way to end a session
+  while the page is open is to change your own password on another device, too much to ask for this.
 - **The keyboard's Done makes nothing** (14c), it puts the remote on Create. The phone's Return creates; there a playlist made by mistake
   can be deleted. **Create takes no press for 0.4 s from each coming of the remote** (14h), from the keyboard, the field or Cancel alike:
   one rule (`reached`), and TVPlaylistRows' own number. It is counted from the button's own face having the remote, not from the remote

@@ -1664,6 +1664,25 @@ def test_new_playlist_is_one_page_for_both_ways_to_it():
     assert page.count(".focused($on, equals: ") == 3 and ".defaultFocus($on, .name)" in page
 
 
+def test_a_name_typed_outlasts_the_sign_in_and_nobody_elses():
+    """App Design's ruling Q11-1 (28 Dec): a session that ends has the sign-in in the app's place (TVScreen), and the page is made again for the
+    same person, its @State gone. The name is the route's, so it is there still, and it goes with the pages."""
+    page, making = struct("TVNewPlaylistPage"), struct("TVMaking")
+    assert "self.pick = pick typed = Typed()" in making and "@MainActor @Observable final class Typed { var form = TVNewPlaylist() }" in making
+    assert ("private var form: TVNewPlaylist { get { making.typed.form } nonmutating set { making.typed.form = newValue } }") in page
+    assert "@State private var form" not in page and "@State private var failure: (any Error)?" in page
+    #? a letter typed is no other page to the stack: only the id says which this is
+    assert "static func == (one: TVMaking, other: TVMaking) -> Bool { one.id == other.id }" in making
+    assert "func hash(into hasher: inout Hasher) { hasher.combine(id) }" in making
+    #? somebody else: every page goes in the call that changes the person, before anything of theirs is drawn
+    code = tv_code()
+    changes = _flat(body(code["TVApp.swift"], "server.whenPersonChanges"))
+    assert "navigation.reset()" in changes
+    assert _flat(body(code["TVNavigation.swift"], "func reset()")).startswith("pages = []")
+    #? and it is on no disk
+    assert not re.search(r"Codable|Encodable|SceneStorage|AppStorage|UserDefaults", code["TVNewPlaylistPage.swift"] + code["TVNavigation.swift"])
+
+
 def test_nothing_under_the_phones_app_is_new_playlists_on_the_tv():
     """Ruling 14g: over the shared models as they stand. That holds none of the TV's names is in them, and the picker's write as it was; that
     nothing there changed at all is the commit's to show."""

@@ -14183,6 +14183,9 @@ really made; delete the ones made for trying it out on your phone, your Mac or t
   with deadwax just gone: some seconds later whatever page you are on says "Couldn't make", the name, and why. If you had stayed, why is under the
   field, the name is still in it, and the remote is on Create.
 
+From the build after 28 Dec a name you had typed is still there if deadwax asks you to sign in again in the middle, once you have. There is no check for it: the way to
+make it happen is to change your own password on another device while the page is open. If it ever comes up, say whether the name was there.
+
 #### The Apple TV's Home Screen switch (1617-1620)
 
 deadwax for Apple TV from the build whose **Settings** has **Recently Played on the Home Screen**, with any deadwax 3.0 or later. **Not verified

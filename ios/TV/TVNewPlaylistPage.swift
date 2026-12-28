@@ -1,14 +1,29 @@
 import DeadwaxCore
+import Observation
 import SwiftUI
 
 /// What New Playlist's page is open for: the songs that go in it, kept here from the moment the choices close, or none from
-/// Playlists. Each opening is one of its own.
+/// Playlists. Each opening is one of its own, and what is typed there is its own too: a session that ends has the sign-in in the
+/// page's place, and the same person comes back to the page made again.
 struct TVMaking: Hashable {
     private let id = UUID()
     let pick: PlaylistPick?
+    let typed: Typed
+
+    @MainActor
+    init(pick: PlaylistPick?) {
+        self.pick = pick
+        typed = Typed()
+    }
 
     static func == (one: TVMaking, other: TVMaking) -> Bool { one.id == other.id }
     func hash(into hasher: inout Hasher) { hasher.combine(id) }
+
+    @MainActor
+    @Observable
+    final class Typed {
+        var form = TVNewPlaylist()
+    }
 }
 
 /// New Playlist: a name, Create and Cancel. One page for both ways to it, over the phone's own writes (PlaylistPickerModel's with
@@ -24,7 +39,6 @@ struct TVNewPlaylistPage: View {
     @Environment(PlaylistsModel.self) private var playlists
     @Environment(AppNavigation.self) private var navigation
     @Environment(Reachability.self) private var reachability
-    @State private var form = TVNewPlaylist()
     /// Why the last Create wasn't taken.
     @State private var failure: (any Error)?
     /// The remote has been sent to the field, which is done once: the page may come back from under the keyboard as if it were new.
@@ -32,6 +46,11 @@ struct TVNewPlaylistPage: View {
     @FocusState private var on: Stop?
 
     private enum Stop { case name, create, cancel }
+
+    private var form: TVNewPlaylist {
+        get { making.typed.form }
+        nonmutating set { making.typed.form = newValue }
+    }
 
     private static var now: Double { ProcessInfo.processInfo.systemUptime }
 
