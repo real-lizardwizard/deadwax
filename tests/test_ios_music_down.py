@@ -23,8 +23,8 @@ def test_core_says_what_to_do_about_every_failure():
     assert "PlayerWords.afterEngineFailure" not in PLAYER, "Core's MusicDown asks it"
     told = flat(member(PLAYER, "private func after(_ told: MusicDown.After, _ failure: PlayerWords.Failure, of key: Int, "
                                "_ controller: QueueController) {"))
-    assert re.findall(r"case ([^:]+(?:\(\.\w+\))?):", told) == [".usual(.retry)", ".usual(.skip)", ".usual(.stop)", ".ask", ".away"]
-    assert told.endswith("case .ask: askMusic(failure, of: key) case .away: musicDown.said(now: Monotonic.seconds()) "
+    assert re.findall(r"case ([^:]+(?:\(\.\w+\))?):", told) == [".usual(.retry)", ".usual(.skip)", ".usual(.stop)", ".ask", ".away(let sure)"]
+    assert told.endswith("case .ask: askMusic(failure, of: key) case .away(let sure): musicDown.said(now: Monotonic.seconds(), sure: sure) "
                          "notOnPhone(controller, line: NavidromeGate.musicUnavailable) }")
 
 
@@ -64,6 +64,13 @@ def test_while_navidrome_is_known_to_be_gone_no_song_is_waited_for():
     assert ("if let url = files.downloads.url(for: song.id) { source = try FileSource(url: url, start: start) } "
             "else if !reach.streams, files.cache.reusable(song) == nil { throw AudioFailure(") in engine
     assert engine.count("reach.online") == 0 and engine.count("reach.streams") == 1
+    #? the second look's: nor fetched ahead, a burst of requests deadwax would each hold for as long as Navidrome hangs - nor who is
+    #? signed in asked, once a song. A song asked for that fails still asks (a stream's 401 brings the sign-in)
+    assert "guard controller?.intendsToPlay == true, link.reach.streams, let client = server.client," in flat(
+        member(PLAYER, "private func keepAndPrefetch() {"))
+    assert "if !askedAfterFailure, link?.reach.streams != false { askedAfterFailure = true Task { await server.refreshMe() } }" in flat(
+        member(PLAYER, "private func failed(_ state: EngineState, words: String) {"))
+    assert PLAYER.count("reach.streams") == 2
 
 
 def test_a_retry_hours_late_starts_nothing():

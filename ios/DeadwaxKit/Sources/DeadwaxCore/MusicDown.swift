@@ -15,18 +15,19 @@ public enum MusicDown {
         case usual(PlayerWords.AfterFailure)
         /// ask deadwax whether Navidrome is there (`DeadwaxClient.musicStatus`), then `after(asking:)`
         case ask
-        /// as with deadwax out of reach (OfflinePlay.after): on to the next song on this device, else stopped at this one
-        case away
+        /// as with deadwax out of reach (OfflinePlay.after): on to the next song on this device, else stopped at this one. `sure`
+        /// by deadwax's own word, or by the song after a silence failing too (`Word`)
+        case away(sure: Bool)
     }
 
-    /// `known`: Navidrome was said to be down a moment ago (`Word`), so a song is neither asked for twice nor asked about.
+    /// `known`: Navidrome was taken to be down a moment ago (`Word`), so a song is neither asked for twice nor asked about.
     public static func after(_ failure: PlayerWords.Failure, status: Int?, known: Bool, intendsToPlay: Bool, retried: Bool,
                              device: Device) -> After {
         let usual = PlayerWords.afterEngineFailure(failure, intendsToPlay: intendsToPlay, retried: retried, device: device)
         // no status and the network's failure: the song stopped arriving, or never began - as with a Navidrome that hangs
         let mayBeDown = status.map { statuses.contains($0) } ?? (failure == .network)
         guard intendsToPlay, mayBeDown else { return .usual(usual) }
-        if known { return .away }
+        if known { return .away(sure: true) }
         return usual == .skip ? .ask : .usual(usual)
     }
 
@@ -44,8 +45,8 @@ public enum MusicDown {
     /// what it always was.
     public static func after(asking answer: Answer) -> After {
         switch answer {
-        case .said(let status): return status.ok ? .usual(.skip) : .away
-        case .silence: return .away
+        case .said(let status): return status.ok ? .usual(.skip) : .away(sure: true)
+        case .silence: return .away(sure: false)
         case .other: return .usual(.skip)
         }
     }
@@ -54,23 +55,29 @@ public enum MusicDown {
     /// was the device asleep or the app put to sleep with it out, and nothing starts by itself then - the queue stops at the song.
     public static func tooLate(after seconds: Double) -> Bool { seconds > OfflineRule.probeTimeout + 2 }
 
-    /// deadwax's word that Navidrome is down, or its silence, good for the run of songs passed over: said again at each, and gone
-    /// `lasts` after the last, or as a song plays or the listener plays one - so the song is then asked for, and about, afresh.
-    /// While it stands a song that isn't here isn't asked for at all (the App's `ReachBox`): of a Navidrome that hangs, each
-    /// would be waited for longer than the word lasts.
+    /// That Navidrome is down, good for the run of songs passed over: said again at each, and gone `lasts` after the last, or as a
+    /// song plays or the listener plays one - so the song is then asked for, and about, afresh. Until then a song that isn't here
+    /// isn't asked for at all (the App's `ReachBox`): of a Navidrome that hangs, each would be waited for longer than that.
+    ///
+    /// Silence alone is a guess: one song slow enough can give it with Navidrome well, and the whole way to a song that is here
+    /// would be passed over for it. So the next song is asked for, once, and its failing too makes the guess the word.
     public struct Word: Sendable, Equatable {
         public static let lasts: Double = 5
         private var at: Double = -.infinity
+        private var guessed = false
 
         public init() {}
 
-        /// Said, or acted on, at `now` (seconds on any clock that only goes forward).
-        public mutating func said(now: Double) { at = now }
-        public func stands(now: Double) -> Bool { now <= until }
-        /// The last second it stands.
+        /// Said, or acted on, at `now` (seconds on any clock that only goes forward) - or, not `sure`, guessed.
+        public mutating func said(now: Double, sure: Bool) {
+            if sure { at = now } else { guessed = true }
+        }
+        /// The next failure is taken for Navidrome's, being down.
+        public func stands(now: Double) -> Bool { guessed || now <= until }
+        /// The last second no song that isn't here is asked for: a guess has none.
         public var until: Double { at + Self.lasts }
         /// A song plays, or the listener plays one: Play, a play that starts a queue, a row tapped.
-        public mutating func over() { at = -.infinity }
+        public mutating func over() { self = Word() }
     }
 }
 

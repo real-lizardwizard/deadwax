@@ -1162,7 +1162,8 @@ final class PlayerModel {
             notOnPhone(controller)
             return
         }
-        if !askedAfterFailure {
+        // a song never asked for, Navidrome being down, has nothing to say of the sign-in
+        if !askedAfterFailure, link?.reach.streams != false {
             askedAfterFailure = true
             Task { await server.refreshMe() }
         }
@@ -1196,8 +1197,8 @@ final class PlayerModel {
             errorLine = PlayerWords.words(failure)
         case .ask:
             askMusic(failure, of: key)
-        case .away:
-            musicDown.said(now: Monotonic.seconds())
+        case .away(let sure):
+            musicDown.said(now: Monotonic.seconds(), sure: sure)
             notOnPhone(controller, line: NavidromeGate.musicUnavailable)
         }
     }
@@ -1380,8 +1381,9 @@ final class PlayerModel {
         guard queued.indices.contains(queue.index) else { return }
         let (inUse, ahead) = StreamCache.kept(queued, shown: queue.index, engineAt: link.position()?.index)
         files.keep(inUse, ahead: ahead)
-        // nothing fetched for a song on the phone: it plays from there - and nothing at all while deadwax can't be reached
-        guard controller?.intendsToPlay == true, reachability?.online != false, let client = server.client,
+        // nothing fetched for a song on the phone: it plays from there - and nothing at all while deadwax can't be reached, or
+        // Navidrome behind it is down: each song of a run passed over would leave deadwax one more request to wait on
+        guard controller?.intendsToPlay == true, link.reach.streams, let client = server.client,
               let next = nextIndex(queue),
               queued.indices.contains(next), files.downloads.url(for: queued[next].id) == nil else { return }
         files.prefetch(queued[next], client: client)

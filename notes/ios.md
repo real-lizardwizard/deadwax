@@ -47594,13 +47594,16 @@ name. No server change, nothing of the audio engine's.
   certificate's failure), and an ask let go.
 - Silence is right for either of the two: were it deadwax that had gone, `notOnPhone` is what being out of reach does, and "Your music isn't available right now" is as true.
 - **The songs on the way to one that is here aren't waited for** (the review's). The word stands 5 s, and each of them would have taken 10 to 20 s to fail, so each had its own retry and its own
-  ask. While it stands a song that isn't here isn't asked for at all: its open fails at once, as with deadwax out of reach (`ReachBox.streams`), and is said again at each. So the word goes as the listener
-  plays a song, too (a queue started, a row tapped, an older one), or that song would have failed unasked. Not as songs are only added (Add to Queue), and a link made anew is given the word as it stands.
-- So there is one song's silence, 24.5 s in A and 44.5 s in B, less what was fetched ahead while the song before it played; and again at the next song that isn't here, once one that is has played. Asking after
-  the first failure would save the second wait, and change what every failure does (Q12-5: not done).
+  ask. While it stands a song that isn't here isn't asked for at all: its open fails at once, as with deadwax out of reach (`ReachBox.streams`), and is said again at each. Nor is one fetched ahead: the raw stream route
+  doesn't notice the phone letting go, so each would have held one of deadwax's connections to Navidrome for as long as that hangs. Nor is who is signed in asked, once a song.
+- So the word goes as the listener plays a song, too (a queue started, a row tapped, an older one), or that song would have failed unasked. Not as songs are only added (Add to Queue), and a link made anew is given the word as it stands.
+- **Silence alone is a guess** (the second look's), since one song slow enough gives it with Navidrome well, and the whole way to a song that is here would have been passed over for it, the listener's place lost. So the song after it is asked
+  for, once, and its failing too makes the guess the word (`MusicDown.Word.said(now:sure:)`). deadwax's own "down" is the word at once.
+- So the silence is one song's, 24.5 s in A and 44.5 s in B, where the queue stops at it, and one try of the next more (10 s, 20 s) where it goes on; less what was fetched ahead while the song before played, and again at the next song that
+  isn't here, once one that is has played. Asking after the first failure would save the second wait, and change what every failure does (Q12-5: not done).
 
-**A known cost** (Q12-4): a Navidrome that is well but so slow that a song fails twice, its ping getting no answer in 3 s, is taken for one that hangs. With logins on a very slow song can do it alone: a login not confirmed
-in the last 5 s has its calls sent one at a time (navidrome_endpoint.py `_gate`), so the ping waits behind the song. Play asks again.
+**A known cost** (Q12-4): a Navidrome that is well but so slow that a song fails twice, its ping getting no answer in 3 s, is taken for one that hangs: that song is passed over, or stopped at with nothing here after it. With logins on a very
+slow song can do it alone: a login not confirmed in the last 5 s has its calls sent one at a time (navidrome_endpoint.py `_gate`), so the ping waits behind the song. Play asks again.
 
 **The retry's turn** (Q12-6). A failed song is asked for again after 1.5 s, by `asyncAfter`, whose clock stops while the device sleeps; and work that came due while the app was put to sleep runs as it wakes. The output is stopped by
 then, so iOS may put the app to sleep in those 1.5 s, and the song would have started by itself, hours later, as the app was opened. By Q8-12's rule and its number (`MusicDown.tooLate`, a clock that counts sleep), such a retry starts

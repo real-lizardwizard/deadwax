@@ -30,7 +30,7 @@ import Testing
             #expect(after(502, retried: false, on: device) == .usual(.retry))
             #expect(after(502, on: device) == .ask)
         }
-        #expect(MusicDown.after(asking: .silence) == .away)
+        #expect(MusicDown.after(asking: .silence) == .away(sure: false))
     }
 
     /// (Q12, row B) It takes the connection and says nothing: the fetch gives up with no status, the network's failure, twice over.
@@ -39,10 +39,10 @@ import Testing
         for device in Device.allCases {
             #expect(after(nil, failure: .network, retried: false, on: device) == .usual(.retry))
             #expect(after(nil, failure: .network, on: device) == (device == .tv ? .usual(.stop) : .ask))
-            #expect(after(nil, failure: .network, known: true, on: device) == .away)
-            #expect(after(nil, failure: .network, known: true, retried: false, on: device) == .away)
+            #expect(after(nil, failure: .network, known: true, on: device) == .away(sure: true))
+            #expect(after(nil, failure: .network, known: true, retried: false, on: device) == .away(sure: true))
         }
-        #expect(MusicDown.after(asking: .silence) == .away)
+        #expect(MusicDown.after(asking: .silence) == .away(sure: false))
     }
 
     /// Every failure but a 502, a 503 or the network's own with no status, of a song meant to play: what the engine's own rule
@@ -73,12 +73,12 @@ import Testing
     }
 
     @Test func deadwaxsWordThatItIsDownIsAway() {
-        #expect(MusicDown.after(asking: .said(Self.down)) == .away)
-        #expect(MusicDown.after(asking: .said(Self.unset)) == .away, "none set up: none there")
+        #expect(MusicDown.after(asking: .said(Self.down)) == .away(sure: true))
+        #expect(MusicDown.after(asking: .said(Self.unset)) == .away(sure: true), "none set up: none there")
     }
 
     @Test func silenceIsAway() {
-        #expect(MusicDown.after(asking: .silence) == .away)
+        #expect(MusicDown.after(asking: .silence) == .away(sure: false))
     }
 
     @Test func anyOtherAnswerIsWhatItAlwaysWas() {
@@ -89,16 +89,33 @@ import Testing
     /// The run of songs passed over on the way to one on this phone: each fails once, and is neither asked for again nor
     /// asked about.
     @Test func saidOnceItStandsForTheRun() {
-        #expect(after(502, known: true, retried: false) == .away)
-        #expect(after(502, known: true) == .away)
+        #expect(after(502, known: true, retried: false) == .away(sure: true))
+        #expect(after(502, known: true) == .away(sure: true))
         var word = MusicDown.Word()
         #expect(!word.stands(now: 0))
-        word.said(now: 100)
+        word.said(now: 100, sure: true)
         #expect(word.stands(now: 100) && word.stands(now: 105) && !word.stands(now: 105.1))
-        word.said(now: 104)
+        word.said(now: 104, sure: true)
         #expect(word.stands(now: 109) && word.until == 109, "said again at each")
         word.over()
         #expect(!word.stands(now: 104) && !word.stands(now: 0) && word.until < 0)
+    }
+
+    /// (Q12's second look) Silence is a guess: the song after is asked for, and only its failing too shuts the rest of the way.
+    /// However long that one takes to fail, and its first failure is enough. A song that plays, or that the listener plays, ends it.
+    @Test func silenceIsAGuessUntilTheNextSongFailsToo() {
+        var word = MusicDown.Word()
+        word.said(now: 100, sure: false)
+        #expect(word.until < 0, "the next song is asked for")
+        #expect(word.stands(now: 120))
+        #expect(after(nil, failure: .network, known: word.stands(now: 120), retried: false) == .away(sure: true))
+        word.said(now: 120, sure: true)
+        #expect(word.until == 125 && word.stands(now: 121))
+        for sure in [true, false] {
+            word.said(now: 130, sure: sure)
+            word.over()
+            #expect(word == MusicDown.Word() && !word.stands(now: 130) && word.until < 0)
+        }
     }
 
     /// Then as with deadwax out of reach: the phone and the Mac go on to a song that is here, the Apple TV stops. Only a song

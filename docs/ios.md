@@ -5498,9 +5498,10 @@ answering, **Try Again**. It goes by itself once deadwax answers.
   behind it down**, it's the same, once a song has failed twice and deadwax says so: on to the next song
   that's here, or stopped on this one, paused: "Your music isn't available right now." Nothing starts by itself when
   Navidrome is back. (App 0.13, a build after 28 Dec; nobody has seen it yet.) **Navidrome frozen** rather than
-  down, so that it answers nothing at all, is the same from a build a little later: the first song is waited for up
-  to 45 seconds, in silence, and then the player goes on or stops as above, where it went through the queue a song at
-  a time. A song that is only very slow to start can be taken for it: press Play to ask again.
+  down, so that it answers nothing at all, is the same from a build a little later, where it went through the queue a
+  song at a time. The first song is waited for up to 45 seconds, in silence, and with nothing after it that's here the
+  player stops. Otherwise it tries the next song too, up to 20 seconds more, and then goes on to the one that's here. A
+  song that is only very slow to start can be passed over or stopped at like this: press Play to ask again.
 - **Covers**: a downloaded album's is on the phone. Any other album's shows only if it was on screen
   a moment ago; otherwise it's an empty square until deadwax is back.
 - **Opening the app** with no network: it opens at once, as last time, onto the strip and Downloaded,
