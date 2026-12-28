@@ -47593,15 +47593,18 @@ name. No server change, nothing of the audio engine's.
   other answer** is the skip: `.answered` with any status that isn't the route's 200, a sign-in that has ended (401) among them, `.other` (an answer that can't be read, a
   certificate's failure), and an ask let go.
 - Silence is right for either of the two: were it deadwax that had gone, `notOnPhone` is what being out of reach does, and "Your music isn't available right now" is as true.
-- So there is one song's silence, 24.5 s in A and 44.5 s in B, less what was fetched ahead while the song before it played. Asking after the first failure would save the second wait, and
-  change what every failure does (Q12-5: not done).
+- **The songs on the way to one that is here aren't waited for** (the review's). The word stands 5 s, and each of them would have taken 10 to 20 s to fail, so each had its own retry and its own
+  ask. While it stands a song that isn't here isn't asked for at all: its open fails at once, as with deadwax out of reach (`ReachBox.streams`), and is said again at each. So the word goes as the listener
+  plays a song, too (a queue started, a row tapped, an older one), or that song would have failed unasked.
+- So there is one song's silence, 24.5 s in A and 44.5 s in B, less what was fetched ahead while the song before it played; and again at the next song that isn't here, once one that is has played. Asking after
+  the first failure would save the second wait, and change what every failure does (Q12-5: not done).
 
 **A known cost** (Q12-4): a Navidrome that is well but so slow that a song fails twice, its ping getting no answer in 3 s, is taken for one that hangs. With logins on a very slow song can do it alone: a login not confirmed
 in the last 5 s has its calls sent one at a time (navidrome_endpoint.py `_gate`), so the ping waits behind the song. Play asks again.
 
 **The retry's turn** (Q12-6). A failed song is asked for again after 1.5 s, by `asyncAfter`, whose clock stops while the device sleeps; and work that came due while the app was put to sleep runs as it wakes. The output is stopped by
 then, so iOS may put the app to sleep in those 1.5 s, and the song would have started by itself, hours later, as the app was opened. By Q8-12's rule and its number (`MusicDown.tooLate`, a clock that counts sleep), such a retry starts
-nothing: the wish to play is dropped and the failure's words stay up. A song still loading isn't open to it: the engine's output runs then. On a Mac `willSleep` calls the retry off already.
+nothing: the wish to play is dropped, the failure's words stay up, and the song has its retry still to come when Play asks for it. A song still loading isn't open to it: the engine's output runs then. On a Mac `willSleep` calls the retry off already.
 
 Left: the web's player, the same fault, and a shorter ping on the server, which would do it for the web as well. Both are James's to ask for.
 

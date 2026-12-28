@@ -54,8 +54,10 @@ public enum MusicDown {
     /// was the device asleep or the app put to sleep with it out, and nothing starts by itself then - the queue stops at the song.
     public static func tooLate(after seconds: Double) -> Bool { seconds > OfflineRule.probeTimeout + 2 }
 
-    /// deadwax's word that Navidrome is down, good for the run of songs passed over: said again at each, and gone `lasts`
-    /// after the last, or as a song plays or Play is pressed - so the song is then asked for, and about, afresh.
+    /// deadwax's word that Navidrome is down, or its silence, good for the run of songs passed over: said again at each, and gone
+    /// `lasts` after the last, or as a song plays or the listener plays one - so the song is then asked for, and about, afresh.
+    /// While it stands a song that isn't here isn't asked for at all (the App's `ReachBox`): of a Navidrome that hangs, each
+    /// would be waited for longer than the word lasts.
     public struct Word: Sendable, Equatable {
         public static let lasts: Double = 5
         private var at: Double = -.infinity
@@ -64,8 +66,10 @@ public enum MusicDown {
 
         /// Said, or acted on, at `now` (seconds on any clock that only goes forward).
         public mutating func said(now: Double) { at = now }
-        public func stands(now: Double) -> Bool { now - at <= Self.lasts }
-        /// A song plays, or Play is pressed.
+        public func stands(now: Double) -> Bool { now <= until }
+        /// The last second it stands.
+        public var until: Double { at + Self.lasts }
+        /// A song plays, or the listener plays one: Play, a play that starts a queue, a row tapped.
         public mutating func over() { at = -.infinity }
     }
 }

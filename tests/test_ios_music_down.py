@@ -38,11 +38,26 @@ def test_the_ask_is_one_and_any_action_calls_it_off():
     asks = [path.name for path in sorted((REPO / "ios" / "App").rglob("*.swift")) if "musicStatus()" in code(path)]
     assert asks == ["PlayerModel.swift"] and PLAYER.count("musicStatus()") == 1
     assert "askingMusic?.cancel() askingMusic = nil" in flat(member(PLAYER, "private func cancelRetry() {"))
-    #? the word goes as a song plays and as Play is pressed, and nothing else ever starts the music (Q8-7)
-    assert PLAYER.count("musicDown.over()") == 2
+    #? the word goes as a song plays and as the listener plays one (Play, a queue started, a row tapped, an older one), and nothing
+    #? else ever starts the music (Q8-7)
+    assert PLAYER.count("musicDown.over()") == 5
+    for name in ("private func startQueue(cancelsRetry: Bool = true, _ body: (QueueController) -> Void) {",
+                 "func jump(to key: Int) -> Bool {", "func rollBack(_ rows: [Brought], floor: Int?) -> Bool {"):
+        assert member(PLAYER, name).count("musicDown.over()") == 1, name
     assert "case .playing: retrying = false musicDown.over()" in flat(PLAYER)
     assert "sleptSincePlay = false musicDown.over() link.resume()" in flat(member(PLAYER, "private func playOn() {"))
     assert flat(PLAYER).count("playOn()") == 3
+
+
+def test_while_navidrome_is_known_to_be_gone_no_song_is_waited_for():
+    """Q12's review: one that hangs takes 10 to 20 s to fail a song, longer than the word lasts, so each on the way to one here would
+    have had its own waits. While the word stands its open fails at once, as with deadwax out of reach."""
+    assert ("private var musicDown = MusicDown.Word() { didSet { link?.reach.musicDownUntil = musicDown.until } }") in flat(PLAYER)
+    engine = flat(code(APP / "Models" / "PlayerModel+Engine.swift"))
+    assert "var streams: Bool { online && Monotonic.seconds() > musicDownUntil }" in engine
+    assert ("if let url = files.downloads.url(for: song.id) { source = try FileSource(url: url, start: start) } "
+            "else if !reach.streams, files.cache.reusable(song) == nil { throw AudioFailure(") in engine
+    assert engine.count("reach.online") == 0 and engine.count("reach.streams") == 1
 
 
 def test_a_retry_hours_late_starts_nothing():
@@ -50,7 +65,7 @@ def test_a_retry_hours_late_starts_nothing():
     retry = flat(member(PLAYER, "private func scheduleRetry(of key: Int) {"))
     assert retry.startswith("private func scheduleRetry(of key: Int) { retryWork?.cancel() let since = Monotonic.seconds() let work = ")
     late = ("guard self.heardEntry == key, let controller = self.controller, controller.intendsToPlay, let link = self.link else { return } "
-            "if MusicDown.tooLate(after: Monotonic.seconds() - since) { return controller.intendsToPlay = false } ")
+            "if MusicDown.tooLate(after: Monotonic.seconds() - since) { self.retried = false controller.intendsToPlay = false return } ")
     #? so its words stay up and nothing is asked for: both come after
     assert late in retry and retry.index("errorLine = nil") > retry.index(late) < retry.index("link.resume()")
     assert PLAYER.count("MusicDown.tooLate(") == 2 and "ContinuousClock.now" in (APP / "Models" / "PlayerModel+Engine.swift").read_text()

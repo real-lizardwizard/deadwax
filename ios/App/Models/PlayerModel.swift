@@ -239,7 +239,9 @@ final class PlayerModel {
     @ObservationIgnored private var asking: Task<Void, Never>?
     /// (28 Dec) deadwax asked whether Navidrome is there, a song having failed twice; and its word that it isn't.
     @ObservationIgnored private var askingMusic: Task<Void, Never>?
-    @ObservationIgnored private var musicDown = MusicDown.Word()
+    @ObservationIgnored private var musicDown = MusicDown.Word() {
+        didSet { link?.reach.musicDownUntil = musicDown.until }
+    }
     /// A failure asks who is signed in once per song, not at each of its re-publishes.
     @ObservationIgnored private var askedAfterFailure = false
     /// iOS refused the session in the action just made: said once the action's song change is drawn.
@@ -611,6 +613,7 @@ final class PlayerModel {
         guard let controller else { return false }
         chosenKey = key
         cancelRetry()
+        musicDown.over()
         var took = false
         act { took = controller.jumpTo(key: key) }
         if took {
@@ -633,6 +636,7 @@ final class PlayerModel {
     func rollBack(_ rows: [Brought], floor: Int?) -> Bool {
         guard let controller else { return false }
         cancelRetry()
+        musicDown.over()
         var took = false
         act { took = controller.rollBack(rows, floor: floor) }
         if took {
@@ -798,6 +802,7 @@ final class PlayerModel {
         guard let controller = ensureController(), let link else { return }
         if cancelsRetry { cancelRetry() }
         sleptSincePlay = false
+        musicDown.over()
         let generation = link.generation
         link.beginStart()
         act { body(controller) }
@@ -1256,8 +1261,13 @@ final class PlayerModel {
                 guard self.retrying else { return }
                 self.retrying = false
                 guard self.heardEntry == key, let controller = self.controller, controller.intendsToPlay, let link = self.link else { return }
-                // the app was put to sleep with the retry waiting: its failure stays said, and nothing starts by itself
-                if MusicDown.tooLate(after: Monotonic.seconds() - since) { return controller.intendsToPlay = false }
+                // the app was put to sleep with the retry waiting: its failure stays said, and nothing starts by itself. Play
+                // asks for the song with its retry still to come
+                if MusicDown.tooLate(after: Monotonic.seconds() - since) {
+                    self.retried = false
+                    controller.intendsToPlay = false
+                    return
+                }
                 self.reporter.seeked()
                 // asked for again: its words go (the web's reload()); failing again says so again
                 self.errorLine = nil

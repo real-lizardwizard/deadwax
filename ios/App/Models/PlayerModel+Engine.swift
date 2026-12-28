@@ -32,15 +32,24 @@ final class ClientBox: @unchecked Sendable {
 
 /// Whether deadwax can be reached, as the engine's opens read it on their own queue (Reachability's, set on the main
 /// thread): while not, a song not on this phone isn't streamed - its open fails at once rather than after the
-/// request's timeout, and the player passes over it (phase2-downloads.md 7.3).
+/// request's timeout, and the player passes over it (phase2-downloads.md 7.3). (Q12) The same while Navidrome is known to be
+/// gone (MusicDown.Word), or each song on the way to one that is here would be waited for.
 final class ReachBox: @unchecked Sendable {
     private let lock = NSLock()
     private var held = true
+    private var downUntil = -Double.infinity
 
     var online: Bool {
         get { lock.withLock { held } }
         set { lock.withLock { held = newValue } }
     }
+    /// The word that Navidrome is gone stands until then, in Monotonic's seconds.
+    var musicDownUntil: Double {
+        get { lock.withLock { downUntil } }
+        set { lock.withLock { downUntil = newValue } }
+    }
+    /// Whether a song that isn't here is asked for.
+    var streams: Bool { online && Monotonic.seconds() > musicDownUntil }
 }
 
 /// QueueController's engine (Core's EngineLink): every call on the main thread, each made on PlaybackEngine.
@@ -206,9 +215,9 @@ final class PlayerEngineLink: EngineLink {
                 let source: PCMSource
                 if let url = files.downloads.url(for: song.id) {
                     source = try FileSource(url: url, start: start)
-                } else if !reach.online, files.cache.reusable(song) == nil {
-                    // deadwax out of reach, and no whole copy kept from streaming: not asked for at all - the model
-                    // passes over it (OfflinePlay)
+                } else if !reach.streams, files.cache.reusable(song) == nil {
+                    // deadwax out of reach, or Navidrome behind it gone, and no whole copy kept from streaming: not asked
+                    // for at all - the model passes over it (OfflinePlay)
                     throw AudioFailure(DownloadWords.notHereUnreached(Platform.device), kind: .network)
                 } else {
                     guard let client = box.client else {

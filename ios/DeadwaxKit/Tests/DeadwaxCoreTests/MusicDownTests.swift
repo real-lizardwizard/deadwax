@@ -96,9 +96,9 @@ import Testing
         word.said(now: 100)
         #expect(word.stands(now: 100) && word.stands(now: 105) && !word.stands(now: 105.1))
         word.said(now: 104)
-        #expect(word.stands(now: 109), "said again at each")
+        #expect(word.stands(now: 109) && word.until == 109, "said again at each")
         word.over()
-        #expect(!word.stands(now: 104))
+        #expect(!word.stands(now: 104) && !word.stands(now: 0) && word.until < 0)
     }
 
     /// Then as with deadwax out of reach: the phone and the Mac go on to a song that is here, the Apple TV stops. Only a song
