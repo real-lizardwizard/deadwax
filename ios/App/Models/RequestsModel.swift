@@ -546,8 +546,9 @@ final class RequestsModel {
     /// goes out, settled by deadwax's job (dropped after 15 s if no poll has listed it by then) or gone with no job to
     /// show; refused - deadwax's 409, slskd's 502, deadwax out of reach - its words on the row, the error's own for
     /// whoever runs deadwax, until Clear done. The poll asked at once once deadwax has it. An answer that never came
-    /// (the phone stopped waiting, RequestOverlays.unanswered) leaves the row "starting…", looked for in every poll, and
-    /// only RequestOverlays.unansweredSeconds after the tap says it may have started (`gaveUp`).
+    /// (the phone stopped waiting, or its connection dropped: RequestOverlays.unanswered) leaves the row "starting…",
+    /// looked for in every poll, and only RequestOverlays.unansweredSeconds after the tap says it may have started
+    /// (`gaveUp`).
     ///
     /// False when it couldn't be asked at all - no deadwax to ask - and nothing was laid down: the sheet stays, and says so.
     @discardableResult

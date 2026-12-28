@@ -254,8 +254,16 @@ import Testing
         //? a proxy between that gave up: deadwax may still be waiting on slskd
         #expect(RequestOverlays.unanswered(answered(504)))
         #expect(RequestOverlays.unanswered(answered(408)))
+        //? (28 Dec) the connection dropped on the way: deadwax may have had it
+        var dropped = none
+        dropped.lost = true
+        #expect(RequestOverlays.unanswered(APIFailure.offline(dropped)))
+        #expect(RequestOverlays.unanswered(URLError(.networkConnectionLost)))
         //? never sent, or refused: no download started
         #expect(!RequestOverlays.unanswered(APIFailure.offline(none)))
+        for code in [URLError.Code.notConnectedToInternet, .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed, .dataNotAllowed] {
+            #expect(!RequestOverlays.unanswered(URLError(code)), "no connection was made")
+        }
         #expect(!RequestOverlays.unanswered(answered(409)))
         #expect(!RequestOverlays.unanswered(answered(502)))
         // and the phone waits for it as long as for a search (deadwax puts no bound on it)
@@ -464,6 +472,24 @@ import Testing
         var unknown = Self.asked
         unknown.releaseMbid = nil
         #expect(RequestOverlays.none.withPending(unknown).stoppedWaiting("pending-1").claimed([own]).pending.first?.jobId == nil)
+    }
+
+    /// (28 Dec) A manual search's Get has no release: its job is one with none, of its own folder from its own peer, and
+    /// no other's. Until then its row stood "starting…" beside its own download for ten minutes.
+    @Test func aPollFindsAManualGetsJobByItsFolderAndPeerAlone() {
+        var asked = Self.asked
+        asked.releaseMbid = nil
+        asked.manual = true
+        let waiting = RequestOverlays.none.withPending(asked).stoppedWaiting("pending-1")
+        func job(_ id: Int, from peer: String, _ folder: String, release: String?) -> DownloadJob {
+            DownloadJob(id: id, status: "queued", username: peer, directory: folder, releaseMbid: release)
+        }
+        let others = [job(3, from: "carol", "Portishead\\Third (CD)", release: nil),
+                      job(4, from: "bob", "Portishead\\Dummy", release: nil),
+                      job(5, from: "bob", "Portishead\\Third (CD)", release: "r-cd")]
+        #expect(waiting.claimed(others) == waiting)
+        let own = job(9, from: "bob", "Portishead\\Third (CD)", release: nil)
+        #expect(waiting.claimed(others + [own]).pending.first?.jobId == 9)
     }
 
     @Test func givenUpOnAnUnansweredGetSaysItMayHaveStarted() {

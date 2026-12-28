@@ -278,13 +278,9 @@ public struct Answering: Sendable, Equatable {
         taken(by: job.replaces) || job.replaceSeen != seen
     }
 
-    /// Whether deadwax may have an answer it never replied to: the phone stopped waiting (RequestOverlays.unanswered), or
-    /// the connection dropped with the answer on its way (`NoAnswer.lost`) - never one that was never made. An answer's
-    /// alone: a Get, and an ordinary download's Another source, take a dropped connection as they always have.
-    public static func unheard(_ error: any Error) -> Bool {
-        if case .offline(let none)? = error as? APIFailure { return none.lost }
-        return RequestOverlays.unanswered(error) || (error as? URLError)?.code == .networkConnectionLost
-    }
+    /// Whether deadwax may have an answer it never replied to - a Get's own rule. An ordinary download's Another source
+    /// takes a dropped connection as it always has.
+    public static func unheard(_ error: any Error) -> Bool { RequestOverlays.unanswered(error) }
 
     /// Whether deadwax refused it since the download no longer stands where its row showed - told from its other 409s by its
     /// words, which are all it sends (`ReplaceCopy.changedSince`).

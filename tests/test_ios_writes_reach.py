@@ -6,6 +6,7 @@ Dec"): what the App's sources must hold that Core's tests can't run.
     answered is put in the store of its own listener or nowhere.
   - A new playlist: waited for as long as Navidrome is; sent again by the same form only past a look at the playlists
     (PlaylistTries, PlaylistFlowTests), in the one write; its failure said where it can be read once its form has gone.
+  - A Get, a Join or an Add whose connection dropped is one rule, RequestOverlays.unanswered (GetTests).
 """
 
 import inspect
@@ -14,7 +15,9 @@ import re
 from src.api import navidrome_endpoint
 from src.routes import navidrome
 from tests.test_ios_needs_look import timeouts
-from tests.test_ios_tv import _flat, app_code, body, struct, tv_code
+from tests.test_ios_tv import APP, IOS, _flat, app_code, bare, body, struct, tv_code
+
+CORE = IOS / "DeadwaxKit" / "Sources" / "DeadwaxCore"
 
 
 def test_whether_a_play_is_kept_is_cores_to_say_and_whose_it_is():
@@ -79,3 +82,20 @@ def test_a_playlist_not_made_is_said_once_its_form_has_gone():
     assert make.index("flow.creating()") < make.index("playlists.create(")
     assert ("catch { guard let words = flow.notMade(name, error, admin: admin) else { throw error } "
             "said(words, playlists: playlists, player: player) }") in make
+
+
+def test_a_connection_dropped_on_the_way_is_one_rule():
+    overlays = _flat(bare((CORE / "RequestOverlays.swift").read_text(encoding="utf-8")))
+    assert ("public static func unanswered(_ error: any Error) -> Bool { "
+            "if case .offline(let none)? = error as? APIFailure { return none.lost } "
+            "return ErrorWords.kind(of: error) == .timeout || (error as? URLError)?.code == .networkConnectionLost }") in overlays
+    # what tells it from a connection never made is URLSession's own word for it, read in one place
+    failure = _flat(bare((CORE / "APIFailure.swift").read_text(encoding="utf-8")))
+    assert failure.count("none.lost = code == .networkConnectionLost") == 1
+    # the Get, the Join and the Add each ask it, and nothing in the App names a lost connection itself
+    code = app_code()
+    asks = {name for name, text in code.items() if "RequestOverlays.unanswered(error)" in text}
+    assert asks == {"Get/SourcesSheet.swift", "Get/StoreLineView.swift", "Models/LibraryModel.swift", "Models/RequestsModel.swift",
+                    "Search/GroupView.swift"}
+    assert not any("networkConnectionLost" in text for text in code.values())
+    assert APP.is_dir()

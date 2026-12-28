@@ -45940,7 +45940,8 @@ DeadwaxAudio; the app stays 0.13 (13).
     pressed (`refusedIn`), and goes once it moves on. **No reply** (`Answering.unheard`: the phone stopped waiting, or the
     connection dropped, `NoAnswer.lost`) isn't a refusal: the row goes on waiting, and `reconcile` says so only if the
     next look shows the answer untaken. A connection never made is a refusal. A Get and an ordinary download's Another
-    Source keep `RequestOverlays.unanswered`, which a dropped connection isn't.
+    Source keep `RequestOverlays.unanswered`, which a dropped connection isn't. (It is since 28 Dec, for a Get, a Join and an Add,
+    and an answer asks that one rule: "Changes that may have gone through" below.)
   - **"This download has changed since you looked. Look again, then answer."** is the one refusal said on a row that HAS
     moved, that being what it is about: also when a look came first and took the press down, never over an answer pressed
     since. A stale press says it in the same words, by the same rule, though nothing was sent - but not of a download that
@@ -47712,6 +47713,9 @@ was told.
 - **A form is an opening**: the sheet's, the picker's, the Apple TV's page. Closed and opened again, it knows nothing of the last - the list, asked again, shows what there is.
 - **New Playlist closed while its create is out** (iPhone, Mac): a failure is in the notice now ("Couldn't make Late night." and why, the Apple TV's sentence, `PlaylistWords.couldntMake`). In the picker, Cancel on the name alone leaves the sheet up, and it is under its head, as an add's is.
 
-**Left**, on App Design's later list: a notice drawn under the sign-in; Pins' new order lost on a refusal; and a removal from your library that landed unanswered and still shows as yours.
+**A Get, a Join or an Add whose connection dropped** isn't said not to have started. URLSession tells one that dropped (`.networkConnectionLost`) from one never made, and `NoAnswer.lost` has held it since the playlist pictures; `RequestOverlays.unanswered` reads it now. The Get's row stays "starting...", is looked for, and says after ten minutes
+that it may have started - a manual search's too, which has no release to be known by: its job is the one with none, of its own folder from its own peer (`claimed`; the review: its row stood beside its own download); a Join and an Add say the same of themselves. An answer to a copy that waits had this rule already, and asks this one now. The cost: a connection that dropped before the ask got there reads the same, so such a Get waits its ten minutes before it says anything.
 
-**NOT verified**: seen nowhere.
+**Left**, on App Design's later list: a notice drawn under the sign-in; Pins' new order lost on a refusal; a removal from your library that landed unanswered and still shows as yours; and an ordinary download's Another source, which takes a dropped connection as it did.
+
+**NOT verified**: seen nowhere. That URLSession says `.networkConnectionLost` of a request cut off as an iPhone locks or leaves its Wi-Fi is what I know of it, not tried here.

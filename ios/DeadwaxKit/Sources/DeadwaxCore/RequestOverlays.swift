@@ -216,16 +216,20 @@ public struct RequestOverlays: Sendable, Equatable {
 
 /// deadwax puts no bound on an enqueue: it waits for the release's lock, then for slskd's enqueue, which answers only once
 /// the peer is reached - and the web's fetch waits as long. The phone's request can't wait for ever, and when it gives
-/// up the download may well have started: so the row isn't settled as refused. It stays "starting…" while the poll
+/// up - or loses its connection - the download may well have started: so the row isn't settled as refused. It stays "starting…" while the poll
 /// looks for its job (`claimed`), and only after `unansweredSeconds` from the tap says it may have started
 /// (`gaveUp`). The web has no such case - its request has no time limit - so these are held by hand (GetTests).
 extension RequestOverlays {
     /// How long from its tap a Get whose answer never came is looked for, before its row says it may have started.
     public static let unansweredSeconds: Double = 600
 
-    /// An enqueue's failure that leaves its outcome unknown - the phone stopped waiting, or a proxy between gave up (a
-    /// 408 or 504) - rather than a refusal (`ErrorWords.kind` .timeout).
-    public static func unanswered(_ error: any Error) -> Bool { ErrorWords.kind(of: error) == .timeout }
+    /// An enqueue's failure that leaves its outcome unknown - the phone stopped waiting, a proxy between gave up (a 408 or
+    /// 504: `ErrorWords.kind` .timeout), or the connection dropped with the ask or its answer on the way
+    /// (`NoAnswer.lost`) - rather than a refusal, or a connection never made. A Join's, an Add's and an answer's too.
+    public static func unanswered(_ error: any Error) -> Bool {
+        if case .offline(let none)? = error as? APIFailure { return none.lost }
+        return ErrorWords.kind(of: error) == .timeout || (error as? URLError)?.code == .networkConnectionLost
+    }
 
     /// The phone stopped waiting for `key`'s answer: still "starting…", now looked for in every poll.
     public func stoppedWaiting(_ key: String) -> RequestOverlays {
@@ -268,16 +272,16 @@ extension RequestOverlays {
 
     /// Requests whose answer never came, given their job once a poll lists one: a job not listed when the request was
     /// asked, for the same pressing - the one of its own folder from its own peer first, else any (with logins on, the
-    /// download somebody else asked for, which deadwax joined). A job goes to one request; once given, `reconcile` drops
-    /// the row for it, as it would for an answer.
+    /// download somebody else asked for, which deadwax joined). One asked with no release - a manual search's - only by a
+    /// job with none, of its own folder from its own peer. A job goes to one request; once given, `reconcile` drops the
+    /// row for it, as it would for an answer.
     public func claimed(_ jobs: [DownloadJob]) -> RequestOverlays {
         guard pending.contains(where: { $0.jobId == nil && $0.unanswered == true }) else { return self }
         var taken = Set(pending.compactMap(\.jobId))
         var next = self
         next.pending = pending.map { (each: PendingDownload) -> PendingDownload in
-            guard each.jobId == nil, each.unanswered == true, let release = each.releaseMbid, !release.isEmpty else {
-                return each
-            }
+            guard each.jobId == nil, each.unanswered == true else { return each }
+            let release = each.releaseMbid ?? ""
             let before = Set(each.listedBefore ?? [])
             let new = jobs.filter { (job: DownloadJob) -> Bool in
                 !before.contains(job.id) && !taken.contains(job.id) && WebText.same(job.releaseMbid ?? "", release)
@@ -285,7 +289,7 @@ extension RequestOverlays {
             let own = new.first { (job: DownloadJob) -> Bool in
                 WebText.same(job.directory ?? "", each.directory ?? "") && WebText.same(job.username ?? "", each.username)
             }
-            guard let job = own ?? new.first else { return each }
+            guard let job = own ?? (release.isEmpty ? nil : new.first) else { return each }
             taken.insert(job.id)
             var found = each
             found.jobId = job.id

@@ -303,9 +303,8 @@ def test_the_model_sends_an_answer_and_leaves_every_rule_of_it_to_core():
     assert "self.overlays.retryFailed(id, saying: problem, seen: seen, jobs: self.polled)" in retry
     # a new person: nothing of the last one's
     assert "overlays = .none" in body(model, "func reset() {")
-    # a dropped connection is an answer's alone to wait on: a Get's rule is as it was
-    overlays = flat(bare(core("RequestOverlays.swift")))
-    assert "public static func unanswered(_ error: any Error) -> Bool { ErrorWords.kind(of: error) == .timeout }" in overlays
+    # a dropped connection is waited on by one rule, a Get's (28 Dec: it had been an answer's alone)
+    assert "public static func unheard(_ error: any Error) -> Bool { RequestOverlays.unanswered(error) }" in flat(bare(core(COPY)))
 
 
 def test_requests_asks_for_no_copy_itself():

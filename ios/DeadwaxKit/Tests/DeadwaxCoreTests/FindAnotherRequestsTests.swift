@@ -265,8 +265,8 @@ import Testing
         #expect(Answering.unheard(dropped) && !Answering.unheard(none))
         #expect(Answering.unheard(URLError(.timedOut)) && Answering.unheard(URLError(.networkConnectionLost)))
         #expect(!Answering.unheard(URLError(.notConnectedToInternet)) && !Answering.unheard(Self.refusal))
-        // an answer's rule alone: a Get and an ordinary download take a dropped connection as they always have
-        #expect(!RequestOverlays.unanswered(dropped) && !RequestOverlays.unanswered(URLError(.networkConnectionLost)))
+        // (28 Dec) a Get's rule too
+        #expect(RequestOverlays.unanswered(dropped) && !RequestOverlays.unanswered(none))
     }
 
     @Test func anAnswerWithNoReplyWaitsForTheNextLookAndComesBackIfItWasntTaken() throws {

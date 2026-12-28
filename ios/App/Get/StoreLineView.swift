@@ -22,8 +22,8 @@ import SwiftUI
 /// said under it in a listener's words, and the button is there to try again. Each is keyed on what it acts on - Join
 /// on the download, Add on the first folder - so another download's Join starts afresh, as the web's keys do.
 ///
-/// (Slice 3's review) An answer that never came - the phone stopped waiting, or a proxy between gave up
-/// (RequestOverlays.unanswered) - may have gone through, so it is never said as refused: the button says it may have
+/// (Slice 3's review) An answer that never came - the phone stopped waiting, a proxy between gave up, or the connection
+/// dropped (RequestOverlays.unanswered) - may have gone through, so it is never said as refused: the button says it may have
 /// (StoreWords.joinUnanswered, addUnanswered), and stays for a second try, which deadwax takes harmlessly. While the
 /// page says deadwax is out of reach (`live` false), both are off.
 ///
