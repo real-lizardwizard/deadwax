@@ -47458,3 +47458,25 @@ opened first while out of reach with no list in hand, it can take until the thir
 
 **NOT verified**: not seen on a phone or a Mac (docs/ios.md, checks 1621-1627). Least sure: whether the empty page is seen as a flash. It is
 drawn only when the list or `/library/owned` isn't in hand, so mostly just after the app is opened.
+
+## Lyrics asked for again after a drop (28 Dec)
+
+"Couldn't load the lyrics." could stand with a Try Again that then worked. App Design's queue of 27 Dec, Q6; rulings Q6-1 to Q6-3
+(deadwax-plans/q5-q6-rulings.md). Found in the review of the Mac's Lyrics panel, not reported by anybody.
+
+- **An ask still out as deadwax comes back** was waited for, and it had gone where nothing could answer: 8 seconds, then the failure. Now
+  LyricsModel counts deadwax's returns, and an ask sent before the last of them isn't worth waiting for (Core's `Lyrics.asks`): the song is
+  asked for again at once.
+- **A drop too short to be called out of reach** (Q6-2: Wi-Fi to mobile data, WireGuard connecting again) leaves Reachability saying `online`
+  throughout, so nothing asked again. An ask nothing answered now waits for the probe its own failure set off (`Reachability.settled`, 3 s at
+  most) and, with deadwax there, is made once more (`Lyrics.asksOnceMore`). Once for an ask; the second failure is said. Anything deadwax answered
+  is the answer, a 504 too. An answer in hand is never asked about twice: its failure isn't shown.
+- **The app back in front with an ask it left out** is mended by the same: iOS drops the connection of an app put to sleep.
+- **An older ask's answer draws** where the song is the same and nothing is in hand. Deadwax can come back into reach by that very answer, and
+  the ask it sets off would otherwise keep the wheel turning over words already here.
+- **The cost, accepted**: Navidrome hanging behind a deadwax that answers, the wheel turns 16 seconds before the failure is said, not 8.
+- **The Apple TV** has it by the shared model, nothing under ios/TV changed. Its pane says "Couldn't load the lyrics." while deadwax is out of reach,
+  as before; as it comes back, the wheel and then the words, where it was the wheel and then the failure.
+
+**NOT verified**: read and tested as rules, not seen on a phone, a Mac or an Apple TV (docs/ios.md, checks 1628-1632). Least sure: that iOS leaves an ask
+hanging in a short drop, and doesn't fail it at once; either way it is asked again.

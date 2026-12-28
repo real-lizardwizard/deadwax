@@ -296,6 +296,49 @@ private func have(_ raw: String) throws -> LyricsHave {
         #expect(!Lyrics.shows(.notKept, on: true))
     }
 
+    /// (28 Dec) An ask still out as deadwax comes back into reach isn't waited for; every other is.
+    @Test func whenTheSongIsAskedFor() {
+        for (inHand, asking, before) in [(true, true, true), (true, true, false), (true, false, false), (false, true, true),
+                                         (false, true, false), (false, false, false)] {
+            // a song just come on, whatever is held of it (its answer in hand is asked about again, with its ETag)
+            #expect(Lyrics.asks(changed: true, inHand: inHand, asking: asking, sentBeforeReturn: before))
+        }
+        // the same song: nothing in hand and nothing on its way, as after a failure
+        #expect(Lyrics.asks(changed: false, inHand: false, asking: false, sentBeforeReturn: false))
+        #expect(Lyrics.asks(changed: false, inHand: false, asking: false, sentBeforeReturn: true))
+        // one on its way is waited for - unless it was sent before deadwax came back
+        #expect(!Lyrics.asks(changed: false, inHand: false, asking: true, sentBeforeReturn: false))
+        #expect(Lyrics.asks(changed: false, inHand: false, asking: true, sentBeforeReturn: true))
+        // an answer in hand is enough
+        for asking in [true, false] {
+            for before in [true, false] {
+                #expect(!Lyrics.asks(changed: false, inHand: true, asking: asking, sentBeforeReturn: before))
+            }
+        }
+    }
+
+    /// (28 Dec) A drop too short for deadwax to be called out of reach: asked once more, where nothing answered.
+    @Test func whenAFailedAskIsMadeOnceMore() {
+        let path = "/navidrome/lyrics/so-1"
+        let server = ServerAddress(base: URL(string: "http://deadwax.test:8080")!)
+        let none = APIFailure.NoAnswer(server: server, method: "GET", path: path, reason: "The request timed out.", device: .iPhone)
+        let unanswered: [any Error] = [APIFailure.offline(none), APIFailure.timeout(none), URLError(.timedOut),
+                                       URLError(.networkConnectionLost), URLError(.notConnectedToInternet)]
+        for error in unanswered {
+            #expect(Lyrics.asksOnceMore(error, again: false, inHand: false))
+            #expect(!Lyrics.asksOnceMore(error, again: true, inHand: false), "once for an ask, never a loop")
+            #expect(!Lyrics.asksOnceMore(error, again: false, inHand: true), "nothing would be said of it")
+        }
+        // whatever deadwax answered is the answer - a 408 or a 504 too, which read as a timeout in words - and so are an
+        // answer that couldn't be read, a failure that isn't the network's, and an ask called off
+        for status in [401, 403, 404, 408, 500, 502, 503, 504] {
+            #expect(!Lyrics.asksOnceMore(APIFailure.answered(.init(status: status, method: "GET", path: path)), again: false, inHand: false))
+        }
+        #expect(!Lyrics.asksOnceMore(APIFailure.other("The answer wasn't http."), again: false, inHand: false))
+        #expect(!Lyrics.asksOnceMore(URLError(.cancelled), again: false, inHand: false))
+        #expect(!Lyrics.asksOnceMore(CancellationError(), again: false, inHand: false))
+    }
+
     @Test func whatTheFaceShows() {
         let path = "/navidrome/lyrics/so-1"
         let gone = APIFailure.answered(.init(status: 404, method: "GET", path: path, detail: "Navidrome has nothing by that id"))

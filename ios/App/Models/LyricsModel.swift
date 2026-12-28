@@ -9,7 +9,9 @@ import UIKit
 /// - ASKED AT EVERY SONG CHANGE, Now Playing open or not, while the app is active and deadwax can be reached - one small
 ///   ask a song, with the answer in hand's ETag (a 304, usually), so the button is right the moment Now Playing opens.
 ///   Never in the background: a locked phone asks nothing; the song playing is asked for when the app comes back, or
-///   deadwax does, if its answer isn't in hand - and again on opening the lyrics after a failure.
+///   deadwax does, if its answer isn't in hand - and again on opening the lyrics after a failure. (28 Dec) An ask still
+///   out as deadwax comes back isn't waited for: it went where nothing could answer. And one nothing answered is made
+///   once more, if deadwax answers the probe it set off, before its failure is said.
 /// - THE NEXT SONG'S too, once, while the lyrics show and the song playing has `Lyrics.nextLyricsSeconds` left
 ///   (`ahead()`, from the lyrics' view as the position moves).
 /// - KEPT: the last `Lyrics.kept` answers in memory, and a downloaded song's with the download (DownloadModel - so they
@@ -17,7 +19,7 @@ import UIKit
 ///   ask is on its way; a failed ask keeps nothing, and the answer in hand is drawn over it.
 ///   The Apple TV has no downloads (`downloads` nil): there it is memory alone.
 /// - ONLY THE NEWEST ANSWER DRAWS: a song changing mid-ask never draws the last one's words - an ask counts only while it
-///   is the latest (`generation`), and `shown` is never another song's.
+///   is the latest (`generation`), or is of the same song with nothing in hand, and `shown` is never another song's.
 /// - `showing` - Lyrics on - lasts the app's life (Open question 1): kept here, not in Now Playing's own state, which
 ///   goes as its cover closes.
 @MainActor
@@ -58,6 +60,11 @@ final class LyricsModel {
     /// Counts the people (reset): an answer asked for as the one before keeps nothing - in memory or with a download -
     /// when it comes back after the change.
     @ObservationIgnored private var person = 0
+    /// How often deadwax has come back into reach, and how often it had when the ask on its way was sent: one sent before
+    /// it last came back isn't waited for (Core's `asks`).
+    @ObservationIgnored private var returns = 0
+    @ObservationIgnored private var sentAt = 0
+    @ObservationIgnored private var inReach: Bool
     /// The app is in front (active): asks are made only then.
     @ObservationIgnored private var active = UIApplication.shared.applicationState == .active
     /// The next song asked for ahead - once a song.
@@ -69,7 +76,8 @@ final class LyricsModel {
         self.player = player
         self.downloads = downloads
         self.reachability = reachability
-        reachability.whenChanged { [weak self] in self?.refresh() }
+        inReach = reachability.online
+        reachability.whenChanged { [weak self] in self?.reachChanged() }
         let center = NotificationCenter.default
         observers.append(center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
@@ -161,6 +169,13 @@ final class LyricsModel {
 
     // MARK: asking
 
+    /// The state or the path changed: deadwax coming back counted, and the song asked for if it should be.
+    private func reachChanged() {
+        if reachability.online, !inReach { returns += 1 }
+        inReach = reachability.online
+        refresh()
+    }
+
     /// The song playing, watched: each change of it drawn and asked for.
     private func watchSong() {
         withObservationTracking {
@@ -177,8 +192,8 @@ final class LyricsModel {
     }
 
     /// The song playing's lyrics: a new song's drawn at once from what is kept - in memory, else with its download - and
-    /// asked for; this one's asked for again only with no answer in hand and none on its way. Asked only while the app
-    /// is active and deadwax can be reached.
+    /// asked for; this one's asked for again only with no answer in hand and none on its way worth waiting for (Core's
+    /// `asks`). Asked only while the app is active and deadwax can be reached.
     private func refresh() {
         guard let id = player.current?.track.id else {
             if song != nil { letGo() }
@@ -195,7 +210,7 @@ final class LyricsModel {
             etag = inHand?.etag
         }
         guard active, reachability.online else { return }
-        if changed || (lyrics == nil && !asking) { ask(id) }
+        if Lyrics.asks(changed: changed, inHand: lyrics != nil, asking: asking, sentBeforeReturn: sentAt != returns) { ask(id) }
     }
 
     /// The song's answer kept: in memory (made the most recently used), else with its download.
@@ -205,13 +220,15 @@ final class LyricsModel {
         return Kept(lyrics: stored.lyrics, etag: stored.etag)
     }
 
-    private func ask(_ id: String) {
+    /// `again`: the same ask made once more, nothing having answered the first (Core's `asksOnceMore`).
+    private func ask(_ id: String, again: Bool = false) {
         guard let client = server.client else { return }
         generation += 1
         let mine = generation
         let asker = person
         let inHand = lyrics.map { Kept(lyrics: $0, etag: etag) }
         asking = true
+        sentAt = returns
         Task {
             do {
                 let fetched = try await client.lyrics(songID: id, ifNoneMatch: inHand?.etag)
@@ -223,18 +240,27 @@ final class LyricsModel {
                     memory.keep(id, fresh)
                     // a downloaded song's answer kept fresh by playing (4.7)
                     downloads?.lyricsAnswered(id, body: answer.body, etag: etag)
-                    guard mine == generation else { return }
+                    // the latest ask's - or an older one's of this same song while there is nothing in hand: deadwax can come
+                    // back into reach by this very answer, which has the song asked for once more
+                    guard mine == generation || (id == song && lyrics == nil) else { return }
                     lyrics = fresh.lyrics
                     self.etag = fresh.etag
                 case .unchanged:
                     // still the answer in hand (a 304 is asked only with one)
                     if let inHand { memory.keep(id, inHand) }
-                    guard mine == generation else { return }
                 }
+                guard mine == generation else { return }
                 asking = false
                 failure = nil
             } catch {
                 guard mine == generation else { return }
+                if Lyrics.asksOnceMore(error, again: again, inHand: lyrics != nil) {
+                    // the probe the failure set off, its 3 s at most, still loading meanwhile - another song or person, or
+                    // deadwax out of reach and back, has let this ask go
+                    await reachability.settled()
+                    guard mine == generation else { return }
+                    if active, reachability.online, server.client != nil { return ask(id, again: true) }
+                }
                 asking = false
                 // a failed ask keeps nothing; the answer in hand, if any, is still drawn over it
                 if !APIFailure.isCancellation(error) { failure = Lyrics.failure(error) }

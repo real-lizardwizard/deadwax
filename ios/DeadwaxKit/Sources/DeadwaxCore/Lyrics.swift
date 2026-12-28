@@ -348,6 +348,28 @@ extension Lyrics {
         on && have != .empty && have != .notKept
     }
 
+    /// Whether the song playing's lyrics are asked for now, deadwax in reach and the app in front (2.6): a song just come
+    /// on, always; the same song only with no answer in hand and no ask on its way worth waiting for. (28 Dec) One sent
+    /// before deadwax last came back into reach isn't: it went where nothing could answer, and would end in a failure
+    /// whose Try again then works.
+    public static func asks(changed: Bool, inHand: Bool, asking: Bool, sentBeforeReturn: Bool) -> Bool {
+        changed || (!inHand && (!asking || sentBeforeReturn))
+    }
+
+    /// (28 Dec) Whether an ask that failed is made once more, if deadwax answers the probe its failure set off: only where
+    /// nothing answered it - a drop too short for deadwax to have been called out of reach - never a second time, and not
+    /// over an answer in hand, whose failed revalidation is no news. Anything deadwax answered is the answer, and said.
+    public static func asksOnceMore(_ error: any Error, again: Bool, inHand: Bool) -> Bool {
+        guard !again, !inHand else { return false }
+        switch error as? APIFailure {
+        case .offline?, .timeout?: return true
+        case .answered?, .other?: return false
+        case nil:
+            guard let code = (error as? URLError)?.code else { return false }
+            return code == .timedOut || APIFailure.isOffline(code)
+        }
+    }
+
     /// What the lyrics' place shows while lyrics are on (3.2, 4.2).
     public enum Face: Sendable, Equatable {
         /// the spinner, "Loading lyrics" - only with nothing in hand to draw

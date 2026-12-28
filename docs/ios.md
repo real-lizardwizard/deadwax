@@ -3799,7 +3799,9 @@ and each time you open Now Playing, until you tap **Lyrics** again or quit the a
   With lyrics on, a song with none shows its cover, **Lyrics** still lit, and the next song with
   lyrics shows them again.
 - **"Couldn't load the lyrics."**, with **Try Again**, when deadwax couldn't get them just then
-  ("Can't connect to deadwax." when the phone can't reach it). "This song isn't here any more - it
+  ("Can't connect to deadwax." when the phone can't reach it). After a short drop - Wi-Fi to mobile data, WireGuard
+  connecting again - they're asked for once more by themselves before it says so, and as deadwax comes back in reach
+  they're asked for at once. "This song isn't here any more - it
   may have been moved or deleted." means Navidrome no longer has the song the queue names: play it
   again from its album.
 - The background goes darker under lyrics, so the dimmer lines can be read over any cover.
@@ -14212,6 +14214,23 @@ moved, so 1627 is the Mac's. App 0.13 (a build after 27 Dec), any deadwax. **Not
   their own page at once, with what's downloaded.
 - **1627 The Mac is as it was.** (The Mac.) **Not done yet.** Click an artist you have in Search's list and in a song's Credits, and a pin made on the web for
   one: their own page each time. Then an artist you don't have, from Search: the Mac's page for them, with **Get** on every album and no Play.
+
+#### Lyrics after a drop (1628-1632)
+
+With lyrics showing, a short loss of the network used to end in "Couldn't load the lyrics." and a **Try Again** that worked. Now the app asks
+again by itself. App 0.13 (a build after 28 Dec), and the Apple TV's of the same number, with any deadwax 2.1.5 or later. **Not verified anywhere
+yet.** In each, go to a song whose lyrics you haven't seen since opening the app, from an album that isn't downloaded.
+
+- **1628 A short drop, on the phone.** (A phone, away from home on WireGuard; "not done yet" otherwise.) **Not done yet.** With **Lyrics** on, turn WireGuard
+  off, press **Next**, and turn WireGuard on again within five seconds: a wheel, then the words, in some fifteen seconds at most, with nothing pressed.
+- **1629 Airplane Mode.** (A phone.) **Not done yet.** With **Lyrics** on, turn on **Airplane Mode** and press **Next**: the cover, if the song plays at all. Turn it off:
+  the words come within half a minute, with nothing pressed.
+- **1630 The Mac.** (The Mac.) **Not done yet.** With the side panel on **Lyrics**, turn Wi-Fi off, press **Next**, and turn Wi-Fi on again: the words come within half a
+  minute, with nothing pressed.
+- **1631 The Apple TV.** (The Apple TV.) **Not done yet.** On Now Playing with **Lyrics** showing, take it off its network, go to the next song, and put it back: "Couldn't load
+  the lyrics." while it is off, a wheel as it comes back, then the words, with nothing pressed.
+- **1632 The rest is as it was.** (A phone, the Mac and the Apple TV.) **Not done yet.** With deadwax in reach, each song's lyrics come as it starts and follow it, and a song with
+  none says so as before.
 
 ## What it can't do yet
 
