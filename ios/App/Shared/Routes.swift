@@ -910,6 +910,14 @@ final class AppNavigation {
     /// hand - DeadwaxApp). Unset, never.
     @ObservationIgnored var sameArtist: (@MainActor (_ top: ArtistOpen.Asked, _ asked: ArtistOpen.Asked) -> Bool)?
 
+    /// The library artist whose own page an artist asked for by MusicBrainz's id was last drawn as, by that id (ArtistOpener,
+    /// as it decides) - none for one drawn as an artist you don't have. Read for `sameArtist` alone, never watched.
+    @ObservationIgnored private(set) var artistsDrawn: [String: String] = [:]
+
+    func artistDrawn(_ page: ArtistOpen.Page, for mbid: String) {
+        if case .library(let artist) = page { artistsDrawn[mbid] = artist.id } else { artistsDrawn[mbid] = nil }
+    }
+
     /// `route` is an artist's page over that same artist's: never pushed twice. Any other page, or over any other: false.
     private func overItself(_ route: AppRoute, top: AppRoute?) -> Bool {
         guard let top = top?.askedArtist, let asked = route.askedArtist else { return false }
@@ -917,10 +925,10 @@ final class AppNavigation {
     }
 
     /// `route` pushed on the tab shown - an album an apply gave a new id opened by that id (AlbumEdit.movedTo), and an
-    /// artist not over their own page.
-    func open(_ route: AppRoute) {
+    /// artist not over their own page, unless it is a page being `putBack` (the Mac's Forward), which is never declined.
+    func open(_ route: AppRoute, putBack: Bool = false) {
         let route = followed(route)
-        if overItself(route, top: shownStack.last) { return }
+        if !putBack, overItself(route, top: shownStack.last) { return }
         switch tab {
         case .library: library.append(route)
         case .search: search.append(route)
@@ -1229,6 +1237,7 @@ final class AppNavigation {
         albumEdit = nil
         albumWrites = [:]
         moves = [:]
+        artistsDrawn = [:]
         session += 1
         importAnswered()
         tab = .library

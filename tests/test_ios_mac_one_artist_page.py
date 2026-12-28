@@ -102,8 +102,9 @@ def test_decided_once_a_visit_and_again_each_time_it_is_shown():
     opener = flat(member(code(OPENER), "struct ArtistOpener<Page: View>: View {"))
     # read only while undecided: a list landing mid-visit never swaps the page under the pointer
     assert (".onChange(of: shown == nil ? now : nil, initial: true) { (_: ArtistOpen.Page?, now: ArtistOpen.Page?) "
-            "-> Void in if shown == nil, let now { shown = now } }") in opener
-    assert ".onAppear { if let now { shown = now } }" in opener
+            "-> Void in if shown == nil, let now { shown = now navigation.artistDrawn(now, for: route.mbid) } }") in opener
+    #? (28 Dec) and each time navigation is told what was drawn, which redraws nothing (test_ios_artist_twice.py)
+    assert ".onAppear { if let now { shown = now navigation.artistDrawn(now, for: route.mbid) } }" in opener
     assert opener.count("shown = ") == 2, "set by those two alone"
 
 
@@ -131,7 +132,7 @@ def test_one_view_decides_for_both():
     # (28 Dec) navigation asks it whether two ids are one artist, and never what to draw (test_ios_artist_twice.py)
     others = [path for path in sorted(APP.rglob("*.swift")) if "ArtistOpen." in code(path) and path != OPENER]
     assert others == [APP / "DeadwaxApp.swift", ROUTES], others
-    assert not re.search(r"ArtistOpen\.(?!Asked\b|same\()", "".join(code(path) for path in others))
+    assert not re.search(r"ArtistOpen\.(?!Asked\b|Page\b|same\()", "".join(code(path) for path in others))
     drawn = {path.name: code(path).count("ArtistOpener(") for path in APP.rglob("*.swift") if "ArtistOpener(" in code(path)}
     assert drawn == {"MacArtist.swift": 1, "ArtistOpener.swift": 1}
     assert "ownedWaitMs" not in code(ARTIST), "one wait, the opener's"

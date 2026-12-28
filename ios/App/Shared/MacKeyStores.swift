@@ -125,10 +125,11 @@ final class MacHistoryStore {
         }
     }
 
-    /// Forward: the page Back last took off the section showing pushed again, as any page is opened.
+    /// Forward: the page Back last took off the section showing pushed again, as any page is opened - and never declined, an
+    /// artist's over their own page included, or it would stay lit and do nothing.
     func forward(_ navigation: AppNavigation) {
         guard let next = next(navigation.tab, session: navigation.session, root: navigation.macLibraryPage) else { return }
-        navigation.open(next)
+        navigation.open(next, putBack: true)
     }
 }
 

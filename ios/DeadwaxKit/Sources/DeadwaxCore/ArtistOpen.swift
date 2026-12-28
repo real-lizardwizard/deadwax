@@ -26,19 +26,25 @@ public enum ArtistOpen {
     }
 
     /// Whether `asked` is the artist whose page `top` is, so that it isn't pushed over itself: the same id, or - one by each
-    /// kind of id - the MusicBrainz artist being, by the rule above, that library artist. By what is in hand as it is
-    /// asked: with no list, by the MusicBrainz id of the library page's own answer (`kept`, by Navidrome's id), else it
-    /// can't be told, and isn't the same.
+    /// kind of id - the MusicBrainz artist being, by the rule above, that library artist, by what is in hand as it is asked.
+    /// With no list, or one from before they came, the MusicBrainz id of the library page's own answer says it (`kept`, by
+    /// Navidrome's id). Over a page asked for by MusicBrainz's id it is what that page was drawn as, whatever is in hand
+    /// since: the library artist whose own page it is (`drew`, by the MusicBrainz id), and nobody's for an artist you don't
+    /// have. What can't be told isn't the same.
     public static func same(_ top: Asked, _ asked: Asked, artists: [Artist]?, index: OwnedIndex?,
-                            kept: (String) -> String?) -> Bool {
+                            kept: (String) -> String?, drew: (String) -> String?) -> Bool {
         switch (top, asked) {
         case (.library(let one), .library(let other)):
             return one == other
         case (.musicBrainz(let one, _), .musicBrainz(let other, _)):
             return one == other || (MBID.of(one) != nil && MBID.of(one) == MBID.of(other))
-        case (.library(let id), .musicBrainz(let mbid, let name)), (.musicBrainz(let mbid, let name), .library(let id)):
-            guard let artists else { return MBID.of(mbid) != nil && MBID.of(kept(id)) == MBID.of(mbid) }
+        case (.library(let id), .musicBrainz(let mbid, let name)):
+            guard let artists, artists.contains(where: { (artist: Artist) -> Bool in artist.id == id }) else {
+                return MBID.of(mbid) != nil && MBID.of(kept(id)) == MBID.of(mbid)
+            }
             return SearchAlbums.libraryArtist(artists, mbid: mbid, index: index, name: name)?.id == id
+        case (.musicBrainz(let mbid, _), .library(let id)):
+            return drew(mbid) == id
         }
     }
 }

@@ -20,8 +20,8 @@ INFO = APP / "Info" / "InfoView.swift"
 
 def test_navigation_asks_before_it_pushes():
     routes = code(ROUTES)
-    opens = flat(member(routes, "func open(_ route: AppRoute) {"))
-    assert opens.startswith("let route = followed(route) if overItself(route, top: shownStack.last) { return } switch tab {")
+    opens = flat(member(routes, "func open(_ route: AppRoute, putBack: Bool = false) {"))
+    assert opens.startswith("let route = followed(route) if !putBack, overItself(route, top: shownStack.last) { return } switch tab {")
     pin = flat(member(routes, "func macOpenPin(_ route: AppRoute) {"))
     # the tab a pin opens on is the Library, whichever is shown
     assert pin.endswith("tab = .library let there = library.last == route || overItself(route, top: library.last) "
@@ -41,19 +41,37 @@ def test_only_an_artist_over_an_artist_is_asked_about():
 
 def test_it_is_told_by_what_the_opener_decides_by():
     app = flat(code(APP / "DeadwaxApp.swift"))
-    assert ("navigation.sameArtist = { [weak artists, weak search] (top: ArtistOpen.Asked, asked: ArtistOpen.Asked) -> Bool in "
+    assert ("navigation.sameArtist = { [weak artists, weak search, weak navigation] (top: ArtistOpen.Asked, asked: ArtistOpen.Asked) -> Bool in "
             "ArtistOpen.same(top, asked, artists: artists?.list, index: search?.ownedIndex, "
-            "kept: { (id: String) -> String? in artists?.keptArtist(id)?.musicBrainzId }) }") in app
+            "kept: { (id: String) -> String? in artists?.keptArtist(id)?.musicBrainzId }, "
+            "drew: { (mbid: String) -> String? in navigation?.artistsDrawn[mbid] }) }") in app
     assert app.count("sameArtist") == 1
     assert "ArtistOpen.page(artists.list, index: search.ownedIndex, mbid: route.mbid, name: route.name," in flat(code(OPENER))
 
 
-def test_no_door_and_no_opener_tells_navigation_anything():
-    """Rulings Q5-1 and Q5-5: Info's two guards as they were, and the opener writes nothing to navigation."""
+def test_the_opener_says_what_it_drew_where_it_decides():
+    """Q5-6: beside `shown` both times and nowhere in the body, into a store nothing watches, gone with the person."""
+    opener, routes = code(OPENER), code(ROUTES)
+    assert flat(opener).count("shown = now navigation.artistDrawn(now, for: route.mbid)") == opener.count("artistDrawn(") == 2
+    assert "@ObservationIgnored private(set) var artistsDrawn: [String: String] = [:]" in routes
+    assert flat(member(routes, "func artistDrawn(_ page: ArtistOpen.Page, for mbid: String) {")) == (
+        "if case .library(let artist) = page { artistsDrawn[mbid] = artist.id } else { artistsDrawn[mbid] = nil }")
+    assert "artistsDrawn = [:]" in member(routes, "func reset() {")
+    readers = [path for path in sorted((REPO / "ios" / "App").rglob("*.swift")) if "artistsDrawn" in code(path)]
+    assert readers == [APP / "DeadwaxApp.swift", ROUTES], readers
+
+
+def test_forward_alone_puts_a_page_back_without_asking():
+    """Q5-7: every other caller of `open` answers a press."""
+    everything = {path.name: code(path) for path in sorted((REPO / "ios" / "App").rglob("*.swift"))}
+    assert {name: text.count("putBack: true") for name, text in everything.items() if "putBack: true" in text} == {"MacKeyStores.swift": 1}
+
+
+def test_no_door_tells_navigation_anything():
+    """Ruling Q5-1: Info's two guards as they were, and no door asks or is told."""
     info = flat(code(INFO))
     assert "if case .artist(let shown)? = navigation.shownStack.last, shown.id == id { return }" in info
     assert "if case .mbArtist(let shown)? = navigation.shownStack.last, shown.mbid == mbid { return }" in info
-    assert not re.search(r"\bnavigation\.\w", code(OPENER)), "it hands navigation on for the writes told of, and no more"
     for path in sorted((REPO / "ios" / "App").rglob("*.swift")):
         if path not in (ROUTES, APP / "DeadwaxApp.swift"):
             assert "sameArtist" not in code(path), path.name

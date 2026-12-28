@@ -448,7 +448,7 @@ def test_forward_is_per_section_cleared_by_a_push_and_a_sign_out():
     for tab in ("library", "search", "requests", "you"):
         assert (f"case .{tab}: if !navigation.{tab}.isEmpty {{ navigation.{tab}.removeLast() }}") in stores, tab
     assert ("func forward(_ navigation: AppNavigation) { guard let next = next(navigation.tab, session: "
-            "navigation.session, root: navigation.macLibraryPage) else { return } navigation.open(next) }") in stores
+            "navigation.session, root: navigation.macLibraryPage) else { return } navigation.open(next, putBack: true) }") in stores
     # every stack watched from the frame, the bar's back included (any pop is a move MacHistory reads), under the
     # session and the Library's page in hand; the session and the Library's page watched too
     watch = flat(member(code(STORES), "private struct MacHistoryWatch: ViewModifier {"))

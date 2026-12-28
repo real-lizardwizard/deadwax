@@ -33,10 +33,18 @@ struct ArtistOpener<Page: View>: View {
         ZStack { page(shown, waited) }
         // decided once; read only until it is, so nothing redraws it mid-visit
         .onChange(of: shown == nil ? now : nil, initial: true) { (_: ArtistOpen.Page?, now: ArtistOpen.Page?) -> Void in
-            if shown == nil, let now { shown = now }
+            if shown == nil, let now {
+                shown = now
+                navigation.artistDrawn(now, for: route.mbid)
+            }
         }
         // shown again (back from a page over it, another tab and back): decided again
-        .onAppear { if let now { shown = now } }
+        .onAppear {
+            if let now {
+                shown = now
+                navigation.artistDrawn(now, for: route.mbid)
+            }
+        }
         .task {
             // the library's artists as the Artists page asks them (in hand under a minute old: none), and which albums
             // are yours - then the wait

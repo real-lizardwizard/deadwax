@@ -47491,17 +47491,25 @@ q5-q6-rulings.md. An artist's page is known by Navidrome's id or by MusicBrainz'
 in the Mac's sidebar did it too: it compared whole routes, and one opened from a list carries what the list knew.
 
 - **Asked once, in navigation** (Q5-1): `AppNavigation.open` and `macOpenPin` ask `sameArtist`, set in DeadwaxApp. No door and no opener changed, Info's guards
-  included, and a door added later is right without asking. It is asked for an artist over an artist alone (Q5-3); unset, never the same.
+  included, and a door added later that calls `open` is right without asking (a `NavigationLink` doesn't call it: the two to an artist are in lists). It is asked for an artist over an artist alone (Q5-3); unset, never the same.
 - **The opener's own rule** (Q5-2, Core's `ArtistOpen.same`): the MusicBrainz artist is the library artist where `SearchAlbums.libraryArtist` says so, by the list and
   `/library/owned` as they are in hand at the press. So it says "the same" just where the opener would draw that artist's own page.
-- **With no list in hand** - an artist reached from an album just after the app is opened, since their page doesn't ask for it - the page's own
-  answer says it, where it carries a MusicBrainz id. Only then: with a list, its word is the opener's, and two artists carrying one id open
-  MusicBrainz's page, which is neither's own. What can't be told opens, as before.
+- **Over the artist's own page, where the list can't say** - none in hand (an artist reached from an album just after the app is opened, whose page asks for it only
+  with Similar Artists), or one from before they came (an album of theirs got a moment ago) - the page's own answer says it, where it carries a
+  MusicBrainz id. With them in the list, its word is the opener's: two artists carrying one id open MusicBrainz's page, which is neither's own. What can't be told
+  opens, as before.
+- **Over a page asked for by MusicBrainz's id, what that page was drawn as** (Q5-6, in place of Q5-5): the opener tells navigation as it decides, beside `shown` both times, and
+  never as it draws (`AppNavigation.artistsDrawn`, by the MusicBrainz id, the newest for an id standing; not observed, so nothing redraws; emptied as the person changes). Theirs is the
+  same page only where their own was drawn. The first plan went by the list at the press, and the first list coming later than the opener's 1.5 s, on a slow connection,
+  would have had Go to Artist leave you on the page of an artist you don't have.
+- **Forward puts its page back without asking** (Q5-7: `open`'s `putBack`), or it could do nothing and stay lit. It is the one caller that puts a page back. Nothing keeps the
+  stacks over a launch; `onOpenURL` only ever takes an EQ file; the Top Shelf's are the Apple TV's own navigation. The sidebar's rows and pins are presses (stay or open), as are
+  `openAlbum` and `findAnother`, neither of an artist.
 - **A pin's click on the page it is of** stays there, as a playlist's row does.
 
-Known, left (Q5-5): a MusicBrainz page drawn for an artist you have, the library having come late, and still on top when the library has come. Go to Artist
-there closes Now Playing and leaves that page; so does their pin. Coming back to the page puts it right, as it always did. Only the opener telling
-navigation what it drew would mend it, and that wasn't built. There is no check: no way is known to make it happen on purpose.
+Known, left: one MusicBrainz id's page open in two tabs, decided at different times, has one entry, the newest's. Drawn as an artist you don't have in the first and as their own
+page in the second, Go to Artist in the first would stay. Coming back to a tab shows its page again, which decides again (the opener's `onAppear`) and writes again, so it is right by
+the time it can be pressed - as far as SwiftUI calls `onAppear` there, which is read, not seen.
 
 **NOT verified**: not seen on a phone or a Mac (docs/ios.md, checks 1633-1636). Least sure: that nobody wanted the second page - a press that leaves you where you are
 is quieter than one that slides a page in.
