@@ -76,7 +76,7 @@ def test_while_navidrome_is_known_to_be_gone_no_song_is_waited_for():
 def test_a_retry_hours_late_starts_nothing():
     """Q12-6: the app put to sleep with the retry's 1.5 s out. By a clock that counts the sleep, which asyncAfter's own doesn't."""
     retry = flat(member(PLAYER, "private func scheduleRetry(of key: Int) {"))
-    assert retry.startswith("private func scheduleRetry(of key: Int) { retryWork?.cancel() let since = Monotonic.seconds() let work = ")
+    assert retry.startswith("retryWork?.cancel() let since = Monotonic.seconds() let work = ")
     late = ("guard self.heardEntry == key, let controller = self.controller, controller.intendsToPlay, let link = self.link else { return } "
             "if MusicDown.tooLate(after: Monotonic.seconds() - since) { self.retried = false controller.intendsToPlay = false return } ")
     #? so its words stay up and nothing is asked for: both come after
