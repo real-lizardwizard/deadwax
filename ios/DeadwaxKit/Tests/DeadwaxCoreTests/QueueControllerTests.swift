@@ -1300,6 +1300,54 @@ private extension QueueController {
         #expect(told == [.stop, .stop, .stop, .stop, .stop] && engine.current == "old", "an older song")
     }
 
+    /// Heard, it is had: the network lost partway through it, the music goes on from it as from any song - and going back to it
+    /// later is no pick. By Repeat's own 2 s, half of a song shorter than 4.
+    @Test func aPickThatWasHeardIsASongLikeAnyOther() {
+        for mode in [Repeat.off, .all] {
+            let (player, _) = rig(mode)
+            player.playTracks(simAlbum(6), start: 2, picked: true)
+            player.tick(heard: 1.9)
+            #expect(lost(player) == .stop, "\(mode)")
+            player.playTracks(simAlbum(6), start: 2, picked: true)
+            player.tick(heard: 2)
+            #expect(lost(player) == .skip, "\(mode)")
+            #expect(player.jumpTo(key: player.key("5")))
+            player.tick(heard: 1.4, length: 3)
+            #expect(lost(player) == .stop, "\(mode)")
+            #expect(player.jumpTo(key: player.key("6")))
+            player.tick(heard: 1.5, length: 3)
+            // Previous away from it, and Next back to it
+            player.previous()
+            #expect(player.queue.current?.id == "5")
+            player.next()
+            #expect(player.queue.current?.id == "6" && !player.takePick(), "\(mode)")
+            // and Previous back to one, from the song after it
+            player.playTracks(simAlbum(6), start: 2, picked: true)
+            player.tick(heard: 5)
+            player.next()
+            player.previous()
+            #expect(player.queue.current?.id == "3" && lost(player) == .skip, "\(mode)")
+        }
+    }
+
+    /// Q10 for an album begun by a tap, and for a row of Up Next: cut off partway, the music goes on round to a song here before it.
+    @Test func onceHeardRepeatAllGoesRoundFromAPick() {
+        let here: (QueueTrack) -> Bool = { $0.id == "1" }
+        for row in [false, true] {
+            for (heard, round) in [(1.0, false), (30.0, true)] {
+                let (player, _) = rig(.all)
+                player.playTracks(simAlbum(6), start: row ? 0 : 2, picked: !row)
+                if row { #expect(player.jumpTo(key: player.key("3"))) }
+                player.tick(heard: heard)
+                let after = OfflinePlay.after(intendsToPlay: player.intendsToPlay, hereAfter: player.hasOneHere(here),
+                                              chosen: player.takePick(), device: .iPhone)
+                #expect(after == (round ? .skip : .stop), "\(row) \(heard)")
+                guard round else { continue }
+                #expect(player.skipFailed(toOneHere: here) == 4 && player.queue.current?.id == "1" && player.intendsToPlay)
+            }
+        }
+    }
+
     /// A tap that moved nothing picks nothing, and leaves an earlier pick as it was.
     @Test func aRowThatIsGonePicksNothing() {
         let (player, _) = rig()

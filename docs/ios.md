@@ -5502,9 +5502,10 @@ answering, **Try Again**. It goes by itself once deadwax answers.
   behind it down**, it's the same, once a song has failed twice and deadwax says so: on to the next song
   that's here, or stopped on this one, paused: "Your music isn't available right now." Nothing starts by itself when
   Navidrome is back. (App 0.13, a build after 28 Dec; nobody has seen it yet.) **A song you tapped yourself**, in Up Next or
-  in an album, a playlist, Search or an artist's songs, is stopped on instead of passed over, since it's the one you asked
-  for; press **Play** and the music goes on to a song that's here. (In those lists from a build a little later; before it,
-  another song played.) **Navidrome frozen** rather than
+  in an album, a playlist, Search or an artist's songs, is stopped on instead of passed over if it can't start, since it's the one you asked
+  for; press **Play** and the music goes on to a song that's here. Once it has played a couple of seconds it's like any other song: lost partway
+  through, or gone back to later, it's passed over. (All this from a build a little later. Before it, a song tapped in those
+  lists was passed over, and one tapped in Up Next was stopped on however much of it had played.) **Navidrome frozen** rather than
   down, so that it answers nothing at all, is the same from a build a little later, where it went through the queue a
   song at a time. The first song is waited for up to 45 seconds, in silence, and with nothing after it that's here the
   player stops. Otherwise, unless you tapped that song yourself, it tries the next song too, up to 20 seconds more, and then goes on to the one that's here. A

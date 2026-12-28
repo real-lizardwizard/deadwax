@@ -133,14 +133,17 @@ public final class QueueController {
     /// Twice a second or so while playing, with how much of the song playing has been heard (the listen's seconds,
     /// not the position) and its length when the decoded length is known: a held change made, then Repeat's top-up
     /// once the song has been heard TOP_UP_HEARD_S (or half of a shorter one). Only listening tops up, so a queue
-    /// whose songs all fail still comes to an end.
+    /// whose songs all fail still comes to an end. (Q14) And a song picked that has been heard as long is had: cut off later, the
+    /// music goes on from it as from any.
     public func tick(heard: Double, length: Double? = nil) {
         catchUp()
         runHeld()
-        guard repeatMode != .off, let track = queue.current else { return }
+        guard let track = queue.current else { return }
         let songLength = length ?? track.duration
         let need = songLength > 0 ? min(UpNext.topUpHeardSeconds, songLength / 2) : UpNext.topUpHeardSeconds
         guard heard >= need else { return }
+        picked = nil
+        guard repeatMode != .off else { return }
         wentRound = false
         let mode = repeatMode
         edit { [random] in toppedUp($0, mode, random: random) }
