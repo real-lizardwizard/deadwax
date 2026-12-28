@@ -1254,7 +1254,7 @@ extension View {
                 case .artists(let scope): ArtistsScreen(scope: scope)
                 case .allSongs: SongsScreen()
                 case .group(let group): GroupView(route: group).readableOnMac()
-                case .mbArtist(let artist): MBArtistView(route: artist).readableOnMac()
+                case .mbArtist(let artist): PhoneArtistOpen(route: artist).readableOnMac()
                 case .topSongs(let artist): TopSongsScreen(route: artist).readableOnMac()
                 case .similarArtists(let artist): SimilarArtistsScreen(route: artist).readableOnMac()
                 // (the Mac app, slice 7) Manage's pages at the same readable width - the web's desktop draws Needs a

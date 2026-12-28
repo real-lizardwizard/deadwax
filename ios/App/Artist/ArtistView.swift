@@ -120,7 +120,7 @@ struct ArtistView<Desk: View>: View {
     @FocusState private var findFocused: Bool
 
     /// (R6) The Mac's: the artist drawn by `desk` (MacArtistPage). (One artist page on the Mac) `ownedWaited`: the
-    /// wait for `/library/owned` already spent - MacArtistOpen waited it before deciding.
+    /// wait for `/library/owned` already spent - ArtistOpener waited it before deciding.
     init(route: ArtistRoute, desk: @escaping (ArtistDesk) -> Desk, ownedWaited: Bool = false) {
         self.route = route
         self.desk = desk
@@ -1062,10 +1062,11 @@ private enum ArtistDrawn {
 }
 
 extension ArtistView where Desk == EmptyView {
-    /// The iPhone's page (and every one but the Mac's own): no desk.
-    init(route: ArtistRoute) {
+    /// The iPhone's page (and every one but the Mac's own): no desk. `ownedWaited`: as the Mac's, ArtistOpener's wait.
+    init(route: ArtistRoute, ownedWaited: Bool = false) {
         self.route = route
         desk = nil
+        _ownedWaited = State(initialValue: ownedWaited)
         _model = State(initialValue: ArtistPageModel(route: route))
         _find = State(initialValue: ArtistFindModel(page: ArtistFind.Session.page(navidrome: route.id)))
     }

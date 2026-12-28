@@ -8,6 +8,9 @@ could land there too, from Info's Credits, Search, a Similar Artists tile or a p
 Mac `.mbArtist` looks the artist up in the library first (Core's ArtistOpen - its rules are ArtistOpenTests') and draws
 their own page when it has them. What only the Swift views decide is read here: where `.mbArtist` goes on the Mac, the
 wait, the decision kept for the visit, and the phone's page untouched.
+
+(27 Dec - notes/ios.md "The phone's page for an artist you have (27 Dec)") The phone does the same: the deciding is one
+view both use (ArtistOpener), each drawing its own pages from what it says.
 """
 
 import hashlib
@@ -19,11 +22,12 @@ APP = REPO / "ios" / "App"
 MAC = APP / "Mac"
 CORE = REPO / "ios" / "DeadwaxKit" / "Sources" / "DeadwaxCore"
 ARTIST = MAC / "Artist" / "MacArtist.swift"
+OPENER = APP / "Artist" / "ArtistOpener.swift"
 ROUTES = APP / "Shared" / "Routes.swift"
 PAGE_ROUTES = APP / "Shared" / "PageRoutes.swift"
 #? The phone's page for an artist you don't have, and its model: no diff in this slice (the coordinator's ruling - the
-#? phone's pages must not change). A later slice that changes either on purpose (the phone's own step 1) puts its new
-#? hash here, saying why.
+#? phone's pages must not change), nor in the phone's own step 1 (27 Dec, ruling Q4-2). A later slice that changes either
+#? on purpose puts its new hash here, saying why.
 PHONES_OWN = {
     APP / "Search" / "MBArtistView.swift": "9ca4d25a826fcee4f9f71f4ca1d26d7a4f05ba2227d2180e658480607863fe90",
     APP / "Models" / "MBArtistModel.swift": "74e308a96af91afb4e36fea3614009a6912a0e1f46401aea78cda8d74e95bf17",
@@ -68,7 +72,10 @@ def test_the_macs_mbartist_is_macartists_looked_up_first():
 
 
 def test_it_decides_by_cores_rule_over_the_librarys_artists_and_owned_index():
-    opener = flat(member(code(ARTIST), "struct MacArtistOpen: View {"))
+    #? (27 Dec) MacArtistOpen's deciding, moved whole to ArtistOpener: the same lines, held there
+    assert "ArtistOpener(route: route) { shown, waited in switch shown {" in flat(member(code(ARTIST), "struct MacArtistOpen: View {"))
+    opener = flat(member(code(OPENER), "struct ArtistOpener<Page: View>: View {"))
+    assert "ZStack { page(shown, waited) }" in opener
     assert ("ArtistOpen.page(artists.list, index: search.ownedIndex, mbid: route.mbid, name: route.name, "
             "online: reachability.online, waited: waited)") in opener
     rule = flat(member(code(CORE / "ArtistOpen.swift"), "public static func page("))
@@ -84,7 +91,7 @@ def test_their_own_page_when_the_library_has_them_and_nothing_while_it_waits():
 
 
 def test_the_wait_is_ownedwaitms_and_asks_what_it_waits_for():
-    task = flat(member(code(ARTIST), ".task {"))
+    task = flat(member(code(OPENER), ".task {"))
     assert "if reachability.online { Task { await artists.askIfOld(writes: writes) } }" in task
     assert "search.refreshOwned()" in task
     assert ("try? await Task.sleep(nanoseconds: UInt64(SearchPacing.ownedWaitMs) * 1_000_000) "
@@ -92,7 +99,7 @@ def test_the_wait_is_ownedwaitms_and_asks_what_it_waits_for():
 
 
 def test_decided_once_a_visit_and_again_each_time_it_is_shown():
-    opener = flat(member(code(ARTIST), "struct MacArtistOpen: View {"))
+    opener = flat(member(code(OPENER), "struct ArtistOpener<Page: View>: View {"))
     # read only while undecided: a list landing mid-visit never swaps the page under the pointer
     assert (".onChange(of: shown == nil ? now : nil, initial: true) { (_: ArtistOpen.Page?, now: ArtistOpen.Page?) "
             "-> Void in if shown == nil, let now { shown = now } }") in opener
@@ -103,12 +110,27 @@ def test_decided_once_a_visit_and_again_each_time_it_is_shown():
 def test_the_phones_page_for_an_artist_you_dont_have_is_unchanged():
     for path, digest in PHONES_OWN.items():
         assert hashlib.sha256(path.read_bytes()).hexdigest() == digest, f"{path.name} changed"
+
+
+def test_the_phone_looks_in_the_library_first_too():
+    # (27 Dec) no door changed: every one still opens .mbArtist, and what that draws is decided as the page opens
     phone = flat(member(code(ROUTES), "func appRoutes() -> some View {"))
-    assert "case .mbArtist(let artist): MBArtistView(route: artist).readableOnMac()" in phone
-    # ArtistOpen is the Mac's alone for now (the phone's step 1 is a later slice)
-    for path in APP.rglob("*.swift"):
-        if "ArtistOpen." in code(path):
-            assert path == ARTIST, path
+    assert "case .mbArtist(let artist): PhoneArtistOpen(route: artist).readableOnMac()" in phone
+    opens = flat(member(code(OPENER), "struct PhoneArtistOpen: View {"))
+    assert "ArtistOpener(route: route) { shown, waited in switch shown {" in opens
+    assert ("case .library(let artist)?: ArtistView(route: ArtistRoute(artist), ownedWaited: waited) .id(artist.id) "
+            "case .theirs?: MBArtistView(route: route) ") in opens
+    # (Q4-4) while it waits: the page's own ground under the bar and Back - no spinner, no name
+    assert 'case nil: Color.clear .navigationTitle("") .navigationBarTitleDisplayMode(.inline) }' in opens
+
+
+def test_one_view_decides_for_both():
+    # a second copy would be a second rule: ArtistOpen is asked in ArtistOpener alone, and each device draws from it once
+    asks = [path for path in sorted(APP.rglob("*.swift")) if "ArtistOpen." in code(path)]
+    assert asks == [OPENER], asks
+    drawn = {path.name: code(path).count("ArtistOpener(") for path in APP.rglob("*.swift") if "ArtistOpener(" in code(path)}
+    assert drawn == {"MacArtist.swift": 1, "ArtistOpener.swift": 1}
+    assert "ownedWaitMs" not in code(ARTIST), "one wait, the opener's"
 
 
 # ------------------------------------------------------------------------------------------------ step 2
@@ -220,7 +242,10 @@ def test_the_wait_is_not_spent_twice():
     view = code(VIEW)
     mac = flat(member(view, "init(route: ArtistRoute, desk: @escaping (ArtistDesk) -> Desk, ownedWaited: Bool = false) {"))
     assert mac.startswith("self.route = route self.desk = desk _ownedWaited = State(initialValue: ownedWaited)")
-    assert view.count("_ownedWaited = State(") == 1, "the phone's init leaves it false"
+    #? (27 Dec) the phone's init takes it too, false for every route but one its opener waited for
+    phone = flat(member(view, "init(route: ArtistRoute, ownedWaited: Bool = false) {"))
+    assert phone.startswith("self.route = route desk = nil _ownedWaited = State(initialValue: ownedWaited)")
+    assert view.count("_ownedWaited = State(") == 2
     opener = flat(member(code(ARTIST), "struct MacArtistOpen: View {"))
     assert opener.count("desk: MacArtistPage.init(desk:), ownedWaited: waited)") == 2
 

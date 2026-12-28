@@ -42245,7 +42245,7 @@ Built on branch mac-artist-page from ios c1f59496, in two commits: step 1 (the f
   "ask if nil" is a choice made here: with "if nil" a list in hand stays as it was until the Artists page is visited, so
   an artist just got would keep opening the other page; with it, a visit a minute after the list landed asks again, and
   the visit after decides by the new list (this visit decides at once by the list in hand - the ruling).
-- **The phone**: appRoutes still draws `MBArtistView(route: artist).readableOnMac()` for `.mbArtist`, and ArtistOpen is
+- **The phone** (until 27 Dec: "The phone's page for an artist you have"): appRoutes still draws `MBArtistView(route: artist).readableOnMac()` for `.mbArtist`, and ArtistOpen is
   named from MacArtist.swift alone.
 - **Known, left (the review's)**: the task's `search.refreshOwned()` runs on every showing - one more `/library/owned`
   ask (a 304 when nothing changed) each time; MBArtistView asked the same, so it is no worse than before.
@@ -47434,3 +47434,25 @@ of 27 Dec, since the row shows what somebody plays to anyone in the room. No dra
 - TVTopShelf is observed now, for Settings alone, all but `shown` left out of it.
 
 **NOT verified**: nothing here has been seen on an Apple TV (docs/ios.md, checks 1617-1620). Least sure: that the last row clears the screen's foot.
+
+## The phone's page for an artist you have (27 Dec)
+
+The iPhone's half of James's 14 Dec report, left then for a later slice ("One artist page on the Mac", ruling (b)); App Design's queue of 27 Dec, Q4.
+On the phone `.mbArtist` always drew MBArtistView, the page for an artist you don't have: no Play, Shuffle, Top Songs, About or Pin. Five doors open
+it. Info's Credits never looks in the library; a pin with no Navidrome id looks in the list in hand alone; Search's rows, the album you don't
+have's credit and a Similar Artists tile do look, and were wrong only when the list or `/library/owned` came late.
+
+- **One view decides, for both** (ArtistOpener, ios/App/Artist): MacArtistOpen's deciding, moved whole. It draws nothing itself: `page` is handed what
+  was decided, nil while it waits, and whether the wait was spent. MacArtistOpen draws the same three pages it drew; PhoneArtistOpen draws your artist's
+  page, or MBArtistView.
+- **No door changed** (Q4-5), so one added later is right without asking.
+- **MBArtistView has no diff** (Q4-2), nor its model: the Mac's one page for both was James's to ask for on the Mac, and is on the phone.
+- **While it waits** (Q4-4): the page's own ground under the bar and Back, no spinner and no name, 1.5 s at most (SearchPacing.ownedWaitMs, the Mac's).
+  The bar is inline from the start, so the page that follows doesn't move.
+- **ArtistView's phone init takes `ownedWaited`** too, or an artist's rows would wait the 1.5 s a second time.
+
+Known, left: a name pressed in Credits over that person's own page, reached from Artists, pushes it a second time, on both devices (Q4-3: Info's guard
+knows only `.mbArtist`); an MBID in the library that is another artist's, or two of yours carrying one, still gets MusicBrainz's page (Q4-6).
+
+**NOT verified**: not seen on a phone or a Mac (docs/ios.md, checks 1621-1627). Least sure: whether the empty page is seen as a flash. It is
+drawn only when the list or `/library/owned` isn't in hand, so mostly just after the app is opened.

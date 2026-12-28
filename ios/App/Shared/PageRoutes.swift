@@ -31,7 +31,7 @@ struct GroupRoute: Hashable {
 }
 
 /// A MusicBrainz artist's page's address: their MusicBrainz id, and the name they were found by - drawn at once, while
-/// who they are loads. Only `mbid` decides which artist.
+/// who they are loads. Only `mbid` decides which artist. One the library has gets their own page (ArtistOpener).
 struct MBArtistRoute: Hashable {
     let mbid: String
     var name: String

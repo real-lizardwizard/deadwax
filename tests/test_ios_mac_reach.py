@@ -452,8 +452,8 @@ def test_every_area_page_is_still_the_phones_own():
     # (R7) the album you don't have: the phone's GroupView, its Mac half the Get page
     assert phone["group"] == "GroupView(route: _).readableOnMac()"
     assert drawn["group"] == "GroupView(route: _) { (desk: GroupDesk) in MacGetPage(desk: desk) }"
-    # (14 Dec) an artist known by MusicBrainz: the phone's MBArtistView, the Mac's looked up in the library first
-    assert phone["mbArtist"] == "MBArtistView(route: _).readableOnMac()"
+    # (14 Dec) an artist known by MusicBrainz: looked up in the library first - (27 Dec) on the phone too
+    assert phone["mbArtist"] == "PhoneArtistOpen(route: _).readableOnMac()"
     assert drawn["mbArtist"] == "MacArtistOpen(route: _)" and areas["Artist/MacArtist.swift"]["mbArtist"] == drawn["mbArtist"]
     # (R13) Library care and the event log: the Mac's own pages, in Manage's area; the phone's are still the phone's
     for case, page in MACS_OWN.items():

@@ -359,8 +359,8 @@ struct InfoView: View {
 
     // MARK: Credits (C2)
 
-    /// A performer's row: their MusicBrainz artist page (MBArtistView, by their id) on the tab shown - Now Playing or
-    /// the song's sheet put down first, never pushed twice over itself.
+    /// A performer's row: their page by their MusicBrainz id (ArtistOpener: their own, if you have them) on the tab shown -
+    /// Now Playing or the song's sheet put down first, never pushed twice over itself.
     private func goToCredited(_ row: CreditsRow) {
         guard let mbid = row.id else { return }
         done?()

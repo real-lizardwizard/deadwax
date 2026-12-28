@@ -2954,6 +2954,11 @@ go.
   come later on the phone; on the Mac it's [an artist's page](#the-mac-app), with About, Top Songs, Similar Artists
   and Pin. On an album you don't have's page the artist is a link to theirs when they aren't in your
   library.
+- **An artist you have** opens their own page, with Play, Shuffle and Top Songs, whatever you opened them from: Search,
+  that link, a name in Info's Credits, a Similar Artists picture or a pin made on the web. deadwax looks for them in your
+  library as the page opens, by their MusicBrainz id, else by name. When it hasn't heard from your library yet the page is
+  empty for a moment, a second and a half at most; while deadwax can't be reached it goes by what it last heard. Until a
+  build of late December 2026 the phone could open the page above for them instead.
 - **An album of yours MusicBrainz finds** that Navidrome's search didn't list is drawn among yours, "in
   your library", and opens your album's page. Finding that page can take a moment (the row shows it's
   working); open something else, or go to another tab, meanwhile and it doesn't open over what you went to.
@@ -3832,7 +3837,8 @@ phone:
   when MusicBrainz credits the song itself, "Credits · On the Album" when it only credits the whole album, and "The
   Band in 1980" when it credits nobody but knows who was in the band the year the album came out ("The Band's
   Members" when it doesn't say when each of them was in it). Each person is a row - their name, and what they did
-  ("lead vocals", "bass guitar", "drums · left 1978") - and tapping one opens their MusicBrainz artist page. Then
+  ("lead vocals", "bass guitar", "drums · left 1978") - and tapping one opens their page: their own if you have
+  them, else [their page from MusicBrainz](#search). Then
   **Written by** (or **Music by** and **Words by**) and **Produced by**, a line each. Under them a line saying where
   they're from - "From MusicBrainz", or "MusicBrainz lists these for the whole album, not song by song.", or for the
   band "... These were the band's members that year; others may have played." ("MusicBrainz has no credits for this
@@ -3868,7 +3874,7 @@ On the Mac, the same groups in the same order, each a box:
   format and size sat under them; those are Sound's rows now.) An admin's **About** and **Debug** under it.
 - **Go to Album** and **Go to Artist**, a row of buttons.
 - **Credits**, with nothing folded away: who played on it under **On This Song** (or **On the Album**, or **The Band
-  in 1980**) - click a name for their MusicBrainz artist page - then **Written By**, then **Production**: each job
+  in 1980**) - click a name for their artist page - then **Written By**, then **Production**: each job
   (Producer, Engineer, Mix, Mastering and the rest) with its people, and **Recorded** ("April to May 1980") when
   MusicBrainz dates the players' credits. The same lines under it, and the same ways on, as the phone's.
 - **The Song**, **The Album** - with **Album Info** a small button under its rows (it was beside Go to artist until 2
@@ -9597,7 +9603,7 @@ album page, not only the one playing: its **•••** has **Song Info**. None 
   short.
 - **657 More credits, and a person's page.** **Not done yet.** Tap **N More Credits**: the engineers, mix and
   mastering appear under Produced by, where they are, and the button goes. Tap Brian Johnson: Now Playing goes down and
-  his MusicBrainz artist page opens. Come back and open Info on the next song: its credits are its own, folded again.
+  his artist page opens. Come back and open Info on the next song: its credits are its own, folded again.
 - **658 The album's credits, and the band.** **Not done yet.** Find a song MusicBrainz credits only on its album
   ("Credits · On the Album", "MusicBrainz lists these for the whole album, not song by song."), and one with no credits
   but a band ("The Band in 1978" or the album's year, never "on this song"; "These were the band's members that year;
@@ -12328,7 +12334,7 @@ build after 14 Dec), any deadwax.
 On the Mac, an artist you have opens their own page however you reach them - Search, a credit, Info's Credits, a
 Similar Artists tile, a pin made on the web - since the Mac looks for them in your library first; and an artist you
 don't have has the same page, without Play and Shuffle (see [The Mac app](#the-mac-app)). 1104 and 1083's Mac half are
-rewritten for it. The phone is as it was. App 0.13 (a build after 14 Dec), any deadwax. **Not verified
+rewritten for it. The phone was as it had been until 27 Dec ([1621-1627](#an-artist-you-have-on-the-iphone-1621-1627)). App 0.13 (a build after 14 Dec), any deadwax. **Not verified
 anywhere yet.**
 
 - **1183 Your artist, reached the MusicBrainz way.** (The Mac.) **Not done yet.** Each of these opens their own page,
@@ -12343,7 +12349,7 @@ anywhere yet.**
 - **1184 After a Get.** (The Mac.) **Not done yet.** Get an album by an artist you didn't have. Once it is filed and
   Navidrome has scanned it, open them from Search again, a minute or more later, and again after that: their own page.
   Say which visit it was, and how long after the filing.
-- **1185 The phone is unchanged.** (The phones.) **Not done yet.** On Green Anole, then on Ethan's phone (or "not done
+- **1185 The phone's page for an artist you don't have.** (The phones.) **Not done yet.** On Green Anole, then on Ethan's phone (or "not done
   yet"), after TestFlight's next build: an artist you don't have, from Search or Info's Credits, is the page it was.
 - **1186 An artist you don't have.** (The Mac.) **Not done yet.** Search for an artist you don't have and open them.
   It's the same page as your artists': the band with an empty round picture, their name, who they are, listeners
@@ -14183,6 +14189,27 @@ anywhere yet, and nobody has seen any of it.** deadwax has to be in the Home Scr
   while it was off.
 - **1620 It is the Apple TV's.** **Not done yet - nobody has seen this.** Turned off it stays off when deadwax is closed and opened again, and after you sign out and in, or
   somebody else does. It changes nothing on your phone, nor what Home shows in deadwax itself.
+
+#### An artist you have, on the iPhone (1621-1627)
+
+On the iPhone, an artist you have opens their own page whatever you opened them from. The Mac has done so since 14 Dec, and its part of this was
+moved, so 1627 is the Mac's. App 0.13 (a build after 27 Dec), any deadwax. **Not verified anywhere yet.**
+
+- **1621 From a song's credits.** (A phone.) **Not done yet.** Play a song by a solo artist you have, open **Info**, and under Credits tap their name:
+  their own page, with **Play**, **Shuffle** and Top Songs. Before, it was a page with an empty circle and a list of albums.
+- **1622 From everywhere else.** (A phone.) **Not done yet.** The same page from: an artist pinned on the web that you have; a Similar Artists picture of
+  somebody you have, tapped as soon as it shows; the artist's name on an album you don't have, by somebody you have.
+- **1623 Straight after opening the app.** (A phone.) **Not done yet.** Close deadwax, open it, go straight to Search, open an album you don't have by an
+  artist you have, and tap their name at once: their own page, perhaps after a moment with nothing but **‹** at the top (a second and a half at most).
+  Say whether that moment feels wrong, and whether a page ever turns into another while you look at it.
+- **1624 An artist you don't have.** (A phone.) **Not done yet.** From Search and from a song's credits: the page it was, with their albums, **Studio Only** and
+  **Singles & EPs**.
+- **1625 After a Get.** (A phone.) **Not done yet.** Get an album by an artist you didn't have. Once it is filed and Navidrome has scanned it, open
+  them from Search a minute or more later, go back, and open them again: their own page by the second time.
+- **1626 Out of reach.** (A phone.) **Not done yet.** With an artist's page seen already, turn on **Airplane Mode** and tap somebody you have in a song's credits:
+  their own page at once, with what's downloaded.
+- **1627 The Mac is as it was.** (The Mac.) **Not done yet.** Click an artist you have in Search's list and in a song's Credits, and a pin made on the web for
+  one: their own page each time. Then an artist you don't have, from Search: the Mac's page for them, with **Get** on every album and no Play.
 
 ## What it can't do yet
 
