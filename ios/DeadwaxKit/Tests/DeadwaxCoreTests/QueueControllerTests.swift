@@ -1289,12 +1289,12 @@ private extension QueueController {
         #expect(told == [.stop], "a page's row")
         #expect(player.jumpTo(key: player.key("4")) && engine.log.contains("skip 3"))
         #expect(told == [.stop, .stop], "a row to come, skipped to")
-        #expect(player.jumpTo(key: player.key("3")))
+        #expect(player.jumpTo(key: player.key(at: 2)))
         #expect(told == [.stop, .stop, .stop], "a row of History")
         engine.seeking = true
         #expect(player.jumpTo(key: player.key("5")) && engine.log.last == "play 4")
         #expect(told == [.stop, .stop, .stop, .stop], "a row to come, played afresh")
-        #expect(player.rollBack([Brought(track: simTrack("old"), starts: [100], entry: nil)], floor: player.key(at: 0)))
+        #expect(player.rollBack([Brought(track: simTrack("old"), starts: [100], entry: nil)], floor: player.view.history.first?.key))
         #expect(told == [.stop, .stop, .stop, .stop, .stop] && engine.current == "old", "an older song")
     }
 
