@@ -104,8 +104,8 @@ public struct OfflineRule: Sendable, Equatable {
     }
 }
 
-/// Plays kept while deadwax couldn't be reached, sent later (spec 7.6): only a play (`submission=true`, with its time) is
-/// kept - "now playing" would be stale. Sent oldest first, one at a time, each forgotten on a 200.
+/// Plays kept while deadwax couldn't be reached or couldn't take them, sent later (spec 7.6): only a play
+/// (`submission=true`, with its time) is kept - "now playing" would be stale. Sent oldest first, one at a time, each forgotten on a 200.
 public enum PendingPlays {
     /// What a send's answer means for the run.
     public enum After: Sendable, Equatable {
@@ -131,6 +131,17 @@ public enum PendingPlays {
     public static func keeps(_ report: PlayReport) -> Bool {
         if case .played = report { return true }
         return false
+    }
+
+    /// Whether a report whose send failed with `error` is kept: a play that the kept sender would hold on that answer
+    /// (`after`) - none, a 401, a 5xx. One rule for a play's first send and its later ones, so neither drops what the
+    /// other keeps. Never one called off.
+    public static func keeps(_ report: PlayReport, after error: any Error) -> Bool {
+        guard keeps(report), !APIFailure.isCancellation(error), let failure = error as? APIFailure else { return false }
+        switch after(status: failure.status) {
+        case .held, .stopped: return true
+        case .sent, .dropped: return false
+        }
     }
 }
 

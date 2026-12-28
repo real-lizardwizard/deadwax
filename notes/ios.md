@@ -47684,3 +47684,21 @@ Top Songs and Most Played (`ArtistView.playTop`, `playMost`). Never a page's Pla
 gone needs an age, was traced with it and closed: it can't outlive a song that plays, Play, a row or a new queue.
 
 **NOT verified**: seen nowhere. The stale pick has a check (1641); the tap itself has none, since no check asks for Navidrome to be stopped and the moment before deadwax is known to be gone can't be timed.
+
+## Changes that may have gone through (28 Dec)
+
+App Design's queue, Q16: a trace of every change the apps send, for what becomes of it when deadwax can't be reached or can't take it (deadwax-plans/q16-trace.md), and three of its findings mended (rulings Q16-1 to Q16-13, q16-rulings.md). James didn't ask for
+it by name. The three apps' code. None of it has a check: each needs Navidrome stopped, or a connection cut at a chosen second.
+
+**A play counted is kept when deadwax answers that it couldn't take it.** The first send kept a play only when nothing answered, while a play once kept was held on a 401 and a 5xx. So a song heard to its half as the session ended, or with Navidrome stopped behind a deadwax that was there, was never counted, and nobody
+was told.
+
+- **`PendingPlays.keeps(_:after:)`** is the one rule for both sends: kept on no answer, a 401 or a 5xx; dropped on any other refusal (a song gone), as before. "Now playing" is never kept.
+- **Whose it is** (Q16-3): the store it goes to is that of whoever is signed in as the answer comes (`DownloadModel.keepPlay` and `TVKeeper.keepPlay` write to the store open then, and it is closed as the person changes, not as a session ends). A 401 changes nobody, so it is the listener's. `PlayReporter.send` notes who that was
+  (`ServerModel.person`), and one ANSWERED after somebody else has signed in is let go, as it was. One with no answer is kept as before, the next person's or not: James's "leave it" stands, neither wider nor narrower.
+- **When it goes**: with the next song begun (its start is sent then, and the plays after the starts), or as the app comes to the front. With Navidrome still down the oldest is refused again and the rest wait.
+- **Counted twice** is possible a little more often than it was: Navidrome may have taken a play and not said so to deadwax in time. The kept sender always had that.
+
+**Left**, on App Design's later list: a notice drawn under the sign-in; Pins' new order lost on a refusal; and a removal from your library that landed unanswered and still shows as yours.
+
+**NOT verified**: seen nowhere.

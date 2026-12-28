@@ -211,6 +211,33 @@ private func facts(here: Int64 = 0, limit: StorageLimit = .gb20, free: Int64 = 1
         #expect(!PendingPlays.keeps(.nowPlaying(songID: "s")), "now playing would be stale")
     }
 
+    /// (28 Dec) A play's first send keeps it on just the answers its later sends hold it on.
+    @Test func aPlayWhoseFirstSendFailedIsKeptAsTheLaterOnesWouldBe() {
+        let server = ServerAddress(base: URL(string: "http://deadwax.test:8080")!)
+        let play = PlayReport.played(songID: "s", atMs: 1)
+        func answered(_ status: Int) -> APIFailure {
+            .answered(.init(status: status, method: "POST", path: "/navidrome/scrobble/s"))
+        }
+        // no answer: out of reach, out of time, or one the phone couldn't read
+        let none = APIFailure.NoAnswer(server: server, method: "POST", path: "/navidrome/scrobble/s", reason: "gone", device: .iPhone)
+        for failure in [APIFailure.offline(none), .timeout(none), .other("not http")] {
+            #expect(PendingPlays.keeps(play, after: failure))
+        }
+        for status in [401, 500, 502, 503, 504] {
+            #expect(PendingPlays.keeps(play, after: answered(status)), "\(status): the later send holds it")
+        }
+        for status in [400, 403, 404, 422] {
+            #expect(!PendingPlays.keeps(play, after: answered(status)), "\(status): refused, and never sent again")
+        }
+        for status in 400..<600 {
+            let later = PendingPlays.after(status: status)
+            #expect(PendingPlays.keeps(play, after: answered(status)) == (later == .held || later == .stopped), "\(status)")
+        }
+        #expect(!PendingPlays.keeps(play, after: CancellationError()) && !PendingPlays.keeps(play, after: URLError(.cancelled)))
+        #expect(!PendingPlays.keeps(.nowPlaying(songID: "s"), after: APIFailure.offline(none)), "stale")
+        #expect(!PendingPlays.keeps(.nowPlaying(songID: "s"), after: answered(401)))
+    }
+
     @Test func theLibraryRootNeverSwapsUnderAFinger() {
         var root = LibraryRoot()
         #expect(root.look(online: false, onScreen: true) == .downloaded, "offline at launch: Downloaded")

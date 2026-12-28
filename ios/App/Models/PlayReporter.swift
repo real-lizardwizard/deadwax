@@ -4,9 +4,9 @@ import Foundation
 /// Plays told to Navidrome (D6): one listen at a time, kept by Core's ListenTracker - "now playing" once a listen is
 /// heard, a play once it crosses the rule (a song longer than 30 s, heard for half of it or 4 minutes, whichever is
 /// less) - each sent to deadwax's scrobble route, a play with its `time` (the moment its listen began). The music never
-/// waits on a send. A play that can't be sent - deadwax not reachable, or no answer - is kept (`keep`, the person's
-/// download store) and sent later, oldest first (phase2-downloads.md 7.6); "now playing" is never kept, it would be stale.
-/// A send deadwax answered is never sent again.
+/// waits on a send. A play that can't be sent - deadwax not reachable, no answer, or one the later send would hold on as
+/// well (a sign-in ended, Navidrome down: Core's PendingPlays) - is kept (`keep`, the person's download store) and sent
+/// later, oldest first (phase2-downloads.md 7.6); "now playing" is never kept, it would be stale.
 ///
 /// The model tells it: `newListen` at every song change it made (and a restart, a queue put back from where it was
 /// left), `join` when the engine ran into the next song by itself, `seeked` at every seek and retry, `began` when the
@@ -87,13 +87,16 @@ final class PlayReporter {
             return
         }
         let request = client.request(Routes.scrobble, path: ["song_id": report.songID], query: report.query)
+        let listener = server.person
         Task {
             do {
                 _ = try await client.answer(request)
-            } catch let failure as APIFailure where failure.answer == nil && !APIFailure.isCancellation(failure) {
-                kept(report)
             } catch {
-                // answered (a refusal is never sent again), or called off
+                guard PendingPlays.keeps(report, after: error) else { return }
+                // `keep` puts it in the store of whoever is signed in now: an answer that comes after somebody else has
+                // signed in lets it go, as it did, rather than count it as theirs
+                if (error as? APIFailure)?.answer != nil, listener != server.person { return }
+                kept(report)
             }
         }
     }
