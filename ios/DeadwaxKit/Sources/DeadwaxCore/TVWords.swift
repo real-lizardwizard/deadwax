@@ -90,6 +90,13 @@ public enum TVWords {
     public static let cancel = "Cancel"
     public static let eqOff = "Off on the Apple TV"
     public static let eqNone = "There is no EQ on the Apple TV. What you set on your other devices doesn't change what it plays."
+    /// The Top Shelf's switch (TVHomeScreenRow).
+    public static let homeScreen = "Recently played on the Home Screen"
+    public static let homeScreenSays = "Shows the albums you played last above deadwax in the Home Screen's top row. "
+        + "Anyone using this Apple TV can see them."
+    public static let homeScreenKept = "This is kept on this Apple TV, whoever is signed in."
+    public static let on = "On"
+    public static let off = "Off"
     public static let app = "deadwax for Apple TV"
     public static let appSays = "This app's own version, and its build after it."
     public static let serverSays = "The deadwax this Apple TV plays from."

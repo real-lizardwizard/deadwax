@@ -4,17 +4,18 @@ import SwiftUI
 
 /// Settings (T5, tvSettings.dc.html): who is signed in and where, how songs sound, and what this is - rows at the left, and at
 /// the right what the row under the remote is. Every row is a stop, so a fact's words can be read; Select does something on
-/// three of them. Nothing of deadwax's is managed from here, and nothing is asked just to fill a row.
+/// four of them. Nothing of deadwax's is managed from here, and nothing is asked just to fill a row.
 struct TVSettings: View {
     @Environment(ServerModel.self) private var server
     @Environment(PlayerModel.self) private var player
+    @Environment(TVTopShelf.self) private var shelf
     @Environment(AppNavigation.self) private var navigation
     @FocusState private var on: TVSettingsLines.Row?
 
     var body: some View {
         let you = YouLines(me: server.me, failure: server.meFailure, asking: server.askingMe, access: server.access)
-        let lines = TVSettingsLines(me: server.me, you: you, signOut: server.signOutRow, normalization: player.normalization,
-                                    app: Self.app)
+        let lines = TVSettingsLines(me: server.me, you: you, homeScreen: shelf.shown, signOut: server.signOutRow,
+                                    normalization: player.normalization, app: Self.app)
         HStack(alignment: .top, spacing: TVLook.settingsGap) {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(TVSettingsLines.Group.allCases, id: \.self) { (group: TVSettingsLines.Group) in
@@ -66,6 +67,9 @@ struct TVSettings: View {
     private func press(_ row: TVSettingsLines.Row) {
         switch row {
         case .address: server.changeAddress()
+        case .homeScreen:
+            shelf.show(!shelf.shown)
+            Notice.announce(shelf.shown ? TVWords.on : TVWords.off)
         case .signOut: if !server.signOutRow.busy { navigation.signingOut = true }
         case .normalization:
             player.normalization = TVSettingsLines.after(player.normalization)

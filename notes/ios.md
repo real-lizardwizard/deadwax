@@ -47304,7 +47304,7 @@ first playlist, to Cancel and back again as one stage takes another's place; and
 What was played last, over deadwax's icon on the Home Screen, for an app in its top row. James said to build it on 27 Dec, and with it to change
 the project, its checker and ios/Config for this alone. The start note, the trace and the rulings: deadwax-plans/tvos-topshelf-start-note.md,
 tvos-topshelf-trace.md and tvos-topshelf-answers.md; the drawing is tvTopShelf.dc.html. Slice A: the row, and a press that opens an
-album. **Playing from the Home Screen is not built** (ruling 23), nor any switch (ruling 19).
+album. **Playing from the Home Screen is not built** (ruling 23), nor was any switch (ruling 19), until "The Apple TV, the Home Screen's switch" below.
 
 - **The extension knows a list and nothing else** (ruling 14). ios/TVShelf/ContentProvider.swift reads `shelf.json` and gives tvOS one row of
   square items. No session, address or person's name, and it asks nothing of anyone. Its whole code is that file and TopShelf.swift.
@@ -47415,3 +47415,20 @@ and buttons.
 
 **NOT verified**: nothing here has been seen on an Apple TV (docs/ios.md, checks 1605-1616). Least sure: where the remote goes as tvOS's
 keyboard closes; and whether it finds New Playlist… on its way between the bar and the covers.
+
+## The Apple TV, the Home Screen's switch (27 Dec)
+
+Settings' **Recently Played on the Home Screen**, on until it is turned off. T8 had none (its ruling 19); App Design amended that for its queue
+of 27 Dec, since the row shows what somebody plays to anyone in the room. No drawing: it is a row as Normalization's is.
+
+- **One gate** (TVTopShelf.swift). A list is only ever written by `put`, which stops first at `shown`; turning it off is `remove`, which takes
+  the list and its covers away, puts aside the one being written and tells tvOS. A launch with it off removes too, whatever was left.
+- **On puts it back at once** of what Home holds, by the rule there was: somebody in the app. What was played meanwhile is there once
+  deadwax is left, Home being asked again then for a play counted since (`left`), which it isn't while the row is off.
+- **The Apple TV's own** (`TVHomeScreenRow`, in its defaults, in words as the phone's Autoplay is): the Home Screen is everybody's, so signing
+  out, or somebody else signing in, leaves it as it was. It says so beside the row.
+- **In the You group**, between Change Address and Sign Out, a press turning it over and VoiceOver told "On" or "Off". By the drawings'
+  numbers Settings is then 1,000 of the screen's 1,080 points high; one row more would need it to scroll.
+- TVTopShelf is observed now, for Settings alone, all but `shown` left out of it.
+
+**NOT verified**: nothing here has been seen on an Apple TV (docs/ios.md, checks 1617-1620). Least sure: that the last row clears the screen's foot.

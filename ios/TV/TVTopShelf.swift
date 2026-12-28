@@ -1,4 +1,5 @@
 import DeadwaxCore
+import Observation
 import TVServices
 import UIKit
 
@@ -8,23 +9,29 @@ import UIKit
 /// It is written of what Home was answered, and nothing is asked for it but the covers it hasn't yet - and, as deadwax leaves the
 /// front with a play counted since Home last asked, that ask once more. Whole or not at all: anything failing leaves what is there.
 ///
+/// None is written while it is turned off in Settings (`shown`), and turning it off takes away the one there is.
+///
 /// There is one only while somebody is in the app: gone as they go, before anything of whoever comes next. `whenPersonChanges`
 /// says most of it in the same call; a session that ended, and a launch that finds nobody, are read off the server.
 @MainActor
+@Observable
 final class TVTopShelf {
+    /// Settings' switch: the Apple TV's own, whoever is signed in (TVHomeScreenRow).
+    private(set) var shown = TVHomeScreenRow.read(UserDefaults.standard.string(forKey: TVHomeScreenRow.storageKey))
+
     private let server: ServerModel
     private let reachability: Reachability
     /// Nil unless deadwax is signed with the group: then nothing is ever written.
     private let folder: TopShelfFolder?
-    private var home: TVHomeModel?
+    @ObservationIgnored private var home: TVHomeModel?
     /// Only the newest list is written, and none made for the person before.
-    private var turn = 0
-    private var writing: Task<Void, Never>?
+    @ObservationIgnored private var turn = 0
+    @ObservationIgnored private var writing: Task<Void, Never>?
     /// What is being written, and the covers that have come: there for the next list when a newer answer puts this one aside.
-    private var making: [TopShelf.Wanted] = []
-    private var come: [String: Data] = [:]
+    @ObservationIgnored private var making: [TopShelf.Wanted] = []
+    @ObservationIgnored private var come: [String: Data] = [:]
     /// The covers deadwax says there are none of, not asked for again this run.
-    private var blank: Set<String> = []
+    @ObservationIgnored private var blank: Set<String> = []
 
     /// Made straight after the server, so that nothing of the person's outlives this as they go.
     init(server: ServerModel, reachability: Reachability) {
@@ -34,7 +41,7 @@ final class TVTopShelf {
             .map { (group: URL) -> TopShelfFolder in TopShelfFolder(group: group) }
         server.whenPersonChanges { [weak self] in self?.remove() }
         watch()
-        if !inTheApp { remove() }
+        if !shown || !inTheApp { remove() }
     }
 
     func follow(_ home: TVHomeModel) {
@@ -42,10 +49,17 @@ final class TVTopShelf {
         home.answered = { [weak self] albums in self?.put(albums) }
     }
 
+    /// Turned on or off in Settings. On, it is made at once of what Home holds, where somebody is in the app.
+    func show(_ on: Bool) {
+        shown = on
+        UserDefaults.standard.set(TVHomeScreenRow.stored(on), forKey: TVHomeScreenRow.storageKey)
+        if on { put(home?.played ?? []) } else { remove() }
+    }
+
     /// deadwax has left the front: one ask, where a play has been counted since the last, and a list being written is finished -
     /// held awake for as long as tvOS gives.
     func left() {
-        guard folder != nil, let home, inTheApp else { return }
+        guard folder != nil, shown, let home, inTheApp else { return }
         let asks = home.playedSince && reachability.online
         guard asks || writing != nil else { return }
         let hold = BackgroundHold(named: "Top Shelf")
@@ -96,7 +110,7 @@ final class TVTopShelf {
     // MARK: the list
 
     private func put(_ played: [IndexAlbum]) {
-        guard let folder, inTheApp, let client = server.client else { return }
+        guard let folder, shown, inTheApp, let client = server.client else { return }
         let wanted = TopShelf.wanted(played)
         guard !wanted.isEmpty else {
             remove()

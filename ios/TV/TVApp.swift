@@ -97,6 +97,7 @@ struct DeadwaxTVApp: App {
                 .environment(pins)
                 .environment(home)
                 .environment(history)
+                .environment(shelf)
                 .environment(lyrics)
                 .environment(navigation)
                 .environment(reachability)

@@ -107,11 +107,12 @@ be done with it opens beside it: a song's **Add to Queue**, **Add to a Playlist�
 **Remove**, and one in **History** the two that add. **Add to a Playlist…** lists your playlists there, the one changed last
 first: press one and the songs are added at its end, and where some are in it already it asks first. **New Playlist…**, over the first of
 them, makes one with the songs in it. **Settings** says who is signed in and where, has **Change Address**, **Sign Out** and
-**Normalization**, and says what each row is beside it. It opens with
+**Normalization**, can turn off the Home Screen's row (below), and says what each row is beside it. It opens with
 what you last played on your phone, your Mac or the web, paused where you left it, and they pick up what you played on it.
 Opening an album on it leaves the album's New mark as it was. With deadwax in the top row of the Apple TV's Home Screen, the
 **Top Shelf** above it is your **Recently Played**, twelve covers at most: press one and deadwax opens on that album. It is there for
-anyone in the room, only while you are signed in, and playing from it isn't built. It comes by TestFlight: its first build, on 25 Dec, was one plain
+anyone in the room, only while you are signed in, and playing from it isn't built. **Recently Played on the Home Screen** in its Settings turns
+the row off, and on again. It comes by TestFlight: its first build, on 25 Dec, was one plain
 screen that signs in and plays. **Nobody has said it runs yet**: the checks of [that build](#the-apple-tvs-first-build-1384-1400), of [its own
 screens](#the-apple-tvs-own-screens-1401-1418), of [its artists](#the-apple-tvs-artists-1419-1427), of [its
 Home](#the-apple-tvs-home-1428-1435), of [its Now Playing](#the-apple-tvs-now-playing-1436-1450), of [its
@@ -123,7 +124,8 @@ list](#the-apple-tvs-letters-1528-1535), of [its Info](#the-apple-tvs-info-1536-
 press](#the-apple-tvs-long-press-1545-1559), of [the same in its
 Queue](#the-apple-tvs-long-press-in-the-queue-1560-1566), of [the decades over a list by
 year](#the-apple-tvs-decades-1567-1571), of [adding to a playlist](#the-apple-tvs-add-to-a-playlist-1572-1586), of [the Top
-Shelf](#the-apple-tvs-top-shelf-1587-1602) and of [making a playlist](#the-apple-tvs-new-playlist-1605-1616) say what to look for.
+Shelf](#the-apple-tvs-top-shelf-1587-1602), of [making a playlist](#the-apple-tvs-new-playlist-1605-1616) and of [the Home Screen's
+switch](#the-apple-tvs-home-screen-switch-1617-1620) say what to look for.
 
 The app talks only to deadwax, never to Navidrome, through deadwax's own routes, so the phone never
 needs the Navidrome account deadwax itself uses. With logins on, you sign in with your own Navidrome
@@ -14110,8 +14112,8 @@ space only to an app there. If an update of deadwax ever hangs with it in the to
   opens on its page and says it can't be reached, as it does from anywhere else.
 - **1599 It may go by itself.** **Not done yet - nobody has seen this.** tvOS may throw the row away to make room while deadwax isn't open, and shows deadwax's own
   picture until you open it again. Say if you see that, and how often.
-- **1600 Anyone can see it.** It is on the Home Screen, for whoever is in the room, signed in or not. There is no switch for it: say if you
-  want one.
+- **1600 Anyone can see it.** It is on the Home Screen, for whoever is in the room, signed in or not. From the build of 1617 there is a
+  switch for it in Settings.
 - **1601 The iPhone is as it was.** (Green Anole, then Ethan's phone, or "not done yet".) **Not done yet - nobody has seen this.** None of the
   iPhone's screens was changed for this, only the project all three are built from and the code they share, which has a part the iPhone
   doesn't use. After its next build: it opens signed in, your
@@ -14167,6 +14169,20 @@ really made; delete the ones made for trying it out on your phone, your Mac or t
 - **1616 A create that fails.** (Only if it comes up.) **Not done yet - nobody has seen this.** Press **Create** and go Back while it says "Creating…",
   with deadwax just gone: some seconds later whatever page you are on says "Couldn't make", the name, and why. If you had stayed, why is under the
   field, the name is still in it, and the remote is on Create.
+
+#### The Apple TV's Home Screen switch (1617-1620)
+
+deadwax for Apple TV from the build whose **Settings** has **Recently Played on the Home Screen**, with any deadwax 3.0 or later. **Not verified
+anywhere yet, and nobody has seen any of it.** deadwax has to be in the Home Screen's top row, as for 1587.
+
+- **1617 It is there, and on.** **Not done yet - nobody has seen this.** In **Settings**, under Change Address: **Recently Played on the Home Screen**, and **On** at
+  the right. With the remote on it, what it does is said beside the rows. Every row of Settings fits on the screen, **Sound Out** the last.
+- **1618 Off.** **Not done yet - nobody has seen this.** Press it: **Off**. Go to the Home Screen: the row is gone, and deadwax's own picture is in its
+  place. Play an album, and come back to the Home Screen a while later: still the picture.
+- **1619 On again.** **Not done yet - nobody has seen this.** Press it again, and go to the Home Screen: within a few seconds the row is back, with what you played
+  while it was off.
+- **1620 It is the Apple TV's.** **Not done yet - nobody has seen this.** Turned off it stays off when deadwax is closed and opened again, and after you sign out and in, or
+  somebody else does. It changes nothing on your phone, nor what Home shows in deadwax itself.
 
 ## What it can't do yet
 

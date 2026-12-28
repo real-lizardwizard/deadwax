@@ -7,23 +7,23 @@ import Testing
     private static let ada = Me(user: "ada", admin: false, auth: "on", version: "3.0.19", permissions: [])
     private static let shared = Me(user: "local", admin: true, auth: "off", version: "3.0.19")
 
-    private func lines(_ me: Me?, failed: Bool = false, signOut: SignOutRow = SignOutRow(),
+    private func lines(_ me: Me?, failed: Bool = false, homeScreen: Bool = true, signOut: SignOutRow = SignOutRow(),
                        normalization: Normalization = .auto) -> TVSettingsLines {
         let access = me.map(Access.init(me:)) ?? Access(user: "", permissions: [], on: false, unverified: false, admin: false)
-        return TVSettingsLines(me: me, you: YouLines(me: me, failed: failed, access: access), signOut: signOut,
+        return TVSettingsLines(me: me, you: YouLines(me: me, failed: failed, access: access), homeScreen: homeScreen, signOut: signOut,
                                normalization: normalization, app: "0.13 (13.1266)")
     }
 
     @Test func theThreeGroupsAreAsDrawnWithChangeAddressAlways() {
         let on = lines(Self.ada), off = lines(Self.shared)
         #expect(TVSettingsLines.Group.allCases.map(\.title) == ["You", "Sound", "About"])
-        #expect(on.rows(.you) == [.person, .address, .signOut])
+        #expect(on.rows(.you) == [.person, .address, .homeScreen, .signOut])
         //? with logins off there's nobody to sign out, and Change Address is the one way to another deadwax
-        #expect(off.rows(.you) == [.person, .address])
+        #expect(off.rows(.you) == [.person, .address, .homeScreen])
         for lines in [on, off] {
             #expect(lines.rows(.sound) == [.normalization, .gapless, .eq] && lines.rows(.about) == [.app, .server, .output])
         }
-        #expect(TVSettingsLines.Row.allCases.filter(\.presses) == [.address, .signOut, .normalization])
+        #expect(TVSettingsLines.Row.allCases.filter(\.presses) == [.address, .homeScreen, .signOut, .normalization])
     }
 
     @Test func everyRowSaysWhatItIs() {
@@ -55,6 +55,19 @@ import Testing
     @Test func changeAddressSaysWhoYouStay() {
         #expect(lines(Self.ada).line(.address).says == [AddressWords.footer(.tv), TVWords.addressKeeps])
         #expect(lines(Self.shared).line(.address).says == [AddressWords.footer(.tv)])
+    }
+
+    /// The Top Shelf's switch: on until it is turned off, and kept in words, as the phone's Autoplay is.
+    @Test func theHomeScreensRowIsOnUntilItIsTurnedOff() {
+        #expect(TVHomeScreenRow.read(nil) && TVHomeScreenRow.read("on") && TVHomeScreenRow.read("?") && !TVHomeScreenRow.read("off"))
+        #expect([true, false].allSatisfy { TVHomeScreenRow.read(TVHomeScreenRow.stored($0)) == $0 })
+        for (on, value) in [(true, "On"), (false, "Off")] {
+            let line = lines(Self.ada, homeScreen: on).line(.homeScreen)
+            #expect(line.label.titled == "Recently Played on the Home Screen" && line.value == value)
+            #expect(line.says == ["Shows the albums you played last above deadwax in the Home Screen's top row. Anyone using this Apple TV can see them.",
+                                  "This is kept on this Apple TV, whoever is signed in."])
+        }
+        #expect(TVWords.homeScreen.titled.hasPrefix(TopShelf.title))
     }
 
     @Test func normalizationGoesRoundThePhonesFour() {

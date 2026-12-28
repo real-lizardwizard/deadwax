@@ -1917,7 +1917,7 @@ def test_the_top_shelf_is_only_of_somebody_who_is_in_the_app():
     code = _flat(tv["TVTopShelf.swift"])
     #? the one rule, looked at as the app starts, at every change of the three it is made of, and as a list takes the last one's place
     assert "private var inTheApp: Bool { server.launch == .ready && server.signInOver == nil && server.me != nil }" in code
-    assert "server.whenPersonChanges { [weak self] in self?.remove() } watch() if !inTheApp { remove() }" in code
+    assert "server.whenPersonChanges { [weak self] in self?.remove() } watch() if !shown || !inTheApp { remove() }" in code
     watch = code[code.index("func watch()"):code.index("func remove()")]
     assert all(f"_ = server.{name}" in watch for name in ("launch", "me", "signInOver")) and "if !self.inTheApp { self.remove() }" in watch
     assert "self.put(played) } self.watch()" in watch
@@ -1934,7 +1934,7 @@ def test_the_top_shelf_is_only_of_somebody_who_is_in_the_app():
     #? it asks for covers, and Home's own ask as the app is left - nothing else, and says nothing to any log
     assert re.findall(r"client\.(\w+)\(", code) == ["cover"] and code.count("home.ask()") == 1
     left = code[code.index("func left()"):code.index("private var inTheApp")]
-    assert "guard folder != nil, let home, inTheApp else { return } let asks = home.playedSince && reachability.online" in left
+    assert "guard folder != nil, shown, let home, inTheApp else { return } let asks = home.playedSince && reachability.online" in left
     #? (the review) a list being written is finished under the same hold, asked for or not, and the hold always ends
     assert left.endswith("guard asks || writing != nil else { return } let hold = BackgroundHold(named: \" \") Task { if asks "
                          "{ await home.ask() } while let now = writing { await now.value } hold.end() } } "), left
@@ -1946,6 +1946,28 @@ def test_the_top_shelf_is_only_of_somebody_who_is_in_the_app():
     assert "else if self.folder?.read() == nil, let played = self.home?.played, !played.isEmpty { self.put(played) }" in watch
     assert not re.search(r"\bprint\(|Logger|os_log|EngineLog", code)
     assert _flat(tv["TVScreen.swift"]).count("shelf.left()") == 1
+
+
+def test_nothing_is_written_for_the_home_screen_while_its_row_is_off():
+    """(App Design, 27 Dec: amends ruling 19) The one way to a list is `put`, which stops first at the switch; and off takes away the one
+    there is, and whatever is being written of the next."""
+    code = _flat(tv_code()["TVTopShelf.swift"])
+    put = code[code.index("func put("):]
+    assert put.startswith("func put(_ played: [IndexAlbum]) { guard let folder, shown, inTheApp, let client = server.client else { return }")
+    assert code.count(".write(") == 1 == put.count("folder.write(")
+    assert code.count("writing = Task") == 1 == put.count("writing = Task")
+    assert ("func show(_ on: Bool) { shown = on UserDefaults.standard.set(TVHomeScreenRow.stored(on), forKey: TVHomeScreenRow.storageKey) "
+            "if on { put(home?.played ?? []) } else { remove() } }") in code
+    assert code.count("shown = ") == 2, "kept, and turned"
+    gone = code[code.index("func remove()"):code.index("func put(")]
+    assert "folder.remove() if drawn { TVTopShelfContentProvider.topShelfContentDidChange() }" in gone and "shown" not in gone
+    #? as deadwax leaves the front nothing is asked for a row there isn't
+    assert "guard folder != nil, shown," in code[code.index("func left()"):]
+    settings = struct("TVSettings")
+    assert "case .homeScreen: shelf.show(!shelf.shown) Notice.announce(shelf.shown ? TVWords.on : TVWords.off)" in settings
+    assert set(re.findall(r"\bshelf\.(\w+)", settings)) == {"show", "shown"}
+    #? the TV's, not the person's: nothing that hears of another touches it
+    assert "storageKey" not in "".join(text for name, text in tv_code().items() if name != "TVTopShelf.swift")
 
 
 def test_an_album_pressed_on_the_top_shelf_is_opened_and_plays_nothing():

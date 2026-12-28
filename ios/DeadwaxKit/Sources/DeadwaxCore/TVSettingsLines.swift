@@ -1,7 +1,7 @@
 import Foundation
 
 /// The Apple TV's Settings (T5, tvSettings.dc.html): three groups of rows, and beside them what the row under the remote is.
-/// Every row is a stop, so that a fact's words can be read too; three of them do something on Select. The words are the
+/// Every row is a stop, so that a fact's words can be read too; four of them do something on Select. The words are the
 /// phone's where it has them; TVWords has the TV's own.
 public struct TVSettingsLines: Sendable, Equatable {
     public enum Group: Sendable, CaseIterable {
@@ -17,12 +17,12 @@ public struct TVSettingsLines: Sendable, Equatable {
     }
 
     public enum Row: Sendable, Hashable, CaseIterable {
-        case person, address, signOut
+        case person, address, homeScreen, signOut
         case normalization, gapless, eq
         case app, server, output
 
         /// Select does something on it. On a fact it does nothing.
-        public var presses: Bool { self == .address || self == .signOut || self == .normalization }
+        public var presses: Bool { self == .address || self == .homeScreen || self == .signOut || self == .normalization }
     }
 
     /// A row's own words, and what is said beside it, the first of it first.
@@ -33,14 +33,17 @@ public struct TVSettingsLines: Sendable, Equatable {
     }
 
     private let you: YouLines
+    private let homeScreen: Bool
     private let shared: String?
     private let signingOut: SignOutRow
     private let normalization: Normalization
     private let app: String
 
-    /// `me` what deadwax last answered, `app` this app's version and build (YouWords.app).
-    public init(me: Me?, you: YouLines, signOut: SignOutRow, normalization: Normalization, app: String) {
+    /// `me` what deadwax last answered, `homeScreen` whether the Top Shelf has its row (TVHomeScreenRow), `app` this app's version and
+    /// build (YouWords.app).
+    public init(me: Me?, you: YouLines, homeScreen: Bool, signOut: SignOutRow, normalization: Normalization, app: String) {
         self.you = you
+        self.homeScreen = homeScreen
         shared = me.flatMap { $0.loginsOn ? nil : CheckReport.shared($0) }
         signingOut = signOut
         self.normalization = normalization
@@ -51,7 +54,7 @@ public struct TVSettingsLines: Sendable, Equatable {
     /// deadwax, or to this one where it has moved to.
     public func rows(_ group: Group) -> [Row] {
         switch group {
-        case .you: return you.account ? [.person, .address, .signOut] : [.person, .address]
+        case .you: return [.person, .address, .homeScreen] + (you.account ? [.signOut] : [])
         case .sound: return [.normalization, .gapless, .eq]
         case .about: return [.app, .server, .output]
         }
@@ -65,6 +68,8 @@ public struct TVSettingsLines: Sendable, Equatable {
                         says: [you.unverified, you.account ? SettingsWords.kept(.tv) : shared].compactMap { $0 })
         case .address:
             return Line(label: YouWords.changeAddress, value: "", says: [AddressWords.footer(.tv)] + (you.account ? [TVWords.addressKeeps] : []))
+        case .homeScreen:
+            return Line(label: TVWords.homeScreen, value: homeScreen ? TVWords.on : TVWords.off, says: [TVWords.homeScreenSays, TVWords.homeScreenKept])
         case .signOut:
             return Line(label: signingOut.label, value: "", says: [SignOutRow.footnote(user: you.name)])
         case .normalization:
@@ -94,6 +99,18 @@ public struct TVSettingsLines: Sendable, Equatable {
         guard let at = all.firstIndex(of: choice) else { return .default }
         return all[(at + 1) % all.count]
     }
+}
+
+/// Whether the Home Screen has Recently Played above deadwax (T8; TVTopShelf): the Apple TV's own, whoever is signed in, and on until
+/// it is turned off there.
+public enum TVHomeScreenRow {
+    /// Where the Apple TV keeps it, in UserDefaults.
+    public static let storageKey = "deadwax-tv-home-screen"
+
+    /// What was stored: "off" is off, and anything else - nothing, before it was ever turned - is on.
+    public static func read(_ stored: String?) -> Bool { stored != "off" }
+
+    public static func stored(_ on: Bool) -> String { on ? "on" : "off" }
 }
 
 /// One press of Sign In on the Apple TV, which has no Check of its own (T5, App Design's rule): the address is checked first,
