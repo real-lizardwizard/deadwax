@@ -3802,8 +3802,9 @@ guide](library.md#lyrics) has how), read through Navidrome, as the web app shows
 **Downloaded songs keep their lyrics**, so they show offline too. A song downloaded before app 0.4
 gets its lyrics the next time the app opens with deadwax in reach. Lyrics changed on deadwax (**Get
 Lyrics**, or re-timed) reach a downloaded song the next time it plays with deadwax in reach. Offline,
-for a song with none kept, **Lyrics** is dimmed: "Lyrics - not on this phone". Removing a download
-removes its lyrics.
+for a song with none kept, **Lyrics** is dimmed: "Lyrics - not on this phone". On the Mac, with the
+side panel already on Lyrics, the panel says "Lyrics - not on this Mac", and shows them once deadwax is
+back. Removing a download removes its lyrics.
 
 **With VoiceOver**, each line says its words, its time ("1:23", and "now" on the line being sung) and
 "Plays from here."; a double tap plays from it. The rotor's Actions have "Go to the line being sung".
@@ -14114,6 +14115,20 @@ space only to an app there. If an update of deadwax ever hangs with it in the to
   doesn't use. After its next build: it opens signed in, your
   downloads are there, and a song plays.
 - **1602 The Mac is as it was.** **Not done yet - nobody has seen this.** The same after its next build: it opens signed in, and a song plays.
+
+#### The Mac's Lyrics with deadwax out of reach (1603-1604)
+
+deadwax for Mac from the build after 1286, with any deadwax 2.1.5 or later. **Not verified anywhere yet.** Until now the side panel's
+Lyrics showed a wheel turning, for as long as deadwax was out of reach, for a song with no lyrics kept on the Mac - though nothing was
+being asked. The iPhone and the Apple TV never did: the iPhone shows the cover there, and the Apple TV says it couldn't load them.
+
+- **1603 It says so.** **Not done yet - nobody has seen this.** On the Mac, play a song from an album that isn't downloaded, pause it, and quit deadwax. Turn
+  the Mac's Wi-Fi off (and unplug its network cable, if it has one), open deadwax and press ⌥⌘L: under the song's name the panel says "Lyrics - not
+  on this Mac", with no wheel. Turn Wi-Fi on again: within a few seconds the lyrics are there, or "No lyrics for this song.", with
+  nothing pressed.
+- **1604 The rest is as it was.** **Not done yet - nobody has seen this.** On the Mac with deadwax in reach, a song's lyrics come and follow it, a song with
+  none says "No lyrics for this song.", and a downloaded album's songs show their lyrics with Wi-Fi off. On the iPhone, lyrics on
+  and in Airplane Mode, a song with none kept shows its cover.
 
 ## What it can't do yet
 

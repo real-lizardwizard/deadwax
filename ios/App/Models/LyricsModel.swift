@@ -99,12 +99,13 @@ final class LyricsModel {
     /// What is known of the song playing's lyrics (2.7) - offline with none kept, "not on this phone".
     var have: LyricsHave { Lyrics.have(shown, online: reachability.online) }
 
-    /// What the lyrics' place shows (4.2) - for a song the model hasn't heard of yet, its ask as good as on its way.
+    /// What the lyrics' place shows (4.2) - for a song the model hasn't heard of yet, its ask as good as on its way
+    /// while deadwax can be reached.
     var face: Lyrics.Face {
         guard let id = player.current?.track.id, id == song else {
-            return Lyrics.face(shown, asking: true, failure: nil)
+            return Lyrics.face(shown, online: reachability.online, asking: true, failure: nil)
         }
-        return Lyrics.face(lyrics, asking: asking, failure: failure)
+        return Lyrics.face(lyrics, online: reachability.online, asking: asking, failure: failure)
     }
 
     // MARK: actions

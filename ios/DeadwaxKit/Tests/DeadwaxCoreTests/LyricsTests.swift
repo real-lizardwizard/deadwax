@@ -303,17 +303,29 @@ private func have(_ raw: String) throws -> LyricsHave {
         let server = ServerAddress(base: URL(string: "http://deadwax.test:8080")!)
         let offline = APIFailure.offline(.init(server: server, method: "GET", path: path, reason: "The Internet connection appears to be offline.", device: .iPhone))
         let plain = SongLyrics(synced: false, lines: [LyricLine(time: nil, text: "One")])
-        #expect(Lyrics.face(nil, asking: true, failure: nil) == .loading)
-        #expect(Lyrics.face(nil, asking: false, failure: nil) == .loading)
+        #expect(Lyrics.face(nil, online: true, asking: true, failure: nil) == .loading)
+        #expect(Lyrics.face(nil, online: true, asking: false, failure: nil) == .loading)
         // the failure once the ask is over - and Try again only for what trying again could mend
-        #expect(Lyrics.face(nil, asking: true, failure: down) == .loading)
-        #expect(Lyrics.face(nil, asking: false, failure: down) == .failed(tryAgain: true))
-        #expect(Lyrics.face(nil, asking: false, failure: gone) == .failed(tryAgain: false))
-        #expect(Lyrics.face(nil, asking: false, failure: offline) == .failed(tryAgain: true))
+        #expect(Lyrics.face(nil, online: true, asking: true, failure: down) == .loading)
+        #expect(Lyrics.face(nil, online: true, asking: false, failure: down) == .failed(tryAgain: true))
+        #expect(Lyrics.face(nil, online: true, asking: false, failure: gone) == .failed(tryAgain: false))
+        #expect(Lyrics.face(nil, online: true, asking: false, failure: offline) == .failed(tryAgain: true))
         // an answer in hand is drawn over a failure: a revalidation that failed is no news
-        #expect(Lyrics.face(some, asking: false, failure: down) == .synced)
-        #expect(Lyrics.face(plain, asking: true, failure: nil) == .plain)
-        #expect(Lyrics.face(none, asking: false, failure: nil) == .cover)
+        #expect(Lyrics.face(some, online: true, asking: false, failure: down) == .synced)
+        #expect(Lyrics.face(plain, online: true, asking: true, failure: nil) == .plain)
+        #expect(Lyrics.face(none, online: true, asking: false, failure: nil) == .cover)
+        // (27 Dec) out of reach with none in hand nothing is asked: no spinner, and no Try again that asks nothing - the
+        // face `shows` has, so that the Mac's panel says "Lyrics - not on this Mac"
+        for asking in [true, false] {
+            for failure in [nil, down, gone, offline] as [(any Error)?] {
+                #expect(Lyrics.face(nil, online: false, asking: asking, failure: failure) == .cover)
+                #expect(Lyrics.face(some, online: false, asking: asking, failure: failure) == .synced)
+                #expect(Lyrics.face(plain, online: false, asking: asking, failure: failure) == .plain)
+                #expect(Lyrics.face(none, online: false, asking: asking, failure: failure) == .cover)
+            }
+        }
+        #expect(!Lyrics.shows(Lyrics.have(nil, online: false), on: true))
+        #expect(LyricsWords.label(Lyrics.have(nil, online: false), device: .mac) == "Lyrics - not on this Mac")
         // and a gone song is said in the song's words, never the server's
         let said = ErrorWords.of(gone, gone: LyricsWords.songGone, failed: LyricsWords.failed, retry: true).said
         #expect(said == LyricsWords.songGone)
@@ -327,7 +339,7 @@ private func have(_ raw: String) throws -> LyricsHave {
         let old = APIFailure.answered(.init(status: 404, method: "GET", path: path, detail: "Not Found"))
         let said = Lyrics.failure(old)
         #expect(ErrorWords.kind(of: said) == .other)
-        #expect(Lyrics.face(nil, asking: false, failure: said) == .failed(tryAgain: true))
+        #expect(Lyrics.face(nil, online: true, asking: false, failure: said) == .failed(tryAgain: true))
         #expect(ErrorWords.of(said, gone: LyricsWords.songGone, failed: LyricsWords.failed, retry: true).text == LyricsWords.failed)
         // whoever runs deadwax is told why, folded away
         let detail = ErrorWords.of(said, admin: true, gone: LyricsWords.songGone, failed: LyricsWords.failed, retry: true).detail

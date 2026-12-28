@@ -358,13 +358,17 @@ extension Lyrics {
         case synced
         /// plain lines under the note, nothing lit, nothing moving on its own
         case plain
-        /// none for this song: the cover
+        /// none for this song, or none kept here while deadwax is out of reach (`have` says which): the cover - on the
+        /// Mac, whose panel has none, its words
         case cover
     }
 
     /// What the lyrics' place shows for the song's answer in hand, an ask on its way, and the last ask's failure (nil
     /// when it didn't fail). An answer in hand is drawn over a failure - a revalidation that failed is no news.
-    public static func face(_ lyrics: SongLyrics?, asking: Bool, failure: (any Error)?) -> Face {
+    /// (27 Dec) With none in hand and deadwax out of reach nothing is asked, so nothing is on its way: never the spinner,
+    /// nor a failure whose Try again asks nothing - as `shows` has it.
+    public static func face(_ lyrics: SongLyrics?, online: Bool, asking: Bool, failure: (any Error)?) -> Face {
+        if have(lyrics, online: online) == .notKept { return .cover }
         if let lyrics {
             if lyrics.lines.isEmpty { return .cover }
             return lyrics.synced ? .synced : .plain

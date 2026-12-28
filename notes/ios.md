@@ -47360,3 +47360,19 @@ not the one sent, but one made from the same archive, by the same options, a min
 **NOT verified**: nothing here has been seen on an Apple TV (docs/ios.md, checks 1587-1602). Least sure: that the first signed export can make
 the group, the App ID and the profiles by itself, and that it keeps the group from an archive signed ad hoc; and that tvOS draws a
 picture from a file in the group's folder.
+
+## The Mac's Lyrics panel out of reach (27 Dec)
+
+With no lyrics in hand and deadwax out of reach, the Mac's side panel drew its spinner for as long as that lasted. Core's `Lyrics.face`
+knew an answer, an ask and a failure, not whether deadwax can be reached: nothing in hand, nothing asked and nothing failed was
+`.loading`. The panel's own words for it ("Lyrics - not on this Mac", R16) stood under `.cover`, which wanted an answer in hand, so they
+never showed. The common way there: deadwax opened with no network, the last queue put back, its song not downloaded.
+
+- **`Lyrics.face` is told `online`** and gives `.cover` first of all where `have` is `.notKept` - the same rule as `Lyrics.shows`. It holds
+  over an ask on its way and over a failure too: that Try again asked nothing (`LyricsModel.retry` wants reach). The panel's `.cover`
+  already says which of its two it is.
+- **The iPhone had no such fault**: Now Playing draws the face only where `Lyrics.shows`, which left the cover for `.notKept`. **Nor the Apple
+  TV**: its pane asks `reachability.online` before the face, and says "Couldn't load the lyrics." Neither's file is touched.
+- Back in reach, `LyricsModel` asks by itself, as before (`reachability.whenChanged`).
+
+**NOT verified**: not seen on a Mac (docs/ios.md, checks 1603-1604).
