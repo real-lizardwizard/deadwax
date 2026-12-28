@@ -47547,3 +47547,19 @@ and the songs are passed over as before, only slower. The web's player has the s
 
 **NOT verified**: seen nowhere, and Navidrome being down has no check, since it would ask James to stop Navidrome (Q8-9). Least sure: whether a locked iPhone, its audio stopped, gives
 the app the seconds the ask takes; the 1.5 s before the retry already needed that, and nobody has watched it either.
+
+## No line but a skip's stands over a song that plays (28 Dec)
+
+App Design's queue of 28 Dec, Q9, after Q8-13 (rulings Q9-1 to Q9-4, deadwax-plans/q9-q11-rulings.md). Stopped with its line up, a seek has the engine begin
+again paused, so it is no longer `.failed` when Play is pressed, and `playOn` takes a line away from `.failed` alone (the Apple TV's from anything:
+OfflinePlay.waits). The song then played to its end with why it had stopped over it: "Not on this phone", or the words of a failure that ended the queue.
+
+- **One rule** (Q9-1), in place of Q8-13's one condition: as a song plays, whatever line is up goes. Every one of them says the song isn't playing. The skip's
+  notice is the exception, being the next song's for its own 5 s, and its own clock takes it down (`skipNotice`).
+- **Only as playing begins, and only of the song shown** (Q9-3). The engine says its states in order on the main queue, and once it has failed, ended or been put back
+  it can't say `.playing` again but by a play, so a line set as it says so is safe. One isn't: iOS refusing the session is said in the press itself, and a `.playing` the engine
+  said of the song before may still be on its way. That happens for a row tapped in a song's last moments, the queue played afresh in the same generation. It is a song playing
+  already, or another song than the one shown, so it takes nothing.
+- On the Apple TV nothing changes: `playOn` had taken the line away already.
+
+**NOT verified**: seen nowhere (check 1638).

@@ -42,9 +42,25 @@ def test_the_ask_is_one_and_any_action_calls_it_off():
     assert PLAYER.count("musicDown.over()") == 2
     assert "case .playing: retrying = false musicDown.over()" in flat(PLAYER)
     assert "sleptSincePlay = false musicDown.over() link.resume()" in flat(member(PLAYER, "private func playOn() {"))
-    #? and its line with it, which a seek since would leave standing over a song that plays
-    assert "musicDown.over() if errorLine == NavidromeGate.musicUnavailable { errorLine = nil }" in flat(PLAYER)
     assert flat(PLAYER).count("playOn()") == 3
+
+
+def test_no_line_but_a_skips_stands_over_a_song_that_plays():
+    """Q9: a seek since it stopped has the engine paused, so Play left why it stopped up over the song. One rule for them all."""
+    changed = flat(member(PLAYER, "private func engineChanged(_ state: EngineState) {"))
+    assert ("case .playing: retrying = false musicDown.over() if was.phase != .playing, state.key == heardEntry, errorLine != nil, "
+            "errorLine != skipNotice { errorLine = nil } if let key = state.key") in changed
+    assert "let was = engineState engineState = state " in changed and changed.index(" follow() ") < changed.index("case .playing:")
+    #? the skip's is the next song's for its 5 s, and its own clock takes it down
+    assert flat(member(PLAYER, "private func showSkipped(_ words: String) {")).endswith(
+        "errorLine = words skipNotice = words Task { try? await Task.sleep(for: .seconds(PlayerWords.skipNoticeSeconds)) "
+        "guard shown == skipShown else { return } skipNotice = nil if errorLine == words { errorLine = nil } }")
+    assert len(re.findall(r"\bskipNotice = ", PLAYER)) == 2
+    #? every line there is, each said of a song that isn't playing: a new one has to be so too, or be let through here as the skip's is
+    assert sorted(re.findall(r"errorLine = (?!nil)([^}\n]+?)\s*(?:\}|\n)", PLAYER)) == sorted([
+        "DownloadWords.stoppedNotHere(Platform.device)", "DownloadWords.stoppedNotHere(Platform.device)", "ErrorWords.other",
+        "ErrorWords.other", "PlayerWords.words(failure)", "PlayerWords.words(failure)", "PlayerWords.words(failure)",
+        "PlayerWords.words(failure)", "line", "words"])
 
 
 def test_out_of_reach_says_its_own_words_still():

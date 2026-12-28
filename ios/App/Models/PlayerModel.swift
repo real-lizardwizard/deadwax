@@ -223,6 +223,8 @@ final class PlayerModel {
     /// album's songs is dropped if another play began meanwhile (AlbumRightClick's `clicked`).
     @ObservationIgnored private(set) var playsBegun = 0
     @ObservationIgnored private var skipShown = 0
+    /// Their words, while their 5 s run: the one line that stands over a song that plays (engineChanged).
+    @ObservationIgnored private var skipNotice: String?
     /// The entry heard as the model last followed it: the engine's key (unique across queues), nil for none.
     @ObservationIgnored private var heardEntry: Int?
     @ObservationIgnored private var heardLength: Double = 0
@@ -1117,8 +1119,9 @@ final class PlayerModel {
         case .playing:
             retrying = false
             musicDown.over()
-            // a seek since it stopped on that line leaves it standing, and it would no longer be so
-            if errorLine == NavidromeGate.musicUnavailable { errorLine = nil }
+            // why it stopped isn't so of a song that plays, and a seek since had left it up. Only as playing begins, and of the song
+            // shown: one the engine said before iOS refused another is still on its way here, and would take that line with it
+            if was.phase != .playing, state.key == heardEntry, errorLine != nil, errorLine != skipNotice { errorLine = nil }
             if let key = state.key { reporter.began(entry: key) }
         case .ended where was.phase != .ended:
             // the queue played out: the listen counted to its end, then Repeat's next time round, or the music stops
@@ -1271,15 +1274,18 @@ final class PlayerModel {
         retrying = false
     }
 
-    /// A skipped song's words in the next song's second line, for PlayerWords.skipNoticeSeconds - cleared only if
-    /// they are still what it says.
+    /// A skipped song's words in the next song's second line, for PlayerWords.skipNoticeSeconds, that song's playing or not -
+    /// cleared only if they are still what it says.
     private func showSkipped(_ words: String) {
         skipShown += 1
         let shown = skipShown
         errorLine = words
+        skipNotice = words
         Task {
             try? await Task.sleep(for: .seconds(PlayerWords.skipNoticeSeconds))
-            if shown == skipShown, errorLine == words { errorLine = nil }
+            guard shown == skipShown else { return }
+            skipNotice = nil
+            if errorLine == words { errorLine = nil }
         }
     }
 
