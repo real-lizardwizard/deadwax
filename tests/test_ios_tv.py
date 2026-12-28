@@ -1638,14 +1638,22 @@ def test_new_playlist_is_one_page_for_both_ways_to_it():
     assert not re.search(r"\bTVOpened\b|\bTVMenu\b|\bopened\b", page)
     #? the phone's two writes, each once; made with songs it goes back, with none the playlist's page takes its place
     assert ("try await model.make(name: name, playlists: playlists, player: player) if model.finished { navigation.leave(making) }") in page
-    assert ("let made = try await playlists.create(name: name, songIDs: [], picker: false).playlist "
+    assert ("let made = try await playlists.create(name: name, songIDs: [], picker: true).playlist "
             "if !navigation.leave(making, for: PlaylistRoute(made)) { player.say(PlaylistWords.made(made.name)) }") in page
     left = _flat(body(tv_code()["TVNavigation.swift"], "func leave(_ making: TVMaking, for playlist: PlaylistRoute? = nil) -> Bool"))
     assert ("guard let at = pages.lastIndex(of: .newPlaylist(making)) else { return false } if let playlist { heldPlaylists = nil "
             "pages[at] = .playlist(playlist) } else { pages.remove(at: at) } return true") in left
     #? the keyboard's Done goes to Create and makes nothing; Create's wait begins at every coming of the remote, whence it may
     assert ".onSubmit { on = .create }" in page and page.count("create()") == 2
-    assert ".onChange(of: on) { _, now in if now == .create { form.reached(at: Self.now) } }" in page
+    #? - as it is there, by the button's own face, not as it is sent, the keyboard still closing
+    assert "reached: { form.reached(at: Self.now) }) { create() }" in page and page.count("reached") == 2
+    assert ".onChange(of: focused) { _, now in if now { reached() } }" in struct("TVButtonFace")
+    #? sent to the field once, or a page back from under the keyboard would take it off Create - and off the sign-in's next field
+    assert ".task { guard !begun else { return } begun = true on = .name }" in page
+    assert ".task { guard !begun else { return } begun = true focused = first }" in struct("TVSignIn")
+    #? one that wasn't made is said even once the page is left
+    assert ("failure = error if !navigation.pages.contains(.newPlaylist(making)) { "
+            "player.say(ErrorWords.notice(TVWords.notMade(name), error, admin: server.access.seesDetail)) }") in page
     assert ("guard let name = form.send(online: reachability.online, busy: playlists.writes.busy, at: Self.now) else { return } "
             "failure = nil Task {") in page
     #? stops all, dim or not; the name kept, and why it wasn't made under the field, in the apps' words
@@ -1655,7 +1663,8 @@ def test_new_playlist_is_one_page_for_both_ways_to_it():
 
 
 def test_nothing_under_the_phones_app_is_new_playlists_on_the_tv():
-    """Ruling 14g: over the shared models as they stand."""
+    """Ruling 14g: over the shared models as they stand. That holds none of the TV's names is in them, and the picker's write as it was; that
+    nothing there changed at all is the commit's to show."""
     for name, code in app_code().items():
         assert not re.search(r"\bTVMaking\b|\bTVNewPlaylist|\bnewPlaylist\(TV", code), name
     model = body(app_code()["Models/PlaylistPickerModel.swift"], "func make(name: String, playlists: PlaylistsModel, player: PlayerModel) async throws")

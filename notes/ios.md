@@ -47394,10 +47394,14 @@ and buttons.
   another person, a press on the Top Shelf - and what it was open for with it.
 - **The writes are the phone's**: PlaylistPickerModel.make with songs, whose notice says what was made, and PlaylistsModel.create with none.
   Nothing under ios/App changed. Left while it is out, a create isn't called off: with songs the notice says so wherever you are, with
-  none "Made" and its name. One refused after you left isn't said, as it isn't on the phone.
+  none "Made" and its name; and one refused, or lost, says that (`TVWords.notMade`, the one new word), or you'd take it for made.
+- **Both creates are the picker's to PlaylistsModel** (`picker: true`; the phone's Playlists has false, its sheet being up till it is
+  answered). Here the page can be left and opened again while one is out, and with false nothing would dim: two of a name (the review).
+- **What isn't kept**: a session that ends while a create is out takes the page's name with it. The same person signs in to an empty field.
 - **The keyboard's Done makes nothing** (14c), it puts the remote on Create. The phone's Return creates; there a playlist made by mistake
   can be deleted. **Create takes no press for 0.4 s from each coming of the remote** (14h), from the keyboard, the field or Cancel alike:
-  one rule (`reached`), no way round it, and TVPlaylistRows' own number. The trace had asked for it on the field, where tvOS opens the
+  one rule (`reached`), and TVPlaylistRows' own number. It is counted from the button's own face having the remote, not from the remote
+  being sent, since that is done as the keyboard starts to close (the review). The trace had asked for it on the field, where tvOS opens the
   keyboard by itself and only a disabled field would refuse, which sends the remote off it; a second press there only opens the keyboard.
 - **The list still opens on the first playlist** (14b), New Playlist… a press up. With none, the row is alone, the remote is on it and the head
   says "No playlists yet.", so `TVWords.noPlaylists` went, and with it TVMenuFace's way of drawing a sentence.
@@ -47405,7 +47409,9 @@ and buttons.
   it is the first stop under the bar with no playlists too, and the block with Try Again wasn't touched.
 - **Made with none, the tiles may change**: `heldPlaylists` goes as the playlist's page takes this one's place, since the remote comes back
   to the word, not to a tile. Made with songs it stays: the remote comes back to what was held, which may be one of those tiles.
+- **The remote is sent to the field once** (`begun`; the review). If tvOS's keyboard has the page under it go and come back, `.task` runs again
+  and would take the remote off Create. The sign-in had the same line, and there it would go back to Name from Password: fixed with it.
 - **The Top Shelf's press closes this page's keyboard** by the line that closes Search's: it is told to whoever has it, by no name.
 
-**NOT verified**: nothing here has been seen on an Apple TV (docs/ios.md, checks 1605-1615). Least sure: where the remote goes as tvOS's
+**NOT verified**: nothing here has been seen on an Apple TV (docs/ios.md, checks 1605-1616). Least sure: where the remote goes as tvOS's
 keyboard closes; and whether it finds New Playlist… on its way between the bar and the covers.

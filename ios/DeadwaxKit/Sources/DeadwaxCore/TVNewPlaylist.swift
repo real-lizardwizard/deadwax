@@ -15,7 +15,7 @@ public struct TVNewPlaylist: Sendable, Equatable {
         name = PlaylistEdit.typed(typed, was: name, max: PlaylistRules.nameMax)
     }
 
-    /// The remote is on Create. `now`: seconds of a clock that only goes on.
+    /// The remote has come to Create, from wherever it was. `now`: seconds of a clock that only goes on.
     public mutating func reached(at now: Double) { since = now }
 
     /// `busy`: another write of a playlist is out.

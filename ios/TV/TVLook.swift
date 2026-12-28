@@ -625,11 +625,13 @@ struct TVButton: View {
     /// As wide as what it is in.
     var wide = false
     var ready = true
+    /// The remote has come to it: as it is there, which from a keyboard still closing is some while after it was sent.
+    var reached: () -> Void = {}
     let press: () -> Void
 
     var body: some View {
         Button { if ready { press() } } label: {
-            TVButtonFace(words: words, symbol: symbol, filled: filled, wide: wide)
+            TVButtonFace(words: words, symbol: symbol, filled: filled, wide: wide, reached: reached)
                 .opacity(ready ? 1 : DWPalette.off)
         }
         .buttonStyle(TVPlainStyle())
@@ -641,6 +643,7 @@ private struct TVButtonFace: View {
     let symbol: String?
     let filled: Bool
     let wide: Bool
+    let reached: () -> Void
     @Environment(\.isFocused) private var focused
 
     var body: some View {
@@ -662,6 +665,7 @@ private struct TVButtonFace: View {
             }
         }
         .tvFocus(filled ? .filled : .box)
+        .onChange(of: focused) { _, now in if now { reached() } }
     }
 }
 

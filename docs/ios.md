@@ -123,7 +123,7 @@ list](#the-apple-tvs-letters-1528-1535), of [its Info](#the-apple-tvs-info-1536-
 press](#the-apple-tvs-long-press-1545-1559), of [the same in its
 Queue](#the-apple-tvs-long-press-in-the-queue-1560-1566), of [the decades over a list by
 year](#the-apple-tvs-decades-1567-1571), of [adding to a playlist](#the-apple-tvs-add-to-a-playlist-1572-1586), of [the Top
-Shelf](#the-apple-tvs-top-shelf-1587-1602) and of [making a playlist](#the-apple-tvs-new-playlist-1605-1615) say what to look for.
+Shelf](#the-apple-tvs-top-shelf-1587-1602) and of [making a playlist](#the-apple-tvs-new-playlist-1605-1616) say what to look for.
 
 The app talks only to deadwax, never to Navidrome, through deadwax's own routes, so the phone never
 needs the Navidrome account deadwax itself uses. With logins on, you sign in with your own Navidrome
@@ -14038,7 +14038,7 @@ only a phone, the Mac or the web takes them out again: a playlist made for tryin
   still to come in the Queue hasn't got it.
 - **1573 The list.** **Not done yet - nobody has seen this.** Press it: in the same panel, "Add to a Playlist" over the song and its
   artist, then your playlists, the one changed last at the top, each with how many songs it has at the right. The remote is on
-  the first. One somebody shared with you, or one made from a file, isn't among them.
+  the first. (From the build of 1605, **New Playlist…** is over them, and the remote still on the first playlist.) One somebody shared with you, or one made from a file, isn't among them.
 - **1574 Adding a song.** **Not done yet - nobody has seen this.** Press a playlist: "Adding…" stands where its count was, for a moment, then the
   panel closes, the remote is on the song you held, and the page says "Added", the song and "to" the playlist, in its quiet colour.
   On your phone the song is the last of that playlist.
@@ -14133,14 +14133,14 @@ being asked. The iPhone and the Apple TV never did: the iPhone shows the cover t
   none says "No lyrics for this song.", and a downloaded album's songs show their lyrics with Wi-Fi off. On the iPhone, lyrics on
   and in Airplane Mode, a song with none kept shows its cover.
 
-#### The Apple TV's New Playlist (1605-1615)
+#### The Apple TV's New Playlist (1605-1616)
 
 deadwax for Apple TV from the build where **Playlists** has **New Playlist…** over its covers, with any deadwax 3.0 or later. **Not verified
 anywhere yet, and nobody has seen any of it.** There is no drawing of this page either: say if it isn't what you want. The playlists are
 really made; delete the ones made for trying it out on your phone, your Mac or the web.
 
 - **1605 It is there.** **Not done yet - nobody has seen this.** On **Playlists** the line over the covers says how many there are, then **New
-  Playlist…** in purple. Press down from the bar: is the remote on it? Down again is the first cover, and up from there is New Playlist… again.
+  Playlist…** in purple. Press down from the bar: is the remote on it? Down again is a cover, and up from the covers is New Playlist… again.
 - **1606 Its page.** **Not done yet - nobody has seen this.** Press it: a page with "New Playlist" at the top, **Name** over an empty field with the remote on
   it, a wide **Create**, dim, and **Cancel** under it.
 - **1607 Typing.** **Not done yet - nobody has seen this.** Press Select on the field: the Apple TV's keyboard, the whole screen of it. Type a name
@@ -14161,8 +14161,12 @@ really made; delete the ones made for trying it out on your phone, your Mac or t
   the field and Create is dim, a stop all the same, and a press on it does nothing. Put it back: the name is still there and Create works.
 - **1614 From the Home Screen.** **Not done yet - nobody has seen this.** With its keyboard up, press the TV button, then press an album on the Top Shelf: the album's
   page opens, with no keyboard over it, and no playlist was made.
-- **1615 With no playlists.** (Only with none of your own.) **Not done yet - nobody has seen this.** **Playlists** says "No playlists yet." with **New
-  Playlist…** over it, and **Add to a Playlist…** opens with New Playlist… alone, the remote on it.
+- **1615 With no playlists.** (Only with none of your own.) **Not done yet - nobody has seen this.** **Add to a Playlist…** opens with "No playlists yet."
+  and New Playlist… alone, the remote on it. And with none shared with you nor made from a file either, **Playlists** says "No playlists yet." with
+  **New Playlist…** over it.
+- **1616 A create that fails.** (Only if it comes up.) **Not done yet - nobody has seen this.** Press **Create** and go Back while it says "Creating…",
+  with deadwax just gone: some seconds later whatever page you are on says "Couldn't make", the name, and why. If you had stayed, why is under the
+  field, the name is still in it, and the remote is on Create.
 
 ## What it can't do yet
 

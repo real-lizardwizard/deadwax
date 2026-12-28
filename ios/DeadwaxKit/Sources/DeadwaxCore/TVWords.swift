@@ -9,6 +9,9 @@ public enum TVWords {
     public static let home = "Home"
     public static let recentlyPlayed = "Recently played"
 
+    /// New Playlist's page left before deadwax refused it, or was lost: over why, in the player's notice.
+    public static func notMade(_ name: String) -> String { "Couldn't make \(name)." }
+
     /// Under an album's artist (tvAlbum): "1980 · 10 songs · 42 min · FLAC 16/44.1" - each part there is. Until the album
     /// answers, the year its opener knew.
     public static func albumFacts(year: Int?, songs: [Song]) -> String {

@@ -24,6 +24,9 @@ struct TVSignIn: View {
     @State private var pressing = false
     /// What was found over the app, where the address isn't the model's to report on.
     @State private var overReport: CheckReport?
+    /// The remote has been sent to the first field, which is done once: this may come back from under the keyboard as if it were new, the
+    /// remote on the field after.
+    @State private var begun = false
     @FocusState private var focused: Field?
 
     private enum Field: Hashable { case address, username, password }
@@ -96,7 +99,11 @@ struct TVSignIn: View {
             asked = typed
             if let said = lines.reason { Notice.announce(said) }
         }
-        .task { focused = first }
+        .task {
+            guard !begun else { return }
+            begun = true
+            focused = first
+        }
         .onChange(of: focused) { was, _ in if was == .address { left() } }
         .onChange(of: said(lines)) { _, said in
             if let said { Notice.announce(said) }

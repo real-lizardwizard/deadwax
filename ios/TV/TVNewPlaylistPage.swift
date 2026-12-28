@@ -27,6 +27,8 @@ struct TVNewPlaylistPage: View {
     @State private var form = TVNewPlaylist()
     /// Why the last Create wasn't taken.
     @State private var failure: (any Error)?
+    /// The remote has been sent to the field, which is done once: the page may come back from under the keyboard as if it were new.
+    @State private var begun = false
     @FocusState private var on: Stop?
 
     private enum Stop { case name, create, cancel }
@@ -66,7 +68,8 @@ struct TVNewPlaylistPage: View {
                 .modifier(TVField(on: on == .name))
             said
             TVButton(words: (form.creating ? PlaylistWords.creating : PlaylistWords.create).titled, filled: true, wide: true,
-                     ready: form.creating || form.ready(online: reachability.online, busy: playlists.writes.busy)) { create() }
+                     ready: form.creating || form.ready(online: reachability.online, busy: playlists.writes.busy),
+                     reached: { form.reached(at: Self.now) }) { create() }
                 .focused($on, equals: .create)
             TVButton(words: PlaylistWords.cancel.titled, wide: true) { navigation.leave(making) }
                 .focused($on, equals: .cancel)
@@ -76,8 +79,11 @@ struct TVNewPlaylistPage: View {
         .padding(.top, TVLook.signAbove)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .defaultFocus($on, .name)
-        .task { on = .name }
-        .onChange(of: on) { _, now in if now == .create { form.reached(at: Self.now) } }
+        .task {
+            guard !begun else { return }
+            begun = true
+            on = .name
+        }
     }
 
     /// Under the field: why it wasn't made, else that deadwax is out of reach, which Reachability has said to VoiceOver. A line's room
@@ -98,7 +104,8 @@ struct TVNewPlaylistPage: View {
     }
 
     /// Made by the phone's writes, which leaving the page doesn't call off. With songs it goes back to where they were and the player
-    /// says so; with none the playlist's own page takes this one's place, or the player says so if it had been left.
+    /// says so; with none the playlist's own page takes this one's place, or the player says so if it had been left - as it does of one that wasn't
+    /// made. Both are the picker's to the model (`picker`), so nothing else is sent while one is out, nor this twice by leaving and coming back.
     private func create() {
         guard let name = form.send(online: reachability.online, busy: playlists.writes.busy, at: Self.now) else { return }
         failure = nil
@@ -109,13 +116,16 @@ struct TVNewPlaylistPage: View {
                     try await model.make(name: name, playlists: playlists, player: player)
                     if model.finished { navigation.leave(making) }
                 } else {
-                    let made = try await playlists.create(name: name, songIDs: [], picker: false).playlist
+                    let made = try await playlists.create(name: name, songIDs: [], picker: true).playlist
                     if !navigation.leave(making, for: PlaylistRoute(made)) { player.say(PlaylistWords.made(made.name)) }
                 }
             } catch is PlaylistsModel.Superseded {
                 // somebody else is signed in, and this page went with whoever was
             } catch {
                 failure = error
+                if !navigation.pages.contains(.newPlaylist(making)) {
+                    player.say(ErrorWords.notice(TVWords.notMade(name), error, admin: server.access.seesDetail))
+                }
             }
             form.answered()
         }

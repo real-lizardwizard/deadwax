@@ -54,6 +54,7 @@ import Testing
         #expect(PlaylistWords.create.titled == "Create" && PlaylistWords.creating.titled == "Creating\u{2026}")
         let pick = PlaylistPick(label: "Dummy", songs: [.init(id: "1", title: "One"), .init(id: "2", title: "Two")])
         #expect(PlaylistRules.pickLine(pick) == "Dummy \u{00B7} 2 songs")
+        #expect(TVWords.notMade("Late Night") == "Couldn't make Late Night.")
         #expect(PlaylistRules.madeWords("Late Night", pick: pick) == "Made Late Night with 2 songs")
     }
 }
