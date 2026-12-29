@@ -1060,3 +1060,17 @@ neither needed a change. **Verified**: tests/test_artists.py - `offered()` over 
 not answering, a 404, a 401, Commons), the preview and both refusals of Save through the route functions.
 **Not verified**: against a real outage of any source; what fanart.tv and TheAudioDB really answer when busy
 is assumed from the status codes alone.
+
+**An id MusicBrainz has nobody at (3.0.26).** `request_with_retries` answers a 404 as an error dict with
+`code: 404` - an answer, asked once. The artist routes read any `"error"` as an outage, so a file's artist id
+MusicBrainz no longer has (a deleted artist, a mistyped tag; a MERGED id redirects and is fine) said
+"MusicBrainz could not be reached just now" on every look, with `musicbrainz_away` true: a page that keeps what
+it had and offers Look Again got the same answer for ever, and never asked who the artist is. Now
+(`_nobody_there`, `_no_artist_at`): the preview says "MusicBrainz has no artist under the id these files give
+for them" ("under that id" for one a page sent), answers no `mbid`, and searches the name for `matches` -
+offered, none taken for granted, since the files said otherwise; `musicbrainz_away` is true only if that search
+didn't answer. It is still two MusicBrainz requests at most, the 404 being one ask. Save answers a 400 with the
+sentence (before anything is planned), and Move albums' preview says it as its problem. **Verified**:
+tests/test_artist_picture_relay.py, through the whole app with a fake MusicBrainz. **Not verified**: against
+MusicBrainz itself - that a stale id answers 404 and a merged one redirects is from its documentation and
+musicbrainz_endpoint.py's own comment, not seen here; the artist page's other lookups by id were not looked at.

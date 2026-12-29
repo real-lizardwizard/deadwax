@@ -14,4 +14,4 @@ value here is a wrong answer to "what version are you running", which is the fir
 asked about any bug report.
 """
 
-__version__ = "3.0.25"
+__version__ = "3.0.26"
