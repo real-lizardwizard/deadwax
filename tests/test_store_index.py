@@ -1011,6 +1011,92 @@ def test_two_enqueues_without_a_release_id_are_not_held_up(tmp_path, store, monk
     assert slskd.most_inside == 2
 
 
+# ---------------------------------------------------------------- a manual search's Get, known by its folder (3.0.21)
+
+MANUAL = {**RELEASE, "release_mbid": None, "manual": True}
+
+
+def test_a_manual_get_sent_twice_is_refused_the_second_time(tmp_path, store, monkeypatch):
+    """The app's first answer lost on the way, and Get tapped again: no release id says the two are one."""
+    monkeypatch.setattr(Config, "LIBRARY_PATH", str(tmp_path))
+    slskd = FakeSlskd()
+    request = request_for(store, slskd)
+    assert run(routes.enqueue(request, enqueue_body("bob", MANUAL)))["job_id"]
+
+    with pytest.raises(HTTPException) as refused:
+        run(routes.enqueue(request, enqueue_body("bob", MANUAL)))
+
+    assert (refused.value.status_code, refused.value.detail) == (409, "already downloading from bob")
+    assert slskd.asked == ["bob"]
+
+
+def test_two_manual_gets_of_one_folder_at_once_reach_slskd_once(tmp_path, store, monkeypatch):
+    monkeypatch.setattr(Config, "LIBRARY_PATH", str(tmp_path))
+    slskd = FakeSlskd(enqueue_delay=0.05)
+    request = request_for(store, slskd)
+
+    async def both():
+        return await asyncio.gather(routes.enqueue(request, enqueue_body("bob", MANUAL)),
+                                    routes.enqueue(request, enqueue_body("bob", MANUAL)), return_exceptions=True)
+
+    first, second = run(both())
+
+    assert slskd.asked == ["bob"]
+    assert first["job_id"]
+    assert isinstance(second, HTTPException) and second.detail == "already downloading from bob"
+
+
+def test_a_manual_get_of_another_folder_or_from_another_peer_goes_ahead(tmp_path, store, monkeypatch):
+    monkeypatch.setattr(Config, "LIBRARY_PATH", str(tmp_path))
+    slskd = FakeSlskd()
+    request = request_for(store, slskd)
+    run(routes.enqueue(request, enqueue_body("bob", MANUAL)))
+
+    #? the same folder's name on another peer, and another folder of the same peer
+    assert run(routes.enqueue(request, enqueue_body("sue", MANUAL)))["job_id"]
+    other = enqueue_body("bob", MANUAL).model_copy(update={"directory": "bob\\Third"})
+    assert run(routes.enqueue(request, other))["job_id"]
+    assert slskd.asked == ["bob", "sue", "bob"]
+
+
+def test_a_manual_get_goes_ahead_once_the_first_has_ended(tmp_path, store, monkeypatch):
+    monkeypatch.setattr(Config, "LIBRARY_PATH", str(tmp_path))
+    request = request_for(store, FakeSlskd())
+    first = run(routes.enqueue(request, enqueue_body("bob", MANUAL)))["job_id"]
+    run(store.update_status(first, "failed", "bob went offline"))
+
+    assert run(routes.enqueue(request, enqueue_body("bob", MANUAL)))["job_id"] != first
+
+
+def test_a_get_with_no_id_that_is_not_manual_is_still_never_checked(tmp_path, store, monkeypatch):
+    monkeypatch.setattr(Config, "LIBRARY_PATH", str(tmp_path))
+    slskd = FakeSlskd()
+    request = request_for(store, slskd)
+    loose = {**RELEASE, "release_mbid": None}
+    run(routes.enqueue(request, enqueue_body("bob", loose)))
+    run(routes.enqueue(request, enqueue_body("bob", loose)))
+    assert slskd.asked == ["bob", "bob"]
+
+
+def test_a_manual_get_with_a_release_id_goes_by_the_id_as_ever(tmp_path, store, monkeypatch):
+    monkeypatch.setattr(Config, "LIBRARY_PATH", str(tmp_path))
+    slskd = FakeSlskd()
+    request = request_for(store, slskd)
+    run(routes.enqueue(request, enqueue_body("bob", {**RELEASE, "manual": True})))
+
+    with pytest.raises(HTTPException) as refused:
+        run(routes.enqueue(request, enqueue_body("sue", {**RELEASE, "manual": True})))
+    assert refused.value.detail == "already downloading from bob"
+
+
+def test_the_folders_key_needs_both_and_no_pair_spells_anothers():
+    from src.store_index import folder_key
+    assert folder_key("bob", "") is None and folder_key("", "share") is None and folder_key(None, None) is None
+    assert folder_key("bob", "share") == folder_key(" bob ", "share")
+    assert folder_key("ab", "c") != folder_key("a", "bc")
+    assert folder_key("1", "1:x") != folder_key("11", ":x")
+
+
 # ================================================================ retries
 
 def failed_job(store, alternatives=()):

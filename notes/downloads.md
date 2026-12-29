@@ -366,6 +366,23 @@ tests/test_manual_search.py through the whole app with real JSON (the flag reach
 the field undeclared - the 400, and no `name_match` without it). Every fault the plan lists was put in and seen
 failing, then restored.
 
+**A manual Get sent twice (3.0.21).** A manual search's Get has no release id, and /enqueue neither checked nor
+locked a release without one: the same Get sent twice - the app's first answer lost on the way, Get tapped again
+(the apps' Q16 trace, finding 3) - reached slskd twice and made two jobs for the same files. Now, **for a manual
+release with no id only**, the peer and the folder stand in: `store_index.folder_key(username, directory)` is
+`release_lock`'s key (the name's length first, so no pair spells another's), and under it
+`store_index.folder_coming()` asks `store.folder_job()` - the newest job with that very `username` and
+`directory` that is `still_coming` (queued, downloading, being filed, or failed with a retry pending) - and
+answers `in_flight_words`: a 409, "already downloading from bob", nothing asked of slskd. Never a join: a
+second person's Get of the same folder is refused, not added to the job (a manual download had no join before
+either). Another folder of that peer, that folder's name on another peer, and the same Get once the first has
+ended all start. A Get with no id that isn't manual is as before - neither checked nor locked
+(`test_a_get_with_no_id_that_is_not_manual_is_still_never_checked`) - and a manual one WITH an id goes by the
+id. The retries are untouched (a job with no id locks on `job:<id>`, as since 1.0). Tests:
+tests/test_store_index.py's "a manual search's Get, known by its folder"; the two that hold the guard were seen
+failing with the route's lines taken out. Not verified: what slskd itself does with the same files enqueued
+twice - the guard means deadwax no longer asks.
+
 **Filing by its own tags (2.1.38).** What happened to a release-less, trackless job was the opposite of what
 a manual search wants: the folder named from the TYPED words (a lowercase "radiohead" made a second artist
 folder), shared with any folder of that name (a known pressing's folder got an unknown pressing's tracks),

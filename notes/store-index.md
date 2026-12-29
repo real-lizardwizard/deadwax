@@ -186,7 +186,8 @@ below).
   release id locks on the job (`poller.job_lock_key`, formerly `_retry_lock`: `job:<id>`), so the
   re-read still stops two retries of it at once. Two enqueues, or two retries, at once with a slow
   slskd reach slskd once. An ENQUEUE with no release id takes no lock - two such provably run side
-  by side.
+  by side. (3.0.21: but a MANUAL search's, locked and checked by its peer and folder - "A manual Get sent
+  twice" in notes/downloads.md.)
 - **Find's lookup costs little and runs before any search**: one indexed read for the release, one
   for its group, one for jobs, and per held folder a listing, every file's release tag (2.1.39) and each
   file's title and (disc, track); for a part held, one `resolve_album_dir`. For a download in flight it asks

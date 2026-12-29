@@ -18,8 +18,9 @@ from src.poller import (NOT_FILED_PATTERNS, answer_replacement, job_as_source, j
 from src.source_compare import next_source, quality_words, source_facts
 from src.store import (CLEARABLE_STATUSES, FINISHED_STATUSES, OPEN_STATUSES, RETRYABLE_STATUSES,
                        index_transfers_by_user, summarize_transfers)
-from src.store_index import (FILING_STATUSES, already_have, coming_now, describe_job, filing_folder, held_copy,
-                             in_flight, index_folder, is_whole, library_relative, other_pressings, release_lock)
+from src.store_index import (FILING_STATUSES, already_have, coming_now, describe_job, filing_folder, folder_coming,
+                             folder_key, held_copy, in_flight, index_folder, is_whole, library_relative,
+                             other_pressings, release_lock)
 from src import audio_check_kept, library_ledger, replace_copy
 from src.auth import BREAK_GLASS_USER, Explained
 from src.pins import album_state
@@ -733,7 +734,9 @@ async def enqueue(request: Request, body: EnqueueRequest, user: str = Depends(cu
     double click, a panel left open while the album was filed. A job for part of it (a lone disc
     folder) refuses nothing: it will never bring the rest. The check, slskd's enqueue and the
     job's row are all under the release's lock, so of two at once only one reaches slskd; the
-    other finds its job. A release with no id is neither checked nor locked.
+    other finds its job. A release with no id is neither checked nor locked - but a manual search's (3.0.21),
+    which is known by its peer and its folder: the very same folder already coming from that peer is refused
+    the same way, under a lock of its own (store_index.folder_coming, folder_key).
 
     Per person (2.0.0-player.49), with logins on: the whole release already on its way for SOMEBODY
     ELSE is joined rather than refused - a request on that job, nothing asked of slskd (`joined`, and
@@ -759,7 +762,12 @@ async def enqueue(request: Request, body: EnqueueRequest, user: str = Depends(cu
         replacing = (await _replacing(request, body.replaces, release.get("release_mbid"), user, exact=True)
                      if body.replaces else None)
 
-        async with release_lock(release.get("release_mbid")):
+        #? (3.0.21) a manual search's Get has no release id to be checked or locked by: its peer and folder stand
+        #? in, so the same Get sent twice - the app's first answer lost on the way - is refused, not started twice
+        by_folder = bool(body.release.manual) and not (release.get("release_mbid") or "").strip()
+
+        async with release_lock(release.get("release_mbid")
+                                or (folder_key(body.username, body.directory) if by_folder else None)):
             #? the whole pressing already coming for someone else: join it, under the same lock (logins on)
             coming = (await in_flight(store, release.get("release_mbid"), release=release)
                       if Config.logins_on() and replacing is None else None)
@@ -771,6 +779,8 @@ async def enqueue(request: Request, body: EnqueueRequest, user: str = Depends(cu
                     return {"status": "ok", "queued": 0, "job_id": coming["id"], "joined": True}
 
             problem = await already_have(store, release, replacing=replacing is not None)
+            if problem is None and by_folder:
+                problem = await folder_coming(store, body.username, body.directory)
             if problem:
                 #? the downloads panel shows this on the row you just asked for, as "refused: ..."
                 raise HTTPException(status_code=409, detail=problem)
