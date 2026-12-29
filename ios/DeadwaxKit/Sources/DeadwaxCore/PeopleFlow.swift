@@ -51,6 +51,8 @@ public struct PeopleFlow: Sendable, Equatable, CustomStringConvertible, CustomDe
     /// The write out - nil while none is.
     public private(set) var writing: PeopleWrite?
     private var writes = 0
+    /// When the last write ended, on the App's clock.
+    private var endedAt = 0.0
     /// What the last write said, and where.
     public private(set) var said: PeopleSaid?
     /// (Q23) What a write came to that the sign-in hid, a change that didn't happen: said by the first read once they are
@@ -205,9 +207,10 @@ public struct PeopleFlow: Sendable, Equatable, CustomStringConvertible, CustomDe
                 return PeopleAfter(announce: said?.announcement, askMe: People.saysNotAdmin(answer), read: false)
             }
             // (Q20) one begun before a write ended tells nothing of it, nor one Navidrome gave deadwax nobody for
-            // - and a locked one only of an Unlock or a Lock (Q23)
-            let tells = shown == .list || shown == .locked && [.unlock, .lock].contains(said?.kept?.kind)
-            if tells, answer.unread == nil, ticket > gap { return settle(now: now, origin: origin, device: device) }
+            // - but any answer tells of an Unlock or a Lock, which is deadwax's own (Q23)
+            let tells = [.unlock, .lock].contains(said?.kept?.kind) ? shown == .list || shown == .locked
+                : shown == .list && answer.unread == nil
+            if tells, ticket > gap { return settle(now: now, origin: origin, device: device) }
             return PeopleAfter(askMe: People.saysNotAdmin(answer), read: false)
         case .failed(let words, let askMe):
             readProblem = words
@@ -226,8 +229,15 @@ public struct PeopleFlow: Sendable, Equatable, CustomStringConvertible, CustomDe
         case .admin(let id, _, let admin): found = person(id).map { ($0.admin == admin, .admin(user: "", admin: admin)) }
         case .remove(let id, _): found = (person(id) == nil, .removed)
         case .permissions(let id, _, let ticks): found = person(id)?.permissions.map { ($0 == ticks, .saved) }
-        case .forget(let user): found = (!knows(user) && !lists(user), .forgot)
-        case .unlock: found = (view == .list, .unlocked)
+        // (Q23) a name Navidrome has now is in the list: neither forgotten, nor to be
+        case .forget(let user) where lists(user):
+            said = nil
+            found = nil
+        case .forget(let user): found = (!knows(user), .forgot)
+        // locked, but Navidrome was asked with it, or it may have run out by now: it may well have been unlocked
+        case .unlock:
+            found = (view == .list || state?.problem != nil
+                     || now - endedAt > People.unlockIdleSeconds - PeopleWaits.unlock, .unlocked)
         case .lock: found = (view == .locked, .locked)
         default: found = nil
         }
@@ -445,6 +455,7 @@ public struct PeopleFlow: Sendable, Equatable, CustomStringConvertible, CustomDe
         writing = nil
         // nothing writes again until a read begun after this one lands
         gap = reads
+        endedAt = now
         var after = PeopleAfter()
         switch outcome {
         case .done(let done):

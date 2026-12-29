@@ -67,9 +67,15 @@ def test_the_amber_line_says_looking_again_only_while_a_read_is_out():
     view = _flat(body(code["Edit/EditAlbumSheet.swift"], "struct MayHaveFinished: View"))
     assert "if reading { ProgressView() } Text(reading ? EditWords.mayHaveFinished : EditWords.mayHave)" in view
     drawn = {name: re.findall(r"MayHaveFinished\((.*?)\)", text) for name, text in code.items()}
-    assert sum(len(each) for each in drawn.values()) == 13
+    assert sum(len(each) for each in drawn.values()) == 14
     assert all(re.match(r"reading: \S*(reading|loading)", how) for each in drawn.values() for how in each)
     assert not [name for name, text in code.items() if "Text(EditWords.mayHaveFinished)" in text]
+    # nor keeps it as a write's own words, to be drawn after the look is over: a cover's alone was (29 Dec). The one left
+    # is a row's It's Fine as It Is, said in a notice as its look begins (MacFolderList)
+    assert [name for name, text in code.items() if "?? EditWords.mayHaveFinished" in text] == ["Edit/LibraryScanModel.swift"]
+    assert "if let said = end.said { player.say(said) }" in _flat(code["Mac/Edit/MacFolderList.swift"])
+    assert ("if retag.flow.mayHaveFinished { MayHaveFinished(reading: model.scan.reading)" in
+            _flat(code["Edit/ReleasePage.swift"]))
 
 
 def test_deadwaxs_502_for_a_cover_or_cd_art_is_said_before_anything_is_written():

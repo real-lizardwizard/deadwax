@@ -279,7 +279,6 @@ final class RetagModel {
         } catch {
             outcome = RetagFlow.outcome(of: error)
             coverResult = EditWords.writeFailure(error, failed: RetagWords.coverFailed, admin: admin)
-                ?? EditWords.mayHaveFinished
         }
         flow.coverEnded(outcome)
         if outcome == .refused { schedulePreview() }

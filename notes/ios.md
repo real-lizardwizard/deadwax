@@ -47844,8 +47844,9 @@ App Design's queue, Q23 (deadwax-plans/q23-start-note.md, q23-trace.md). James d
 
 **Forget, Unlock and Lock are looked for too** (`PeopleFlow.settle`; "People's looking again settles" left them out). Each line said "looking again" for good; an Unlock that had landed kept its line behind the list, to come back under Unlock People when the 15 minutes ran out.
 
-- **Forget** is seen when the name is neither under Known only to deadwax nor in Navidrome's list: one that turned up there has left the first without being forgotten. It can still be waiting its turn when it isn't seen (deadwax makes People's changes one at a time, and reads Navidrome's accounts before each Forget), and the line says so. Asked twice it is safe: the second is a 404, nothing kept.
-- **Unlock and Lock**: the page as read is the answer, so a locked read tells here where it tells nothing of the rest. Landed, the line just goes. Not landed, it is said once: they may think People is locked.
+- **Forget** is seen when the name is neither under Known only to deadwax nor in Navidrome's list: one that turned up there has left the first without being forgotten. Its line goes with nothing told (App Design's Q23-12): deadwax refuses a Forget for them, and the app offers none. It can still be waiting its turn when it isn't seen (deadwax makes People's changes one at a time, and reads Navidrome's accounts before each Forget), and the line says so. Asked twice it is safe: the second is a 404, nothing kept.
+- **Unlock and Lock**: the page as read is the answer, so a locked read tells here where it tells nothing of the rest. Landed, the line just goes. Not landed, it is said once: they may think People is locked. An answer with nobody in it (Navidrome away) tells of these two as well, since being unlocked is deadwax's own.
+- **An Unlock is never said not to have been when it may have run out** (the review): deadwax lets one go 15 minutes after it was last used, or as Navidrome asks for the password again. A locked page read that late (less the longest an Unlock's answer is waited for), or with Navidrome's words, lets the line go.
 - **A 504's own words stand** until the page shows otherwise, as for the rest, and an `unread` answer tells nothing.
 
 **A change that met a 401 is said once they are back** (`PeopleFlow.lost`): "You were signed out before deadwax changed anything." The line was cleared and the sheet put away, which for a Reset is what success looks like. It is true of every change: `current_user` answers before a route runs, and Navidrome's own 401 to one is a 409, "locked".
@@ -47856,7 +47857,9 @@ App Design's queue, Q23 (deadwax-plans/q23-start-note.md, q23-trace.md). James d
 - **Not of an Unlock or a Lock**, which change nobody's account: the page says where it stands.
 - Q17's notice over the sign-in doesn't fit: 5 s, gone before they are back, and whoever signs in may be the one who sees it.
 
-**"looking again" only while something is looking**: with no read out, "deadwax may have finished this". A read that failed, or couldn't be asked, left the longer sentence standing with nothing looking. The amber line is one view everywhere (`MayHaveFinished`, thirteen places) and was handed whether a read is out already; People's own, in red, is cut as it is drawn (`said(at:)`), what it keeps untouched, so the next list still settles it. What VoiceOver is told hasn't changed: it is said as the look begins.
+**"looking again" only while something is looking**: with no read out, "deadwax may have finished this". A read that failed, or couldn't be asked, left the longer sentence standing with nothing looking. The amber line is one view everywhere (`MayHaveFinished`, fourteen places: Compare Covers kept the sentence as its save's own words, there for good, until the review) and was handed whether a read is out already; People's own, in red, is cut as it is drawn (`said(at:)`), what it keeps untouched, so the next list still settles it. What VoiceOver is told hasn't changed: out of reach it still hears "looking again", though the look waits until deadwax is back.
+
+**The Mac's People says why a read failed under the list too** (`PeopleReadAgain`), as the iPhone's does: with the list up it was said nowhere, only everything dimmed.
 
 **Accepted**: a 5xx in deadwax's words under the sign-in still says nothing (App Design: a refusal alone).
 

@@ -740,6 +740,10 @@ struct CompareCoversView: View {
                         // way, and the folder read since the last gap or write (RetagFlow.canSaveCover)
                         .disabled(incoming == nil || !retag.flow.canSaveCover || model.tagsApplying || model.getting
                                   || model.deleting)
+                        // (Q23) as the page beneath says it: gone once the folder is read again
+                        if retag.flow.mayHaveFinished {
+                            MayHaveFinished(reading: model.scan.reading).font(Typeface.Phone.text(.small))
+                        }
                         if let result = retag.coverResult {
                             Text(result)
                                 .font(Typeface.Phone.text(.small))

@@ -4627,7 +4627,7 @@ Nothing is sent again by itself.
   People when asked, and may still be doing it. Unlocking again is safe.", or "deadwax hadn't locked People when asked.
   Lock it again."
 - **People couldn't be read**: the line stops at "deadwax may have finished this" while nothing is looking, and why is
-  said under it.
+  said under the list (behind a sheet that is up).
 - **Navidrome never answered deadwax**: deadwax's own sentence says so, and gives way once People shows the change.
 
 **If your session ended first**, the sign-in comes up and the sheet goes. Once you're signed in again, under Unlock

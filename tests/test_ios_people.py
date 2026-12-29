@@ -322,6 +322,8 @@ def test_a_navidrome_that_is_away_is_said_wherever_people_is_drawn(nd, monkeypat
     drawn = mac[mac.index("private func list("):]
     assert drawn.index("if state.unread != nil { PeopleStatus()") < drawn.index("MacColumnList(")
     assert "People.gone" not in mac
+    # (Q23) a read that failed is said with the list up too, under what the list's last write said
+    assert "PeopleSaidView(said: said) } PeopleReadAgain() if !state.knownOnly.isEmpty {" in mac
 
 
 def test_the_server_words_naming_the_web_apps_place_are_said_as_the_phones():

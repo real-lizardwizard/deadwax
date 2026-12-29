@@ -352,6 +352,7 @@ struct MacPeoplePage: View {
             if let said = flow.said(at: .list) {
                 PeopleSaidView(said: said)
             }
+            PeopleReadAgain()
             if !state.knownOnly.isEmpty {
                 MacGroupBox(legend: People.knownOnlyTitle) {
                     VStack(alignment: .leading, spacing: 8) {

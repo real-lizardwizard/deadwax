@@ -698,11 +698,15 @@ import Testing
     }
 
     /// (Q23) A name that turned up in Navidrome has left Known only to deadwax without being forgotten.
-    @Test func aNameNavidromeHasNowIsNotSeenAsForgotten() {
+    @Test func aNameNavidromeHasNowIsNeitherForgottenNorToBe() {
         var flow = Self.asked(.forget).flow
         let back = PeoplePerson(id: "nd-gone", user: "gone", name: "Gone", permissions: PeopleTicks())
-        Self.read(&flow, Self.list([Self.you, Self.ethan(), back]))
-        #expect(flow.said?.words.hasPrefix("deadwax hadn't forgotten gone when asked") == true)
+        let turnedUp = Self.list([Self.you, Self.ethan(), back])
+        #expect(Self.read(&flow, turnedUp) == PeopleAfter(read: false) && flow.said == nil, "nothing told, and nothing left")
+        // nor once it was said not to be: a Forget isn't offered for them, so never "Forgetting them again is safe"
+        var said = Self.asked(.forget).flow
+        Self.read(&said, Self.before)
+        #expect(said.said != nil && Self.read(&said, turnedUp) == PeopleAfter(read: false) && said.said == nil)
         // nor is another name's going its own
         var other = Self.asked(.forget, state: Self.list(known: [Self.gone, PeopleKnownOnly(user: "zoe")])).flow
         Self.read(&other, Self.before)
@@ -729,7 +733,6 @@ import Testing
             let failed = flow.readBegan()
             _ = flow.readEnded(failed, .failed(words: People.readFailed, askMe: false), now: 3)
             #expect(flow.said == asked.said, "\(kind): a failed read tells nothing")
-            #expect(Self.read(&flow, Self.nobodyRead) == PeopleAfter(read: false) && flow.said == asked.said, "\(kind): unread")
             #expect(Self.read(&flow, before) == PeopleAfter(announce: notSeen + Self.brackets, read: false), "\(kind)")
             #expect(flow.said(at: place)?.words == notSeen + Self.brackets && flow.said?.problem == true, "\(kind)")
             #expect(Self.read(&flow, before) == PeopleAfter(read: false), "\(kind): told once")
@@ -740,6 +743,12 @@ import Testing
             #expect(Self.read(&late, before) == PeopleAfter(read: false) && late.said(at: place)?.words == words, "\(kind)")
             #expect(Self.read(&late, done) == PeopleAfter(read: false) && late.said == nil, "\(kind)")
         }
+        // Navidrome gave deadwax nobody: not locked, all the same
+        var unlocked = Self.asked(.unlock, state: Self.locked).flow
+        #expect(Self.read(&unlocked, Self.nobodyRead) == PeopleAfter(read: false) && unlocked.said == nil)
+        #expect(Self.read(&unlocked, Self.locked) == PeopleAfter(read: false) && unlocked.said == nil, "run out since")
+        var lock = Self.asked(.lock).flow
+        #expect(Self.read(&lock, Self.nobodyRead)?.announce == asks[1].notSeen + Self.brackets)
         // one begun while it was out: the page as it was
         var early = Self.listed(Self.list())
         let ticket = early.beginLock(online: true, signInOver: false)!
@@ -747,6 +756,24 @@ import Testing
         _ = early.ended(ticket, Self.nobody, now: 2, signInOver: false, origin: "", device: .iPhone)
         let looking = early.said
         #expect(early.readEnded(read, .answered(Self.list()), now: 3) == PeopleAfter(read: false) && early.said == looking)
+    }
+
+    /// (review, 29 Dec) An Unlock lasts 15 minutes from when it was last used: a page read locked after that, or by
+    /// Navidrome asking for the password again, is no sign that deadwax hadn't unlocked it.
+    @Test func anUnlockThatMayHaveRunOutIsNotSaidNeverToHaveBeen() {
+        let asked = Self.asked(.unlock, state: Self.locked).flow
+        let lasts = People.unlockIdleSeconds - PeopleWaits.unlock
+        #expect(lasts > 600)
+        for (now, said) in [(2 + lasts, true), (2 + lasts + 1, false), (2 + 20 * 60, false)] {
+            var flow = asked
+            let ticket = flow.readBegan()
+            let after = flow.readEnded(ticket, .answered(Self.locked), now: now)
+            #expect((after?.announce != nil) == said && (flow.said != nil) == said, "read at \(now)")
+        }
+        var refused = asked
+        let again = PeopleState(on: true, available: true, locked: true,
+                                problem: "Navidrome asked for your password again - unlock People with it.", you: "james")
+        #expect(Self.read(&refused, again) == PeopleAfter(read: false) && refused.said == nil)
     }
 
     // MARK: what the sign-in hid (Q23)
