@@ -3,6 +3,8 @@ Small faults around a change (notes/ios.md "Small faults around a change (28 Dec
 Core's tests can't run.
 
   - A notice said while a sign-in stands over the app is drawn over it, once, and never takes VoiceOver's focus.
+  - Pins' Edit whose Done was refused is open again with its order, its line and a way out - and which answer shows it was
+    kept after all is Core's to say (PinEdit, PinsTests).
 """
 
 from tests.test_ios_tv import _flat, app_code, body
@@ -38,3 +40,39 @@ def test_the_drawing_is_the_pages_own():
             ".padding(.horizontal, 8) .padding(.bottom, 8) }")
     for name in ("NoticeOverSignIn", "NoticeInset", "MacNotice"):
         assert look in view(name), name
+
+
+def test_a_refused_order_of_pins_is_open_again_and_never_over_a_newer_edit():
+    model = _flat(app_code()["Models/PinsModel.swift"])
+    arrange = model[model.index("func arrange("):model.index("func unpin(")]
+    # put away as it goes, back as it was sent - unless Edit was opened again; a new person's never (send's generation)
+    assert ("guard self.edits[kind] == nil else { return } var back = edit back.refused(over: (self.book.word ?? [])"
+            ".filter { (pin: Pin) -> Bool in pin.kind == kind }.map(\\.key)) self.edits[kind] = back }") in arrange
+    assert arrange.index("self.problems[kind] = ErrorWords.notice(") < arrange.index("guard self.edits[kind] == nil")
+    send = model[model.index("private func send("):]
+    assert ("catch { guard under == self.generation else { return } self.book.settle(id) "
+            "if !APIFailure.isCancellation(error) { refused(error) } }") in send
+    # an order alone comes back: the sidebar's Unpin and a toggle say so in the notice, as before
+    assert model.count(".refused(over:") == 1 and model.count(".held()") == 1
+
+
+def test_not_saved_stands_with_the_edit_it_is_about():
+    model = _flat(app_code()["Models/PinsModel.swift"])
+    let = _flat(body(app_code()["Models/PinsModel.swift"], "private func letProblemsGo()"))
+    assert "edits[one.key]?.unkept == true" in let
+    # a read that lands and any other change go by that rule; Done again, Cancel and a new person end it
+    assert model.count("letProblemsGo()") == 3
+    assert model.count("problems = [:]") == 1 and "problems = [:]" in model[model.index("func reset()"):model.index("func diskKey(")]
+    assert _flat(body(app_code()["Models/PinsModel.swift"], "func cancelEdit(_ kind: PinKind)")).count("= nil") == 2
+
+
+def test_cancel_is_beside_done_only_while_a_done_was_not_kept():
+    part = _flat(app_code()["Library/LibraryPinned.swift"])
+    cancel = "if edit?.unkept == true { Button(PinWords.cancel.titled) { pins.cancelEdit(kind) }"
+    assert part.count("pins.cancelEdit(") == 1 and part.count("PinWords.cancel") == 1
+    # at its left, drawn as it is
+    assert part.index(cancel) < part.index("Button((editing ? PinWords.done : PinWords.edit).titled)")
+    look = ".font(Typeface.footnote.weight(.medium)) .foregroundStyle(DWPalette.acc) .buttonStyle(.plain)"
+    assert part.count(look) == 2
+    # each page's own line, by its kind
+    assert "if let problem = pins.problems[kind] {" in part

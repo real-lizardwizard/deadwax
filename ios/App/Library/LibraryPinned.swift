@@ -65,7 +65,7 @@ struct LibraryPinnedPart<Shelf: View>: View {
                 shelf()
                     .padding(.top, PinnedLook.shelfTop)
             }
-            if let problem = pins.problem {
+            if let problem = pins.problems[kind] {
                 Text(problem)
                     .font(Typeface.footnote)
                     .foregroundStyle(DWPalette.t2)
@@ -92,6 +92,14 @@ struct LibraryPinnedPart<Shelf: View>: View {
                 .foregroundStyle(DWPalette.head)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 8)
+            // (Q17) a Done that wasn't kept: a way out of Edit that sends nothing
+            if edit?.unkept == true {
+                Button(PinWords.cancel.titled) { pins.cancelEdit(kind) }
+                    .font(Typeface.footnote.weight(.medium))
+                    .foregroundStyle(DWPalette.acc)
+                    .buttonStyle(.plain)
+                    .padding(.trailing, 8)
+            }
             Button((editing ? PinWords.done : PinWords.edit).titled) {
                 editTapped()
             }

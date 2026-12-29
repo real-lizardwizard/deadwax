@@ -42,8 +42,9 @@ final class PinsModel {
     static let keptSeconds: TimeInterval = 30
 
     private(set) var book = PinBook()
-    /// Edit's Done that deadwax wouldn't keep, in words - under the Pinned part, until the next change or a read.
-    private(set) var problem: String?
+    /// Edit's Done that deadwax wouldn't keep, in words, by kind - under the Pinned part, until the next change or a read;
+    /// (Q17) while that Edit is open again, or held, until Done again or Cancel.
+    private(set) var problems: [PinKind: String] = [:]
     /// Edit's list on each Library page while it is open (Core's PinEdit), by kind: until Done, or the person changes.
     private(set) var edits: [PinKind: PinEdit] = [:]
 
@@ -88,7 +89,7 @@ final class PinsModel {
     func reset() {
         generation += 1
         book = PinBook()
-        problem = nil
+        problems = [:]
         edits = [:]
         answeredAt = nil
         asking = nil
@@ -149,7 +150,7 @@ final class PinsModel {
                     self.joinEdits(answer)
                     self.answeredAt = Date()
                     // the server's word, read afresh, is what shows now: an old "Not saved" no longer says anything of it
-                    self.problem = nil
+                    self.letProblemsGo()
                 }
             } catch {
                 guard under == self.generation, !APIFailure.isCancellation(error) else { return }
@@ -212,32 +213,48 @@ final class PinsModel {
             guard var edit = edits[kind] else { continue }
             let keys = answer.pins.filter { (pin: Pin) -> Bool in pin.kind == kind }.map(\.key)
             if edit.taking(keys) { edits[kind] = edit }
+            // (Q17) its Done was kept after all, the answer lost
+            if edit.landed(in: keys) { cancelEdit(kind) }
         }
+    }
+
+    /// (Q17) Edit put away, nothing sent, and its line with it: Cancel, beside a Done that wasn't kept.
+    func cancelEdit(_ kind: PinKind) {
+        edits[kind] = nil
+        problems[kind] = nil
+    }
+
+    /// The lines let go, but one whose Edit is still open unkept.
+    private func letProblemsGo() {
+        problems = problems.filter { (one: (key: PinKind, value: String)) -> Bool in edits[one.key]?.unkept == true }
     }
 
     /// Edit's Done on a Library page: the pins of `kind` in its draft's order (by key), those it began with and left
     /// out unpinned - one PUT of the whole list as it leaves the word in hand when it goes, with that word's own
     /// (`known`). Nothing sent when nothing changed. While deadwax can't be reached Edit stays open, its changes kept,
     /// and says so under the part ("Not saved. Can't connect to deadwax. …") - Done again once it can. A refusal is said
-    /// there too ("Not saved. …").
+    /// there too ("Not saved. …"), (Q17) with Edit open again as it was sent - but never over one opened since.
     func arrange(_ kind: PinKind, online: Bool) {
         guard let edit = edits[kind] else { return }
         guard online, let client = server.client else {
-            problem = PinWords.notSavedOffline
+            edits[kind]?.held()
+            problems[kind] = PinWords.notSavedOffline
             return
         }
-        edits[kind] = nil
-        guard edit.changed else {
-            problem = nil
-            return
-        }
+        cancelEdit(kind)
+        guard edit.changed else { return }
         let op = PinOp.arrange(kind, draft: edit.draft, from: edit.from)
         let admin = server.access.seesDetail
         send(op, client: client) { [weak self] () async throws -> PinsAnswer in
             let word = self?.book.word ?? []
             return try await client.savePins(PinRules.orderBody(PinRules.apply(op, to: word), made: word))
         } refused: { [weak self] (error: any Error) -> Void in
-            self?.problem = ErrorWords.notice(PinWords.notSaved, error, admin: admin)
+            guard let self else { return }
+            self.problems[kind] = ErrorWords.notice(PinWords.notSaved, error, admin: admin)
+            guard self.edits[kind] == nil else { return }
+            var back = edit
+            back.refused(over: (self.book.word ?? []).filter { (pin: Pin) -> Bool in pin.kind == kind }.map(\.key))
+            self.edits[kind] = back
         } kept: {}
     }
 
@@ -267,7 +284,7 @@ final class PinsModel {
     private func send(_ op: PinOp, client: DeadwaxClient, request: @escaping @MainActor () async throws -> PinsAnswer,
                       refused: @escaping @MainActor (any Error) -> Void, kept: @escaping @MainActor () -> Void) {
         let id = book.lay(op)
-        problem = nil
+        letProblemsGo()
         let under = generation
         let disk = diskKey()
         _ = inTurn { [weak self] () async -> Void in

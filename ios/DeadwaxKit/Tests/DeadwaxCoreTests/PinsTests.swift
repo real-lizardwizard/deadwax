@@ -656,6 +656,76 @@ enum PinsAnswers {
         #expect(PinRules.arranged(word, kind: .album, draft: out.draft, from: out.from).map(\.ref) == ["a", "b"])
     }
 
+    // MARK: a Done that wasn't kept (Q17)
+
+    /// Refused, Edit is open again as Done sent it, with any pin made meanwhile at its top: Done again sends the same.
+    @Test func aRefusedDoneComesBackAsItWasSent() {
+        var edit = PinEdit(["album:a", "album:b", "album:c"])
+        edit.move(from: 2, to: 0, rows: edit.draft)
+        edit.remove("album:b")
+        #expect(!edit.unkept)
+        let sent = edit.draft
+        // deadwax still has what it had
+        edit.refused(over: ["album:a", "album:b", "album:c"])
+        #expect(edit.unkept && edit.draft == sent && edit.changed)
+        #expect(!edit.landed(in: ["album:a", "album:b", "album:c"]))
+        // put back by hand as it was before: still sent, since the refused one may have been kept
+        var undone = PinEdit(["album:a", "album:b"])
+        undone.move(from: 1, to: 0, rows: undone.draft)
+        undone.refused(over: ["album:a", "album:b"])
+        undone.move(from: 1, to: 0, rows: undone.draft)
+        #expect(undone.draft == undone.from && undone.changed)
+        // a pin made while it was out
+        var joined = PinEdit(["album:a", "album:b"])
+        joined.move(from: 1, to: 0, rows: joined.draft)
+        joined.refused(over: ["album:n", "album:a", "album:b"])
+        #expect(joined.draft == ["album:n", "album:b", "album:a"] && joined.from == ["album:n", "album:a", "album:b"])
+    }
+
+    /// A Done whose answer was lost was kept all the same: deadwax's word has the very pins it sent, in its order.
+    @Test func aDoneKeptUnheardIsKnownByDeadwaxsWord() {
+        var edit = PinEdit(["album:a", "album:b", "album:c"])
+        edit.move(from: 2, to: 0, rows: edit.draft)
+        edit.remove("album:b")
+        edit.refused(over: ["album:a", "album:b", "album:c"])
+        #expect(edit.landed(in: ["album:c", "album:a"]))
+        // another order, a pin more or a pin less isn't it
+        #expect(!edit.landed(in: ["album:a", "album:c"]))
+        #expect(!edit.landed(in: ["album:c", "album:a", "album:b"]))
+        #expect(!edit.landed(in: ["album:c"]))
+        // with a pin made elsewhere since, once it has joined
+        let word = ["album:n", "album:c", "album:a"]
+        #expect(!edit.landed(in: word))
+        edit.taking(word)
+        #expect(edit.landed(in: word))
+        // changed since it came back: the new change is still to send, whatever deadwax has
+        var changed = edit
+        changed.move(from: 0, to: 2, rows: changed.draft)
+        #expect(!changed.landed(in: word) && !changed.landed(in: changed.draft))
+        // every pin let go
+        var none = PinEdit(["album:a"])
+        none.remove("album:a")
+        none.refused(over: ["album:a"])
+        #expect(none.landed(in: []) && !none.landed(in: ["album:a"]))
+    }
+
+    /// Never one whose Done wasn't sent: held offline, or simply open, whatever deadwax's word comes to.
+    @Test func anEditWhoseDoneWasNotSentIsNeverTakenAsKept() {
+        var open = PinEdit(["album:a", "album:b"])
+        #expect(!open.landed(in: ["album:a", "album:b"]))
+        open.move(from: 1, to: 0, rows: open.draft)
+        #expect(!open.landed(in: ["album:b", "album:a"]) && !open.unkept)
+        open.held()
+        #expect(open.unkept && open.draft == ["album:b", "album:a"])
+        #expect(!open.landed(in: ["album:b", "album:a"]))
+        // refused, then changed, then held: still not
+        var held = PinEdit(["album:a", "album:b"])
+        held.refused(over: ["album:a", "album:b"])
+        held.move(from: 1, to: 0, rows: held.draft)
+        held.held()
+        #expect(!held.landed(in: ["album:b", "album:a"]))
+    }
+
     // MARK: the review's fixes 7 and 8
 
     /// Done while deadwax can't be reached says the web's "Not saved." with ErrorWords' own for a request that can't

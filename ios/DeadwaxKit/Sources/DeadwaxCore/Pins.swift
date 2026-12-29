@@ -596,17 +596,23 @@ public struct PinBook: Sendable, Equatable {
 /// Edit's list on one of the Library's pages while Edit is open (the app's PinsModel keeps one per kind, so Find typed
 /// into - which puts the Pinned part away - or a page left and come back to keeps it until Done): the keys it began
 /// from, and the draft Done saves, in its order.
+/// (Q17) A Done deadwax didn't keep leaves it `unkept`, open with its order: `held`, nothing sent, where deadwax couldn't
+/// be reached, or back after a refusal (`refused`). Done again sends it, Cancel lets it go.
 public struct PinEdit: Sendable, Equatable {
     public private(set) var from: [String]
     public private(set) var draft: [String]
+    /// A Done of it wasn't kept: "Not saved" stands under it, and Cancel beside Done.
+    public private(set) var unkept = false
+    /// The draft its refused Done sent, with every pin that has joined since; nil with none sent.
+    private var sent: [String]?
 
     public init(_ keys: [String]) {
         from = keys
         draft = keys
     }
 
-    /// Whether Done has anything to send.
-    public var changed: Bool { draft != from }
+    /// Whether Done has anything to send - (Q17) always after one that was sent and not known kept: it may have been.
+    public var changed: Bool { draft != from || sent != nil }
 
     /// The row at `from` among the rows drawn (`rows`: the draft's keys still pinned, in its order) put where the row at
     /// `to` is - by key, so a key the rows no longer draw (unpinned elsewhere since) never shifts a move.
@@ -628,8 +634,22 @@ public struct PinEdit: Sendable, Equatable {
         guard !joining.isEmpty else { return false }
         from = joining + from
         draft = joining + draft
+        sent = sent.map { (one: [String]) -> [String] in joining + one }
         return true
     }
+
+    public mutating func held() { unkept = true }
+
+    /// Back after a Done that was sent and not kept, over deadwax's word now (`keys`): a pin made meanwhile joins it.
+    public mutating func refused(over keys: [String]) {
+        unkept = true
+        sent = draft
+        taking(keys)
+    }
+
+    /// Whether deadwax's word of this kind (`keys`) shows that Done was kept after all, its answer lost: the very pins it
+    /// sent, in its order, and nothing changed in Edit since. Never of an Edit whose Done wasn't sent.
+    public func landed(in keys: [String]) -> Bool { sent == draft && keys == draft }
 
     /// One pin taken out of the draft: Done unpins it.
     public mutating func remove(_ key: String) {
@@ -773,6 +793,7 @@ public enum PinWords {
         "\(pin ? "Pinned" : "Unpinned") \(name)"
     }
 
+    public static let cancel = "Cancel"
     /// Edit's Done that deadwax wouldn't keep - the lead ErrorWords.notice says why after.
     public static let notSaved = "Not saved."
     /// Edit's Done while deadwax can't be reached: Edit stays open, its changes kept, and says so under the part - the

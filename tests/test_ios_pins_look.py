@@ -168,8 +168,9 @@ def test_one_pins_model_asked_in_turn_and_drawn_only_from_its_newest_answer():
     reset = model[model.index("func reset() {"):model.index("private func diskKey(")]
     assert "edits = [:]" in reset
     arrange = model[model.index("func arrange("):model.index("func unpin(")]
-    assert ("guard let edit = edits[kind] else { return } guard online, let client = server.client else { problem = "
-            "PinWords.notSavedOffline return } edits[kind] = nil") in arrange
+    assert ("guard let edit = edits[kind] else { return } guard online, let client = server.client else { "
+            "edits[kind]?.held() problems[kind] = PinWords.notSavedOffline return } cancelEdit(kind) "
+            "guard edit.changed else { return }") in arrange
     # a PUT is made from the word in hand as it goes, and names it as `known` - deadwax's word: both whole-list PUTs
     # are only begun once it has answered (test_edit_and_the_sidebars_unpin_wait_for_deadwax)
     assert model.count("let word = self?.book.word ?? []") == 2 and "book.confirmed?.pins" not in model
@@ -294,7 +295,9 @@ def test_edit_and_the_sidebars_unpin_wait_for_deadwax():
     assert model.count("if self.book.take(answer, asked: asked) { self.keep(answer, as: disk) self.joinEdits(answer)") == 2
     join = model[model.index("private func joinEdits(_ answer: PinsAnswer) {"):]
     join = join[:join.index("func arrange(")]
-    assert "pin.kind == kind" in join and "if edit.taking(keys) { edits[kind] = edit }" in join
+    assert "pin.kind == kind" in join
+    # (Q17) and one whose refused Done was kept after all closes - looked at once the answer's pins have joined it
+    assert "if edit.taking(keys) { edits[kind] = edit } if edit.landed(in: keys) { cancelEdit(kind) }" in join
 
 
 def test_the_guide_says_where_pins_are_and_what_is_left_to_check():

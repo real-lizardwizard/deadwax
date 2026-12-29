@@ -1673,7 +1673,8 @@ the Mac's sidebar, so one pinned on any of them is pinned on them all.
   you did in Edit is lost before it: typing in Find puts Edit away with the pins, and clearing it brings Edit back as
   you left it. A drag the phone takes away (a call coming in, Notification Centre) puts the rows back where they were.
   VoiceOver has Move up, Move down and Unpin on each row. If deadwax won't keep the change, "Not saved." and why show
-  under the pins. A pin made while Edit is open, on this device or another, joins its rows at the top once the phone
+  under the pins, and Edit is open again as you left it: **Done** tries again, and **Cancel**, there beside Done until
+  the change is kept, lets it go. If it turns out deadwax had kept it, Edit closes by itself. A pin made while Edit is open, on this device or another, joins its rows at the top once the phone
   has deadwax's word of it - as soon as deadwax has kept one made here, and the next time the page asks for one made
   elsewhere - and Done saves it wherever you leave it.
 - **A pinned album that won't open** keeps its name, dimmed, with why in place of its artist: "Removed from the
@@ -1682,7 +1683,7 @@ the Mac's sidebar, so one pinned on any of them is pinned on them all.
   have yet). Tapping it says so ("Dummy: Removed from the collection.") and opens nothing; Edit unpins it.
 - **While deadwax can't be reached** the pin controls and Edit are dimmed: nothing is sent. A **Done** tapped then
   keeps Edit open with your changes and says "Not saved. Can't connect to deadwax. Check your connection, then try
-  again." under the pins - tap Done again once deadwax is back. Artists keeps its pins as they were (but for the list
+  again." under the pins - tap Done again once deadwax is back, or **Cancel** to let the changes go. Artists keeps its pins as they were (but for the list
   of only the artists on this phone it shows when it has no list in hand, which has none). Albums keeps them while
   you're looking at it; but once deadwax is out of reach while the Library isn't on screen - another tab, a page
   opened over it, the app in the background - or when the app opens without it, the Albums page is Downloaded (see
