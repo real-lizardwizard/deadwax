@@ -47873,7 +47873,7 @@ App Design's queue, Q24 (deadwax-plans/q24-start-note.md): what "a first look wi
 
 - **deadwax says so itself since 3.0.24** (`musicbrainz_away` in the preview, `ArtistImagesPreview.musicbrainzAway`), of the name's search and of the artist's own lookup. From one before it the field is missing, and only an id with no facts tells, as before: a name opens the search.
 - **A picture source that didn't answer** (`sources_away`, 3.0.25: fanart.tv, TheAudioDB, Wikidata) makes a look with no pictures one that failed too (Q24-7): it was drawn as an artist nobody has a picture of. With pictures from another source it lands as before, deadwax's line beside them. Still so: looked at again with one source away, a choice from it is dropped and said to be offered no more (Q24-8, left for a trace of its own).
-- **What a page had is kept** under such a look, as under any that failed; there is no way to the search from a first look like it (App Design's Q24-6).
+- **What a page had is kept** under such a look, as under any that failed; there is no way to the search from a first look like it (App Design's Q24-6). With MusicBrainz away the search would fail too; with only a picture source away it wouldn't, and an artist found wrongly by name can't be corrected till the source answers.
 - **Nothing else reads the preview.** "Which artist is this?" and the sheet's own search ask a route of their own, whose 503 both draw as a failed search.
 
 **NOT verified**: seen nowhere.

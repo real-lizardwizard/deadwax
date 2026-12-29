@@ -74,14 +74,15 @@ def waits(name: str) -> float:
     return float(eval(found.group(1).replace("_", "")))  # noqa: S307 - a literal of digits, points and *
 
 
-def album(root: Path, folder: str, name: str, albumartist: str, titles=("One", "Two")) -> Path:
-    """An album as deadwax files one: the album artist and its MusicBrainz id in every track."""
+def album(root: Path, folder: str, name: str, albumartist: str, titles=("One", "Two"), mbid=YE) -> Path:
+    """An album as deadwax files one: the album artist and its MusicBrainz id in every track - or none, with no `mbid`."""
     directory = root / folder / name
     for n, title in enumerate(titles, start=1):
         path = write_flac(directory / f"{n:02d} {title}.flac", album=name, albumartist=albumartist,
                           artist=albumartist, title=title, tracknumber=str(n), date="2021")
         tags = FLAC(str(path))
-        tags["musicbrainz_albumartistid"] = [YE]
+        if mbid:
+            tags["musicbrainz_albumartistid"] = [mbid]
         tags.save()
     return directory
 
@@ -302,6 +303,7 @@ def test_a_move_refused_is_a_4xx_with_deadwaxs_words(env, monkeypatch):
 
 def test_a_look_musicbrainz_didnt_answer_says_so(env, monkeypatch):
     # what the phone tells a look that failed by (ArtistImagesFlow.looked): the field, and before 3.0.24 an id with no facts
+    album(env.root, "Nobody Said", "Demos (2020)", "Nobody Said", mbid=None)
     asked = {"artist": OLD, "artist_mbid": YE}
     env.client.app.state.musicbrainz_client = MusicBrainz()
     found = env.client.post("/deadwax/library/artist/images/preview", json=asked).json()
@@ -319,8 +321,8 @@ def test_a_look_musicbrainz_didnt_answer_says_so(env, monkeypatch):
     assert found["mbid"] == YE and found["facts"] is None and found["candidates"] == []
     assert found["problems"] == ["MusicBrainz could not be reached just now"] and "art" in found
     assert found["musicbrainz_away"] is True
-    # (Q24) the same by name, where nobody goes by it otherwise
-    found = env.client.post("/deadwax/library/artist/images/preview", json={"artist": OLD}).json()
+    # (Q24) the same by name, of files that don't say who they are
+    found = env.client.post("/deadwax/library/artist/images/preview", json={"artist": "Nobody Said"}).json()
     assert found["mbid"] is None and found["matches"] == [] == found["candidates"]
     assert found["problems"] == ["MusicBrainz could not be reached just now"] and found["musicbrainz_away"] is True
     looked = " ".join(swift_function("ArtistManageFlow.swift", "looked").split())

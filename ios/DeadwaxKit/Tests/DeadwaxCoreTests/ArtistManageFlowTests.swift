@@ -678,6 +678,13 @@ import Testing
         let some = found(["fanart.tv"], pictures: true)
         flow.looked(try given(flow.look(mbid: Self.ye, name: "Ye")), some)
         #expect(flow.problem == nil && flow.preview == some && flow.chosen.count == 2 && flow.canSave)
+        // another artist picked: whose pictures were drawn, and what was chosen of them, wait for theirs
+        let other = "5b11f4ce-a62d-471e-81fc-a69a8278c7db"
+        let chosen = flow.chosen
+        let theirs = ArtistImagesPreview(artist: "Ye", path: "Ye", mbid: other, facts: Self.preview.facts, kinds: Self.preview.kinds,
+                                         problems: [said], musicbrainzAway: false, sourcesAway: ["fanart.tv"])
+        flow.looked(try given(flow.look(mbid: other, name: "Another Ye")), theirs)
+        #expect(flow.problem == said && !flow.canSave && flow.chosen == chosen && flow.lastAsked.mbid == other)
         // every source answered, or a deadwax that doesn't say: nobody has a picture of them, as before
         for away in [[], nil] as [[String]?] {
             var none = ArtistImagesFlow(folder: "Ye", mbid: Self.ye, name: "Ye", online: true)

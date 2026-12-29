@@ -2710,7 +2710,8 @@ key…" - and then a section for each slot: **Square Image**, **Banner**, **Back
   more, so it won't be saved - choose another."). When it couldn't look at all (MusicBrainz not
   answering, or no pictures and a source of them not answering), the first time or later, it says why
   with **Look Again**, and every choice is still there once a look finds the pictures. (With a deadwax
-  before 3.0.24, an artist it has only a name for opens the search instead.)
+  before 3.0.24, an artist it has only a name for opens the search instead; before 3.0.25, a source of
+  pictures not answering looks like nobody having a picture of them.)
 - **Replace pictures that are already there** (off to start) says whether a slot with a file in it is
   written over. **In Their Folder Now** shows the pictures already there, with their file names.
 - **Save** writes the chosen pictures into their folder, then says what it wrote ("Saved artist.jpg,
