@@ -2220,18 +2220,18 @@ async def artist_images_preview(request: Request, body: ArtistImagesRequest):
             client = request.app.state.musicbrainz_client
             found = await client.get_artist(mbid)
             if "error" in found:
-                problems.append(MUSICBRAINZ_AWAY)
+                unreached = True
             else:
                 facts = artist_facts(found)
                 candidates = await artist_images_client.candidates(found)
         except (AttributeError, MusicBrainzUnavailable):
-            problems.append(MUSICBRAINZ_AWAY)
+            unreached = True
     elif matches:
         problems.append("more than one artist in MusicBrainz goes by this name")
-    elif unreached:
-        problems.append(MUSICBRAINZ_AWAY)
-    else:
+    elif not unreached:
         problems.append(NOT_IN_MUSICBRAINZ)
+    if unreached:
+        problems.append(MUSICBRAINZ_AWAY)
 
     best = best_per_kind(candidates)
     plan = (plan_artist_art(summary["path"], list(best), Config.LIBRARY_PATH or "", body.replace)
@@ -2260,6 +2260,9 @@ async def artist_images_preview(request: Request, body: ArtistImagesRequest):
         },
         "has_key": bool(Config.THEAUDIODB_KEY or Config.FANARTTV_KEY),
         "problems": problems,
+        #? (3.0.24) MusicBrainz didn't answer this look - the name's search, or the artist's own facts: what is
+        #? here says nothing of the artist, and a page keeps what it had rather than reading "nobody" into it
+        "musicbrainz_away": unreached,
     }
 
 

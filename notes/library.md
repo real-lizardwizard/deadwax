@@ -1039,5 +1039,9 @@ this is in MusicBrainz isn't settled"; and Move albums' preview said the same se
 
 **Verified**: tests/test_artist_picture_relay.py, through the whole app with a fake MusicBrainz that answers
 an error dict, one that raises, and one that names nobody. **Not verified**: against a real MusicBrainz outage.
+**Since 3.0.24** the preview also answers `musicbrainz_away` (true when the name's search or the artist's own
+lookup didn't answer), so a page can keep what it had without matching the sentence: the iPhone and Mac apps
+could tell an id's lookup failing (an id with no `facts`) but not a name's search failing from "nobody by that
+name". The web reads nothing new. Verified by the same test, and one of the lookup by id.
 **Left**: a picture source away (fanart.tv, TheAudioDB, Wikidata) still says nothing - `candidates()` lets each
 fail on its own - so its pictures are just not offered.

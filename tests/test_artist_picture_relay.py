@@ -318,6 +318,8 @@ def test_a_name_search_musicbrainz_didnt_answer_is_said_as_away(env, monkeypatch
         #? the page's own fields as they were: no id, no source, nobody to pick from
         assert found["mbid"] is None and found["mbid_source"] is None and found["matches"] == []
         assert found["facts"] is None and found["candidates"] == []
+        #? (3.0.24) and said as a field of its own, for a page to go by rather than the sentence
+        assert found["musicbrainz_away"] is True
 
         applied = env.client.post("/deadwax/library/artist/images/apply", json={**asked, "choices": {}})
         assert applied.status_code == 503 and applied.json()["detail"] == "MusicBrainz could not be reached"
@@ -334,6 +336,7 @@ def test_a_name_search_musicbrainz_didnt_answer_is_said_as_away(env, monkeypatch
     env.app.state.musicbrainz_client = SimpleNamespace(search_artists=nobody)
     found = env.client.post("/deadwax/library/artist/images/preview", json=asked).json()
     assert found["problems"] == [route.NOT_IN_MUSICBRAINZ] and found["mbid_source"] is None
+    assert found["musicbrainz_away"] is False
     applied = env.client.post("/deadwax/library/artist/images/apply", json={**asked, "choices": {}})
     assert applied.status_code == 400 and "isn't settled" in applied.json()["detail"]
     refile = env.client.post("/deadwax/library/artist/refile/preview", json=asked)
