@@ -377,7 +377,10 @@ def test_each_wait_is_past_the_servers_own_worst_case():
     resolve = inspect.getsource(route._resolve_artist_mbid)
     assert resolve.count("await client.search_artists(") == 1
     handler = inspect.getsource(route.artist_images_preview)
-    assert handler.count(".get_artist(") == 1 and "await artist_images_client.candidates(found)" in handler
+    assert handler.count(".get_artist(") == 1 and handler.count("await artist_images_client.offered(found)") == 1
+    # (server 3.0.25) which asks the sources once, and says who didn't answer: no request more
+    offered = inspect.getsource(images_endpoint.ArtistImagesClient.offered)
+    assert offered.count("await ") == 1 and "found = await self.candidates(artist)" in offered
     # Save: the scan, the lookup (the id sent), the sources and widths, each picture through its redirects
     apply = swift_function("ArtistManageFlow.swift", "imagesApply")
     assert "EditWaits.wait(scan + musicBrainz + candidates + fetches + margin, floor: floor)" in apply
