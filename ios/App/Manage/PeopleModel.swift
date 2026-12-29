@@ -202,10 +202,12 @@ final class PeopleModel {
                 result = People.readOutcome(of: error, admin: admin)
             }
             guard mine == generation else { return }
-            let askMe = flow.readEnded(ticket, result, now: now)
-            guard askMe != nil else { return }
+            guard let after = flow.readEnded(ticket, result, now: now, origin: People.origin(server.address),
+                                             device: Platform.device) else { return }
+            if let words = after.announce { Notice.announce(words) }
+            if let id = after.leave { navigation.leavePerson(id) }
             // drawn whenever it lands; asked after it only while People may ask (not under the sign-in, nor once gone)
-            if askMe == true, mayAsk { Task { await server.refreshMe() } }
+            if after.askMe, mayAsk { Task { await server.refreshMe() } }
             landed()
         }
     }

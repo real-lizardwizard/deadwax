@@ -47778,3 +47778,24 @@ App Design's queue, Q19: five of the twelve findings of Q18's read-only trace (d
 **Left**: the sign-in drawn under an open sheet (James's to ask for), and the trace's findings 7, 9, 10 and 12. People's "looking again" (5) and Artist images' Save (6) are App Design's next slices.
 
 **NOT verified**: seen nowhere, nor heard with VoiceOver.
+
+## People's "looking again" settles (28 Dec)
+
+App Design's queue, Q20: finding 5 of Q18's trace (deadwax-plans/q20-rulings.md). James didn't ask for it by name. The iPhone's and the Mac's code; nothing the Apple TV draws. No check: it needs an answer lost at one moment.
+
+**A change whose answer never came is looked for in the list, and the line says what came of it.** "deadwax may have finished this - looking again" was said, People was read again, and nothing compared the two: the line stood in red over a list that showed the change done, with the form still filled in, until something was typed or the sheet was closed. Add asked again then met "There's already a Navidrome account called maya."
+
+- **The write is kept on its line** (`PeopleSaid.kept`, the `PeopleWrite` itself: whose and what was asked, never a password), so whatever clears the line lets it go: typed over, a tick, the sheet closed, the next write, People left, the sign-in.
+- **Only a list read begun since the write ended tells** (`PeopleFlow.settle`, by the ticket and `gap`). People locked, a read that failed, or one already out when the write ended says nothing of it, and the line stays. Nor does the 200 deadwax sends when Navidrome gave it no accounts (the review): not locked, nobody listed, and why in `problem` - the likeliest answer straight after Navidrome hung on a Remove, and read as a list it said "Removed ethan from Navidrome and deadwax." with ethan still there.
+- **Seen**, it goes through `ended` as its answer would have: the same words, the form emptied, the sheet closed and a removed person's page left, /me asked again for a role. That list is itself the read after it, so it isn't read twice. VoiceOver is told once.
+- **Add** is seen when the name is listed and wasn't when Make was pressed (Navidrome refuses a name it has, so one there already proves nothing; nor does one pressed over a list that couldn't say who was there). The password isn't known to have taken, and Made says so in the warning's place.
+- **Remove** is seen when their id has gone. deadwax's own part comes after Navidrome's, so someone still under Known only to deadwax is said to be, with Forget.
+- **Admin and Permissions** are seen when that id has the role, or the very ticks, as sent. Someone no longer listed says nothing of either.
+- **Not seen**, the line becomes "deadwax hadn't ... when asked, and may still be ...", in red as People draws a problem, told once. The write stays kept, so a later read can still see it done: a pull down for a role or permissions; under Add's and Remove's sheets, which have none, a read the app makes by itself (back at the front, back in reach). Closing the sheet lets it go, and the list shows who is there.
+- **A reset proves nothing in any list**, so it is said at once: "No answer came back, so whether ethan's password changed isn't known - ...".
+- **A 504 of kind `timed_out`** (Navidrome never answered deadwax) is settled by the list too. Until it is seen deadwax's own sentence stands, never the "hadn't". Every other failure deadwax names is known, and is left as it was said.
+- **A Forget isn't looked for**, nor an Unlock or a Lock: their lines are as they were (App Design's Q20-13).
+
+**Accepted**: the list can't say who made the change, so another admin's same one counts; a settled Add doesn't say when a library couldn't be made for them; "may still be" is red here, as every problem in People is.
+
+**NOT verified**: seen nowhere, nor heard with VoiceOver.

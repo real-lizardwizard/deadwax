@@ -240,7 +240,8 @@ def test_only_the_ticks_shown_are_sent_and_none_the_role_cant_hold():
             "People.categories.contains(category) else { return }") in flow
     assert "People.checkboxes(admin: person.admin, refused: person.can.permissions, ticked: ticks(for: person))" in flow
     assert ("guard canSave(person, online: online, signInOver: signInOver), let ticks = ticks(for: person) else { return nil } "
-            "return (begin(.permissions(id: person.id, user: person.user)), PeoplePermissionsBody(user: person.user, ticks))") in flow
+            "let body = PeoplePermissionsBody(user: person.user, ticks) "
+            "return (begin(.permissions(id: person.id, user: person.user, ticks: ticks)), body)") in flow
     body = flat(declaration(core("People.swift"), "public struct PeoplePermissionsBody"))
     for field in ("request", "edit", "library", "downloads", "server"):
         assert f"{field} = ticks.{field}" in body, field

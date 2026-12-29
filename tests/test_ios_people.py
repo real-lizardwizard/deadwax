@@ -257,6 +257,17 @@ def test_a_refusal_is_read_with_its_kind_and_fix_and_peoples_403_has_none(nd):
     assert "!state.available && !state.locked" in swift_function("People.swift", "saysNotAdmin")
 
 
+def test_only_a_write_navidrome_never_answered_is_settled_by_the_list():
+    # (Q20) the kind the app keeps such a write by is the server's own, sent with a 504 by the four writes and nothing else
+    assert 'public static let timedOutKind = "timed_out"' in _code(FLOW_SWIFT)
+    assert "if kind == PeopleOutcome.timedOutKind { said?.kept = write }" in flow_function("ended(_ ticket: Int")
+    refusals = re.findall(r'raise Refused\((\d+), (\w+)\.format\(user=name\), "timed_out"\)', inspect.getsource(routes))
+    assert refusals == [("504", "CREATE_TIMED_OUT"), ("504", "RESET_TIMED_OUT"), ("504", "ADMIN_TIMED_OUT"),
+                        ("504", "REMOVE_TIMED_OUT")]
+    # making a name Navidrome has is refused, so the not-seen line's "Making it again is safe" holds
+    assert "There's already a Navidrome account called" in navidrome_admin.WORDS["taken"]
+
+
 def test_the_server_words_naming_the_web_apps_place_are_said_as_the_phones():
     # since the web's 2.1.35 the server names Settings, the phone's place too; a server before it named the web's
     # You, which the phone still says as its own
@@ -410,7 +421,12 @@ def test_the_ticket_is_taken_in_the_tap_and_nothing_is_asked_under_the_sign_in()
         assert step in send, step
     # (review) a read landing after the sign-in came, or after the page went, asks nothing more of deadwax: not /me,
     # not Navidrome's version, not the idle check - and a write's /me waits for the sign-in to go
-    assert "if askMe == true, mayAsk { Task { await server.refreshMe() } }" in read
+    assert "if after.askMe, mayAsk { Task { await server.refreshMe() } }" in read
+    # (Q20) a read that settles a write nobody answered: told, and the page of someone removed left
+    for step in ("guard let after = flow.readEnded(ticket, result, now: now, origin: People.origin(server.address),",
+                 "if let words = after.announce { Notice.announce(words) }",
+                 "if let id = after.leave { navigation.leavePerson(id) }"):
+        assert step in read, step
     landed = swift_like(model, "landed")
     assert landed.index("guard mayAsk else { return }") < landed.index("askVersion()") < landed.index("armIdle()")
     assert "guard mayAsk, !versionAsked" in swift_like(model, "askVersion")

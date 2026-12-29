@@ -142,7 +142,7 @@ import Testing
         let first = flow.readBegan(), second = flow.readBegan()
         #expect(flow.readEnded(first, .answered(Self.list()), now: 1) == nil, "an older read is dropped")
         #expect(flow.view == .asking)
-        #expect(flow.readEnded(second, .answered(Self.list()), now: 1) == false)
+        #expect(flow.readEnded(second, .answered(Self.list()), now: 1) == PeopleAfter(read: false))
         #expect(flow.view == .list && flow.real && flow.canWrite(online: true, signInOver: false))
         #expect(!flow.canWrite(online: false, signInOver: false) && !flow.canWrite(online: true, signInOver: true))
         _ = flow.readBegan()
@@ -161,7 +161,8 @@ import Testing
             return
         }
         #expect(words.hasPrefix(People.readFailed))
-        #expect(flow.readEnded(ticket, read, now: 1) == false && flow.readProblem == words && flow.view == .asking)
+        #expect(flow.readEnded(ticket, read, now: 1) == PeopleAfter(read: false))
+        #expect(flow.readProblem == words && flow.view == .asking)
         let refused = People.readOutcome(of: Self.answered(403, "That's People.", path: "/people"), admin: false)
         #expect(refused == .failed(words: People.peopleOnly, askMe: true))
         #expect(People.readOutcome(of: Self.answered(401, nil, path: "/people"), admin: false) == .signedOut)
@@ -171,7 +172,8 @@ import Testing
         let asked = notAdmin.readBegan()
         let answer = PeopleState(on: true, available: false, locked: false, problem: "Navidrome says you aren't its admin.",
                                  you: "james")
-        #expect(notAdmin.readEnded(asked, .answered(answer), now: 1) == true && notAdmin.view == .unavailable)
+        #expect(notAdmin.readEnded(asked, .answered(answer), now: 1) == PeopleAfter(askMe: true, read: false))
+        #expect(notAdmin.view == .unavailable)
     }
 
     // MARK: unlock
@@ -419,6 +421,285 @@ import Testing
         #expect(open.sheet == .reset(ethan.id) && !open.resetPasswords.isEmpty)
     }
 
+    // MARK: a write nobody answered (Q20)
+
+    static let ticksSent = PeopleTicks(request: true, edit: true)
+    static let nobody = PeopleOutcome.unknown(words: EditWords.mayHaveFinished + " (The network connection was lost.)")
+    static let brackets = " (The network connection was lost.)"
+
+    /// Each write a list can prove, asked of a flow with its sheet up, and never answered: `outcome` came instead.
+    static func asked(_ kind: PeopleWrite.Kind, _ outcome: PeopleOutcome = nobody, state: PeopleState = list(),
+                      signInOver: Bool = false) -> (flow: PeopleFlow, after: PeopleAfter) {
+        var flow = listed(state)
+        let ethan = ethan(), ticket: Int
+        switch kind {
+        case .create:
+            flow.open(.add)
+            flow.add = PeopleAddForm(user: "Maya", name: "Maya", password: "maya-pass-1", again: "maya-pass-1")
+            ticket = flow.beginCreate(online: true, signInOver: false)!.ticket
+        case .remove:
+            flow.open(.remove(ethan.id))
+            flow.removeTyped = "ethan"
+            ticket = flow.beginRemove(ethan, online: true, signInOver: false)!.ticket
+        case .admin:
+            ticket = flow.beginFlip(ethan, online: true, signInOver: false)!.ticket
+        case .reset:
+            flow.open(.reset(ethan.id))
+            flow.resetPasswords = PeoplePasswords(password: "ethan-new-pw", again: "ethan-new-pw")
+            ticket = flow.beginReset(ethan, online: true, signInOver: false)!.ticket
+        default:
+            flow.tick(ethan, .edit, true)
+            ticket = flow.beginSave(ethan, online: true, signInOver: false)!.ticket
+        }
+        let after = flow.ended(ticket, outcome, now: 2, signInOver: signInOver, origin: "http://x", device: .iPhone)!
+        return (flow, after)
+    }
+
+    /// A read of the list as it is now, landed.
+    @discardableResult
+    static func read(_ flow: inout PeopleFlow, _ state: PeopleState, device: Device = .iPhone) -> PeopleAfter? {
+        let ticket = flow.readBegan()
+        return flow.readEnded(ticket, .answered(state), now: 3, origin: "http://x", device: device)
+    }
+
+    /// GET people's 200 when Navidrome gives deadwax no accounts: not locked, nobody listed, and why.
+    static let nobodyRead = PeopleState(locked: false, problem: "Navidrome isn't answering, so People can't read or change "
+                                        + "accounts right now.")
+    static let maya = PeoplePerson(id: "nd-maya", user: "maya", name: "Maya", permissions: PeopleTicks())
+
+    /// The kind, a list that shows it done, where its line was, and what is said once seen (and where) or not.
+    static var proofs: [(kind: PeopleWrite.Kind, done: PeopleState, place: PeoplePlace, seen: PeopleSaid, notSeen: String)] {
+        let page = PeoplePlace.person(ethan().id)
+        return [
+            (.create, list([you, ethan(), maya]), .add,
+             PeopleSaid(place: .add, words: People.madeWords("maya", origin: "http://x"),
+                        warning: "No answer came back, so whether the password took isn't known. If they can't sign in, reset it."),
+             "deadwax hadn't made maya when asked, and may still be making the account. Making it again is safe."),
+            (.remove, list([you]), .remove(ethan().id), PeopleSaid(place: .list, words: "Removed ethan from Navidrome and deadwax."),
+             "deadwax hadn't removed ethan when asked, and may still be removing them. Removing them again is safe."),
+            (.admin, list([you, ethan(admin: true)]), page, PeopleSaid(place: page, words: "ethan is an admin now."),
+             "deadwax hadn't changed ethan's admin role when asked, and may still be changing it."),
+            (.permissions, list([you, ethan(ticks: ticksSent)]), page,
+             PeopleSaid(place: page, words: People.savedWords("ethan", device: .iPhone)),
+             "deadwax hadn't saved ethan's permissions when asked, and may still be saving them. Saving them again is safe."),
+        ]
+    }
+
+    @Test func aWriteNobodyAnsweredEndsAsItsAnswerWouldOnceAListShowsIt() {
+        for (kind, done, place, seen, _) in Self.proofs {
+            var (flow, asked) = Self.asked(kind)
+            #expect(flow.said(at: place)?.words == EditWords.mayHaveFinished + Self.brackets && asked.read && asked.leave == nil)
+            #expect(!flow.canWrite(online: true, signInOver: false), "\(kind): nothing writes before the read")
+            let after = Self.read(&flow, done)
+            #expect(flow.said == seen, "\(kind)")
+            // told once, /me asked again for a role, the page of someone removed left - and nothing read again for it
+            #expect(after == PeopleAfter(announce: seen.announcement, askMe: kind == .admin,
+                                         leave: kind == .remove ? Self.ethan().id : nil, read: false), "\(kind)")
+            #expect(flow.add.isEmpty && flow.removeTyped.isEmpty && flow.drafts.isEmpty, "\(kind)")
+            #expect(flow.sheet == (kind == .create ? .add : nil), "\(kind): Made is said in its sheet, Remove's goes")
+            #expect(flow.canWrite(online: true, signInOver: false) && flow.answeredAt == 3, "\(kind): that list is to be trusted")
+            // and it is over: a list without it changes nothing
+            #expect(Self.read(&flow, Self.list()) == PeopleAfter(read: false) && flow.said == seen, "\(kind)")
+        }
+        // the words the device takes
+        var mac = Self.asked(.permissions).flow
+        Self.read(&mac, Self.list([Self.you, Self.ethan(ticks: Self.ticksSent)]), device: .mac)
+        #expect(mac.said?.words == People.savedWords("ethan", device: .mac))
+    }
+
+    @Test func notInTheListItSaysSoAndIsLookedForAgain() {
+        for (kind, done, place, seen, notSeen) in Self.proofs {
+            var flow = Self.asked(kind).flow
+            let typed = (flow.add, flow.removeTyped, flow.sheet)
+            let after = Self.read(&flow, Self.list())
+            #expect(flow.said(at: place)?.words == notSeen + Self.brackets && flow.said?.problem == true, "\(kind)")
+            #expect(after == PeopleAfter(announce: notSeen + Self.brackets, read: false), "\(kind)")
+            #expect((flow.add, flow.removeTyped, flow.sheet) == typed, "\(kind): what's typed stays")
+            #expect(flow.canWrite(online: true, signInOver: false), "\(kind): it may be asked again")
+            // again without it: the same line, not told twice
+            #expect(Self.read(&flow, Self.list()) == PeopleAfter(read: false), "\(kind)")
+            #expect(flow.said(at: place)?.words == notSeen + Self.brackets, "\(kind)")
+            // deadwax got to it: seen by a later read
+            #expect(Self.read(&flow, done)?.announce == seen.announcement && flow.said == seen, "\(kind)")
+        }
+        // for anyone else, no brackets
+        var plain = Self.asked(.admin, .unknown(words: EditWords.mayHaveFinished)).flow
+        Self.read(&plain, Self.list())
+        #expect(plain.said?.words == "deadwax hadn't changed ethan's admin role when asked, and may still be changing it.")
+    }
+
+    @Test func aReadThatCantTellLeavesItLookingAgain() {
+        for (kind, done, place, seen, _) in Self.proofs {
+            var flow = Self.asked(kind).flow
+            func looking(_ why: String) {
+                #expect(flow.said(at: place)?.words == EditWords.mayHaveFinished + Self.brackets, "\(kind): \(why)")
+            }
+            // locked again: nobody listed, which is no proof that someone went
+            #expect(Self.read(&flow, Self.locked) == PeopleAfter(read: false))
+            looking("locked")
+            let failed = flow.readBegan()
+            #expect(flow.readEnded(failed, .failed(words: People.readFailed, askMe: false), now: 3) == PeopleAfter(read: false))
+            looking("a failed read")
+            let cancelled = flow.readBegan()
+            #expect(flow.readEnded(cancelled, .cancelled, now: 3) == PeopleAfter(read: false))
+            looking("a cancelled read")
+            // (review) Navidrome didn't answer deadwax: nobody listed, and no lock either - no proof that someone went
+            #expect(Self.read(&flow, Self.nobodyRead) == PeopleAfter(read: false) && flow.view == .list)
+            looking("Navidrome away")
+            Self.read(&flow, done)
+            #expect(flow.said == seen, "\(kind): the next list tells")
+        }
+        // a read begun while the write was out: the list as it was before it ended, whatever it shows
+        var early = Self.listed()
+        let (ticket, _) = early.beginFlip(Self.ethan(), online: true, signInOver: false)!
+        let read = early.readBegan()
+        _ = early.ended(ticket, Self.nobody, now: 2, signInOver: false, origin: "", device: .iPhone)
+        for state in [Self.list([Self.you, Self.ethan(admin: true)]), Self.list()] {
+            var one = early
+            #expect(one.readEnded(read, .answered(state), now: 3) == PeopleAfter(read: false))
+            #expect(one.said?.words == EditWords.mayHaveFinished + Self.brackets && !one.real)
+        }
+        // someone the list no longer has: whether their role or their ticks changed isn't told
+        for kind in [PeopleWrite.Kind.admin, .permissions] {
+            var gone = Self.asked(kind).flow
+            #expect(Self.read(&gone, Self.list([Self.you])) == PeopleAfter(read: false))
+            #expect(gone.said?.words == EditWords.mayHaveFinished + Self.brackets)
+        }
+    }
+
+    /// Navidrome refuses a name it has: one listed when Make was pressed proves nothing by still being there.
+    @Test func aNameAlreadyListedIsNeverSeenAsMade() throws {
+        let state = Self.list([Self.you, Self.ethan(), Self.maya])
+        var flow = Self.asked(.create, state: state).flow
+        Self.read(&flow, state)
+        #expect(flow.said?.words.hasPrefix("deadwax hadn't made maya when asked") == true && !flow.add.isEmpty)
+        // asked again with it listed since: the same
+        flow.typed(at: .add)
+        let again = flow.beginCreate(online: true, signInOver: false)
+        let ticket = try #require(again).ticket
+        _ = flow.ended(ticket, Self.nobody, now: 4, signInOver: false, origin: "", device: .iPhone)
+        Self.read(&flow, state)
+        #expect(flow.said?.problem == true && !flow.add.isEmpty)
+        // (review) nor one asked for over a list that couldn't say who was there
+        var blind = Self.asked(.create, state: Self.nobodyRead).flow
+        Self.read(&blind, state)
+        #expect(blind.said?.words.hasPrefix("deadwax hadn't made maya when asked") == true && !blind.add.isEmpty)
+    }
+
+    /// Gone from Navidrome, and deadwax's own part not seen done: it says where that is put right.
+    @Test func someoneRemovedMayStillBeKnownToDeadwax() {
+        var flow = Self.asked(.remove).flow
+        let after = Self.read(&flow, Self.list([Self.you], known: [PeopleKnownOnly(user: "ethan", library: 3)]))
+        #expect(flow.said(at: .list)?.words == "Removed ethan from Navidrome. deadwax may still keep what it had for them - if "
+                + "they're listed under Known only to deadwax, Forget them there.")
+        #expect(after?.leave == Self.ethan().id && flow.sheet == nil)
+        // somebody else's row there says nothing of them
+        var other = Self.asked(.remove).flow
+        Self.read(&other, Self.list([Self.you], known: [PeopleKnownOnly(user: "gone")]))
+        #expect(other.said?.words == People.removed("ethan"))
+        // (review) deadwax's own answer is believed, whatever a read while it was out caught it halfway through
+        var halfway = Self.listed()
+        halfway.open(.remove(Self.ethan().id))
+        halfway.removeTyped = "ethan"
+        let (ticket, _) = halfway.beginRemove(Self.ethan(), online: true, signInOver: false)!
+        Self.read(&halfway, Self.list([Self.you], known: [PeopleKnownOnly(user: "ethan", library: 3)]))
+        _ = halfway.ended(ticket, .done(.removed), now: 4, signInOver: false, origin: "", device: .iPhone)
+        #expect(halfway.said?.words == People.removed("ethan"))
+    }
+
+    /// Navidrome never answered deadwax (People's 504s): the list settles it, and until it does deadwax's words stand.
+    @Test func a504IsSettledAndNoOtherFailure() {
+        for (kind, done, place, seen, _) in Self.proofs {
+            let words = "Navidrome didn't answer in time."
+            let failure = Self.answered(504, words, kind: "timed_out")
+            var flow = Self.asked(kind, People.outcome(of: failure, failed: "", admin: true)).flow
+            #expect(Self.read(&flow, Self.list()) == PeopleAfter(read: false) && flow.said(at: place)?.words == words, "\(kind)")
+            #expect(Self.read(&flow, done)?.announce == seen.announcement && flow.said == seen, "\(kind)")
+            // what did happen is known: said, and left
+            for other in ["didnt_take", "unknown_shape", "forget_failed", "unreachable", nil] {
+                let known = Self.answered(502, "Navidrome did something else.", kind: other)
+                var one = Self.asked(kind, People.outcome(of: known, failed: "", admin: true)).flow
+                let said = one.said
+                #expect(said?.kept == nil && Self.read(&one, done) == PeopleAfter(read: false), "\(kind), \(other ?? "none")")
+                #expect(one.said == said, "\(kind), \(other ?? "none")")
+            }
+        }
+    }
+
+    /// No list tells a password: said at once, and what is typed kept - a 504 keeps deadwax's own sentence.
+    @Test func aResetNobodyAnsweredIsSaidAtOnce() {
+        let place = PeoplePlace.reset(Self.ethan().id)
+        let signedOut = Self.list([Self.you, Self.ethan()])
+        var (flow, after) = Self.asked(.reset)
+        let words = "No answer came back, so whether ethan's password changed isn't known - try signing in as them, or reset it "
+            + "again." + Self.brackets
+        #expect(flow.said(at: place)?.words == words && after.announce == words && after.read)
+        #expect(Self.read(&flow, signedOut) == PeopleAfter(read: false) && flow.said(at: place)?.words == words)
+        #expect(flow.sheet == .reset(Self.ethan().id) && !flow.resetPasswords.isEmpty)
+        let server = "Navidrome didn't answer in time, so deadwax can't tell whether ethan's password changed."
+        var late = Self.asked(.reset, .failed(words: server, kind: "timed_out", fix: nil)).flow
+        #expect(Self.read(&late, signedOut) == PeopleAfter(read: false) && late.said(at: place)?.words == server)
+    }
+
+    /// The line going lets the write go: typed over, a tick, its sheet closed, another write, the sign-in - and a write
+    /// that ended under the sign-in keeps nothing.
+    @Test func theLineGoingLetsTheWriteGo() {
+        for (kind, done, place, _, _) in Self.proofs {
+            var flows: [(String, PeopleFlow)] = []
+            func after(_ why: String, _ act: (inout PeopleFlow) -> Void) {
+                var flow = Self.asked(kind).flow
+                act(&flow)
+                flows.append((why, flow))
+            }
+            after("typed over") { $0.typed(at: place) }
+            after("the sign-in") { $0.signInCame() }
+            after("People left") { $0.left() }
+            if kind == .create || kind == .remove { after("its sheet closed") { $0.closed() } }
+            if kind == .admin || kind == .permissions { after("a tick") { $0.tick(Self.ethan(), .library, true) } }
+            flows.append(("under the sign-in", Self.asked(kind, signInOver: true).flow))
+            for (why, flow) in flows {
+                var flow = flow
+                #expect(flow.said == nil, "\(kind): \(why)")
+                #expect(Self.read(&flow, done)?.announce == nil && flow.said == nil, "\(kind): \(why)")
+            }
+            // another write's line is that write's
+            var next = Self.asked(kind).flow
+            Self.read(&next, Self.list())
+            let (ticket, _) = next.beginForget(PeopleKnownOnly(user: "gone"), online: true, signInOver: false)!
+            _ = next.ended(ticket, .done(.forgot), now: 4, signInOver: false, origin: "", device: .iPhone)
+            Self.read(&next, done)
+            #expect(next.said?.words == People.forgot("gone"), "\(kind)")
+        }
+        // the Add form typed on after the line went is left as it is, the name in the list or not
+        var typing = Self.asked(.create).flow
+        typing.add.user = "zoe"
+        typing.typed(at: .add)
+        Self.read(&typing, Self.list([Self.you, Self.ethan(), Self.maya]))
+        #expect(typing.add.user == "zoe" && !typing.add.password.isEmpty)
+    }
+
+    /// A Forget nobody answered isn't looked for: its line stands as it did, and nothing is kept.
+    @Test func aForgetIsNotLookedFor() {
+        let gone = PeopleKnownOnly(user: "gone")
+        var flow = Self.listed(Self.list(known: [gone]))
+        let (ticket, _) = flow.beginForget(gone, online: true, signInOver: false)!
+        _ = flow.ended(ticket, Self.nobody, now: 2, signInOver: false, origin: "", device: .iPhone)
+        let said = flow.said
+        #expect(said?.kept == nil && Self.read(&flow, Self.list(known: [gone])) == PeopleAfter(read: false))
+        #expect(flow.said == said && said?.words == EditWords.mayHaveFinished + Self.brackets)
+    }
+
+    /// What is kept names the person and what was asked: no password in it, however it is printed.
+    @Test func whatIsKeptHoldsNoPassword() {
+        for kind in [PeopleWrite.Kind.create, .remove, .admin, .permissions, .reset] {
+            let said = Self.asked(kind).flow.said!
+            #expect(said.kept?.kind == (kind == .reset ? nil : kind), "\(kind)")
+            var dumped = ""
+            dump(said, to: &dumped)
+            #expect(!dumped.contains("maya-pass") && !dumped.contains("ethan-new"), "\(kind)")
+        }
+    }
+
     // MARK: what a failure means
 
     @Test func eachFailureIsWhatItMeans() throws {
@@ -442,7 +723,7 @@ import Testing
             (Self.answered(429, "That's a lot of changes at once - wait a minute.", kind: "busy"),
              .refused(words: "That's a lot of changes at once - wait a minute.", kind: "busy", fix: nil, askMe: false)),
             (Self.answered(504, "Navidrome didn't answer in time - it may have made the account.", kind: "timed_out"),
-             .failed(words: "Navidrome didn't answer in time - it may have made the account.", fix: nil)),
+             .failed(words: "Navidrome didn't answer in time - it may have made the account.", kind: "timed_out", fix: nil)),
             (Self.answered(500, "deadwax couldn't forget them.", kind: nil),
              .failed(words: "deadwax couldn't forget them.", fix: nil)),
             (Self.answered(502), .unknown(words: EditWords.mayHaveFinished)),

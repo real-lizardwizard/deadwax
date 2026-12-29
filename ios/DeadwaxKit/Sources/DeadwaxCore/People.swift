@@ -160,6 +160,13 @@ public enum People {
     }
 
     public static func removed(_ user: String) -> String { "Removed \(user) from Navidrome and deadwax." }
+    // (Q20) what a write nobody answered says once a list has been read
+    public static func removedKept(_ user: String) -> String {
+        "Removed \(user) from Navidrome. deadwax may still keep what it had for them - if they're listed under Known only to "
+            + "deadwax, Forget them there."
+    }
+    public static let passwordNotKnown =
+        "No answer came back, so whether the password took isn't known. If they can't sign in, reset it."
     public static func forgot(_ user: String) -> String { "deadwax forgot what it kept for \(user)." }
     public static func forgetQuestion(_ user: String) -> String {
         "Forget what deadwax keeps for \(user)? Their library list, pins, settings and permissions go - the albums stay "

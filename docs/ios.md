@@ -4598,9 +4598,24 @@ person sits on the page and has a Show passwords box; the phone's is a sheet, an
 **One change at a time.** While one is out its button says so ("Making…", "Resetting…", "Changing…", "Removing…",
 "Saving…", "Forgetting…"), the others are dimmed, and the page can't be left by Back or a swipe, nor by tapping Settings
 again; a sheet can't be closed. A refusal is said in red, in deadwax's words, with what to do under it when deadwax
-names it - "That's a lot of changes in a minute - wait … seconds and try again." after ten. If deadwax's answer never
-comes, "deadwax may have finished this - looking again": People is read again to see, and nothing is sent again by
-itself. After every change People is read again, and VoiceOver says what came of it once.
+names it - "That's a lot of changes in a minute - wait … seconds and try again." after ten. After every change People is
+read again, and VoiceOver says what came of it once.
+
+**If deadwax's answer never comes**, "deadwax may have finished this - looking again", and People is read again to see.
+Nothing is sent again by itself.
+
+- **It went through**: it ends as if deadwax had answered. An account made says one thing more: "No answer came back, so
+  whether the password took isn't known. If they can't sign in, reset it." Someone removed who is still listed under Known
+  only to deadwax: "Removed *them* from Navidrome. deadwax may still keep what it had for them - if they're listed under
+  Known only to deadwax, Forget them there."
+- **It hadn't yet**: "deadwax hadn't made *them* when asked, and may still be making the account. Making it again is
+  safe." - or the same of a removal, an admin role or their permissions. What you typed stays. For a role or permissions,
+  pull down to look again: once it has gone through, it says so. For an account or a removal, close the sheet and pull
+  down: the list shows who is there.
+- **A password reset** can't be looked for: "No answer came back, so whether *their* password changed isn't known - try
+  signing in as them, or reset it again."
+- **Forget** isn't looked for: if the name is still under Known only to deadwax, forget them again.
+- **Navidrome never answered deadwax**: deadwax's own sentence says so, and gives way once People shows the change.
 
 **Locked again.** deadwax forgets an unlock 15 minutes after it was last used, and when you Lock, sign out or your
 session ends. The phone notices on its own: a little after 15 minutes left alone (time in the background counts),
@@ -14359,7 +14374,8 @@ there. Looking after deadwax isn't among them any more: every managing tool is t
 | People: **Unlock People** again, after it was unlocked | deadwax forgets an unlock 15 minutes after it was last used, and when you tap Lock - this is that. Type your Navidrome password and **Unlock** again. See [People](#people). |
 | People: **"That isn't the password you signed in to deadwax with - if you've changed it since, sign out and in again."** | Unlock wants the Navidrome password this phone signed in with. If you changed it elsewhere since, sign out of the app and in again with the new one, then unlock. |
 | People: **"That's a lot of changes in a minute - wait … seconds and try again."** | deadwax takes ten changes a minute from each admin, so a slip can't run away with Navidrome's accounts. Wait as long as it says. |
-| People: **"deadwax may have finished this - looking again"** | The change's answer never reached the phone. People is read again: the list says whether it went through - check before trying again. Nothing is sent again by itself. |
+| People: **"deadwax may have finished this - looking again"** | The change's answer never reached the phone. People is read again, and the line then says what came of it: done, or "deadwax hadn't … when asked, and may still be …". If it stays, People couldn't be read, or locked meanwhile, or it was a Forget: close a sheet that is up, unlock People if it asks, pull down, and check the list before trying again. Nothing is sent again by itself. |
+| People: **"No answer came back, so whether …'s password changed isn't known"** | A reset's answer never reached the phone, and no list can show a password. Try signing in as them with the new one, or reset it again. |
 | People: **Make Account**, **Reset Password** or **Remove** stays dimmed | What's typed breaks a rule (said under the fields), Remove's name isn't typed exactly, another change is out, People is being read again after one, or deadwax can't be reached. |
 | Edit album: **"deadwax can't find this album's folder: …"** | No folder in deadwax's library is matched to the album, or none has its name. **Choose the Folder** and pick it yourself - or, if it was only just filed, **Look Again** in a moment. See [Edit album](#edit-album). |
 | Edit album: **"deadwax may have finished this - looking again"** | The Apply's answer didn't reach the phone (locked too long, or the connection dropped); deadwax carried on regardless. The sheet reads the folder again: check What Apply does - often "Nothing to change." - before applying again. |
