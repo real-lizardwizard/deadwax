@@ -600,7 +600,8 @@ import Testing
         _ = try given(none.beginMove())
         _ = none.moveEnded(applied: [], stopped: (.unanswered, nil))
         none.previewed(try given(none.preview()).ticket, plans)
-        #expect(none.settled == "deadwax hadn't moved the albums under Kanye West - they're below, to move again.")
+        #expect(none.settled == "deadwax hadn't moved the albums under Kanye West when asked, and may still be moving "
+                + "them. They're below, to move again - any it has moved by then are left alone.")
         #expect(none.outcome == nil && !none.mayHaveFinished && none.canMove)
 
         var half = ArtistRefileFlow(ask, online: true)
@@ -611,9 +612,22 @@ import Testing
         half.previewFailed(try given(half.preview()).ticket, words: ArtistManageWords.previewFailed)
         #expect(half.mayHaveFinished && half.settling != nil && half.error != nil)
         half.previewed(try given(half.preview()).ticket, [Self.plan("Kanye West", moves: [late])])
-        #expect(half.settled == "deadwax had moved 1 of the 2 albums under Kanye West - the rest are below, to move "
-                + "again.")
+        #expect(half.settled == "deadwax had moved 1 of the 2 albums under Kanye West when asked, and may still be "
+                + "moving the rest. They're below, to move again - any it has moved by then are left alone.")
         #expect(half.canMove && half.view?.moves == [late])
+        // the page's names read again: said while an album is still below, gone with the last of them
+        half.previewed(try given(half.preview()).ticket, [Self.plan("Kanye West", moves: [late])])
+        #expect(half.settled != nil)
+        for gone in [true, false] {
+            var since = half
+            if gone {
+                since.previewed(try given(since.preview()).ticket, [], gone: ["Kanye West"])
+            } else {
+                let changed = since.changed(.init(names: [], mbid: Self.ye, current: "Ye"))
+                #expect(changed && since.preview() == nil)
+            }
+            #expect(since.settled == nil && since.view?.moves.isEmpty != false && !since.canMove)
+        }
         let again = try given(half.beginMove())
         #expect(again.map(\.name) == ["Kanye West"] && half.settled == nil)
 

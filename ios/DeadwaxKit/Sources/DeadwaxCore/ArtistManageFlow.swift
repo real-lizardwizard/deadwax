@@ -296,7 +296,7 @@ extension ArtistImagesPreview {
 /// moved when deadwax no longer files anything under it (its preview a 404, `gone`), the page's names no longer hold
 /// it, or none of the albums its preview showed moving are under it now. Then it is said - had finished, with the
 /// outcome and Done when nothing is left to move; hadn't, with how many had moved and the plan for the rest, Move
-/// offered again. A preview with a problem tells it nothing: why, and Look again. A name with nothing left under it is never asked for a preview: the page's names no longer holding
+/// offered again, and deadwax perhaps still at it. A preview with a problem tells it nothing: why, and Look again. A name with nothing left under it is never asked for a preview: the page's names no longer holding
 /// any name settles it without one, so Look again always does something.
 public struct ArtistRefileFlow: Sendable, Equatable {
     /// What the previews are asked for: the names to move (namesToMove), the page's id and their name now.
@@ -393,6 +393,7 @@ public struct ArtistRefileFlow: Sendable, Equatable {
             plans = []
             madeFor = ask
             needsRead = false
+            settled = nil
             if settling != nil { settle(plans: [], gone: [], askedFor: ask) }
             return nil
         }
@@ -425,6 +426,8 @@ public struct ArtistRefileFlow: Sendable, Equatable {
             settle(plans: found, gone: gone, askedFor: asking ?? ask)
         } else {
             mayHaveFinished = false
+            // (Q19) never over nothing: what the check said was below has gone since
+            if view?.moves.isEmpty ?? true { settled = nil }
         }
     }
 
@@ -780,8 +783,10 @@ public enum ArtistManageWords {
     /// ...or it hadn't: `moved` of the `of` it was moving under `from` had gone.
     public static func hadNotFinished(moved: Int, of: Int, from: String) -> String {
         moved <= 0
-            ? "deadwax hadn't moved the albums under \(from) - they're below, to move again."
-            : "deadwax had moved \(moved) of the \(of) albums under \(from) - the rest are below, to move again."
+            ? "deadwax hadn't moved the albums under \(from) when asked, and may still be moving them. They're below, to "
+                + "move again - any it has moved by then are left alone."
+            : "deadwax had moved \(moved) of the \(of) albums under \(from) when asked, and may still be moving the rest. "
+                + "They're below, to move again - any it has moved by then are left alone."
     }
     /// Move didn't start: a name's size, for how long to wait for it, couldn't be read.
     public static let sizesFailed = "Couldn't read their folders just now, so nothing was moved - try again."

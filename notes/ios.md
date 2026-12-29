@@ -12725,7 +12725,7 @@ branch's worktree; the app stays 0.13 (13), src/__init__.py untouched, no server
    under it any more. Had finished: "deadwax had finished: N albums from X moved into Y/." with the outcome and Done -
    or, with names after it still to move, over their plan with Move offered again. Hadn't: "deadwax hadn't moved the
    albums under X - they're below, to move again." or "deadwax had moved M of the N albums under X - the rest are
-   below, to move again." over the plan, Move offered. With no name left `preview()` settles without a request, so
+   below, to move again." over the plan, Move offered. (Reworded 28 Dec: "Said while it may still be going".) With no name left `preview()` settles without a request, so
    Look again always does something. A check whose preview fails keeps "maybe finished" said.
 3. **Each guard has a test of its own that fails without it** (each mutation run alone against ArtistManageFlowTests,
    the source put back after): `canSave` without `loading == nil` fails saveWaitsForALookUnderWay; without
@@ -47764,6 +47764,8 @@ App Design's queue, Q19: five of the twelve findings of Q18's read-only trace (d
 - **A look with a problem is one that failed** (`ArtistRefileFlow.previewed`): what moved before it if anything did, "deadwax may have finished this - looking again", then deadwax's own reason and Look Again, as a look that got no answer has had all along. Asked for again too as the app comes to the front. Move stays off.
 - **Any name's problem**, not only the one asked about: with the others' plans unread, "finished" would close the sheet on albums still to move.
 - **With no Move to look back on** a problem is drawn over its plan as before.
+- **"Hadn't" says deadwax may still be at it.** The look comes seconds after the wait ran out, and a Move carries on without the app, so "deadwax hadn't moved the albums under Kanye West - they're below, to move again." was true of that moment alone. Now: "deadwax hadn't moved the albums under Kanye West when asked, and may still be moving them. They're below, to move again - any it has moved by then are left alone." (and "had moved 1 of the 2 albums ... may still be moving the rest."). Left alone is what deadwax does: a second Move sent meanwhile waits for the first's locks, then answers for each album gone by then "the folder changed since the preview", its tags and folder untouched - tests/test_ios_care_words.py runs it. Sent once the last has gone, it finds no such artist, and the sheet says "Nothing was moved." and "No such artist.", as it always has.
+- **The line goes with the last album below it**: the page's names read again once the first Move had ended would have left "They're below" over "Nothing to move".
 
 **A Rescan, an Add for them or a Dismiss with no answer says so on the page.** Each may have gone through, and only VoiceOver was told: "deadwax may have finished this - looking again" was read out and drawn nowhere. After a Rescan the page showed a failure in red ("That took too long. Try again.") with Try Again, while it was already reading the library again; after an Add for them or a Dismiss it showed nothing. The line is drawn now where the failure would be (`MayHaveFinished`, Edit album's own, amber, its spinner while the read is out), until a read lands. No new words, and read out once, as before.
 
@@ -47772,3 +47774,7 @@ App Design's queue, Q19: five of the twelve findings of Q18's read-only trace (d
 - **An Add for them answered with a 5xx** says deadwax's own words, as before, and the line over them.
 
 **Get covers, Get CD art and Get lyrics end by saying an album that never answered may have got its own.** Each such album is counted as failed, as the web counts it, and may well have been saved (deadwax carries on when the phone goes): the kind was held behind a fresh read of the library for it, and its words said only "1 failed". One sentence more now, last, after why it stopped where that is said, in Re-time's form: "An album that didn't answer may have got its cover all the same - running it again is safe." ("its CD art", "its lyrics"; `LibraryCare.mayHaveGot`). The counts stay the web's. The Cover Art Archive being away is no such album (the review): deadwax answers that with a 502 in its own words, before it writes anything, and a run through it would have ended on this sentence with every album answered. So for covers and CD art a 502 with deadwax's words is a failure that answered; a proxy's, with none, is still not known. VoiceOver has it too, since it reads the result. The fake FLAC check has none: it counts no album it didn't hear from.
+
+**Left**: the sign-in drawn under an open sheet (James's to ask for), and the trace's findings 7, 9, 10 and 12. People's "looking again" (5) and Artist images' Save (6) are App Design's next slices.
+
+**NOT verified**: seen nowhere, nor heard with VoiceOver.

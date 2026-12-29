@@ -5,12 +5,16 @@ What is said, and asked with, around a change that may have gone through (notes/
   - The Mac's Edit album, kept across a sign-in over it, asks with the new session once the same person is signed in again.
   - A Rescan, an Add for them or a Dismiss with no answer is drawn as maybe finished where its failure would be, not only
     read out; until when is Core's to say (CareRuns.rescanMaybe, Held.Flow.mayHaveFinished).
+  - What Move albums says of a second Move sent while the first may still be running is what deadwax does.
 """
 
 import inspect
 import re
 
+from src.artist_refile import execute_artist_refile
 from src.routes import library as library_route
+from tests import test_artist_refile as refile
+from tests.test_ios_contract import swift_function
 from tests.test_ios_tv import _flat, app_code, body
 
 
@@ -63,3 +67,26 @@ def test_deadwaxs_502_for_a_cover_or_cd_art_is_said_before_anything_is_written()
                                    (library_route.fetch_disc_art, "save_disc_art,", 2)):
         source = inspect.getsource(route)
         assert source.count("status_code=502") == answers and source.rindex("status_code=502") < source.index(writes)
+
+
+def test_an_album_the_first_move_got_to_is_left_alone_by_a_second(tmp_path):
+    """"any it has moved by then are left alone" (hadNotFinished): the second Move's plan is worked out while the first is
+    still moving, and carried out after it - deadwax holds each album's lock for the whole of a Move."""
+    words = swift_function("ArtistManageFlow.swift", "hadNotFinished")
+    assert words.count("any it has moved by then are left alone.") == 2
+    apply = inspect.getsource(library_route.artist_refile_apply)
+    assert apply.index("await _refile_plan(") < apply.index("songs_lock(path)") < apply.index("execute_artist_refile, plan")
+    for name in ("Donda (2021)", "Graduation (2007)"):
+        refile.album(tmp_path, "Kanye West", name, "Kanye West")
+    first, second = refile.plan_for(tmp_path), refile.plan_for(tmp_path)
+    assert len(execute_artist_refile(first, str(tmp_path))["moved"]) == 2
+
+    def files():
+        return {path: (path.stat().st_mtime_ns, path.read_bytes()) for path in tmp_path.rglob("*") if path.is_file()}
+    before = files()
+    again = execute_artist_refile(second, str(tmp_path))
+    assert not again["moved"] and not again["pictures_moved"] and not again["removed_folders"] and files() == before
+    assert {one["reason"] for one in again["failed"]} == {"the folder changed since the preview"} and len(again["failed"]) == 2
+    # ...and a plan worked out once an album has gone doesn't name it
+    refile.album(tmp_path, "Kanye West", "Yeezus (2013)", "Kanye West")
+    assert [move["album"] for move in refile.plan_for(tmp_path)["moves"]] == ["Yeezus (2013)"]
