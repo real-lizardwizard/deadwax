@@ -2707,7 +2707,9 @@ key…" - and then a section for each slot: **Square Image**, **Banner**, **Back
   Slot (2)** instead.
 - If deadwax goes away and comes back, or you look again, your choices are kept - except one it no
   longer finds, which is dropped and said ("The picture you chose for the banner isn't offered any
-  more, so it won't be saved - choose another.").
+  more, so it won't be saved - choose another."). When it couldn't look at all (MusicBrainz not
+  answering), it says why with **Look Again**, and every choice is still there once a look finds the
+  pictures.
 - **Replace pictures that are already there** (off to start) says whether a slot with a file in it is
   written over. **In Their Folder Now** shows the pictures already there, with their file names.
 - **Save** writes the chosen pictures into their folder, then says what it wrote ("Saved artist.jpg,
@@ -2746,7 +2748,12 @@ unseen. For a move, looking again works out how far it got: "deadwax had finishe
 West moved into Ye/." (then **Done**), or "deadwax had moved 1 of the 2 albums under Kanye West when asked,
 and may still be moving the rest. They're below, to move again - any it has moved by then are left alone."
 with **Move** offered for the rest. If it can't tell yet - MusicBrainz
-isn't answering, say - it says why, with **Look Again**. Move needs to know how big each
+isn't answering, say - it says why, with **Look Again**. For a save, looking again reads which pictures
+their folder has: "Saved artist.jpg, banner.jpg." if they are there, or "deadwax hadn't saved the banner
+when asked. It may still be saving it, or couldn't fetch it - saving again is safe." With **Replace
+pictures that are already there** on, a picture put over one with the same file name looks no different
+from here: "No answer came back, so whether the square image was replaced isn't known - saving again is
+safe." If **Save** itself is answered that MusicBrainz could not be reached, nothing was saved. Move needs to know how big each
 name's albums are, to know how long to wait: if deadwax can't say just then, nothing moves and the
 sheet says "Couldn't read their folders just now, so nothing was moved - try again." If someone else
 signs in on the phone while albums are moving, the rest aren't moved ("Stopped before the rest -

@@ -90,7 +90,14 @@ final class ArtistImagesModel {
             let commons = flow.preview.map { ArtistWaits.commons($0.candidates) }
             let found = try await client.artistImagesPreview(ArtistImagesBody(artist: folder, artistMbid: mbid),
                                                              commons: commons)
+            let (before, wrote) = (flow.saved, flow.wrote)
             flow.looked(ticket, found)
+            // (Q21) what became of a save nobody answered, once - and seen to have written, the pictures drawn again
+            if let said = flow.saved, said != before { AccessibilityNotification.Announcement(said).post() }
+            if flow.wrote > wrote {
+                ArtistFolderVersions.shared.wrote(client, path: found.path ?? "")
+                if samePerson { onSaved?() }
+            }
         } catch {
             // the sheet gone: neither a failure nor an answer
             guard !APIFailure.isCancellation(error) else { return }
@@ -143,7 +150,7 @@ final class ArtistImagesModel {
             if owed { await lookAgain() }
         } catch {
             // a cancellation of a write is no refusal: it may have written
-            let outcome = APIFailure.isCancellation(error) ? RetagFlow.Outcome.unanswered : RetagFlow.outcome(of: error)
+            let outcome = APIFailure.isCancellation(error) ? .unanswered : ArtistImagesFlow.outcome(of: error)
             let words = EditWords.writeFailure(error, failed: ArtistManageWords.saveFailed, admin: admin)
             let maybe = outcome == .unanswered
             let again = flow.saveFailed(ticket, outcome: outcome, words: words)

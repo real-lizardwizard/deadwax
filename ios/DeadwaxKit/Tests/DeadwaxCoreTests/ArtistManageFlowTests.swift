@@ -421,6 +421,204 @@ import Testing
         #expect(flow.preview?.art["banner"] == "banner.jpg")
     }
 
+    // MARK: a save nobody answered (Q21)
+
+    /// A flow over a folder holding `art`, its choices (a square image and a banner) sent and never answered.
+    func lost(_ art: [String: String] = [:], replace: Bool = false) throws -> ArtistImagesFlow {
+        var flow = ArtistImagesFlow(folder: "Ye", mbid: Self.ye, name: "Ye", online: true)
+        flow.looked(try given(flow.look(mbid: Self.ye, name: "Ye")), Self.preview.with(art: art))
+        flow.replace = replace
+        let saving = try given(flow.beginSave())
+        let again = flow.saveFailed(saving.ticket, outcome: .unanswered, words: nil)
+        #expect(again && flow.mayHaveFinished && flow.saved == nil && Set(saving.body.choices.keys) == ["thumb", "banner"])
+        return flow
+    }
+
+    /// The folder looked at again.
+    func look(_ flow: inout ArtistImagesFlow, _ art: [String: String]) throws {
+        flow.looked(try given(flow.look(mbid: Self.ye, name: "Ye")), Self.preview.with(art: art))
+    }
+
+    /// MusicBrainz away: deadwax's 200 with no picture offered and why - and the folder's own, read all the same.
+    func away(_ art: [String: String] = [:], mbid: String? = ye) -> ArtistImagesPreview {
+        ArtistImagesPreview(artist: "Ye", path: "Ye", art: art, mbid: mbid, kinds: Self.preview.kinds,
+                            problems: ["MusicBrainz could not be reached just now"])
+    }
+
+    static let both = ["thumb": "artist.jpg", "banner": "banner.png"]
+
+    @Test func aSaveNobodyAnsweredIsTakenAsAnsweredOnceTheFolderHasIt() throws {
+        // each slot was empty, and is filled: Replace or not
+        for replace in [false, true] {
+            var flow = try lost(replace: replace)
+            try look(&flow, Self.both)
+            #expect(flow.saved == "Saved artist.jpg, banner.png." && !flow.mayHaveFinished && flow.canSave)
+            #expect(!flow.holdsWork && flow.wrote == 2, "Close doesn't ask, and the pictures are drawn again")
+            // it is over: a look without them says nothing more
+            try look(&flow, [:])
+            #expect(flow.saved == "Saved artist.jpg, banner.png.")
+        }
+        // one was there already, and Replace off leaves it: only the other was to be written
+        var some = try lost(["thumb": "artist.jpg"])
+        try look(&some, Self.both)
+        #expect(some.saved == "Saved banner.png." && !some.holdsWork)
+        // both were
+        var none = try lost(Self.both)
+        try look(&none, Self.both)
+        #expect(none.saved == "Nothing needed writing." && !none.holdsWork)
+        // chosen since: still unsaved, whatever was saved
+        var since = try lost()
+        since.toggle(kind: "logo", url: "https://assets.fanart.tv/a.jpg")
+        try look(&since, Self.both)
+        #expect(since.saved == "Saved artist.jpg, banner.png." && since.holdsWork)
+    }
+
+    @Test func aSaveNotInTheFolderYetSaysSoAndIsLookedForAgain() throws {
+        var flow = try lost()
+        flow.toggle(kind: "logo", url: "https://assets.fanart.tv/a.jpg")
+        try look(&flow, [:])
+        #expect(flow.saved == "deadwax hadn't saved the square image and the banner when asked. It may still be saving them, or "
+                + "couldn't fetch them - saving again is safe.")
+        #expect(!flow.mayHaveFinished && flow.canSave && flow.holdsWork && flow.wrote == 1)
+        try look(&flow, ["thumb": "artist.jpg"])
+        #expect(flow.saved == "deadwax hadn't saved the banner when asked. It may still be saving it, or couldn't fetch it - "
+                + "saving again is safe.")
+        try look(&flow, Self.both)
+        #expect(flow.saved == "Saved artist.jpg, banner.png.")
+        // saved again instead: the new save's answer is what is said, and the lost one is let go
+        for answered in [true, false] {
+            var again = try lost()
+            try look(&again, [:])
+            let saving = try given(again.beginSave())
+            if answered {
+                again.saveAnswered(saving.ticket, ArtistImagesApplied(artist: "Ye", path: "Ye",
+                                                                      results: ArtistImagesResults(written: ["artist.jpg"]),
+                                                                      art: ["thumb": "artist.jpg"]))
+            } else {
+                _ = again.saveFailed(saving.ticket, outcome: .refused, words: "No.")
+            }
+            let said = again.saved
+            try look(&again, ["thumb": "artist.jpg"])
+            #expect(again.saved == said && said == (answered ? "Saved artist.jpg." : "No."))
+        }
+    }
+
+    /// A look has the pictures' names alone: one put over another of the same name can't be told.
+    @Test func aPictureReplacedUnderItsOwnNameIsNotKnown() throws {
+        var flow = try lost(Self.both, replace: true)
+        try look(&flow, Self.both)
+        #expect(flow.saved == "No answer came back, so whether the square image and the banner were replaced isn't known - saving "
+                + "again is safe.")
+        #expect(flow.holdsWork, "Close still asks")
+        try look(&flow, ["thumb": "artist.jpg", "banner": "banner.jpg"])
+        #expect(flow.saved == "No answer came back, so whether the square image was replaced isn't known - saving again is safe.")
+        // the other kind of file, so another picture
+        try look(&flow, ["thumb": "artist.png", "banner": "banner.jpg"])
+        #expect(flow.saved == "Saved artist.png, banner.jpg." && !flow.holdsWork)
+        // a slot still empty is the surer thing to say
+        var half = try lost(["thumb": "artist.jpg"], replace: true)
+        try look(&half, ["thumb": "artist.jpg"])
+        #expect(half.saved?.hasPrefix("deadwax hadn't saved the banner when asked.") == true)
+    }
+
+    /// Another folder's pictures say nothing of the save, and another artist picked starts again.
+    @Test func onlyTheSameFolderSettlesASave() throws {
+        var moved = try lost()
+        moved.looked(try given(moved.look(mbid: Self.ye, name: "Ye")),
+                     ArtistImagesPreview(artist: "Ye", path: "Elsewhere", art: Self.both, mbid: Self.ye,
+                                         candidates: Self.preview.candidates, kinds: Self.preview.kinds))
+        #expect(moved.saved == nil)
+        // nor does the next look there: it is let go of
+        moved.looked(try given(moved.look(mbid: Self.ye, name: "Ye")),
+                     ArtistImagesPreview(artist: "Ye", path: "Elsewhere", mbid: Self.ye,
+                                         candidates: Self.preview.candidates, kinds: Self.preview.kinds))
+        #expect(moved.saved == nil && moved.canSave)
+        var flow = try lost()
+        let other = "5b11f4ce-a62d-471e-81fc-a69a8278c7db"
+        flow.looked(try given(flow.look(mbid: other, name: "Another Ye")),
+                    ArtistImagesPreview(artist: "Ye", path: "Ye", mbid: other, candidates: Self.preview.candidates,
+                                        best: Self.preview.best, kinds: Self.preview.kinds))
+        #expect(flow.saved == nil && !flow.holdsWork)
+        flow.looked(try given(flow.look(mbid: other, name: "Another Ye")),
+                    ArtistImagesPreview(artist: "Ye", path: "Ye", mbid: other, candidates: Self.preview.candidates,
+                                        best: Self.preview.best, kinds: Self.preview.kinds))
+        #expect(flow.saved == nil, "the first artist's save isn't asked after under the second")
+    }
+
+    /// deadwax couldn't look: no choice is dropped, nothing is said to be offered no more, and Save waits - with a save
+    /// to settle or none, and whether or not deadwax still knew who they are.
+    @Test func aLookWithMusicBrainzAwayDropsNoChoice() throws {
+        for mbid in [Self.ye, nil] {
+            for save in [true, false] {
+                var flow = try lost()
+                if !save { try look(&flow, Self.both) }
+                flow.toggle(kind: "logo", url: "https://assets.fanart.tv/a.jpg")
+                let chosen = flow.chosen
+                flow.looked(try given(flow.look(mbid: Self.ye, name: "Ye")), away(Self.both, mbid: mbid))
+                #expect(flow.chosen == chosen && flow.notOffered == nil && flow.holdsWork)
+                #expect(flow.problem == "MusicBrainz could not be reached just now" && !flow.canSave && flow.loading == nil)
+                #expect(flow.saved == "Saved artist.jpg, banner.png." && flow.preview?.art == Self.both, "the folder was read")
+                #expect(!flow.mayHaveFinished && !flow.searchOpen && flow.needsRead == save, "asked again by itself when it was owed")
+                try look(&flow, Self.both)
+                #expect(flow.chosen == chosen && flow.canSave && flow.problem == nil && flow.preview?.candidates.isEmpty == false)
+            }
+        }
+        // the first look, with nothing chosen to keep, and another artist with no pictures: drawn as ever
+        var first = ArtistImagesFlow(folder: "Ye", mbid: Self.ye, name: "Ye", online: true)
+        first.looked(try given(first.look(mbid: Self.ye, name: "Ye")), away())
+        #expect(first.problem == nil && first.preview?.problems.isEmpty == false)
+        // ...and again, with still nothing to keep
+        first.looked(try given(first.look(mbid: Self.ye, name: "Ye")), away())
+        #expect(first.problem == nil && first.preview?.problems.isEmpty == false)
+        // and once it can look, the best of each are chosen, as a first look's are
+        try look(&first, [:])
+        #expect(first.chosen.count == 2 && first.canSave && !first.holdsWork)
+        let other = "5b11f4ce-a62d-471e-81fc-a69a8278c7db"
+        var flow = try lost()
+        flow.looked(try given(flow.look(mbid: other, name: "Another Ye")), away(mbid: other))
+        #expect(flow.problem == nil && flow.chosen.isEmpty && flow.preview?.mbid == other)
+        // a look that found pictures lands whatever it says beside them, and so does one with none and no reason given
+        flow = try lost()
+        flow.looked(try given(flow.look(mbid: Self.ye, name: "Ye")),
+                    ArtistImagesPreview(artist: "Ye", path: "Ye", mbid: Self.ye, candidates: Self.preview.candidates,
+                                        best: Self.preview.best, kinds: Self.preview.kinds, problems: ["a note"]))
+        #expect(flow.problem == nil && flow.canSave && flow.chosen.count == 2)
+        flow.looked(try given(flow.look(mbid: Self.ye, name: "Ye")),
+                    ArtistImagesPreview(artist: "Ye", path: "Ye", mbid: Self.ye, kinds: Self.preview.kinds))
+        #expect(flow.problem == nil && flow.chosen.isEmpty && flow.notOffered != nil)
+        // found by their name, so with the search's matches beside the id: a look that failed all the same
+        flow = try lost()
+        let named = ArtistImagesPreview(artist: "Ye", path: "Ye", mbid: Self.ye, mbidSource: "search",
+                                        matches: [MBArtistMatch(mbid: Self.ye, name: "Ye")], kinds: Self.preview.kinds,
+                                        problems: ["MusicBrainz could not be reached just now"])
+        flow.looked(try given(flow.look(mbid: Self.ye, name: "Ye")), named)
+        #expect(flow.problem != nil && flow.chosen.count == 2 && flow.notOffered == nil)
+        // nor who they are, settled no more: the search and its matches, as ever
+        flow = try lost()
+        flow.looked(try given(flow.look(mbid: Self.ye, name: "Ye")),
+                    ArtistImagesPreview(artist: "Ye", path: "Ye", matches: [MBArtistMatch(mbid: Self.ye, name: "Ye")],
+                                        kinds: Self.preview.kinds,
+                                        problems: ["more than one artist in MusicBrainz goes by this name"]))
+        #expect(flow.problem == nil && flow.searchOpen && flow.matches.count == 1)
+    }
+
+    /// deadwax's own 503 comes before it writes: an answer. A proxy's has no words of deadwax's, and any other 5xx may
+    /// come after a picture is written.
+    @Test func aSaveMusicBrainzStoppedIsAnAnswer() throws {
+        func answered(_ status: Int, _ detail: String?) -> RetagFlow.Outcome {
+            ArtistImagesFlow.outcome(of: APIFailure.answered(.init(status: status, method: "POST",
+                                                                   path: "/library/artist/images/apply", detail: detail)))
+        }
+        #expect(answered(503, "MusicBrainz could not be reached") == .refused && answered(400, "no") == .refused)
+        #expect(answered(503, nil) == .unanswered && answered(500, "no") == .unanswered && answered(502, "no") == .unanswered)
+        #expect(ArtistImagesFlow.outcome(of: URLError(.timedOut)) == .unanswered)
+        var flow = ArtistImagesFlow(folder: "Ye", mbid: Self.ye, name: "Ye", online: true)
+        try look(&flow, [:])
+        let saving = try given(flow.beginSave())
+        let again = flow.saveFailed(saving.ticket, outcome: .refused, words: "MusicBrainz could not be reached")
+        #expect(!again && !flow.mayHaveFinished && flow.saved == "MusicBrainz could not be reached" && flow.canSave)
+    }
+
     @Test func outOfReachNothingWritesAndBackItLooksAgain() throws {
         var flow = ArtistImagesFlow(folder: "Ye", mbid: Self.ye, name: "Ye", online: true)
         flow.looked(try given(flow.look(mbid: Self.ye, name: "Ye")), Self.preview)

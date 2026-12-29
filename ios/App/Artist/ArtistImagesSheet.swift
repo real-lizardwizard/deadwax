@@ -163,6 +163,8 @@ private struct ArtistImagesRoot: View {
                             .buttonStyle(DWButtonStyle(size: .small))
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .holdoutRow()
+                            // (Q21) what the last save came to, with no pictures drawn to say it under
+                            if let saved = flow.saved { HoldoutLine(saved) }
                         }
                     } else if let preview = flow.preview {
                         found(preview, flow: flow)

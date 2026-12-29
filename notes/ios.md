@@ -47811,3 +47811,17 @@ App Design's queue, Q22 and Q21 (deadwax-plans/q21-q22-rulings.md): two slices, 
 - **The reason is drawn wherever the list is**: the iPhone had it above the list already, and the Mac has it there now (`PeopleStatus`, as the iPhone draws it). A person's page on the iPhone, which draws it too, no longer says gone under it. The Reset and Remove sheets say it in gone's place (`People.missing`).
 - **No write is offered on someone not listed**, as before: their buttons need the person. Add a Person can still be pressed, and deadwax answers for itself.
 - **Kept through it**: the switches ticked, the person chosen on the Mac (by the page and by its `MacColumnList`, which lets go of a selection it has no row for), and how many accounts the last real list had, which the next read's wait is worked out from.
+
+**Artist images' Save with no answer is looked for in the folder.** "deadwax may have finished this - looking again" was said, the folder was looked at again, and the line went with nothing said of whether the pictures had been written; Close still asked about choices that were saved.
+
+- **What was sent is kept with the save** (`ArtistImagesFlow.sent`, and `before`, the folder's pictures as Save was pressed), until a look settles it, the next Save is pressed, or another artist is picked. Only a look at the same folder tells, and one at another lets it go.
+- **Seen**, it is what the answer would have said ("Saved artist.jpg, banner.jpg.", or "Nothing needed writing." when Replace was off and every slot was filled already), and what was sent is what Close compares with, so something chosen since still asks. The pictures are drawn again everywhere, as after an answer.
+- **A slot still empty**: "deadwax hadn't saved the banner when asked. It may still be saving it, or couldn't fetch it - saving again is safe." deadwax fetches every picture before it writes any, so the look can come first. Kept, so a later look can still see it.
+- **Replace on, and a picture there before under the same name**: a look has names alone, so that is said. No server change (App Design's Q21-4). Another name in the slot (.png for .jpg) is another picture.
+- **Told once by VoiceOver**, and drawn under a failed look too, where no pictures are drawn to say it under.
+- **deadwax's own 503 is an answer** (`ArtistImagesFlow.outcome`): MusicBrainz could not be reached, which Save finds out before it plans or writes anything. It was taken as no answer, so "may have finished" was said and a look sent at once, with MusicBrainz still away. A 503 with no words of deadwax's (a proxy's) is still no answer.
+- **A look that couldn't look drops no choice**: with MusicBrainz away deadwax answers 200 with no picture offered and its reason, and the choices were dropped as "not offered any more". It is drawn as a failed look now, with that reason and Look Again; the folder's own pictures were read all the same, so a save is still settled by it. A first look that finds it away is drawn as it was (its reason, no Look Again), but the best pictures are chosen once a look finds them: they were left unchosen.
+
+**Accepted**: names alone can't say who wrote a picture, so one another person saved meanwhile counts as this save's. **Left for main** (App Design's list): a source away (fanart.tv, TheAudioDB, Wikidata) with no reason given still drops its choices - even one the same look has just seen saved, so it can say "Saved" and "isn't offered any more" together.
+
+**NOT verified**: seen nowhere, nor heard with VoiceOver.

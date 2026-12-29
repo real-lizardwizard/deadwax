@@ -68,6 +68,9 @@ public struct ArtistImagesFlow: Sendable, Equatable {
     /// What the choices and Replace were when last written or offered: anything else is an unsaved edit.
     private var baseline: [String: String] = [:]
     private var savedReplace = false
+    /// (Q21) A save nobody has answered, and the folder's pictures as it was sent - until a look settles it.
+    private var sent: ArtistImagesBody?
+    private var before: [String: String] = [:]
 
     public init(folder: String?, mbid: String?, name: String, online: Bool) {
         self.folder = folder
@@ -109,8 +112,16 @@ public struct ArtistImagesFlow: Sendable, Equatable {
     public mutating func looked(_ ticket: Int, _ found: ArtistImagesPreview) {
         guard ticket == asks else { return }
         loading = nil
+        settle(found)
+        if let had = preview, !had.candidates.isEmpty, found.candidates.isEmpty, !found.problems.isEmpty,
+           found.mbid.map({ $0 == had.mbid }) ?? found.matches.isEmpty {
+            // (Q21) MusicBrainz away: a look that failed, so no choice is dropped - but the folder's pictures were read
+            preview = had.with(art: found.art)
+            problem = found.problems.joined(separator: "; ")
+            return
+        }
         let again = preview.map { (had: ArtistImagesPreview) -> Bool in
-            guard let was = had.mbid, let now = found.mbid else { return false }
+            guard let was = had.mbid, let now = found.mbid, !had.candidates.isEmpty else { return false }
             return WebText.same(was, now)
         } ?? false
         preview = found
@@ -131,6 +142,7 @@ public struct ArtistImagesFlow: Sendable, Equatable {
             chosen = ArtistManage.bestUrls(found.best)
             baseline = chosen
             saved = nil
+            sent = nil
             notOffered = nil
         }
         needsRead = false
@@ -140,6 +152,27 @@ public struct ArtistImagesFlow: Sendable, Equatable {
             matches = found.matches
         } else {
             matches = []
+        }
+    }
+
+    /// (Q21) A save nobody answered, looked for in the folder's pictures: by name alone, so one put over another of the
+    /// same name can't be told. Seen, it is taken as answered; else that is said, and it is looked for in the next too.
+    private mutating func settle(_ found: ArtistImagesPreview) {
+        guard let sent else { return }
+        self.sent = nil
+        guard WebText.same(found.path ?? "", preview?.path ?? "") else { return }
+        mayHaveFinished = false
+        let slots = found.kinds.map(\.kind).filter { sent.choices[$0] != nil }
+        let empty = slots.filter { found.art[$0] == nil }
+        let same = slots.filter { before[$0] != nil && found.art[$0] == before[$0] }
+        if !empty.isEmpty || (sent.replace && !same.isEmpty) {
+            let untold = Self.labels(empty.isEmpty ? same : empty, kinds: found.kinds)
+            saved = ArtistManageWords.notSaved(untold, replacing: empty.isEmpty)
+            self.sent = sent
+        } else {
+            let written = slots.filter { !same.contains($0) }.compactMap { found.art[$0] }
+            saved = ArtistManage.savedLine(written: written, problems: [])
+            (baseline, savedReplace, wrote) = (sent.choices, sent.replace, wrote + 1)
         }
     }
 
@@ -188,6 +221,7 @@ public struct ArtistImagesFlow: Sendable, Equatable {
         saves += 1
         saving = true
         saved = nil
+        sent = nil
         mayHaveFinished = false
         return (saves, ArtistImagesBody(artist: folder, artistMbid: preview.mbid, choices: chosen, replace: replace))
     }
@@ -219,11 +253,19 @@ public struct ArtistImagesFlow: Sendable, Equatable {
             return needsRead && online
         case .unanswered:
             saved = words
+            sent = ArtistImagesBody(artist: folder ?? "", artistMbid: preview?.mbid, choices: chosen, replace: replace)
+            before = preview?.art ?? [:]
             mayHaveFinished = true
             needsRead = true
             wrote += 1
             return true
         }
+    }
+
+    /// (Q21) A Save's failure: deadwax's own 503 (MusicBrainz away) comes before it writes anything, so it is an answer.
+    public static func outcome(of error: any Error) -> RetagFlow.Outcome {
+        if case .answered(let answer)? = error as? APIFailure, answer.status == 503, answer.detail != nil { return .refused }
+        return RetagFlow.outcome(of: error)
     }
 
     // MARK: the search
@@ -773,6 +815,15 @@ public enum ArtistManageWords {
         return labels.count == 1
             ? "The picture you chose for \(slots) isn't offered any more, so it won't be saved - choose another."
             : "The pictures you chose for \(slots) aren't offered any more, so they won't be saved - choose others."
+    }
+    /// (Q21) A save nobody answered, by the look after it: slots still empty, or pictures put over others of their names.
+    static func notSaved(_ labels: [String], replacing: Bool) -> String {
+        let slots = ArtistManage.listed(labels.map { "the \($0.lowercased())" })
+        let one = labels.count == 1
+        return replacing
+            ? "No answer came back, so whether \(slots) \(one ? "was" : "were") replaced isn't known - saving again is safe."
+            : "deadwax hadn't saved \(slots) when asked. It may still be saving \(one ? "it" : "them"), or couldn't fetch "
+                + "\(one ? "it" : "them") - saving again is safe."
     }
     /// A slot whose only pictures are its own kind's (the web shows them in a row; the phone's grid has them).
     public static func slotPictures(_ count: Int) -> String { "Pictures for this slot (\(count))" }
