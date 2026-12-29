@@ -528,6 +528,8 @@ public struct CareRuns: Sendable, Equatable {
     public private(set) var gap = 0
     /// A rescan is out.
     public private(set) var rescanning = false
+    /// (Q19) A rescan never answered: said as maybe finished until a read lands.
+    public private(set) var rescanMaybe = false
     /// The words typed to narrow the runs (kept with them).
     public var narrow = ""
     /// (F3a) The fake FLAC check under way.
@@ -561,6 +563,7 @@ public struct CareRuns: Sendable, Equatable {
     public mutating func readLanded(_ ticket: Int) {
         guard ticket > landed else { return }
         landed = ticket
+        rescanMaybe = false
         behind = behind.filter { $0.value >= ticket }
         if let at = checkBehind, at < ticket { checkBehind = nil }
     }
@@ -626,6 +629,7 @@ public struct CareRuns: Sendable, Equatable {
             //? what another program changed may move the count (the web announces it only when the scan lists albums)
             return AfterRescan(readAgain: false, tell: albums > 0, mayHaveFinished: false)
         case .unanswered:
+            rescanMaybe = true
             return AfterRescan(readAgain: true, tell: true, mayHaveFinished: true)
         case .refused, .dropped:
             return .nothing
@@ -1178,6 +1182,8 @@ public enum Held {
         public private(set) var reads = 0
         public private(set) var landed = 0
         public private(set) var gap = 0
+        /// (Q19) A write never answered: said as maybe finished until the list is read.
+        public private(set) var mayHaveFinished = false
 
         public init() {}
 
@@ -1191,6 +1197,7 @@ public enum Held {
 
         public mutating func readLanded(_ ticket: Int) {
             landed = max(landed, ticket)
+            mayHaveFinished = false
         }
 
         /// deadwax went out of reach: what is on screen is how it was.
@@ -1212,8 +1219,9 @@ public enum Held {
         }
 
         /// The write answered, failed or never answered: the list is read again, and the next may go once it has been.
-        public mutating func ended() {
+        public mutating func ended(maybe: Bool = false) {
             acting = nil
+            if maybe { mayHaveFinished = true }
         }
     }
 }

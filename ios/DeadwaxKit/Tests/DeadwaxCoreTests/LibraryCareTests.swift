@@ -520,12 +520,18 @@ import Testing
         let got39 = runs.rescanEnded(lost, .unanswered)
         #expect(got39 == CareRuns.AfterRescan(readAgain: true, tell: true, mayHaveFinished: true))
         #expect(runs.landed == empty, "never answered: nothing landed")
+        // said as maybe finished until a read lands - whatever a read already out, or the next Rescan, comes to
+        #expect(runs.rescanMaybe)
         let refused = runs.rescan(allowed: true, online: true, problem: false, reading: false)!
         let got40 = runs.rescanEnded(refused, .refused)
         #expect(got40 == .nothing)
         let dropped = runs.rescan(allowed: true, online: true, problem: false, reading: false)!
         let got41 = runs.rescanEnded(dropped, .dropped)
         #expect(got41 == .nothing)
+        runs.readLanded(empty)
+        #expect(runs.rescanMaybe, "no newer read: still not known")
+        runs.readLanded(runs.readBegan())
+        #expect(!runs.rescanMaybe)
         #expect(!runs.rescanning)
         #expect(LibraryCare.busy(rescanning: true, reading: false) && LibraryCare.busy(rescanning: false, reading: true))
     }
@@ -586,6 +592,16 @@ import Testing
         #expect(!flow.real, "a read from before the gap")
         flow.readLanded(flow.readBegan())
         #expect(flow.open(online: true, reading: false))
+        // a write that never answered: maybe, until the list is read - a refused one after it, its list not read, too
+        #expect(!flow.mayHaveFinished)
+        for maybe in [true, false] {
+            let pressed = flow.begin(7, online: true, reading: false)
+            #expect(pressed)
+            flow.ended(maybe: maybe)
+            #expect(flow.mayHaveFinished && flow.acting == nil)
+        }
+        flow.readLanded(flow.readBegan())
+        #expect(!flow.mayHaveFinished)
         #expect(Held.Write.add.failed == Held.addFailed && Held.Write.dismiss.failed == Held.dismissFailed)
     }
 

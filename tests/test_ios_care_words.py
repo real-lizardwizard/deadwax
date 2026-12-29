@@ -3,6 +3,8 @@ What is said, and asked with, around a change that may have gone through (notes/
 (28 Dec)"): what the App's sources must hold that Core's tests can't run.
 
   - The Mac's Edit album, kept across a sign-in over it, asks with the new session once the same person is signed in again.
+  - A Rescan, an Add for them or a Dismiss with no answer is drawn as maybe finished where its failure would be, not only
+    read out; until when is Core's to say (CareRuns.rescanMaybe, Held.Flow.mayHaveFinished).
 """
 
 import re
@@ -27,3 +29,27 @@ def test_the_mac_editors_are_handed_the_new_session_and_never_another_persons():
     # a session is compared, never drawn or logged
     keepers = [name for name, text in code.items() if "EditAlbumModel(request:" in text]
     assert sorted(keepers) == ["Edit/EditAlbumSheet.swift", "Mac/Edit/MacEditWindow.swift", "Mac/Manage/MacNeedsALook.swift"]
+
+
+def test_a_rescan_with_no_answer_is_drawn_as_maybe_and_never_as_a_failed_read():
+    code = app_code()
+    rescan = _flat(body(code["Edit/LibraryScanModel.swift"], "func rescan("))
+    assert "failed = how == .refused ? (error, admin) : nil reads.ended(ticket, .failed) return how" in rescan
+    # drawn where the failure is, on both devices: its own look not over yet, so no Try again of its own
+    line = "if care.runs.rescanMaybe { MayHaveFinished(reading: care.scan.reading).font(Typeface.%s.text(.small)) } "
+    phone, mac = _flat(code["Manage/LibraryCareScreen.swift"]), _flat(code["Mac/Manage/MacLibraryCarePage.swift"])
+    assert line % "Phone" + "if care.failure != nil, care.scan.loaded {" in phone
+    assert line % "Mac" + "if let failure = care.failure, care.scan.loaded {" in mac
+
+
+def test_a_held_albums_write_with_no_answer_is_drawn_as_maybe():
+    code = app_code()
+    phone, mac = _flat(code["Manage/HeldByNobodyScreen.swift"]), _flat(code["Mac/Manage/MacLibraryCarePage.swift"])
+    assert ("if model.flow.mayHaveFinished { MayHaveFinished(reading: model.reading).font(Typeface.Phone.text(.small)) "
+            ".padding(.top, CareLook.noteAbove) } if let words = model.refused ?? model.problem {") in phone
+    assert ("if model.flow.mayHaveFinished { MayHaveFinished(reading: model.reading).font(Typeface.Mac.text(.small)) } "
+            "if model.answer != nil, let words = model.refused ?? model.problem {") in mac
+    # read out once, as before, and drawn by the very same end
+    act = _flat(body(code["Manage/HeldByNobodyScreen.swift"], "func act("))
+    assert ("flow.ended(maybe: said == EditWords.mayHaveFinished) if let said { "
+            "AccessibilityNotification.Announcement(said).post() } await read()") in act

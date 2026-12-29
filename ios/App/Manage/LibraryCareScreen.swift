@@ -163,6 +163,9 @@ struct LibraryCareScreen: View {
     /// A read again that failed over the scan on screen, with Try again - under Rescan, or under the runs for someone
     /// without Rescan.
     @ViewBuilder private func rereadFailure(online: Bool) -> some View {
+        if care.runs.rescanMaybe {
+            MayHaveFinished(reading: care.scan.reading).font(Typeface.Phone.text(.small))
+        }
         if care.failure != nil, care.scan.loaded {
             RereadFailure(online: online)
         }

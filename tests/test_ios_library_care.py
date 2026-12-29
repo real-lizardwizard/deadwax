@@ -194,7 +194,8 @@ def test_a_rescan_and_the_list_are_waited_for_past_the_routes_worst_case():
     #? no server constant to pin it to: the value itself is pinned, and the phone says a rescan that never answered may
     #? have finished (CareRuns.rescanEnded), so the wait is a choice, not a bound
     assert given["rescan"] == 300
-    assert "case .unanswered:\n            return AfterRescan(readAgain: true, tell: true, mayHaveFinished: true)" \
+    assert "case .unanswered:\n            rescanMaybe = true\n            return AfterRescan(readAgain: true, tell: true, " \
+        "mayHaveFinished: true)" \
         in swift_function("LibraryCare.swift", "rescanEnded")
     # In nobody's library and its writes are SQLite alone, each store call its own connection - which may wait out the
     # busy timeout (store._connect's) before it gets the database: the list's two calls, Add for them's five (the open
@@ -283,7 +284,7 @@ def test_the_runs_are_the_apps_and_only_carry_out_what_core_decides():
     assert "let ticket = reads.begin()" in scan and "let (fresh, tag) = try await client.rescan()" in scan
     assert scan.count("guard reads.isNewest(ticket) else { return .dropped }") == 2
     assert "reads.ended(ticket, .landed)" in scan and "reads.ended(ticket, .failed)" in scan
-    assert "return RetagFlow.outcome(of: error) == .refused ? .refused : .unanswered" in scan
+    assert "RetagFlow.outcome(of: error) == .refused ? .refused : .unanswered" in scan
 
 
 def test_the_page_draws_by_permission_and_out_of_reach_as_edit_album_does():
@@ -315,7 +316,7 @@ def test_in_nobodys_library_writes_one_at_a_time_and_reads_again_after_each():
     assert "refused = EditWords.writeFailure(error, failed: write.failed, admin: admin)" in act
     assert "said = EditWords.mayHaveFinished" in act
     # the list read again whatever came of it, the write ended first
-    assert act.index("flow.ended()") < act.index("await read()")
+    assert act.index("flow.ended(") < act.index("await read()")
     assert act.index("} catch {") < act.index("await read()")
     read = swift_like(page, "read")
     # (slice 7's review) nothing read under the sign-in over the app; once it goes, read again while the page shows

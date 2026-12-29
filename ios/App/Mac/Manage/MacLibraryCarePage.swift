@@ -446,13 +446,16 @@ private struct MacRescanBox: View {
     }
 }
 
-/// A read again that failed over the scan on screen, with Try again.
+/// A rescan that may have finished; and a read again that failed over the scan on screen, with Try again.
 private struct MacRereadFailure: View {
     let online: Bool
 
     @Environment(CareRunModel.self) private var care
 
     var body: some View {
+        if care.runs.rescanMaybe {
+            MayHaveFinished(reading: care.scan.reading).font(Typeface.Mac.text(.small))
+        }
         if let failure = care.failure, care.scan.loaded {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(failure)
@@ -906,6 +909,9 @@ private struct MacHeldBoxes: View {
                         }
                     }
                 }
+            }
+            if model.flow.mayHaveFinished {
+                MayHaveFinished(reading: model.reading).font(Typeface.Mac.text(.small))
             }
             if model.answer != nil, let words = model.refused ?? model.problem {
                 ErrorNote(text: words)

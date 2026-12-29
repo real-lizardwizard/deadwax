@@ -116,6 +116,10 @@ struct HeldByNobodyScreen: View {
                         }
                     }
                 }
+                if model.flow.mayHaveFinished {
+                    MayHaveFinished(reading: model.reading).font(Typeface.Phone.text(.small))
+                        .padding(.top, CareLook.noteAbove)
+                }
                 if let words = model.refused ?? model.problem {
                     ErrorNote(text: words)
                         .padding(.top, CareLook.noteAbove)
@@ -336,7 +340,7 @@ final class HeldModel {
                 }
             }
             guard samePerson else { return }
-            flow.ended()
+            flow.ended(maybe: said == EditWords.mayHaveFinished)
             if let said { AccessibilityNotification.Announcement(said).post() }
             await read()
         }

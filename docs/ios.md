@@ -4232,8 +4232,8 @@ deadwax has no library to read (`LIBRARY_PATH` unset or missing), it says so ins
   deadwax spots a changed album by its folder's date, and editing tags in place doesn't change it. Albums added from a
   download show up without it." Rescan reads every file again - "Rescanning…" on the button, "Rescanning - reading
   every file again…" in the line above, a minute or more on a big library - and the count beside Needs a look follows
-  once it's done. If it gets no answer in five minutes, it says "deadwax may have finished this - looking again" and
-  reads the library to see. If reading it again fails, "Couldn't read the library just now." with **Try Again** (under the words, across
+  once it's done. If it gets no answer in five minutes, it says "deadwax may have finished this - looking again" under
+  the button, until it has read the library to see. If reading it again fails, "Couldn't read the library just now." with **Try Again** (under the words, across
   the page, at the largest text sizes).
 - **Covers, CD Art and Lyrics**: **Narrow to** (Artist, album or folder) and what the runs act on ("The runs act on
   the whole library: 8 album folders.", or "The runs act on 3 of 8 album folders: those matching "portishead"."),
@@ -4327,7 +4327,8 @@ in the collection is in somebody's library."), the first 20 of them with their f
 folder that holds another pressing or an untagged copy - who asked for it and why - with **Add for Them** (it goes
 into the libraries of those who asked) and **Dismiss**. One at a time: the buttons are dimmed while one is being done,
 and while the list is read again after it. VoiceOver reads what was done ("Third · Portishead: given to ethan, sam"); if deadwax
-refuses, its own words are said under the list ("That has been dealt with already."). Pull it down to read it again.
+refuses, its own words are said under the list ("That has been dealt with already."), and with no answer "deadwax may
+have finished this - looking again" until the list has been read. Pull it down to read it again.
 
 **While deadwax can't be reached**, a page that hasn't read the library yet says "Managing needs deadwax. This opens
 once it's back."; one that has keeps what it showed under the amber line Edit album shows, and nothing can be started

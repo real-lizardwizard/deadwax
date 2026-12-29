@@ -134,8 +134,8 @@ final class LibraryScanModel {
 
     /// (Phase 8, slice 7) Library care's Rescan (`POST /library/rescan?tracks=false`): the cache dropped and every file
     /// read again - its answer the scan in hand and its ETag kept, as a read's, and only the newest landing. What came of
-    /// it, for CareRuns: a refusal (a 4xx) and one that never answered (it may have finished) are kept in `failed` as a
-    /// read's failure is; a cancellation, or a newer read, changes nothing.
+    /// it, for CareRuns: a refusal (a 4xx) is kept in `failed` as a read's failure is; a cancellation, or a newer read,
+    /// changes nothing.
     func rescan(client: DeadwaxClient?, admin: Bool) async -> CareRuns.Rescanned {
         guard let client else { return .dropped }
         let ticket = reads.begin()
@@ -156,9 +156,11 @@ final class LibraryScanModel {
                 reads.ended(ticket, .dropped)
                 return .dropped
             }
-            failed = (error, admin)
+            // (Q19) never answered is no failed read: said as maybe finished (CareRuns), and the library read again
+            let how: CareRuns.Rescanned = RetagFlow.outcome(of: error) == .refused ? .refused : .unanswered
+            failed = how == .refused ? (error, admin) : nil
             reads.ended(ticket, .failed)
-            return RetagFlow.outcome(of: error) == .refused ? .refused : .unanswered
+            return how
         }
     }
 

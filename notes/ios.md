@@ -47764,3 +47764,9 @@ App Design's queue, Q19: five of the twelve findings of Q18's read-only trace (d
 - **A look with a problem is one that failed** (`ArtistRefileFlow.previewed`): what moved before it if anything did, "deadwax may have finished this - looking again", then deadwax's own reason and Look Again, as a look that got no answer has had all along. Asked for again too as the app comes to the front. Move stays off.
 - **Any name's problem**, not only the one asked about: with the others' plans unread, "finished" would close the sheet on albums still to move.
 - **With no Move to look back on** a problem is drawn over its plan as before.
+
+**A Rescan, an Add for them or a Dismiss with no answer says so on the page.** Each may have gone through, and only VoiceOver was told: "deadwax may have finished this - looking again" was read out and drawn nowhere. After a Rescan the page showed a failure in red ("That took too long. Try again.") with Try Again, while it was already reading the library again; after an Add for them or a Dismiss it showed nothing. The line is drawn now where the failure would be (`MayHaveFinished`, Edit album's own, amber, its spinner while the read is out), until a read lands. No new words, and read out once, as before.
+
+- **A Rescan never answered is no failed read** (`LibraryScanModel.rescan`): `failed` is a refusal's alone. When the read after it fails too, that failure is said under the line, with its Try Again.
+- **Until when is Core's**: `CareRuns.rescanMaybe`, let go by a newer read landing, and `Held.Flow.mayHaveFinished`, by the list's. A write refused in between leaves it, since what the first came to is still not known.
+- **An Add for them answered with a 5xx** says deadwax's own words, as before, and the line over them.
