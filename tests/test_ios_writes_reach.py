@@ -92,10 +92,10 @@ def test_a_connection_dropped_on_the_way_is_one_rule():
     # what tells it from a connection never made is URLSession's own word for it, read in one place
     failure = _flat(bare((CORE / "APIFailure.swift").read_text(encoding="utf-8")))
     assert failure.count("none.lost = code == .networkConnectionLost") == 1
-    # the Get, the Join and the Add each ask it, and nothing in the App names a lost connection itself
+    # the Get, the Join, the Add and (Q17) an album's own Add and Remove each ask it, and nothing in the App names a lost connection itself
     code = app_code()
     asks = {name for name, text in code.items() if "RequestOverlays.unanswered(error)" in text}
-    assert asks == {"Get/SourcesSheet.swift", "Get/StoreLineView.swift", "Models/LibraryModel.swift", "Models/RequestsModel.swift",
-                    "Search/GroupView.swift"}
+    assert asks == {"Get/SourcesSheet.swift", "Get/StoreLineView.swift", "Models/AlbumModel.swift", "Models/LibraryModel.swift",
+                    "Models/RequestsModel.swift", "Search/GroupView.swift"}
     assert not any("networkConnectionLost" in text for text in code.values())
     assert APP.is_dir()

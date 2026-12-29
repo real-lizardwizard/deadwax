@@ -428,6 +428,7 @@ Not in it: server settings' choices and group names, which arrive from the serve
 | People.unlocking | Unlocking… | Unlocking… |
 | PinWords.allAlbums | All albums | All Albums |
 | PinWords.allArtists | All artists | All Artists |
+| PinWords.cancel | Cancel | Cancel |
 | PinWords.done | Done | Done |
 | PinWords.edit | Edit | Edit |
 | PinWords.pin | Pin | Pin |

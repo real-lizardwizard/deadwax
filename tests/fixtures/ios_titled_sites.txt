@@ -344,6 +344,7 @@ Library/ArtistsScreen.swift | order.label | table: ArtistOrder.label
 Library/ArtistsScreen.swift | order.label | table: ArtistOrder.label
 Library/LibraryPinned.swift | (editing ? PinWords.done : PinWords.edit) | table: PinWords.done
 Library/LibraryPinned.swift | (kind == .album ? PinWords.allAlbums : PinWords.allArtists) | table: PinWords.allAlbums
+Library/LibraryPinned.swift | PinWords.cancel | table: PinWords.cancel
 Library/LibraryPinned.swift | PinWords.pinned | table: PinWords.pinned
 Library/LibraryTiles.swift | label | component
 Library/LibraryView.swift | DownloadWords.downloadedTitle | table: DownloadWords.downloadedTitle

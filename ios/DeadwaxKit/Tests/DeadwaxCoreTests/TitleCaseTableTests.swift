@@ -342,6 +342,7 @@ struct TitleCaseTableTests {
         ("People.unlocking", [People.unlocking]),
         ("PinWords.allAlbums", [PinWords.allAlbums]),
         ("PinWords.allArtists", [PinWords.allArtists]),
+        ("PinWords.cancel", [PinWords.cancel]),
         ("PinWords.done", [PinWords.done]),
         ("PinWords.edit", [PinWords.edit]),
         ("PinWords.pin", [PinWords.pin]),

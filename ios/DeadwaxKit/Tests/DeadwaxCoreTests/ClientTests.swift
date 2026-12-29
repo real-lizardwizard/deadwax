@@ -462,7 +462,9 @@ func sentJSON(_ request: HTTPRequest?) throws -> [String: SentValue] {
                                           Routes.retryJob: 60, Routes.retryJobSame: 30, Routes.replacement: 60,
                                           Routes.clearJobs: 30,
                                           Routes.storeState: 20, Routes.findCandidates: 300, Routes.enqueue: 300,
-                                          Routes.joinJob: 60, Routes.libraryAdd: 60, Routes.libraryTracks: 30,
+                                          Routes.joinJob: 60, Routes.libraryAdd: 60,
+                                          // (Q17) a Remove: as long as an Add
+                                          Routes.libraryRemove: 60, Routes.libraryTracks: 30,
                                           Routes.libraryAlbums: 120, Routes.releases: 60, Routes.release: 60,
                                           Routes.retagPreview: 60, Routes.retagApply: 480, Routes.artFetch: 120,
                                           Routes.libraryArt: 30, Routes.artUpload: 120, Routes.queueIgnore: 20, Routes.queueUnignore: 20,
