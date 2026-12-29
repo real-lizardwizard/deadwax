@@ -19,7 +19,8 @@ from src.source_compare import next_source, quality_words, source_facts
 from src.store import (CLEARABLE_STATUSES, FINISHED_STATUSES, OPEN_STATUSES, RETRYABLE_STATUSES,
                        index_transfers_by_user, summarize_transfers)
 from src.store_index import (FILING_STATUSES, already_have, coming_now, describe_job, filing_folder, folder_coming,
-                             folder_key, held_copy, in_flight, index_folder, is_whole, library_relative,
+                             folder_in_flight, folder_key, held_copy, in_flight, index_folder, is_whole,
+                             library_relative,
                              other_pressings, release_lock)
 from src import audio_check_kept, library_ledger, replace_copy
 from src.auth import BREAK_GLASS_USER, Explained
@@ -736,7 +737,8 @@ async def enqueue(request: Request, body: EnqueueRequest, user: str = Depends(cu
     job's row are all under the release's lock, so of two at once only one reaches slskd; the
     other finds its job. A release with no id is neither checked nor locked - but a manual search's (3.0.21),
     which is known by its peer and its folder: the very same folder already coming from that peer is refused
-    the same way, under a lock of its own (store_index.folder_coming, folder_key).
+    the same way, under a lock of its own (store_index.folder_coming, folder_key) - or, coming for SOMEBODY
+    ELSE with logins on, joined as a pressing's is (3.0.23, _join_folder).
 
     Per person (2.0.0-player.49), with logins on: the whole release already on its way for SOMEBODY
     ELSE is joined rather than refused - a request on that job, nothing asked of slskd (`joined`, and
@@ -780,6 +782,10 @@ async def enqueue(request: Request, body: EnqueueRequest, user: str = Depends(cu
 
             problem = await already_have(store, release, replacing=replacing is not None)
             if problem is None and by_folder:
+                #? (3.0.23) the very same files of it already coming for someone else: join it, as a pressing's is
+                joined = await _join_folder(store, body.username, body.directory, files, user)
+                if joined is not None:
+                    return {"status": "ok", "queued": 0, "job_id": joined, "joined": True}
                 problem = await folder_coming(store, body.username, body.directory)
             if problem:
                 #? the downloads panel shows this on the row you just asked for, as "refused: ..."
@@ -830,6 +836,39 @@ async def enqueue(request: Request, body: EnqueueRequest, user: str = Depends(cu
     except Exception as e:
         logger.error(f"Exception in /enqueue endpoint: {e}")
         raise HTTPException(status_code=500, detail=f"Error queueing download: {e}")
+
+
+async def _join_folder(store, username: str, directory: str, files: list[dict], user: str) -> int | None:
+    """
+    A manual search's Get of a folder somebody ELSE is already bringing in from the same peer (3.0.23, logins on):
+    a request on that download, nothing asked of slskd - its id, or None to go on to the refusal. Until this the
+    second person was refused ("already downloading from ...") and had no way to have it: a manual download has
+    no release id for Find's Join or the album page's Add to go by.
+
+    Only the very same files - a manual Get of other files of the folder would not be brought by it - and never
+    one fetched to replace a copy. Decided again under the job's own lock (job_lock_key, `job:<id>` here), as
+    the join route decides, so it never lands between the last request leaving and the download being cancelled;
+    taken inside the folder's lock, which nothing takes the other way round. One already waiting for it is not
+    joined: the refusal says what is true for them.
+    """
+    if not Config.logins_on():
+        return None
+    coming = await folder_in_flight(store, username, directory)
+    if coming is None or coming.get("replaces"):
+        return None
+    if {f.get("filename") for f in coming.get("files") or []} != {f.get("filename") for f in files}:
+        return None
+
+    async with release_lock(job_lock_key(coming)):
+        job = await store.get_job(coming["id"])
+        if job is None or not coming_now(job) or job.get("replaces") or user in await store.requesters(job["id"]):
+            return None
+        if await store.request_job(job["id"], user) != "joined":
+            return None
+
+    logger.info(f"{user} joined the download of {job.get('artist')} - {job.get('album')} from {job.get('username')}",
+                extra={"frontend": True, "src": "slskd"})
+    return job["id"]
 
 
 def _per_person(job: dict, user: str, admin: bool) -> dict:

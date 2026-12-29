@@ -1340,3 +1340,57 @@ def test_logins_switched_off_again_are_one_user_as_they_always_were(on, monkeypa
     for gone in (theirs, stopped, mine):
         assert not job_exists(on.path, gone) and requests_on(on.path, gone) == []
     assert set(rows(local)) == {coming}
+
+
+# ----------------------------------------------------------------- a manual Get joined by someone else (3.0.23)
+
+MANUAL = {**RELEASE, "release_mbid": None, "manual": True}
+
+
+def test_a_manual_get_of_a_folder_coming_for_someone_else_joins_it(on):
+    """Until 3.0.23 the second person was refused, and a manual download has no release id for Join or Add to go by."""
+    ethan, sam = signed_in(on, "ethan"), signed_in(on, "sam")
+    job_id = get(ethan, release=MANUAL)["job_id"]
+
+    joined = get(sam, release=MANUAL)
+    assert joined == {"status": "ok", "queued": 0, "job_id": job_id, "joined": True}
+    #? one download, asked of slskd once, with both waiting for it
+    assert on.slskd.enqueued == ["bob"]
+    assert sorted(run(on.store.requesters(job_id))) == ["ethan", "sam"]
+    assert job_id in rows(sam) and rows(ethan)[job_id]["shared"] is True
+
+    #? each asking again is refused as 3.0.21 has it: they are waiting for it already
+    for client in (ethan, sam):
+        again = client.post(ENQUEUE, json=enqueue_body(release=MANUAL))
+        assert (again.status_code, again.json()["detail"]) == (409, "already downloading from bob")
+    assert on.slskd.enqueued == ["bob"]
+
+    #? and it goes on for the one who joined when the one who asked leaves (neither is the admin, whose cancel is
+    #? for everyone)
+    assert ethan.post(f"{JOBS}/{job_id}/cancel").json()["left"] is True
+    assert on.slskd.cancelled == [] and run(on.store.get_job(job_id))["status"] == "queued"
+
+
+def test_a_manual_get_of_other_files_of_the_folder_is_not_a_join(on):
+    james, ethan = signed_in(on, "james"), signed_in(on, "ethan")
+    job_id = get(james, release=MANUAL)["job_id"]
+
+    #? the download under way won't bring a file it wasn't asked for
+    other = {**enqueue_body(release=MANUAL), "files": FILES[:1] + [{"filename": "share\\Dummy\\03 Strangers.flac", "size": 10}]}
+    refused = ethan.post(ENQUEUE, json=other)
+    assert (refused.status_code, refused.json()["detail"]) == (409, "already downloading from bob")
+    assert run(on.store.requesters(job_id)) == ["james"]
+
+    #? the same folder's name on another peer is another download, as ever
+    assert get(ethan, username="sue", release=MANUAL)["job_id"] != job_id
+    assert on.slskd.enqueued == ["bob", "sue"]
+
+
+def test_a_manual_get_does_not_join_one_that_has_ended(on):
+    james, ethan = signed_in(on, "james"), signed_in(on, "ethan")
+    first = get(james, release=MANUAL)["job_id"]
+    run(on.store.update_status(first, "failed", "bob went offline"))
+
+    second = get(ethan, release=MANUAL)
+    assert second["job_id"] != first and "joined" not in second
+    assert on.slskd.enqueued == ["bob", "bob"]

@@ -383,6 +383,19 @@ tests/test_store_index.py's "a manual search's Get, known by its folder"; the tw
 failing with the route's lines taken out. Not verified: what slskd itself does with the same files enqueued
 twice - the guard means deadwax no longer asks.
 
+**A manual Get joined by someone else (3.0.23).** 3.0.21's refusal was right for the same person asking twice and
+wrong for a second person: "already downloading from bob", and nothing they could do about it. Find's Join and
+the album page's Add both go by a release id, which a manual download hasn't got, so once it was filed the only
+way to have it was a star made in another Navidrome client. `/enqueue` now joins them (`_join_folder`, logins on):
+a request on the job already bringing that folder in from that peer, nothing asked of slskd, the answer
+`{queued: 0, job_id, joined: true}` a pressing's join gives - and filing grants every requester the album it ends
+in (`grant_job`, by the job's album since 2.1.40). Only for the very same files: a manual Get of other files of
+the folder is still refused, since the download under way won't bring them. Decided again under the job's own
+lock (`job:<id>`), taken inside the folder's lock - nothing takes the two the other way round - so a join never
+lands between the last request leaving and the cancel. Someone already waiting for it is refused as before.
+**Verified**: tests/test_downloads_per_person.py, through the whole app with two people signed in. **Not
+verified**: against a real slskd, or from the apps, whose manual Get was written before any answer said `joined`.
+
 **Filing by its own tags (2.1.38).** What happened to a release-less, trackless job was the opposite of what
 a manual search wants: the folder named from the TYPED words (a lowercase "radiohead" made a second artist
 folder), shared with any folder of that name (a known pressing's folder got an unknown pressing's tracks),

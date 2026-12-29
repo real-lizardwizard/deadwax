@@ -276,6 +276,9 @@ Its download shows in Requests like any other, and is retried, cancelled and cle
 With no pressing to know it by, it's known by who it's coming from and which folder: the very same
 folder already on its way from the same person is refused ("already downloading from …"), so a Get
 sent twice starts one download. The same album from somebody else, or another folder, still starts.
+If the folder is on its way for **someone else** on your deadwax, your Get joins their download instead
+of being refused, just as it does for a pressing: it shows in your Requests, and the album is in your
+library too when it's filed.
 When it's done it's filed **by the files' own tags**, not by the words you typed, and never into the
 folder of a pressing you've matched ([organizing](organizing.md#filed-by-its-own-tags)); **Edit →
 Release** matches it to a pressing whenever you like.

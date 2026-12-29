@@ -687,15 +687,21 @@ async def folder_coming(store, username: str, directory: str) -> str | None:
     by: its Get sent twice (the app's first answer lost) started two downloads of the same files. Under
     release_lock by folder_key. A store that can't say refuses nothing.
     """
+    job = await folder_in_flight(store, username, directory)
+    return in_flight_words(job) if job is not None else None
+
+
+async def folder_in_flight(store, username: str, directory: str) -> dict | None:
+    """The job already bringing this very folder in from this peer, or None - folder_coming's job, and the one
+    somebody else's manual Get of it joins (3.0.23). A store that can't say has none."""
     if not _usable(store):
         return None
     try:
-        job = await store.folder_job(username, directory, filing=Config.organizing_enabled(),
-                                     retry_pending=retry_pending())
+        return await store.folder_job(username, directory, filing=Config.organizing_enabled(),
+                                      retry_pending=retry_pending())
     except Exception as e:
         logger.warning(f"could not look for a download of {directory} from {username} in flight: {e}")
         return None
-    return in_flight_words(job) if job is not None else None
 
 
 # ---------------------------------------------------------------- one at a time
