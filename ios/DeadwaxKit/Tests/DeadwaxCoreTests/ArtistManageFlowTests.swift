@@ -563,20 +563,36 @@ import Testing
                 #expect(flow.chosen == chosen && flow.canSave && flow.problem == nil && flow.preview?.candidates.isEmpty == false)
             }
         }
-        // the first look, with nothing chosen to keep, and another artist with no pictures: drawn as ever
+        // the first look too, as often as it is asked - and once it can look, the best of each are chosen
         var first = ArtistImagesFlow(folder: "Ye", mbid: Self.ye, name: "Ye", online: true)
-        first.looked(try given(first.look(mbid: Self.ye, name: "Ye")), away())
-        #expect(first.problem == nil && first.preview?.problems.isEmpty == false)
-        // ...and again, with still nothing to keep
-        first.looked(try given(first.look(mbid: Self.ye, name: "Ye")), away())
-        #expect(first.problem == nil && first.preview?.problems.isEmpty == false)
-        // and once it can look, the best of each are chosen, as a first look's are
+        for _ in 0..<2 {
+            first.looked(try given(first.look(mbid: Self.ye, name: "Ye")), away())
+            #expect(first.problem == "MusicBrainz could not be reached just now" && first.preview == nil)
+            #expect(!first.canSave && !first.holdsWork && !first.searchOpen && first.loading == nil)
+        }
         try look(&first, [:])
-        #expect(first.chosen.count == 2 && first.canSave && !first.holdsWork)
+        #expect(first.problem == nil && first.chosen.count == 2 && first.canSave && !first.holdsWork)
+        // and another artist picked: whose pictures were drawn, and what was chosen of them, wait for theirs
         let other = "5b11f4ce-a62d-471e-81fc-a69a8278c7db"
         var flow = try lost()
+        let chosen = flow.chosen
         flow.looked(try given(flow.look(mbid: other, name: "Another Ye")), away(mbid: other))
-        #expect(flow.problem == nil && flow.chosen.isEmpty && flow.preview?.mbid == other)
+        #expect(flow.problem != nil && !flow.canSave && flow.chosen == chosen && flow.lastAsked.mbid == other)
+        // MusicBrainz answered and nobody has a picture of them: a look like any other, first, again or another's
+        let none = ArtistImagesPreview(artist: "Ye", path: "Ye", mbid: other, facts: Self.preview.facts,
+                                       kinds: Self.preview.kinds, problems: ["no pictures of this artist in any of the sources"])
+        var bare = ArtistImagesFlow(folder: "Ye", mbid: other, name: "Ye", online: true)
+        for _ in 0..<2 {
+            bare.looked(try given(bare.look(mbid: other, name: "Ye")), none)
+            #expect(bare.problem == nil && bare.preview == none && !bare.canSave)
+        }
+        flow.looked(try given(flow.look(mbid: other, name: "Another Ye")), none)
+        #expect(flow.problem == nil && flow.chosen.isEmpty && flow.preview == none)
+        // pictures found for them after all: the best of each chosen
+        bare.looked(try given(bare.look(mbid: other, name: "Ye")),
+                    ArtistImagesPreview(artist: "Ye", path: "Ye", mbid: other, facts: Self.preview.facts,
+                                        candidates: Self.preview.candidates, best: Self.preview.best, kinds: Self.preview.kinds))
+        #expect(bare.chosen.count == 2 && bare.canSave && !bare.holdsWork)
         // a look that found pictures lands whatever it says beside them, and so does one with none and no reason given
         flow = try lost()
         flow.looked(try given(flow.look(mbid: Self.ye, name: "Ye")),

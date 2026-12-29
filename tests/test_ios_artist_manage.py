@@ -300,6 +300,24 @@ def test_a_move_refused_is_a_4xx_with_deadwaxs_words(env, monkeypatch):
     assert (env.root / OLD / "Donda (2021)").is_dir()
 
 
+def test_an_id_with_no_facts_is_musicbrainz_away(env, monkeypatch):
+    # what the phone tells a look that failed from one that found no pictures by (ArtistImagesFlow.looked)
+    asked = {"artist": OLD, "artist_mbid": YE}
+    env.client.app.state.musicbrainz_client = MusicBrainz()
+    assert env.client.post("/deadwax/library/artist/images/preview", json=asked).json()["facts"]
+
+    class Away(MusicBrainz):
+        async def get_artist(self, mbid):
+            return {"error": True}
+
+    env.client.app.state.musicbrainz_client = Away()
+    found = env.client.post("/deadwax/library/artist/images/preview", json=asked).json()
+    assert found["mbid"] == YE and found["facts"] is None and found["candidates"] == []
+    assert found["problems"] == ["MusicBrainz could not be reached just now"] and "art" in found
+    looked = " ".join(swift_function("ArtistManageFlow.swift", "looked").split())
+    assert "let away = found.mbid != nil && found.facts == nil" in looked
+
+
 # ---------------------------------------------------------------------------- how long it waits
 
 def musicbrainz_worst() -> float:

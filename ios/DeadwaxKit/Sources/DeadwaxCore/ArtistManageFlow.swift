@@ -113,10 +113,14 @@ public struct ArtistImagesFlow: Sendable, Equatable {
         guard ticket == asks else { return }
         loading = nil
         settle(found)
-        if let had = preview, !had.candidates.isEmpty, found.candidates.isEmpty, !found.problems.isEmpty,
-           found.mbid.map({ $0 == had.mbid }) ?? found.matches.isEmpty {
-            // (Q21) MusicBrainz away: a look that failed, so no choice is dropped - but the folder's pictures were read
-            preview = had.with(art: found.art)
+        // (Q21) MusicBrainz away: a look that failed, so no choice is dropped - but the folder's pictures were read. An
+        // id with no facts is it away for certain, whoever was drawn before or nobody
+        let away = found.mbid != nil && found.facts == nil
+        let emptied = preview.map { (had: ArtistImagesPreview) -> Bool in
+            !had.candidates.isEmpty && (found.mbid.map { $0 == had.mbid } ?? found.matches.isEmpty)
+        } ?? false
+        if found.candidates.isEmpty, !found.problems.isEmpty, away || emptied {
+            preview = preview?.with(art: found.art)
             problem = found.problems.joined(separator: "; ")
             return
         }

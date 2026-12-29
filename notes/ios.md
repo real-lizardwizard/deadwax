@@ -47820,8 +47820,20 @@ App Design's queue, Q22 and Q21 (deadwax-plans/q21-q22-rulings.md): two slices, 
 - **Replace on, and a picture there before under the same name**: a look has names alone, so that is said. No server change (App Design's Q21-4). Another name in the slot (.png for .jpg) is another picture.
 - **Told once by VoiceOver**, and drawn under a failed look too, where no pictures are drawn to say it under.
 - **deadwax's own 503 is an answer** (`ArtistImagesFlow.outcome`): MusicBrainz could not be reached, which Save finds out before it plans or writes anything. It was taken as no answer, so "may have finished" was said and a look sent at once, with MusicBrainz still away. A 503 with no words of deadwax's (a proxy's) is still no answer.
-- **A look that couldn't look drops no choice**: with MusicBrainz away deadwax answers 200 with no picture offered and its reason, and the choices were dropped as "not offered any more". It is drawn as a failed look now, with that reason and Look Again; the folder's own pictures were read all the same, so a save is still settled by it. A first look that finds it away is drawn as it was (its reason, no Look Again), but the best pictures are chosen once a look finds them: they were left unchosen.
+- **A look that couldn't look drops no choice**: with MusicBrainz away deadwax answers 200 with no picture offered and its reason, and the choices were dropped as "not offered any more". It is drawn as a failed look now, with that reason and Look Again; the folder's own pictures were read all the same, so a save is still settled by it. A first look, or one at another artist picked, was drawn as it was until the next slice (below); the best pictures are chosen once a look finds them, where they were left unchosen.
 
 **Accepted**: names alone can't say who wrote a picture, so one another person saved meanwhile counts as this save's. **Left for main** (App Design's list): a source away (fanart.tv, TheAudioDB, Wikidata) with no reason given still drops its choices - even one the same look has just seen saved, so it can say "Saved" and "isn't offered any more" together.
 
 **NOT verified**: seen nowhere, nor heard with VoiceOver.
+
+## Artist images: a first look with MusicBrainz away (29 Dec)
+
+App Design's Q21-13, after the slice above. James didn't ask for it by name. The iPhone's and the Mac's code; nothing the Apple TV draws. No check.
+
+**A first look, or one at another artist picked, that finds MusicBrainz away is drawn as a failed look**: its reason, and Look Again. It was drawn as a look that had landed - the reason over empty slots with Save dimmed - and only a gap, or closing the sheet, asked again.
+
+- **An artist's id with no facts is MusicBrainz away for certain** (`ArtistImagesFlow.looked`): deadwax sets the facts from the very answer it makes the pictures' list from, so an artist nobody has a picture of comes with them, and is drawn as before.
+- **Who they are not known** (no id, nobody matched) can't be told from an artist MusicBrainz hasn't got: deadwax says the same of both. A first look like that opens the search, as before.
+- **Another artist picked**: whose pictures were drawn, and what was chosen of them, are kept under it, as under a look that got no answer; Save is off until pictures come, and theirs start afresh.
+
+**NOT verified**: seen nowhere.
