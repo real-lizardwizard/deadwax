@@ -106,7 +106,7 @@ struct LibraryPinnedPart<Shelf: View>: View {
             .font(Typeface.footnote.weight(.medium))
             .foregroundStyle(DWPalette.acc)
             .buttonStyle(.plain)
-            .disabled(!editing && (!online || !pins.answered))
+            .disabled(!editing && (!online || !pins.canEdit(kind)))
             .opacity(!editing && !pins.canSave ? DWPalette.off : 1)
         }
         .padding(.bottom, PinnedLook.headFoot)
@@ -120,8 +120,8 @@ struct LibraryPinnedPart<Shelf: View>: View {
             pins.arrange(kind, online: online)
             return
         }
-        // never on the kept pins: only once deadwax has answered with them as they are now
-        guard online, pins.answered else { return }
+        // never on the kept pins: only once deadwax has answered with them as they are now, and answered the last Done
+        guard online, pins.canEdit(kind) else { return }
         guard pins.canSave else {
             player.say(PinWords.unsaved(runs: server.access.seesDetail))
             return

@@ -589,6 +589,11 @@ public struct PinBook: Sendable, Equatable {
     /// the top) would be undone by a PUT made from the old order.
     public var answered: Bool { confirmed != nil }
 
+    /// (Q17) An order of `kind` is on its way: Edit waits for its answer, which may bring that order back.
+    public func arranging(_ kind: PinKind) -> Bool {
+        pending.contains { (one: Pending) -> Bool in if case .arrange(kind, _, _) = one.op { true } else { false } }
+    }
+
     /// Whether deadwax's database keeps pins (true until it says otherwise).
     public var canSave: Bool { confirmed?.canSave != false }
 }

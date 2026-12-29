@@ -709,6 +709,21 @@ enum PinsAnswers {
         #expect(none.landed(in: []) && !none.landed(in: ["album:a"]))
     }
 
+    /// Edit waits while its own Done is out, of that kind alone, until it is answered either way.
+    @Test func editWaitsForTheAnswerToItsLastDone() throws {
+        var book = PinBook()
+        #expect(!book.arranging(.album))
+        let dummy = try PinsAnswers.target(try #require(try PinsAnswers.step("an album you have").source))
+        let toggled = book.lay(.unpin(dummy))
+        #expect(!book.arranging(.album))
+        let done = book.lay(.arrange(.album, draft: ["album:b", "album:a"], from: ["album:a", "album:b"]))
+        #expect(book.arranging(.album) && !book.arranging(.artist))
+        book.settle(toggled)
+        #expect(book.arranging(.album))
+        book.settle(done)
+        #expect(!book.arranging(.album))
+    }
+
     /// Never one whose Done wasn't sent: held offline, or simply open, whatever deadwax's word comes to.
     @Test func anEditWhoseDoneWasNotSentIsNeverTakenAsKept() {
         var open = PinEdit(["album:a", "album:b"])

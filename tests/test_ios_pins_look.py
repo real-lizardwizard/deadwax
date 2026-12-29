@@ -281,11 +281,13 @@ def test_edit_and_the_sidebars_unpin_wait_for_deadwax():
     # Edit: dimmed until deadwax has answered (Done is never held - it only ever closes an edit begun after an answer),
     # and its tap checks again before an edit begins
     part = flat(code("Library/LibraryPinned.swift"))
-    assert ".disabled(!editing && (!online || !pins.answered))" in part
+    # - (Q17) and until it has answered the last Done, whose order it may be about to bring back
+    assert ".disabled(!editing && (!online || !pins.canEdit(kind)))" in part
+    assert "func canEdit(_ kind: PinKind) -> Bool { book.answered && !book.arranging(kind) }" in model
     tapped = part[part.index("private func editTapped() {"):]
     tapped = tapped[:tapped.index("pins.beginEdit(")]
     assert "pins.arrange(kind, online: online) return }" in tapped
-    assert tapped.index("guard online, pins.answered else { return }") < tapped.index("guard pins.canSave else {")
+    assert tapped.index("guard online, pins.canEdit(kind) else { return }") < tapped.index("guard pins.canSave else {")
     assert "pins.known" not in part
     # the sidebar's Unpin: dimmed until then too
     unpin_item = flat(code("Shared/PinControls.swift"))

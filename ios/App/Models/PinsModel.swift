@@ -78,6 +78,8 @@ final class PinsModel {
     var answered: Bool { book.answered }
     /// deadwax's database keeps pins.
     var canSave: Bool { book.canSave }
+    /// (Q17) Whether Edit can open on `kind`: never while its last Done is still out (PinBook.arranging).
+    func canEdit(_ kind: PinKind) -> Bool { book.answered && !book.arranging(kind) }
 
     /// The pin of this album or artist, if it is pinned.
     func pin(of target: PinTarget?) -> Pin? {
