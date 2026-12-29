@@ -186,13 +186,13 @@ public struct PeopleFlow: Sendable, Equatable, CustomStringConvertible, CustomDe
             let shown = view
             if shown == .list {
                 answeredAt = now
-                accountsListed = answer.people.count
+                if answer.unread == nil { accountsListed = answer.people.count }
             }
             if was == .list, shown != .list { forgetSheetPasswords() }
             if was == .locked, shown != .locked { unlockPassword = "" }
             keepDrafts()
             // (Q20) one begun before a write ended tells nothing of it, nor one Navidrome gave deadwax nobody for
-            if shown == .list, answer.problem == nil, ticket > gap { return settle(now: now, origin: origin, device: device) }
+            if shown == .list, answer.unread == nil, ticket > gap { return settle(now: now, origin: origin, device: device) }
             return PeopleAfter(askMe: People.saysNotAdmin(answer), read: false)
         case .failed(let words, let askMe):
             readProblem = words
@@ -250,9 +250,9 @@ public struct PeopleFlow: Sendable, Equatable, CustomStringConvertible, CustomDe
     }
 
     /// A fresh list puts a person's ticks back to what was saved when that changed (People.tsx's effect on
-    /// `person.permissions`); a person gone, or made an admin, has no draft. While locked, nobody is listed: kept.
+    /// `person.permissions`); a person gone, or made an admin, has no draft. While locked or unread, nobody is listed: kept.
     private mutating func keepDrafts() {
-        guard view == .list else { return }
+        guard view == .list, state?.unread == nil else { return }
         drafts = drafts.filter { id, draft in
             guard let saved = person(id)?.permissions else { return false }
             return saved == draft.base
@@ -374,7 +374,7 @@ public struct PeopleFlow: Sendable, Equatable, CustomStringConvertible, CustomDe
     public mutating func beginCreate(online: Bool, signInOver: Bool) -> (ticket: Int, body: PeopleCreateBody)? {
         guard canCreate(online: online, signInOver: signInOver) else { return nil }
         let body = PeopleCreateBody(add)
-        return (begin(.create(user: body.user, listed: state?.problem != nil || lists(body.user))), body)
+        return (begin(.create(user: body.user, listed: state?.unread != nil || lists(body.user))), body)
     }
 
     public mutating func beginReset(_ person: PeoplePerson, online: Bool,

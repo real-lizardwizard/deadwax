@@ -177,6 +177,8 @@ public enum People {
 
     /// A row whose account the list no longer has (removed elsewhere, or by this phone): navidrome_admin's not_found.
     public static let gone = "That account isn't in Navidrome any more."
+    /// (Q22) What a page or a sheet says of someone the list hasn't: gone - or why nobody could be listed.
+    public static func missing(_ state: PeopleState?) -> String { state?.unread ?? gone }
     /// The first read's spinner (People.tsx's `aria-label`).
     public static let loading = "Loading"
     /// A sheet still up when People locked again (the unlock ran out, or a write was refused `locked`): the passwords
@@ -893,6 +895,13 @@ public struct PeopleState: Decodable, Sendable, Equatable {
     enum CodingKeys: String, CodingKey {
         case on, available, locked, problem, fix, you, account, people
         case knownOnly = "known_only"
+    }
+
+    /// (Q22) Navidrome couldn't be read: the list came back with nobody in it, and this is why. It says nothing of who is
+    /// there, so nobody is gone by it - the server's `locked` false, `people` empty and its `problem`.
+    public var unread: String? {
+        guard available, !locked, people.isEmpty, let problem, !problem.isEmpty else { return nil }
+        return problem
     }
 
     public init(on: Bool = true, available: Bool = true, locked: Bool = true, problem: String? = nil, fix: String? = nil,

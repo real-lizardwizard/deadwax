@@ -210,7 +210,7 @@ struct ResetPasswordSheet: View {
                 if flow.view != .list {
                     PeopleLine(text: People.lockedNote, quiet: true)
                 } else if person == nil {
-                    PeopleLine(text: People.gone, quiet: true)
+                    PeopleLine(text: People.missing(flow.state), quiet: true)
                 }
             }
             .navigationTitle(TitleCase.named(user) { People.resetTitle($0) })
@@ -312,7 +312,7 @@ struct RemovePersonSheet: View {
                 if flow.view != .list {
                     PeopleLine(text: People.lockedNote, quiet: true)
                 } else if person == nil {
-                    PeopleLine(text: People.gone, quiet: true)
+                    PeopleLine(text: People.missing(flow.state), quiet: true)
                 }
             }
             .navigationTitle(People.removeTitle(user))

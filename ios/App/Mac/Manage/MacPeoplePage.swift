@@ -177,7 +177,7 @@ struct MacPeoplePage: View {
                 }
             }
         }
-        .macStatus(MacStatusItems.Items(leading: Self.status(flow.view == .list ? flow.state : nil),
+        .macStatus(MacStatusItems.Items(leading: Self.status(flow.view == .list && flow.state?.unread == nil ? flow.state : nil),
                                         trailing: Self.version(people.navidrome)))
         .navigationBarBackButtonHidden(flow.writing != nil)
         // (U6a) and View > Back (⌘[) dimmed and refused while a write is out
@@ -223,7 +223,7 @@ struct MacPeoplePage: View {
         } message: { (asked: PeoplePerson) in
             Text(People.flipWords(asked).body)
         }
-        .onChange(of: flow.view == .list ? flow.state?.people.map(\.id) : nil, initial: true) {
+        .onChange(of: flow.view == .list && flow.state?.unread == nil ? flow.state?.people.map(\.id) : nil, initial: true) {
             (_: [String]?, ids: [String]?) -> Void in
             // the person chosen, kept through a lock and before the first read: let go of only when a loaded list
             // hasn't them
@@ -276,10 +276,17 @@ struct MacPeoplePage: View {
         // the columns that keep the name its room at this width and Row Size
         let shown = Self.shown(width: Double(width), size: rowSize, kept: MacColumnStore.shared.kept(Self.list))
         return VStack(spacing: 0) {
+            if state.unread != nil {
+                // (Q22) nobody listed, and why, above the list as the web has it
+                PeopleStatus()
+                    .padding(EdgeInsets(top: 0, leading: 10, bottom: 12, trailing: 10))
+                DWRule(colour: DWPalette.line)
+            }
             // (U6a) its people named for type to select; its selection the person the page beside it shows, never let go
             // by Escape
             MacColumnList(columns: Self.listColumns(shown), rows: state.people, key: Self.list,
-                          named: { (person: PeoplePerson) -> String in person.name }, selected: $selected,
+                          named: { (person: PeoplePerson) -> String in person.name },
+                          selected: state.unread == nil ? $selected : .constant(selected),
                           open: { (person: PeoplePerson) -> Void in selected = person.id },
                           menu: { (_: PeoplePerson) -> EmptyModifier in EmptyModifier() }
             ) { (person: PeoplePerson, column: Int) in

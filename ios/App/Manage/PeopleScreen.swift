@@ -245,7 +245,7 @@ struct PersonScreen: View {
                 } else if let person, flow.view == .list {
                     personParts(person, flow: flow, online: online)
                     PeopleReadAgain()
-                } else if flow.view == .list {
+                } else if flow.view == .list, flow.state?.unread == nil {
                     PeopleLine(text: People.gone)
                         .padding(.top, ManageLook.cardAbove)
                     PeopleReadAgain()

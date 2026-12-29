@@ -268,6 +268,27 @@ def test_only_a_write_navidrome_never_answered_is_settled_by_the_list():
     assert "There's already a Navidrome account called" in navidrome_admin.WORDS["taken"]
 
 
+def test_a_navidrome_that_is_away_is_said_wherever_people_is_drawn(nd, monkeypatch):
+    # (Q22) deadwax's own answer: unlocked, nobody listed, and why - PeopleState.unread's very shape
+    admin = test_people.unlocked(nd, "admin")
+
+    async def away(*_, **__):
+        raise navidrome_admin._error("unreachable", status=503)
+
+    monkeypatch.setattr(routes, "_accounts", away)
+    answer = admin.get(PEOPLE).json()
+    assert answer["available"] is True and answer["locked"] is False and answer["people"] == [] == answer["known_only"]
+    assert answer["problem"] == navidrome_admin.WORDS["unreachable"]
+    # nobody is said to be gone by it: a person's page and both sheets, and the Mac's list has it above
+    screen, sheets = app_code("Manage", "PeopleScreen.swift"), app_code("Manage", "PeopleSheets.swift")
+    assert "} else if flow.view == .list, flow.state?.unread == nil { PeopleLine(text: People.gone)" in " ".join(screen.split())
+    assert sheets.count("PeopleLine(text: People.missing(flow.state), quiet: true)") == 2 and "People.gone" not in sheets
+    mac = " ".join(app_code("Mac", "Manage", "MacPeoplePage.swift").split())
+    drawn = mac[mac.index("private func list("):]
+    assert drawn.index("if state.unread != nil { PeopleStatus()") < drawn.index("MacColumnList(")
+    assert "People.gone" not in mac
+
+
 def test_the_server_words_naming_the_web_apps_place_are_said_as_the_phones():
     # since the web's 2.1.35 the server names Settings, the phone's place too; a server before it named the web's
     # You, which the phone still says as its own

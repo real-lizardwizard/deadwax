@@ -700,6 +700,38 @@ import Testing
         }
     }
 
+    // MARK: Navidrome away (Q22)
+
+    /// Nobody listed, and why: only the server's 200 for a Navidrome it couldn't read - never a lock, an unlisted
+    /// permission, a real list, or a list that is only empty.
+    @Test func aListNavidromeWouldntGiveSaysNothingOfWhoIsThere() {
+        let why = Self.nobodyRead.problem!
+        #expect(Self.nobodyRead.unread == why && People.view(Self.nobodyRead) == .list, "the page stays the list's, as the web's")
+        #expect(PeopleState(available: true, locked: true, problem: why).unread == nil)
+        #expect(PeopleState(available: false, locked: false, problem: why).unread == nil)
+        #expect(PeopleState(locked: false, problem: why, people: [Self.you]).unread == nil)
+        #expect(PeopleState(locked: false, problem: "").unread == nil && PeopleState(locked: false).unread == nil)
+        // what a page or a sheet says of someone it hasn't
+        #expect(People.missing(Self.nobodyRead) == why)
+        #expect(People.missing(Self.list([Self.you])) == People.gone && People.missing(nil) == People.gone)
+    }
+
+    /// Switches ticked and not saved outlive it, a write on them is off meanwhile, and the next read is waited for by
+    /// the list it will bring.
+    @Test func whatWasTickedOutlivesAListNavidromeWouldntGive() {
+        let ethan = Self.ethan()
+        var flow = Self.listed()
+        flow.tick(ethan, .edit, true)
+        let kept = flow.drafts
+        Self.read(&flow, Self.nobodyRead)
+        #expect(flow.drafts == kept && !kept.isEmpty && flow.person(ethan.id) == nil && flow.accountsListed == 2)
+        Self.read(&flow, Self.list())
+        #expect(flow.drafts == kept && flow.canSave(ethan, online: true, signInOver: false))
+        // really gone: let go, as before
+        Self.read(&flow, Self.list([Self.you]))
+        #expect(flow.drafts.isEmpty && flow.accountsListed == 1)
+    }
+
     // MARK: what a failure means
 
     @Test func eachFailureIsWhatItMeans() throws {

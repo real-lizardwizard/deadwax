@@ -4617,6 +4617,12 @@ Nothing is sent again by itself.
 - **Forget** isn't looked for: if the name is still under Known only to deadwax, forget them again.
 - **Navidrome never answered deadwax**: deadwax's own sentence says so, and gives way once People shows the change.
 
+**If Navidrome isn't answering**, nobody can be listed, and People says why above the list, in deadwax's words. Nobody is
+gone by it: a person's page says no more than that, a sheet that is up says the same reason, and nobody's account can be
+changed.
+Switches you ticked and hadn't saved are still ticked once Navidrome answers and you pull down (on the Mac, once People is
+read again).
+
 **Locked again.** deadwax forgets an unlock 15 minutes after it was last used, and when you Lock, sign out or your
 session ends. The phone notices on its own: a little after 15 minutes left alone (time in the background counts),
 the page reads People again - or as soon as you come back to it - and Unlock People comes back. If that read fails

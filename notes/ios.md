@@ -47799,3 +47799,15 @@ App Design's queue, Q20: finding 5 of Q18's trace (deadwax-plans/q20-rulings.md)
 **Accepted**: the list can't say who made the change, so another admin's same one counts; a settled Add doesn't say when a library couldn't be made for them; "may still be" is red here, as every problem in People is.
 
 **NOT verified**: seen nowhere, nor heard with VoiceOver.
+
+## People when Navidrome is away, and artist images' Save settled (29 Dec)
+
+App Design's queue, Q22 and Q21 (deadwax-plans/q21-q22-rulings.md): two slices, one landing. James didn't ask for either by name. The iPhone's and the Mac's code; nothing the Apple TV draws. No check: each needs an answer lost, or Navidrome or MusicBrainz down, at one moment.
+
+**People with Navidrome away says why, and nobody is said to be gone.** deadwax answers a People it couldn't read from Navidrome with a 200: unlocked, nobody listed, and its reason. The apps took that for a list of nobody. A person's page and both sheets said "That account isn't in Navidrome any more.", the Mac drew an empty list with "0 people" at its foot and no reason anywhere, switches ticked and not saved were let go, and the Mac let go of the person chosen.
+
+- **One rule** (`PeopleState.unread`): available, unlocked, nobody listed, and a reason. It is the reason, or nil.
+- **The page stays the list's** (`People.view`, the web's rule, not changed): leaving the list empties the passwords typed in a sheet, and Navidrome being away is no lock.
+- **The reason is drawn wherever the list is**: the iPhone had it above the list already, and the Mac has it there now (`PeopleStatus`, as the iPhone draws it). A person's page on the iPhone, which draws it too, no longer says gone under it. The Reset and Remove sheets say it in gone's place (`People.missing`).
+- **No write is offered on someone not listed**, as before: their buttons need the person. Add a Person can still be pressed, and deadwax answers for itself.
+- **Kept through it**: the switches ticked, the person chosen on the Mac (by the page and by its `MacColumnList`, which lets go of a selection it has no row for), and how many accounts the last real list had, which the next read's wait is worked out from.

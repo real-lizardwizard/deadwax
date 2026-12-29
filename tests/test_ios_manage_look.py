@@ -421,10 +421,11 @@ def test_the_macs_pages_are_the_phones_rules():
     #? (U5a) its rules drag, kept on this Mac (tests/test_ios_mac_columns.py) - nothing of it hides
     #? (U6a) its people named for type to select - its selection never let go by Escape
     assert ("MacColumnList(columns: Self.listColumns(shown), rows: state.people, key: Self.list, named: { (person: "
-            "PeoplePerson) -> String in person.name }, selected: $selected,") in people
+            "PeoplePerson) -> String in person.name }, selected: state.unread == nil ? $selected : .constant(selected),") in people
     assert ("static func chosen(_ selected: String?, in ids: [String]?) -> String? { guard let ids else { return selected } "
             "if let selected, ids.contains(selected) { return selected } return ids.first }") in people
-    assert (".onChange(of: flow.view == .list ? flow.state?.people.map(\\.id) : nil, initial: true) { "
+    #? (Q22) nor by a list Navidrome wouldn't give - here, or by the list itself, which lets go of one it has no row for
+    assert (".onChange(of: flow.view == .list && flow.state?.unread == nil ? flow.state?.people.map(\\.id) : nil, initial: true) { "
             "(_: [String]?, ids: [String]?) -> Void in selected = Self.chosen(selected, in: ids) }") in people
     assert len(re.findall(r"\bselected = ", people)) == 2 and "selected = person.id" in people
     assert "init(chosen: String? = nil) { _selected = State(initialValue: chosen) }" in people
@@ -479,7 +480,8 @@ def test_the_macs_pages_are_the_phones_rules():
     assert ("guard let state else { return [] } let admins = state.people.filter(\\.admin).count return "
             "[MacManageCount.words(state.people.count, one: MacPeopleWords.onePerson, many: MacPeopleWords.manyPeople), "
             "MacManageCount.words(admins, one: MacPeopleWords.oneAdmin, many: MacPeopleWords.manyAdmins)]") in status
-    assert ".macStatus(MacStatusItems.Items(leading: Self.status(flow.view == .list ? flow.state : nil)," in people
+    #? (Q22) nor are nobody's people counted when Navidrome couldn't be read
+    assert ".macStatus(MacStatusItems.Items(leading: Self.status(flow.view == .list && flow.state?.unread == nil ? flow.state : nil)," in people
     # (R14's review) the plan's section 4 leaves People's hints out (no data the drawing's hints come from): each
     # permission's line is its help and VoiceOver's hint on the Mac, as it is VoiceOver's alone on the phone - never drawn
     boxes = flat(declaration(code(MAC_PEOPLE), "private func permissions("))
