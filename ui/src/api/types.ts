@@ -1664,6 +1664,8 @@ export interface ArtistImagesPreview extends ArtistSummary {
   sources: { fanarttv: boolean; theaudiodb: boolean }
   has_key: boolean
   problems: string[]
+  /** (3.0.24) MusicBrainz didn't answer this look: nothing here says who the artist is, or isn't. */
+  musicbrainz_away: boolean
 }
 
 export interface ArtistImagesResult {

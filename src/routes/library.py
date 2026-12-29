@@ -2060,6 +2060,13 @@ def _artist_summary(name: str, albums: list[dict]) -> dict:
     }
 
 
+#? (3.0.22) _resolve_artist_mbid's `source` when the name search got no answer from MusicBrainz: nobody was
+#? found because nobody could be asked, which is not "this artist isn't in MusicBrainz"
+UNREACHED = "unreached"
+MUSICBRAINZ_AWAY = "MusicBrainz could not be reached just now"
+NOT_IN_MUSICBRAINZ = "this artist isn't in MusicBrainz under that name, and the files don't say who they are"
+
+
 async def _resolve_artist_mbid(request: Request, name: str, albums: list[dict], given: str | None):
     """
     Which MusicBrainz artist this is, and how sure we are.
@@ -2067,6 +2074,9 @@ async def _resolve_artist_mbid(request: Request, name: str, albums: list[dict], 
     The tags are the exact answer and cost one file read; a name search is a guess and is only
     believed when it is unambiguous, because the consequence of getting it wrong is another
     band's photograph written into this band's folder, where nothing would ever flag it.
+
+    Answers (mbid, source, matches). With no id, `source` is None when MusicBrainz answered and
+    nobody could be settled on, and UNREACHED when it didn't answer at all.
     """
     if given:
         return given, "given", []
@@ -2088,7 +2098,12 @@ async def _resolve_artist_mbid(request: Request, name: str, albums: list[dict], 
         client = request.app.state.musicbrainz_client
         found = await client.search_artists(name, limit=5)
     except (AttributeError, MusicBrainzUnavailable):
-        return None, None, []
+        return None, UNREACHED, []
+
+    #? request_with_retries answers a failure with an error dict rather than raising: read as an
+    #? empty list of artists, it said "this artist isn't in MusicBrainz" of everyone while it was away
+    if not isinstance(found, dict) or "error" in found:
+        return None, UNREACHED, []
 
     matches = [artist_match(a, name) for a in (found.get("artists") or [])[:5] if a.get("id")]
 
@@ -2193,6 +2208,7 @@ async def artist_images_preview(request: Request, body: ArtistImagesRequest):
         summary["art"] = {}
 
     mbid, source, matches = await _resolve_artist_mbid(request, body.artist, albums, body.artist_mbid)
+    unreached, source = source == UNREACHED, None if source == UNREACHED else source
 
     facts, candidates, problems = None, [], []
 
@@ -2204,16 +2220,18 @@ async def artist_images_preview(request: Request, body: ArtistImagesRequest):
             client = request.app.state.musicbrainz_client
             found = await client.get_artist(mbid)
             if "error" in found:
-                problems.append("MusicBrainz could not be reached just now")
+                unreached = True
             else:
                 facts = artist_facts(found)
                 candidates = await artist_images_client.candidates(found)
         except (AttributeError, MusicBrainzUnavailable):
-            problems.append("MusicBrainz could not be reached just now")
+            unreached = True
     elif matches:
         problems.append("more than one artist in MusicBrainz goes by this name")
-    else:
-        problems.append("this artist isn't in MusicBrainz under that name, and the files don't say who they are")
+    elif not unreached:
+        problems.append(NOT_IN_MUSICBRAINZ)
+    if unreached:
+        problems.append(MUSICBRAINZ_AWAY)
 
     best = best_per_kind(candidates)
     plan = (plan_artist_art(summary["path"], list(best), Config.LIBRARY_PATH or "", body.replace)
@@ -2242,6 +2260,9 @@ async def artist_images_preview(request: Request, body: ArtistImagesRequest):
         },
         "has_key": bool(Config.THEAUDIODB_KEY or Config.FANARTTV_KEY),
         "problems": problems,
+        #? (3.0.24) MusicBrainz didn't answer this look - the name's search, or the artist's own facts: what is
+        #? here says nothing of the artist, and a page keeps what it had rather than reading "nobody" into it
+        "musicbrainz_away": unreached,
     }
 
 
@@ -2266,7 +2287,10 @@ async def artist_images_apply(request: Request, body: ArtistImagesRequest):
     if not summary["path"]:
         raise HTTPException(status_code=400, detail=summary["folder_problem"] or "no folder for this artist")
 
-    mbid, _, _ = await _resolve_artist_mbid(request, body.artist, albums, body.artist_mbid)
+    mbid, source, _ = await _resolve_artist_mbid(request, body.artist, albums, body.artist_mbid)
+    if not mbid and source == UNREACHED:
+        #? before anything is planned or written, as the 503s below
+        raise HTTPException(status_code=503, detail="MusicBrainz could not be reached")
     if not mbid:
         raise HTTPException(status_code=400, detail="which artist this is in MusicBrainz isn't settled")
 
@@ -2417,11 +2441,11 @@ async def _refile_plan(request: Request, body: ArtistRefileRequest) -> tuple[dic
     if not albums:
         raise HTTPException(status_code=404, detail="no such artist")
 
-    mbid, _source, matches = await _resolve_artist_mbid(request, body.artist, albums, body.artist_mbid)
+    mbid, source, matches = await _resolve_artist_mbid(request, body.artist, albums, body.artist_mbid)
     if not mbid:
         problem = ("more than one artist in MusicBrainz goes by this name - pick one with "
                    "'Use another picture' first" if matches else
-                   "this artist isn't in MusicBrainz under that name, and the files don't say who they are")
+                   MUSICBRAINZ_AWAY if source == UNREACHED else NOT_IN_MUSICBRAINZ)
         return plan_artist_refile(Config.LIBRARY_PATH or "", [], "", None), [problem]
 
     try:
@@ -2429,7 +2453,7 @@ async def _refile_plan(request: Request, body: ArtistRefileRequest) -> tuple[dic
     except (AttributeError, MusicBrainzUnavailable):
         found = {"error": True}
     if "error" in found:
-        return plan_artist_refile(Config.LIBRARY_PATH or "", [], "", None), ["MusicBrainz could not be reached just now"]
+        return plan_artist_refile(Config.LIBRARY_PATH or "", [], "", None), [MUSICBRAINZ_AWAY]
 
     current = artist_facts(found).get("name") or ""
     return await asyncio.to_thread(plan_artist_refile, Config.LIBRARY_PATH or "", albums, current, mbid), []

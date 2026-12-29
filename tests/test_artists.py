@@ -742,6 +742,16 @@ def test_the_preview_says_what_is_already_on_disk(tmp_path, monkeypatch):
     #? and every field the picker reads is present, not merely most of them
     for key in ("art", "best", "candidates", "kinds", "plan", "has_key", "problems"):
         assert key in answer, f"the preview is missing {key}, which the dialog reads"
+    #? (3.0.24) MusicBrainz answered this look
+    assert answer["musicbrainz_away"] is False
+
+    #? and one where the artist's own lookup didn't: said as a field, with the sentence, and the folder's art still read
+    async def away(mbid):
+        return {"error": "MusicBrainz did not answer"}
+
+    answer = asyncio.run(routes.artist_images_preview(fake_request(musicbrainz=SimpleNamespace(get_artist=away)), body))
+    assert answer["musicbrainz_away"] is True and answer["facts"] is None and answer["mbid"] == "abc"
+    assert answer["problems"] == [routes.MUSICBRAINZ_AWAY] and answer["art"] == {"thumb": "artist.jpg"}
 
 
 def test_applying_refuses_a_picture_the_sources_never_offered(tmp_path, monkeypatch):

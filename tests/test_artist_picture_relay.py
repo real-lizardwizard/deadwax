@@ -286,6 +286,63 @@ def test_fanarttvs_http_pictures_go_from_the_preview_through_the_relay_to_apply(
     assert sources[-1] == candidates[0]["url"]
 
 
+def test_a_name_search_musicbrainz_didnt_answer_is_said_as_away(env, monkeypatch):
+    """(3.0.22) Files with no artist id leave the name search, and MusicBrainz's client answers a failure with an
+    error dict, not an exception. Read as nobody found, the look said "this artist isn't in MusicBrainz under that
+    name" of everyone while it was away, Save said the artist "isn't settled" and Move albums said the same untruth.
+    Now each says MusicBrainz could not be reached - Save with a 503 before anything is planned or written - and an
+    answer that really names nobody still says so."""
+    from src.api.musicbrainz_endpoint import MusicBrainzUnavailable
+    from tests.test_artists import ARTIST, seed_artist
+
+    library = env.tmp / "library"
+    folder = seed_artist(library)
+    monkeypatch.setattr(Config, "LIBRARY_PATH", str(library))
+    asked = {"artist": ARTIST}
+    #? plan_artist_refile's own, of a plan with no name to file under: said before the reason, as it was
+    NO_NAME = "MusicBrainz gave no name to file them under"
+
+    async def error_dict(name, limit=5):
+        return {"error": "MusicBrainz did not answer"}
+
+    async def raises(name, limit=5):
+        raise MusicBrainzUnavailable("down")
+
+    for search in (error_dict, raises):
+        env.app.state.musicbrainz_client = SimpleNamespace(search_artists=search)
+
+        preview = env.client.post("/deadwax/library/artist/images/preview", json=asked)
+        assert preview.status_code == 200
+        found = preview.json()
+        assert found["problems"] == [route.MUSICBRAINZ_AWAY] == ["MusicBrainz could not be reached just now"]
+        #? the page's own fields as they were: no id, no source, nobody to pick from
+        assert found["mbid"] is None and found["mbid_source"] is None and found["matches"] == []
+        assert found["facts"] is None and found["candidates"] == []
+        #? (3.0.24) and said as a field of its own, for a page to go by rather than the sentence
+        assert found["musicbrainz_away"] is True
+
+        applied = env.client.post("/deadwax/library/artist/images/apply", json={**asked, "choices": {}})
+        assert applied.status_code == 503 and applied.json()["detail"] == "MusicBrainz could not be reached"
+
+        refile = env.client.post("/deadwax/library/artist/refile/preview", json=asked)
+        assert refile.status_code == 200 and refile.json()["moves"] == []
+        assert refile.json()["problems"] == [NO_NAME, route.MUSICBRAINZ_AWAY]
+
+    assert sorted(path.name for path in folder.iterdir()) == ["Jackpot Juicer (2022)"], "nothing was written"
+
+    async def nobody(name, limit=5):
+        return {"artists": []}
+
+    env.app.state.musicbrainz_client = SimpleNamespace(search_artists=nobody)
+    found = env.client.post("/deadwax/library/artist/images/preview", json=asked).json()
+    assert found["problems"] == [route.NOT_IN_MUSICBRAINZ] and found["mbid_source"] is None
+    assert found["musicbrainz_away"] is False
+    applied = env.client.post("/deadwax/library/artist/images/apply", json={**asked, "choices": {}})
+    assert applied.status_code == 400 and "isn't settled" in applied.json()["detail"]
+    refile = env.client.post("/deadwax/library/artist/refile/preview", json=asked)
+    assert refile.json()["problems"] == [NO_NAME, route.NOT_IN_MUSICBRAINZ]
+
+
 def test_the_contact_is_sent_when_there_is_one(env, monkeypatch):
     monkeypatch.setattr(Config, "MUSICBRAINZ_EMAIL", "someone@example.com")
     assert picture(env, THEAUDIODB).status_code == 200

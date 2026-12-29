@@ -1018,3 +1018,30 @@ James: "when a new album gets organized, it takes quite a while for it to actual
 - **Measured in the real page** (scratch database and library, the job driven through the same
   store calls the poller makes, downloads panel closed): never, before; 5.6s with the
   announcement alone; **1.5s** with the quicker poll while filing. No Rescan in any run.
+
+### MusicBrainz away is not "isn't in MusicBrainz" (3.0.22)
+
+Found from the iPhone app's artist images work (ios's Q21-17), true of the web as well. An artist whose files
+carry no MusicBrainz id is looked up by name (`_resolve_artist_mbid`), and `search_artists` answers a failure
+with request_with_retries' error dict rather than raising - the trap this file has met before. Read as an
+empty list of artists, the look said "this artist isn't in MusicBrainz under that name, and the files don't say
+who they are" of every such artist while MusicBrainz was away; Artist images' Save answered 400 "which artist
+this is in MusicBrainz isn't settled"; and Move albums' preview said the same sentence.
+
+- `_resolve_artist_mbid` answers `source` UNREACHED when the search raised, or answered an error dict (or
+  anything that isn't a dict). None still means MusicBrainz answered and nobody could be settled on.
+- The images preview says "MusicBrainz could not be reached just now" (MUSICBRAINZ_AWAY); its `mbid_source`
+  stays null, so the page's fields are as they were.
+- Save answers 503 "MusicBrainz could not be reached", before anything is planned or written - beside the two
+  503s it had, which the apps already read as an answer with nothing written.
+- Move albums' preview says MUSICBRAINZ_AWAY after plan_artist_refile's own "MusicBrainz gave no name to file
+  them under", as it already did when the lookup by id failed.
+
+**Verified**: tests/test_artist_picture_relay.py, through the whole app with a fake MusicBrainz that answers
+an error dict, one that raises, and one that names nobody. **Not verified**: against a real MusicBrainz outage.
+**Since 3.0.24** the preview also answers `musicbrainz_away` (true when the name's search or the artist's own
+lookup didn't answer), so a page can keep what it had without matching the sentence: the iPhone and Mac apps
+could tell an id's lookup failing (an id with no `facts`) but not a name's search failing from "nobody by that
+name". The web reads nothing new. Verified by the same test, and one of the lookup by id.
+**Left**: a picture source away (fanart.tv, TheAudioDB, Wikidata) still says nothing - `candidates()` lets each
+fail on its own - so its pictures are just not offered.
