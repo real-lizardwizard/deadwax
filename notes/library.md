@@ -1043,5 +1043,20 @@ an error dict, one that raises, and one that names nobody. **Not verified**: aga
 lookup didn't answer), so a page can keep what it had without matching the sentence: the iPhone and Mac apps
 could tell an id's lookup failing (an id with no `facts`) but not a name's search failing from "nobody by that
 name". The web reads nothing new. Verified by the same test, and one of the lookup by id.
-**Left**: a picture source away (fanart.tv, TheAudioDB, Wikidata) still says nothing - `candidates()` lets each
-fail on its own - so its pictures are just not offered.
+**A picture source away (3.0.25).** `candidates()` lets each source fail on its own, which is right for the page
+and said nothing: with fanart.tv down its pictures were just not offered, and a Save of one chosen a moment
+before was refused as "not one of this artist's own pictures" - a sentence about the artist, said of an outage.
+`ArtistImagesClient.offered()` is `candidates()` plus the sources that didn't answer while it asked
+(`PICTURE_SOURCES`: TheAudioDB, fanart.tv, Wikidata; heard through a ContextVar that `_json` tells, so the
+methods keep their shapes and a test's fake `candidates` still works). Away is the source's own trouble - no
+connection, a 5xx, a 429, an answer that isn't JSON; a 404 or a refused key is an answer, as before; Commons is
+asked only for a width, so its silence is not counted. The preview says it as a problem
+(`sources_away()`: "fanart.tv could not be reached just now, so its pictures aren't offered") and as
+`sources_away`, the names. Save: a choice not offered while a source was away "couldn't be checked", and when
+nothing else is left to write the answer is a 503 with the source named (before anything is planned or
+written, as MusicBrainz away); with other choices checked, those are written and the line is among the
+result's problems. The web and the apps draw the preview's problems and a Save's detail as they are, so
+neither needed a change. **Verified**: tests/test_artists.py - `offered()` over a fake transport (each way of
+not answering, a 404, a 401, Commons), the preview and both refusals of Save through the route functions.
+**Not verified**: against a real outage of any source; what fanart.tv and TheAudioDB really answer when busy
+is assumed from the status codes alone.

@@ -282,6 +282,82 @@ def test_commons_candidates_are_rewritten_to_thumbnails(monkeypatch):
     assert resolved[1] == candidates[1]
 
 
+def test_a_look_hears_which_picture_sources_didnt_answer(monkeypatch):
+    """
+    (3.0.25) With fanart.tv down its pictures were just not there, and nothing said so.
+
+    Away is the source's own trouble: no connection, a 5xx, a 429, an answer that isn't JSON. A 404 is an
+    answer about the artist, and Commons is asked only for a width - its silence leaves the picture offered.
+    """
+    import asyncio
+
+    import httpx
+
+    from src.api import artist_images_endpoint as endpoint
+
+    monkeypatch.setattr(Config, "FANARTTV_KEY", "project")
+    monkeypatch.setattr(Config, "FANARTTV_PERSONAL_KEY", None)
+    monkeypatch.setattr(Config, "THEAUDIODB_KEY", "key")
+    answers = {}
+
+    def answer(request):
+        said = answers[request.url.host]
+        if isinstance(said, Exception):
+            raise said
+        return said
+
+    artist = {"id": "abc", "relations": [
+        {"type": "wikidata", "url": {"resource": "https://www.wikidata.org/wiki/Q3013333"}},
+        {"type": "image", "url": {"resource": "https://commons.wikimedia.org/wiki/File:A.jpg"}},
+    ]}
+
+    def look(**hosts):
+        answers.update(hosts)
+        client = endpoint.ArtistImagesClient()
+        client._client = httpx.AsyncClient(transport=httpx.MockTransport(answer))
+        return asyncio.run(client.offered(artist))
+
+    everyone = {"www.theaudiodb.com": httpx.Response(200, json={"artists": None}),
+                "webservice.fanart.tv": httpx.Response(404, json={"status": "error"}),
+                "www.wikidata.org": httpx.Response(200, json={"entities": {}}),
+                "commons.wikimedia.org": httpx.Response(200, json={"query": {"pages": []}})}
+    as_asked = {"theaudiodb": "www.theaudiodb.com", "fanart": "webservice.fanart.tv",
+                "wikidata": "www.wikidata.org", "commons": "commons.wikimedia.org"}
+
+    def hosts(**said):
+        return {**everyone, **{as_asked[name]: what for name, what in said.items()}}
+
+    #? everyone answered, a 404 among them: nobody is away
+    found, away = look(**hosts())
+    assert away == [] and [c["kind"] for c in found] == ["thumb"]
+
+    #? each way of not answering, in the order asked, once each
+    found, away = look(**hosts(theaudiodb=httpx.Response(503), fanart=httpx.ConnectError("down"),
+                               wikidata=httpx.Response(200, text="<html>not json</html>")))
+    assert away == ["TheAudioDB", "fanart.tv", "Wikidata"]
+    #? and the picture MusicBrainz itself links is still offered
+    assert [c["kind"] for c in found] == ["thumb"]
+
+    assert look(**hosts(fanart=httpx.Response(429)))[1] == ["fanart.tv"]
+    #? a key refused is an answer about the key, as before
+    assert look(**hosts(fanart=httpx.Response(401)))[1] == []
+    #? Commons not answering costs a width, not a picture
+    found, away = look(**hosts(commons=httpx.Response(503)))
+    assert away == [] and [c["kind"] for c in found] == ["thumb"]
+
+    #? and outside a look nothing is kept, or said
+    client = endpoint.ArtistImagesClient()
+    client._client = httpx.AsyncClient(transport=httpx.MockTransport(answer))
+    answers.update(hosts(fanart=httpx.Response(503)))
+    assert asyncio.run(client.fanarttv("abc")) is None and endpoint._away.get() is None
+
+    assert endpoint.sources_away([]) == ""
+    assert endpoint.sources_away(["fanart.tv"]) == \
+        "fanart.tv could not be reached just now, so its pictures aren't offered"
+    assert endpoint.sources_away(["TheAudioDB", "fanart.tv", "Wikidata"]) == \
+        "TheAudioDB, fanart.tv and Wikidata could not be reached just now, so their pictures aren't offered"
+
+
 # ---------------------------------------------------------------- what a page shows
 
 def test_an_artist_is_shaped_into_a_pages_terms():
@@ -752,6 +828,21 @@ def test_the_preview_says_what_is_already_on_disk(tmp_path, monkeypatch):
     answer = asyncio.run(routes.artist_images_preview(fake_request(musicbrainz=SimpleNamespace(get_artist=away)), body))
     assert answer["musicbrainz_away"] is True and answer["facts"] is None and answer["mbid"] == "abc"
     assert answer["problems"] == [routes.MUSICBRAINZ_AWAY] and answer["art"] == {"thumb": "artist.jpg"}
+    #? (3.0.25) nor was a picture source asked, so none is said to be away
+    assert answer["sources_away"] == []
+
+    #? and a look MusicBrainz answered while a picture source didn't: the source named, as a field and in words
+    from src.api import artist_images_endpoint as endpoint
+
+    async def fanart_away(artist):
+        endpoint._heard_nothing("fanart.tv")
+        return []
+
+    monkeypatch.setattr(routes.artist_images_client, "candidates", fanart_away)
+    answer = asyncio.run(routes.artist_images_preview(request, body))
+    assert answer["sources_away"] == ["fanart.tv"] and answer["musicbrainz_away"] is False
+    assert answer["problems"] == ["fanart.tv could not be reached just now, so its pictures aren't offered"]
+    assert answer["facts"] is not None and answer["candidates"] == []
 
 
 def test_applying_refuses_a_picture_the_sources_never_offered(tmp_path, monkeypatch):
@@ -798,6 +889,36 @@ def test_applying_refuses_a_picture_the_sources_never_offered(tmp_path, monkeypa
     #? a lie about the request
     assert "not one of this artist's own pictures" in refused.value.detail
     assert not (directory / "artist.jpg").exists()
+
+    #? (3.0.25) the same choice while a picture source didn't answer: it couldn't be CHECKED, which is not the
+    #? same as not being theirs - a 503 that names the source, and still nothing fetched or written
+    from src.api import artist_images_endpoint as endpoint
+
+    async def fanart_away(artist):
+        endpoint._heard_nothing("fanart.tv")
+        return await fake_candidates(artist)
+
+    monkeypatch.setattr(routes.artist_images_client, "candidates", fanart_away)
+    with pytest.raises(HTTPException) as refused:
+        asyncio.run(routes.artist_images_apply(request, body))
+
+    assert refused.value.status_code == 503
+    assert refused.value.detail == ("the thumb chosen couldn't be checked; "
+                                    "fanart.tv could not be reached just now, so its pictures aren't offered")
+    assert not (directory / "artist.jpg").exists()
+
+    #? and a Save of "the best of each" with every source silent has nothing to choose from: said, not "no images"
+    async def nothing_heard(artist):
+        endpoint._heard_nothing("fanart.tv")
+        return []
+
+    monkeypatch.setattr(routes.artist_images_client, "candidates", nothing_heard)
+    best = routes.ArtistImagesRequest(artist=ARTIST, artist_mbid="16456fed-c9f2-4adf-b6ea-97b648c474d2")
+    with pytest.raises(HTTPException) as refused:
+        asyncio.run(routes.artist_images_apply(request, best))
+
+    assert refused.value.status_code == 503
+    assert refused.value.detail == "fanart.tv could not be reached just now, so its pictures aren't offered"
 
 
 def test_a_library_credited_to_their_old_name_still_resolves_to_them(tmp_path, monkeypatch):

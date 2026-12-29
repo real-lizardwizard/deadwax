@@ -1034,6 +1034,16 @@ gives the page that artist's albums, facts and pictures for this visit, and **No
 albums' releases (**Edit → Release**) writes their MusicBrainz id into the files, and the page knows
 them from then on.
 
+## Artist images… says a picture source could not be reached
+
+"fanart.tv could not be reached just now, so its pictures aren't offered" (or TheAudioDB, or Wikidata)
+means that site didn't answer deadwax while it looked: the pictures shown are the other sources', and
+nothing about the artist. Open **Artist images…** again in a while. A **Save** of a picture chosen before
+the site went quiet answers "the thumb chosen couldn't be checked" with the same sentence, and writes
+nothing for that picture - deadwax only saves a picture it has just been offered; save again once the
+site is back. If it keeps saying so for days, check the site itself, and that the server deadwax runs
+on can reach it.
+
 ## Artist images… is greyed out, or Move albums to … isn't there
 
 **Artist images…** needs the one folder the artist's albums share, and says under it why there
