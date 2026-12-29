@@ -165,6 +165,7 @@ import Testing
         #expect(Self.take(&flow) { $0.answered($0.edits) })
         #expect(flow.canApply(Self.plan))
         #expect(EditWords.mayHaveFinished == "deadwax may have finished this - looking again")
+        #expect(EditWords.mayHave == "deadwax may have finished this", "(Q23) while nothing is looking")
     }
 
     /// (review, 16 Nov) Only a 4xx is a refusal. `_retag_apply` answers 500 for an exception raised after the files are

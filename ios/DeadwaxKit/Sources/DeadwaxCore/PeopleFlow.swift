@@ -53,6 +53,9 @@ public struct PeopleFlow: Sendable, Equatable, CustomStringConvertible, CustomDe
     private var writes = 0
     /// What the last write said, and where.
     public private(set) var said: PeopleSaid?
+    /// (Q23) What a write came to that the sign-in hid, a change that didn't happen: said by the first read once they are
+    /// back. Another person's app starts with none.
+    private var lost: PeopleSaid?
     /// The sheet up (Add a person, a reset, a removal) - only ever one.
     public private(set) var sheet: PeopleSheet?
     /// One more each time the unlock's field is to take focus again (a refusal).
@@ -100,9 +103,12 @@ public struct PeopleFlow: Sendable, Equatable, CustomStringConvertible, CustomDe
         People.changed(saved: person.permissions, draft: ticks(for: person))
     }
 
-    /// What was said, if it is said here.
+    /// What was said, if it is said here - (Q23) never "looking again" while no read is out.
     public func said(at place: PeoplePlace) -> PeopleSaid? {
-        said?.place == place ? said : nil
+        guard let said, said.place == place else { return nil }
+        guard !reading, said.words.hasPrefix(EditWords.mayHaveFinished) else { return said }
+        let rest = said.words.dropFirst(EditWords.mayHaveFinished.count)
+        return PeopleSaid(place: place, words: EditWords.mayHave + rest, problem: true)
     }
 
     /// The write out is this one's (its button says it is busy).
@@ -191,8 +197,17 @@ public struct PeopleFlow: Sendable, Equatable, CustomStringConvertible, CustomDe
             if was == .list, shown != .list { forgetSheetPasswords() }
             if was == .locked, shown != .locked { unlockPassword = "" }
             keepDrafts()
+            // (Q23) a new session is a locked one: under Unlock People then, else on the page it was asked from
+            if let hidden = lost, ticket > gap {
+                lost = nil
+                said = PeopleSaid(place: shown == .locked ? .unlock : hidden.place, words: hidden.words, fix: hidden.fix,
+                                  problem: true)
+                return PeopleAfter(announce: said?.announcement, askMe: People.saysNotAdmin(answer), read: false)
+            }
             // (Q20) one begun before a write ended tells nothing of it, nor one Navidrome gave deadwax nobody for
-            if shown == .list, answer.unread == nil, ticket > gap { return settle(now: now, origin: origin, device: device) }
+            // - and a locked one only of an Unlock or a Lock (Q23)
+            let tells = shown == .list || shown == .locked && [.unlock, .lock].contains(said?.kept?.kind)
+            if tells, answer.unread == nil, ticket > gap { return settle(now: now, origin: origin, device: device) }
             return PeopleAfter(askMe: People.saysNotAdmin(answer), read: false)
         case .failed(let words, let askMe):
             readProblem = words
@@ -211,6 +226,9 @@ public struct PeopleFlow: Sendable, Equatable, CustomStringConvertible, CustomDe
         case .admin(let id, _, let admin): found = person(id).map { ($0.admin == admin, .admin(user: "", admin: admin)) }
         case .remove(let id, _): found = (person(id) == nil, .removed)
         case .permissions(let id, _, let ticks): found = person(id)?.permissions.map { ($0 == ticks, .saved) }
+        case .forget(let user): found = (!knows(user) && !lists(user), .forgot)
+        case .unlock: found = (view == .list, .unlocked)
+        case .lock: found = (view == .locked, .locked)
         default: found = nil
         }
         // not there: a 504's own words stand, and a line that has said it already
@@ -230,6 +248,7 @@ public struct PeopleFlow: Sendable, Equatable, CustomStringConvertible, CustomDe
     }
 
     private func lists(_ user: String) -> Bool { state?.people.contains { People.same($0.user, user) } == true }
+    private func knows(_ user: String) -> Bool { state?.knownOnly.contains { People.same($0.user, user) } == true }
 
     /// deadwax went out of reach: what is on screen is how it was, and nothing writes until a read lands again.
     public mutating func outOfReach() {
@@ -329,6 +348,7 @@ public struct PeopleFlow: Sendable, Equatable, CustomStringConvertible, CustomDe
         answeredAt = nil
         idleAskedFor = nil
         said = nil
+        lost = nil
         sheet = nil
         drafts = [:]
         add = PeopleAddForm()
@@ -354,6 +374,7 @@ public struct PeopleFlow: Sendable, Equatable, CustomStringConvertible, CustomDe
         writing = write
         writes += 1
         said = nil
+        lost = nil
         return writes
     }
 
@@ -458,11 +479,12 @@ public struct PeopleFlow: Sendable, Equatable, CustomStringConvertible, CustomDe
         case .unknown(let words):
             // no list tells a password: a reset's is said at once
             said = PeopleSaid(place: write.place, words: write.kind == .reset ? write.notSeen(words) : words, problem: true)
-            if [.create, .remove, .admin, .permissions].contains(write.kind) { said?.kept = write }
+            if write.kind != .reset { said?.kept = write }
         case .signedOut:
             said = nil
             // the sign-in comes over the app: the sheet put away with the passwords
             signInCame()
+            hide(write, words: People.signedOutFirst)
             after.read = false
         case .cancelled:
             said = nil
@@ -473,7 +495,16 @@ public struct PeopleFlow: Sendable, Equatable, CustomStringConvertible, CustomDe
         // (review) it ended under the sign-in: the sheet it kept goes now, with any password still typed in it - what was
         // said in it goes too (the list read once the sign-in goes says what came of it)
         if signInOver, outcome != .signedOut { signInCame() }
+        // (Q23) but a refusal, or its sheet going would look like it worked
+        if signInOver, case .refused(let words, _, let fix, _) = outcome { hide(write, words: words, fix: fix) }
         return after
+    }
+
+    /// (Q23) Kept to be said once they are back - but of an Unlock or a Lock, which the page itself shows.
+    private mutating func hide(_ write: PeopleWrite, words: String, fix: String? = nil) {
+        guard ![.unlock, .lock].contains(write.kind) else { return }
+        let page: PeoplePlace = write.kind == .forget ? write.place : write.id.map { .person($0) } ?? .list
+        lost = PeopleSaid(place: page, words: words, fix: fix, problem: true)
     }
 
     private func saidAfter(_ write: PeopleWrite, _ done: PeopleDone, origin: String, device: Device) -> PeopleSaid? {
@@ -487,7 +518,7 @@ public struct PeopleFlow: Sendable, Equatable, CustomStringConvertible, CustomDe
             return PeopleSaid(place: .person(id), words: People.flipped(user: user.isEmpty ? sent : user,
                                                                         admin: admin ?? wanted))
         case (.remove(_, let user), _):
-            let kept = said?.kept != nil && state?.knownOnly.contains { People.same($0.user, user) } == true
+            let kept = said?.kept != nil && knows(user)
             return PeopleSaid(place: .list, words: kept ? People.removedKept(user) : People.removed(user))
         case (.forget(let user), _):
             return PeopleSaid(place: .list, words: People.forgot(user))
@@ -646,7 +677,7 @@ public enum PeopleWrite: Sendable, Equatable {
         }
     }
 
-    /// (Q20) Nobody answered, and a list read since doesn't show it (a reset: none could) - then what the line has after
+    /// (Q20) Nobody answered, and a read since doesn't show it (a reset: none could) - then what the line has after
     /// "looking again": the transport's own words, for whoever runs deadwax.
     func notSeen(_ line: String) -> String {
         let words: String
@@ -663,7 +694,13 @@ public enum PeopleWrite: Sendable, Equatable {
         case .permissions(_, let user, _):
             words = "deadwax hadn't saved \(user)'s permissions when asked, and may still be saving them. Saving them again "
                 + "is safe."
-        case .unlock, .lock, .forget: return line
+        case .forget(let user):
+            words = "deadwax hadn't forgotten \(user) when asked, and may still be doing it. Forgetting them again is "
+                + "safe."
+        case .unlock:
+            words = "deadwax hadn't unlocked People when asked, and may still be doing it. Unlocking again is safe."
+        case .lock:
+            words = "deadwax hadn't locked People when asked. Lock it again."
         }
         return words + line.dropFirst(EditWords.mayHaveFinished.count)
     }

@@ -694,7 +694,9 @@ public enum EditWords {
     public static let outOfReach = "deadwax is out of reach - this is how it was, and nothing here can change until "
         + "it's back."
     /// An apply whose answer never came.
-    public static let mayHaveFinished = "deadwax may have finished this - looking again"
+    public static let mayHaveFinished = "\(mayHave) - looking again"
+    /// (Q23) The same while nothing is looking: the look failed, or can't be asked.
+    public static let mayHave = "deadwax may have finished this"
 
     /// Several folders found by name: the only section until one is picked.
     public static let whichFolder = "Which folder is this album?"

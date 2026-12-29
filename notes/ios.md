@@ -47794,7 +47794,7 @@ App Design's queue, Q20: finding 5 of Q18's trace (deadwax-plans/q20-rulings.md)
 - **Not seen**, the line becomes "deadwax hadn't ... when asked, and may still be ...", in red as People draws a problem, told once. The write stays kept, so a later read can still see it done: a pull down for a role or permissions; under Add's and Remove's sheets, which have none, a read the app makes by itself (back at the front, back in reach). Closing the sheet lets it go, and the list shows who is there.
 - **A reset proves nothing in any list**, so it is said at once: "No answer came back, so whether ethan's password changed isn't known - ...".
 - **A 504 of kind `timed_out`** (Navidrome never answered deadwax) is settled by the list too. Until it is seen deadwax's own sentence stands, never the "hadn't". Every other failure deadwax names is known, and is left as it was said.
-- **A Forget isn't looked for**, nor an Unlock or a Lock: their lines are as they were (App Design's Q20-13).
+- **A Forget wasn't looked for**, nor an Unlock or a Lock (App Design's Q20-13), until "People's leftovers" below.
 
 **Accepted**: the list can't say who made the change, so another admin's same one counts; a settled Add doesn't say when a library couldn't be made for them; "may still be" is red here, as every problem in People is.
 
@@ -47837,3 +47837,27 @@ App Design's Q21-13, after the slice above. James didn't ask for it by name. The
 - **Another artist picked**: whose pictures were drawn, and what was chosen of them, are kept under it, as under a look that got no answer; Save is off until pictures come, and theirs start afresh.
 
 **NOT verified**: seen nowhere.
+
+## People's leftovers: what a change came to, said (29 Dec)
+
+App Design's queue, Q23 (deadwax-plans/q23-start-note.md, q23-trace.md). James didn't ask for it by name. The iPhone's and the Mac's code; nothing the Apple TV draws. No check: each needs an answer lost, or a session ended, at one moment.
+
+**Forget, Unlock and Lock are looked for too** (`PeopleFlow.settle`; "People's looking again settles" left them out). Each line said "looking again" for good; an Unlock that had landed kept its line behind the list, to come back under Unlock People when the 15 minutes ran out.
+
+- **Forget** is seen when the name is neither under Known only to deadwax nor in Navidrome's list: one that turned up there has left the first without being forgotten. It can still be waiting its turn when it isn't seen (deadwax makes People's changes one at a time, and reads Navidrome's accounts before each Forget), and the line says so. Asked twice it is safe: the second is a 404, nothing kept.
+- **Unlock and Lock**: the page as read is the answer, so a locked read tells here where it tells nothing of the rest. Landed, the line just goes. Not landed, it is said once: they may think People is locked.
+- **A 504's own words stand** until the page shows otherwise, as for the rest, and an `unread` answer tells nothing.
+
+**A change that met a 401 is said once they are back** (`PeopleFlow.lost`): "You were signed out before deadwax changed anything." The line was cleared and the sheet put away, which for a Reset is what success looks like. It is true of every change: `current_user` answers before a route runs, and Navidrome's own 401 to one is a 409, "locked".
+
+- **Under Unlock People**, on whichever of People's pages is up: the unlock was the old session's, so a new one is locked and the list the line belonged to is gone. If the same session turns out good after all (/me answers and the sign-in goes), on the page it was asked from.
+- **By the first read after**, and to VoiceOver then, not under the sign-in. It goes as a password is typed, at the next write, or as People is left. Another person's app starts with none (`PeopleModel.reset`).
+- **A change refused while the sign-in stood over the app** is said there the same way, in the refusal's own words: its sheet went too. Anything else that ends there says nothing, as before; one that was done is in the list.
+- **Not of an Unlock or a Lock**, which change nobody's account: the page says where it stands.
+- Q17's notice over the sign-in doesn't fit: 5 s, gone before they are back, and whoever signs in may be the one who sees it.
+
+**"looking again" only while something is looking**: with no read out, "deadwax may have finished this". A read that failed, or couldn't be asked, left the longer sentence standing with nothing looking. The amber line is one view everywhere (`MayHaveFinished`, thirteen places) and was handed whether a read is out already; People's own, in red, is cut as it is drawn (`said(at:)`), what it keeps untouched, so the next list still settles it. What VoiceOver is told hasn't changed: it is said as the look begins.
+
+**Accepted**: a 5xx in deadwax's words under the sign-in still says nothing (App Design: a refusal alone).
+
+**NOT verified**: seen nowhere, nor heard with VoiceOver.

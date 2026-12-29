@@ -61,6 +61,17 @@ def test_a_held_albums_write_with_no_answer_is_drawn_as_maybe():
             "AccessibilityNotification.Announcement(said).post() } await read()") in act
 
 
+def test_the_amber_line_says_looking_again_only_while_a_read_is_out():
+    # (Q23) one view draws it everywhere, handed whether a read is out - and nothing else draws the sentence itself
+    code = app_code()
+    view = _flat(body(code["Edit/EditAlbumSheet.swift"], "struct MayHaveFinished: View"))
+    assert "if reading { ProgressView() } Text(reading ? EditWords.mayHaveFinished : EditWords.mayHave)" in view
+    drawn = {name: re.findall(r"MayHaveFinished\((.*?)\)", text) for name, text in code.items()}
+    assert sum(len(each) for each in drawn.values()) == 13
+    assert all(re.match(r"reading: \S*(reading|loading)", how) for each in drawn.values() for how in each)
+    assert not [name for name, text in code.items() if "Text(EditWords.mayHaveFinished)" in text]
+
+
 def test_deadwaxs_502_for_a_cover_or_cd_art_is_said_before_anything_is_written():
     """BulkTargets.step takes one with deadwax's words as an answer: nothing was saved."""
     for route, writes, answers in ((library_route._save_cover_alone, "save_cover_art,", 1),

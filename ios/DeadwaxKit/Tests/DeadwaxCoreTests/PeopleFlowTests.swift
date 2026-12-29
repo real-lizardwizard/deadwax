@@ -426,9 +426,12 @@ import Testing
     static let ticksSent = PeopleTicks(request: true, edit: true)
     static let nobody = PeopleOutcome.unknown(words: EditWords.mayHaveFinished + " (The network connection was lost.)")
     static let brackets = " (The network connection was lost.)"
+    /// The list as each was asked over it: nothing asked for done yet.
+    static let gone = PeopleKnownOnly(user: "gone")
+    static let before = list(known: [gone])
 
     /// Each write a list can prove, asked of a flow with its sheet up, and never answered: `outcome` came instead.
-    static func asked(_ kind: PeopleWrite.Kind, _ outcome: PeopleOutcome = nobody, state: PeopleState = list(),
+    static func asked(_ kind: PeopleWrite.Kind, _ outcome: PeopleOutcome = nobody, state: PeopleState = before,
                       signInOver: Bool = false) -> (flow: PeopleFlow, after: PeopleAfter) {
         var flow = listed(state)
         let ethan = ethan(), ticket: Int
@@ -447,7 +450,14 @@ import Testing
             flow.open(.reset(ethan.id))
             flow.resetPasswords = PeoplePasswords(password: "ethan-new-pw", again: "ethan-new-pw")
             ticket = flow.beginReset(ethan, online: true, signInOver: false)!.ticket
-        default:
+        case .forget:
+            ticket = flow.beginForget(gone, online: true, signInOver: false)!.ticket
+        case .unlock:
+            flow.unlockPassword = "james-pass"
+            ticket = flow.beginUnlock(online: true, signInOver: false)!.ticket
+        case .lock:
+            ticket = flow.beginLock(online: true, signInOver: false)!
+        case .permissions:
             flow.tick(ethan, .edit, true)
             ticket = flow.beginSave(ethan, online: true, signInOver: false)!.ticket
         }
@@ -482,13 +492,16 @@ import Testing
             (.permissions, list([you, ethan(ticks: ticksSent)]), page,
              PeopleSaid(place: page, words: People.savedWords("ethan", device: .iPhone)),
              "deadwax hadn't saved ethan's permissions when asked, and may still be saving them. Saving them again is safe."),
+            (.forget, list(), .known("gone"), PeopleSaid(place: .list, words: "deadwax forgot what it kept for gone."),
+             "deadwax hadn't forgotten gone when asked, and may still be doing it. Forgetting them again is safe."),
         ]
     }
 
     @Test func aWriteNobodyAnsweredEndsAsItsAnswerWouldOnceAListShowsIt() {
         for (kind, done, place, seen, _) in Self.proofs {
             var (flow, asked) = Self.asked(kind)
-            #expect(flow.said(at: place)?.words == EditWords.mayHaveFinished + Self.brackets && asked.read && asked.leave == nil)
+            #expect(flow.said?.words == EditWords.mayHaveFinished + Self.brackets && flow.said?.place == place)
+            #expect(asked.read && asked.leave == nil, "\(kind)")
             #expect(!flow.canWrite(online: true, signInOver: false), "\(kind): nothing writes before the read")
             let after = Self.read(&flow, done)
             #expect(flow.said == seen, "\(kind)")
@@ -499,7 +512,7 @@ import Testing
             #expect(flow.sheet == (kind == .create ? .add : nil), "\(kind): Made is said in its sheet, Remove's goes")
             #expect(flow.canWrite(online: true, signInOver: false) && flow.answeredAt == 3, "\(kind): that list is to be trusted")
             // and it is over: a list without it changes nothing
-            #expect(Self.read(&flow, Self.list()) == PeopleAfter(read: false) && flow.said == seen, "\(kind)")
+            #expect(Self.read(&flow, Self.before) == PeopleAfter(read: false) && flow.said == seen, "\(kind)")
         }
         // the words the device takes
         var mac = Self.asked(.permissions).flow
@@ -511,13 +524,13 @@ import Testing
         for (kind, done, place, seen, notSeen) in Self.proofs {
             var flow = Self.asked(kind).flow
             let typed = (flow.add, flow.removeTyped, flow.sheet)
-            let after = Self.read(&flow, Self.list())
+            let after = Self.read(&flow, Self.before)
             #expect(flow.said(at: place)?.words == notSeen + Self.brackets && flow.said?.problem == true, "\(kind)")
             #expect(after == PeopleAfter(announce: notSeen + Self.brackets, read: false), "\(kind)")
             #expect((flow.add, flow.removeTyped, flow.sheet) == typed, "\(kind): what's typed stays")
             #expect(flow.canWrite(online: true, signInOver: false), "\(kind): it may be asked again")
             // again without it: the same line, not told twice
-            #expect(Self.read(&flow, Self.list()) == PeopleAfter(read: false), "\(kind)")
+            #expect(Self.read(&flow, Self.before) == PeopleAfter(read: false), "\(kind)")
             #expect(flow.said(at: place)?.words == notSeen + Self.brackets, "\(kind)")
             // deadwax got to it: seen by a later read
             #expect(Self.read(&flow, done)?.announce == seen.announcement && flow.said == seen, "\(kind)")
@@ -532,7 +545,13 @@ import Testing
         for (kind, done, place, seen, _) in Self.proofs {
             var flow = Self.asked(kind).flow
             func looking(_ why: String) {
-                #expect(flow.said(at: place)?.words == EditWords.mayHaveFinished + Self.brackets, "\(kind): \(why)")
+                #expect(flow.said?.words == EditWords.mayHaveFinished + Self.brackets, "\(kind): \(why)")
+                // (Q23) drawn as looking only while a read is out
+                #expect(flow.said(at: place)?.words == "deadwax may have finished this" + Self.brackets, "\(kind): \(why)")
+                #expect(flow.said(at: place)?.problem == true, "\(kind): \(why)")
+                var out = flow
+                _ = out.readBegan()
+                #expect(out.said(at: place) == flow.said, "\(kind): \(why), a read out")
             }
             // locked again: nobody listed, which is no proof that someone went
             #expect(Self.read(&flow, Self.locked) == PeopleAfter(read: false))
@@ -613,7 +632,7 @@ import Testing
             let words = "Navidrome didn't answer in time."
             let failure = Self.answered(504, words, kind: "timed_out")
             var flow = Self.asked(kind, People.outcome(of: failure, failed: "", admin: true)).flow
-            #expect(Self.read(&flow, Self.list()) == PeopleAfter(read: false) && flow.said(at: place)?.words == words, "\(kind)")
+            #expect(Self.read(&flow, Self.before) == PeopleAfter(read: false) && flow.said(at: place)?.words == words, "\(kind)")
             #expect(Self.read(&flow, done)?.announce == seen.announcement && flow.said == seen, "\(kind)")
             // what did happen is known: said, and left
             for other in ["didnt_take", "unknown_shape", "forget_failed", "unreachable", nil] {
@@ -664,7 +683,7 @@ import Testing
             }
             // another write's line is that write's
             var next = Self.asked(kind).flow
-            Self.read(&next, Self.list())
+            Self.read(&next, Self.before)
             let (ticket, _) = next.beginForget(PeopleKnownOnly(user: "gone"), online: true, signInOver: false)!
             _ = next.ended(ticket, .done(.forgot), now: 4, signInOver: false, origin: "", device: .iPhone)
             Self.read(&next, done)
@@ -678,20 +697,143 @@ import Testing
         #expect(typing.add.user == "zoe" && !typing.add.password.isEmpty)
     }
 
-    /// A Forget nobody answered isn't looked for: its line stands as it did, and nothing is kept.
-    @Test func aForgetIsNotLookedFor() {
-        let gone = PeopleKnownOnly(user: "gone")
-        var flow = Self.listed(Self.list(known: [gone]))
-        let (ticket, _) = flow.beginForget(gone, online: true, signInOver: false)!
-        _ = flow.ended(ticket, Self.nobody, now: 2, signInOver: false, origin: "", device: .iPhone)
-        let said = flow.said
-        #expect(said?.kept == nil && Self.read(&flow, Self.list(known: [gone])) == PeopleAfter(read: false))
-        #expect(flow.said == said && said?.words == EditWords.mayHaveFinished + Self.brackets)
+    /// (Q23) A name that turned up in Navidrome has left Known only to deadwax without being forgotten.
+    @Test func aNameNavidromeHasNowIsNotSeenAsForgotten() {
+        var flow = Self.asked(.forget).flow
+        let back = PeoplePerson(id: "nd-gone", user: "gone", name: "Gone", permissions: PeopleTicks())
+        Self.read(&flow, Self.list([Self.you, Self.ethan(), back]))
+        #expect(flow.said?.words.hasPrefix("deadwax hadn't forgotten gone when asked") == true)
+        // nor is another name's going its own
+        var other = Self.asked(.forget, state: Self.list(known: [Self.gone, PeopleKnownOnly(user: "zoe")])).flow
+        Self.read(&other, Self.before)
+        #expect(other.said?.words.hasPrefix("deadwax hadn't forgotten gone when asked") == true)
+    }
+
+    /// (Q23) An Unlock or a Lock nobody answered: where it landed the page as read shows it and the line goes; where it
+    /// didn't, that is said, once.
+    @Test func anUnlockOrALockIsSettledByThePageAsRead() {
+        let asks: [(kind: PeopleWrite.Kind, before: PeopleState, done: PeopleState, place: PeoplePlace, notSeen: String)] = [
+            (.unlock, Self.locked, Self.list(), .unlock,
+             "deadwax hadn't unlocked People when asked, and may still be doing it. Unlocking again is safe."),
+            (.lock, Self.list(), Self.locked, .list, "deadwax hadn't locked People when asked. Lock it again."),
+        ]
+        for (kind, before, done, place, notSeen) in asks {
+            let (asked, after) = Self.asked(kind, state: before)
+            #expect(asked.said?.kept?.kind == kind && asked.said?.place == place && after.read, "\(kind)")
+            var landed = asked
+            #expect(Self.read(&landed, done) == PeopleAfter(read: false) && landed.said == nil, "\(kind): the page says it")
+            #expect(landed.view == People.view(done) && landed.answeredAt == (kind == .unlock ? 3 : nil), "\(kind)")
+            // over: the page as it was brings nothing back
+            #expect(Self.read(&landed, before) == PeopleAfter(read: false) && landed.said == nil, "\(kind)")
+            var flow = asked
+            let failed = flow.readBegan()
+            _ = flow.readEnded(failed, .failed(words: People.readFailed, askMe: false), now: 3)
+            #expect(flow.said == asked.said, "\(kind): a failed read tells nothing")
+            #expect(Self.read(&flow, Self.nobodyRead) == PeopleAfter(read: false) && flow.said == asked.said, "\(kind): unread")
+            #expect(Self.read(&flow, before) == PeopleAfter(announce: notSeen + Self.brackets, read: false), "\(kind)")
+            #expect(flow.said(at: place)?.words == notSeen + Self.brackets && flow.said?.problem == true, "\(kind)")
+            #expect(Self.read(&flow, before) == PeopleAfter(read: false), "\(kind): told once")
+            #expect(Self.read(&flow, done) == PeopleAfter(read: false) && flow.said == nil, "\(kind): deadwax got to it")
+            // Navidrome never answered deadwax: its own words stand until the page shows otherwise
+            let words = "Navidrome didn't answer in time."
+            var late = Self.asked(kind, .failed(words: words, kind: "timed_out", fix: nil), state: before).flow
+            #expect(Self.read(&late, before) == PeopleAfter(read: false) && late.said(at: place)?.words == words, "\(kind)")
+            #expect(Self.read(&late, done) == PeopleAfter(read: false) && late.said == nil, "\(kind)")
+        }
+        // one begun while it was out: the page as it was
+        var early = Self.listed(Self.list())
+        let ticket = early.beginLock(online: true, signInOver: false)!
+        let read = early.readBegan()
+        _ = early.ended(ticket, Self.nobody, now: 2, signInOver: false, origin: "", device: .iPhone)
+        let looking = early.said
+        #expect(early.readEnded(read, .answered(Self.list()), now: 3) == PeopleAfter(read: false) && early.said == looking)
+    }
+
+    // MARK: what the sign-in hid (Q23)
+
+    /// Each change, and the page it was asked from once its sheet has gone.
+    static let changes: [(kind: PeopleWrite.Kind, page: PeoplePlace)] = [
+        (.create, .list), (.reset, .person("nd-ethan")), (.admin, .person("nd-ethan")), (.remove, .person("nd-ethan")),
+        (.permissions, .person("nd-ethan")), (.forget, .known("gone")),
+    ]
+
+    @Test func aChangeThatMetThe401IsSaidOnceTheyAreBack() {
+        let words = "You were signed out before deadwax changed anything."
+        for (kind, page) in Self.changes {
+            let (asked, after) = Self.asked(kind, .signedOut)
+            #expect(after == PeopleAfter(read: false) && asked.said == nil && asked.sheet == nil, "\(kind): the sign-in first")
+            // a new session: locked. Said there, told once
+            var flow = asked
+            let failed = flow.readBegan()
+            _ = flow.readEnded(failed, .failed(words: People.readFailed, askMe: false), now: 3)
+            #expect(flow.said == nil, "\(kind): a read that failed says nothing of it")
+            let said = PeopleSaid(place: .unlock, words: words, problem: true)
+            #expect(Self.read(&flow, Self.locked) == PeopleAfter(announce: words, read: false) && flow.said == said, "\(kind)")
+            #expect(Self.read(&flow, Self.locked) == PeopleAfter(read: false) && flow.said == said, "\(kind): once")
+            flow.typed(at: .unlock)
+            #expect(flow.said == nil && Self.read(&flow, Self.locked) == PeopleAfter(read: false) && flow.said == nil, "\(kind)")
+            // the same session, good after all: on the page it was asked from
+            var same = asked
+            #expect(Self.read(&same, Self.before) == PeopleAfter(announce: words, read: false), "\(kind)")
+            #expect(same.said == PeopleSaid(place: page, words: words, problem: true), "\(kind)")
+            // left: nothing of it kept
+            var left = asked
+            left.left()
+            #expect(Self.read(&left, Self.locked) == PeopleAfter(read: false) && left.said == nil, "\(kind)")
+        }
+        // an Unlock or a Lock changes nothing: the page says where it stands
+        for (kind, state) in [(PeopleWrite.Kind.unlock, Self.locked), (.lock, Self.list())] {
+            var flow = Self.asked(kind, .signedOut, state: state).flow
+            #expect(Self.read(&flow, Self.locked) == PeopleAfter(read: false) && flow.said == nil, "\(kind)")
+        }
+        // a read already out as it ended says nothing of it
+        var early = Self.listed()
+        let (ticket, _) = early.beginFlip(Self.ethan(), online: true, signInOver: false)!
+        let read = early.readBegan()
+        _ = early.ended(ticket, .signedOut, now: 2, signInOver: false, origin: "", device: .iPhone)
+        #expect(early.readEnded(read, .answered(Self.list()), now: 3) == PeopleAfter(read: false) && early.said == nil)
+        #expect(Self.read(&early, Self.locked)?.announce == words)
+    }
+
+    /// A refusal the sign-in stood over: its sheet goes, which is what success looks like too.
+    @Test func aChangeRefusedUnderTheSignInIsSaidOnceTheyAreBack() {
+        let refusal = PeopleOutcome.refused(words: "Navidrome said no.", kind: "refused", fix: "Try later.", askMe: false)
+        for (kind, page) in Self.changes {
+            let (asked, after) = Self.asked(kind, refusal, signInOver: true)
+            #expect(after.announce == nil && after.read && asked.sheet == nil, "\(kind)")
+            var flow = asked
+            #expect(Self.read(&flow, Self.locked) == PeopleAfter(announce: "Navidrome said no. Try later.", read: false), "\(kind)")
+            #expect(flow.said == PeopleSaid(place: .unlock, words: "Navidrome said no.", fix: "Try later.", problem: true), "\(kind)")
+            var same = asked
+            Self.read(&same, Self.before)
+            #expect(same.said == PeopleSaid(place: page, words: "Navidrome said no.", fix: "Try later.", problem: true), "\(kind)")
+            // anything else says nothing, as it did: done, the list shows it
+            for outcome in [PeopleOutcome.done(.saved), .failed(words: "It broke.", fix: nil), Self.nobody, .cancelled] {
+                var other = Self.asked(kind, outcome, signInOver: true).flow
+                #expect(Self.read(&other, Self.locked) == PeopleAfter(read: false) && other.said(at: .unlock) == nil, "\(kind)")
+            }
+            // refused with nothing over it: said where it was asked, as ever
+            var open = Self.asked(kind, refusal).flow
+            let here = open.said
+            #expect(here?.words == "Navidrome said no." && Self.read(&open, Self.before) == PeopleAfter(read: false), "\(kind)")
+            #expect(open.said == here, "\(kind)")
+        }
+        for (kind, state) in [(PeopleWrite.Kind.unlock, Self.locked), (.lock, Self.list())] {
+            var flow = Self.asked(kind, refusal, state: state, signInOver: true).flow
+            #expect(Self.read(&flow, Self.locked)?.announce == nil, "\(kind)")
+        }
+        // the next write lets it go: Unlock pressed before any read has landed
+        let locked = PeopleOutcome.refused(words: "Unlock People first.", kind: "locked", fix: nil, askMe: false)
+        var next = Self.asked(.admin, locked, signInOver: true).flow
+        next.unlockPassword = "james-pass"
+        let ticket = next.beginUnlock(online: true, signInOver: false)!.ticket
+        _ = next.ended(ticket, .done(.unlocked), now: 4, signInOver: false, origin: "", device: .iPhone)
+        #expect(Self.read(&next, Self.list()) == PeopleAfter(read: false) && next.said == nil)
     }
 
     /// What is kept names the person and what was asked: no password in it, however it is printed.
     @Test func whatIsKeptHoldsNoPassword() {
-        for kind in [PeopleWrite.Kind.create, .remove, .admin, .permissions, .reset] {
+        for kind in [PeopleWrite.Kind.create, .remove, .admin, .permissions, .forget, .reset] {
             let said = Self.asked(kind).flow.said!
             #expect(said.kept?.kind == (kind == .reset ? nil : kind), "\(kind)")
             var dumped = ""

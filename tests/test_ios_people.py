@@ -268,6 +268,41 @@ def test_only_a_write_navidrome_never_answered_is_settled_by_the_list():
     assert "There's already a Navidrome account called" in navidrome_admin.WORDS["taken"]
 
 
+def test_a_401_comes_before_any_change_and_a_new_session_is_a_locked_one(nd):
+    # (Q23) "You were signed out before deadwax changed anything.": each change asks who is asking before it begins, and
+    # Navidrome's own 401 to one is a 409. The one 401 raised in here is Unlock's, which changes nothing
+    changes = [routes.create, routes.reset, routes.admin, routes.remove, routes.forget, routes.save_permissions]
+    for change in changes:
+        assert inspect.signature(change).parameters["user"].default.dependency is routes.current_user, change.__name__
+        assert "return await _write(request, user, work)" in inspect.getsource(change), change.__name__
+    source = inspect.getsource(routes)
+    assert source.count("status_code=401") == 1 == inspect.getsource(routes.unlock).count("status_code=401")
+    assert source.count("navidrome_admin.login(") == 1 == inspect.getsource(routes.unlock).count("navidrome_admin.login(")
+    assert inspect.getsource(navidrome_admin).count("status=401") == 1 == inspect.getsource(navidrome_admin.login).count("status=401")
+    keep_things_for(nd, "ghost")
+    admin = test_people.unlocked(nd, "admin")
+    act(nd, "admin")
+    assert admin.get(PEOPLE).json()["locked"] is False
+    admin.cookies.clear()
+    refused = admin.post(f"{PEOPLE}/forget", json=phone("PeopleForgetBody", user="ghost"))
+    assert refused.status_code == 401 and nd.store.keeps_anything("ghost")
+    # back: under Unlock People, since the unlock was the old session's
+    assert signed_in(nd, "admin").get(PEOPLE).json()["locked"] is True
+    assert people_words("signedOutFirst") == "You were signed out before deadwax changed anything."
+
+
+def test_a_forget_asked_twice_forgets_nothing_twice(nd):
+    # (Q23) "Forgetting them again is safe": and one can still be waiting its turn, or on Navidrome's list
+    keep_things_for(nd, "ghost")
+    admin = test_people.unlocked(nd, "admin")
+    act(nd, "admin")
+    first, second = (admin.post(f"{PEOPLE}/forget", json=phone("PeopleForgetBody", user="ghost")) for _ in range(2))
+    assert first.status_code == 200 and (second.status_code, second.json()["kind"]) == (404, "nothing_kept")
+    assert admin.get(PEOPLE).json()["known_only"] == []
+    assert "async with _write_lock():" in inspect.getsource(routes._write)
+    assert "accounts = await _accounts(held)" in inspect.getsource(routes.forget)
+
+
 def test_a_navidrome_that_is_away_is_said_wherever_people_is_drawn(nd, monkeypatch):
     # (Q22) deadwax's own answer: unlocked, nobody listed, and why - PeopleState.unread's very shape
     admin = test_people.unlocked(nd, "admin")

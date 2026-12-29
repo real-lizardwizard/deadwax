@@ -4621,8 +4621,17 @@ Nothing is sent again by itself.
   down: the list shows who is there.
 - **A password reset** can't be looked for: "No answer came back, so whether *their* password changed isn't known - try
   signing in as them, or reset it again."
-- **Forget** isn't looked for: if the name is still under Known only to deadwax, forget them again.
+- **Forget** is looked for the same way, under Known only to deadwax: "deadwax hadn't forgotten *them* when asked, and
+  may still be doing it. Forgetting them again is safe."
+- **Unlock or Lock**: where it went through the page shows it, and the line goes. If not, "deadwax hadn't unlocked
+  People when asked, and may still be doing it. Unlocking again is safe.", or "deadwax hadn't locked People when asked.
+  Lock it again."
+- **People couldn't be read**: the line stops at "deadwax may have finished this" while nothing is looking, and why is
+  said under it.
 - **Navidrome never answered deadwax**: deadwax's own sentence says so, and gives way once People shows the change.
+
+**If your session ended first**, the sign-in comes up and the sheet goes. Once you're signed in again, under Unlock
+People: "You were signed out before deadwax changed anything." - or, if deadwax had already refused the change, why.
 
 **If Navidrome isn't answering**, nobody can be listed, and People says why above the list, in deadwax's words. Nobody is
 gone by it: a person's page says no more than that, a sheet that is up says the same reason, and nobody's account can be
@@ -14387,11 +14396,11 @@ there. Looking after deadwax isn't among them any more: every managing tool is t
 | People: **Unlock People** again, after it was unlocked | deadwax forgets an unlock 15 minutes after it was last used, and when you tap Lock - this is that. Type your Navidrome password and **Unlock** again. See [People](#people). |
 | People: **"That isn't the password you signed in to deadwax with - if you've changed it since, sign out and in again."** | Unlock wants the Navidrome password this phone signed in with. If you changed it elsewhere since, sign out of the app and in again with the new one, then unlock. |
 | People: **"That's a lot of changes in a minute - wait … seconds and try again."** | deadwax takes ten changes a minute from each admin, so a slip can't run away with Navidrome's accounts. Wait as long as it says. |
-| People: **"deadwax may have finished this - looking again"** | The change's answer never reached the phone. People is read again, and the line then says what came of it: done, or "deadwax hadn't … when asked, and may still be …". If it stays, People couldn't be read, or locked meanwhile, or it was a Forget: close a sheet that is up, unlock People if it asks, pull down, and check the list before trying again. Nothing is sent again by itself. |
+| People: **"deadwax may have finished this - looking again"** | The change's answer never reached the phone. People is read again, and the line then says what came of it: done, or "deadwax hadn't … when asked, and may still be …". If it stops at "deadwax may have finished this", People couldn't be read, or locked meanwhile: close a sheet that is up, unlock People if it asks, pull down, and check the list before trying again. Nothing is sent again by itself. |
 | People: **"No answer came back, so whether …'s password changed isn't known"** | A reset's answer never reached the phone, and no list can show a password. Try signing in as them with the new one, or reset it again. |
 | People: **Make Account**, **Reset Password** or **Remove** stays dimmed | What's typed breaks a rule (said under the fields), Remove's name isn't typed exactly, another change is out, People is being read again after one, or deadwax can't be reached. |
 | Edit album: **"deadwax can't find this album's folder: …"** | No folder in deadwax's library is matched to the album, or none has its name. **Choose the Folder** and pick it yourself - or, if it was only just filed, **Look Again** in a moment. See [Edit album](#edit-album). |
-| Edit album: **"deadwax may have finished this - looking again"** | The Apply's answer didn't reach the phone (locked too long, or the connection dropped); deadwax carried on regardless. The sheet reads the folder again: check What Apply does - often "Nothing to change." - before applying again. |
+| Edit album: **"deadwax may have finished this - looking again"** | The Apply's answer didn't reach the phone (locked too long, or the connection dropped); deadwax carried on regardless. The sheet reads the folder again ("looking again" goes if it can't be read: **Look Again**): check What Apply does - often "Nothing to change." - before applying again. |
 | Edit album's **Apply** stays dimmed | What Apply does is still being worked out (or a release's tracklist is loading), there's nothing to change, or deadwax can't be reached. |
 | Edit tags' **Apply** stays dimmed | A field says in amber what's wrong with it, What would change says "Nothing to change", it's still being worked out - or Release is applying or saving a cover, and Edit tags waits for it. |
 | Edit album's **Delete Permanently** stays dimmed | deadwax is still reading what's in the folder ("Checking what's in there…"), or couldn't ("Couldn't read that folder." - **Look Again**); another write is running, or the folder is still being read again after one; or deadwax can't be reached. |

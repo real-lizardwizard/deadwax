@@ -656,14 +656,14 @@ struct ReadAgainFailed: View {
     }
 }
 
-/// An apply's answer never came: said, with the folder being read again (EditWords.mayHaveFinished).
+/// An apply's answer never came: said, and that it is looked at again only while it is (Q23).
 struct MayHaveFinished: View {
     let reading: Bool
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             if reading { ProgressView() }
-            Text(EditWords.mayHaveFinished)
+            Text(reading ? EditWords.mayHaveFinished : EditWords.mayHave)
                 .foregroundStyle(Palette.amber)
                 .fixedSize(horizontal: false, vertical: true)
         }

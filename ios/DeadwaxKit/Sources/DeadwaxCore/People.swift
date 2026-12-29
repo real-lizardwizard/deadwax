@@ -177,6 +177,8 @@ public enum People {
 
     /// A row whose account the list no longer has (removed elsewhere, or by this phone): navidrome_admin's not_found.
     public static let gone = "That account isn't in Navidrome any more."
+    /// (Q23) A change that met deadwax's 401, which comes before any is begun.
+    public static let signedOutFirst = "You were signed out before deadwax changed anything."
     /// (Q22) What a page or a sheet says of someone the list hasn't: gone - or why nobody could be listed.
     public static func missing(_ state: PeopleState?) -> String { state?.unread ?? gone }
     /// The first read's spinner (People.tsx's `aria-label`).
