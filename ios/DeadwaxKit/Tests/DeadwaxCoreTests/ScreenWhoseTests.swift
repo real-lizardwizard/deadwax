@@ -165,9 +165,10 @@ import Testing
         #expect(Whose.landed(.add, album: plain, store: bridge(true)) == true)
         #expect(Whose.landed(.add, album: starred, store: bridge(false)) == true)
         #expect(Whose.landed(.add, album: plain, store: bridge(false)) == false)
-        // a Remove is unstarred first, out of your library after: half of it isn't it
+        // a Remove is unstarred first, out of your library after: half of it is one deadwax may still be at
         #expect(Whose.landed(.remove, album: plain, store: bridge(false)) == true)
-        #expect(Whose.landed(.remove, album: plain, store: bridge(true)) == false)
+        #expect(Whose.landed(.remove, album: plain, store: bridge(true)) == nil)
+        #expect(Whose.landed(.remove, album: starred, store: bridge(true)) == false)
         #expect(Whose.landed(.remove, album: starred, store: bridge(false)) == false)
         // no `yours`: with no folder of it there is nothing to say, and the star alone tells; with one, it couldn't be said
         #expect(Whose.landed(.remove, album: plain, store: bridge(nil)) == true)
@@ -175,6 +176,9 @@ import Testing
         let unsaid = StoreAlbum(releaseMbid: "r", present: [StoreRow(id: 1, path: "A/B", artist: "A", album: "B")])
         #expect(Whose.landed(.remove, album: plain, store: unsaid) == nil && Whose.landed(.add, album: plain, store: unsaid) == nil)
         #expect(Whose.landed(.remove, album: starred, store: unsaid) == false && Whose.landed(.add, album: starred, store: unsaid) == true)
+        // a bridge that couldn't ask Navidrome names no release where the album has one: not known, as albumMine has it
+        let named = Album(id: "al", musicBrainzId: "r", starred: nil)
+        #expect(Whose.landed(.remove, album: named, store: StoreAlbum()) == nil && Whose.landed(.add, album: named, store: StoreAlbum()) == nil)
         for action in [AlbumMine.Action.add, .remove] {
             #expect(Whose.landed(action, album: nil, store: bridge(true)) == nil)
             #expect(Whose.landed(action, album: starred, store: nil) == nil)

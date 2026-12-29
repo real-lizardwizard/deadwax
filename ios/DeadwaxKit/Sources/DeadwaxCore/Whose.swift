@@ -92,13 +92,12 @@ public enum Whose {
 
     /// (Q17) Whether an Add or Remove whose answer never came was done all the same, by the album and the id bridge as
     /// asked again since: `albumMine`'s own reading of whose it is, yours by either - an Add is in your library before it
-    /// is starred for you, a Remove the other way. nil, not known: one of them couldn't be asked, or the bridge has
-    /// folders of it and couldn't say whose (no `yours`).
+    /// is starred for you. nil, not known: one of them couldn't be asked, `albumMine` can't tell, or a Remove is half
+    /// done (unstarred, and still in your library), so deadwax may be at it yet.
     public static func landed(_ action: AlbumMine.Action, album: Album?, store: StoreAlbum?) -> Bool? {
-        guard let album, let store else { return nil }
-        if album.isStarred || store.yours == true { return action == .add }
-        if store.yours == nil, !(store.present.isEmpty && store.otherPressings.isEmpty) { return nil }
-        return action == .remove
+        guard let album, let store, action == .add || album.isStarred || store.yours != true else { return nil }
+        let mine = albumMine(personal: true, album: album, albumFailed: false, store: store, storeFailed: false, changed: nil)
+        return mine.yours.map { (yours: Bool) -> Bool in yours == (action == .add) }
     }
 
     /// The mine block's button: "Add to my library" / "Adding…", "Remove from my library" / "Removing…".

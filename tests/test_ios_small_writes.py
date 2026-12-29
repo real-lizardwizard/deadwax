@@ -9,8 +9,11 @@ Core's tests can't run.
     Core's to say (Whose.landed, ScreenWhoseTests).
 """
 
+import inspect
 import re
 
+from src.routes import my_library
+from tests.test_ios_needs_look import timeouts
 from tests.test_ios_tv import _flat, app_code, body
 
 
@@ -118,3 +121,13 @@ def test_what_may_have_been_done_is_not_said_as_refused():
     # gone wherever the refusal goes: another album or person, a refresh, the next press
     model = _flat(code["Models/AlbumModel.swift"])
     assert model.count("refused = nil unheard = nil") == 3 == model.count("refused = nil")
+
+
+def test_a_remove_is_waited_for_as_long_as_an_add():
+    """deadwax asks Navidrome three times for a Remove, where the transport's own 8 s was one slow answer long."""
+    route = inspect.getsource(my_library.remove_from_my_library)
+    assert route.count("await client.call(") == 3
+    assert timeouts()["libraryRemove"] == timeouts()["libraryAdd"] == 60
+    # the album's page is the one place that asks it
+    asks = [name for name, code in app_code().items() if "removeFromLibrary(" in code]
+    assert asks == ["Models/AlbumModel.swift"]
