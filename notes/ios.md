@@ -47748,3 +47748,13 @@ App Design's queue, Q17: what Q16's trace left on the later list (deadwax-plans/
 **Main's 3.0.21** came in with it: a manual search's Get sent twice is refused by its folder and its peer. Read for what the apps say of that and left as it is: the second row says "didn't start", "It's already downloading.", with no notice, as for any manual Get; the first's row, "starting…" or "may have started", is untouched and still gives way to its download at the next poll.
 
 **NOT verified**: seen nowhere, nor heard with VoiceOver.
+
+## Said while it may still be going (28 Dec)
+
+App Design's queue, Q19: five of the twelve findings of Q18's read-only trace (deadwax-plans/q18-trace.md, q19-start-note.md). James didn't ask for them by name. The iPhone's and the Mac's code; nothing the Apple TV does. No check: each needs a session ended, or an answer lost, at one moment.
+
+**The Mac's Edit album works again once you have signed in again.** An editor keeps the client it was made with, and a client keeps the session it was made with. On the iPhone Edit album is a sheet, gone before the sign-in can be reached; on the Mac it is a page (Edit an Album's and Needs a look's), and stays under the sign-in with what was typed in it. Signed in again as the same person, every Preview, Save Changes, Get and Delete from it went out under the old session and was refused, until another album was opened - which asks to discard what was typed. Each page now hands its editor the new client as the session moves (`EditAlbumModel.signedInAgain`), and Release's and Tags' with it. Change password on this Mac, which moves the session too, is the same.
+
+- **Another person's is never taken**: the sign-in moves AppNavigation's session on before the page is told, and `samePerson` is asked first. As before, their pages are gone.
+- **A preview refused under the old session is asked again** (the review): it is what the sign-in most often comes for, and Save is off on what was typed until a preview answers, which nothing but another change would have asked for. A preview writes nothing. Anything else that failed there stays said until it is asked again, a Save that was refused among it: nothing is ever saved by signing in.
+- **The iPhone's sheet has no such line.** The same one would do there, but nothing could reach it: the sign-in stands under an open sheet, so the sheet is closed first, its work with it. That is the trace's finding 1, James's to ask for.

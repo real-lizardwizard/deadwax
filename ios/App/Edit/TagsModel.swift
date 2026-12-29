@@ -211,7 +211,7 @@ final class TagsModel {
 
     // MARK: the preview
 
-    private func changed() {
+    func changed() {
         flow.changed()
         schedulePreview()
     }

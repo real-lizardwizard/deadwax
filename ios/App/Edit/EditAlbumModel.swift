@@ -159,6 +159,18 @@ final class EditAlbumModel {
         return navigation.session == session
     }
 
+    /// (Q19) Signed in again over the page as the same person: asked with the new session from here on, Release and Tags
+    /// with it - and a preview the last session was refused asked again, as Save is off on what was typed until one
+    /// answers. Another person's is never taken.
+    func signedInAgain(_ client: DeadwaxClient?) {
+        guard samePerson else { return }
+        self.client = client
+        retag?.client = client
+        tags?.client = client
+        if retag?.previewError != nil { retag?.edited() }
+        if tags?.previewError != nil { tags?.changed() }
+    }
+
     // MARK: what the sheet reads
 
     /// The album page's album the editor was opened for, if it was.

@@ -140,6 +140,7 @@ struct MacEditWindow: View {
             guard phase == .active else { return }
             Task { await model?.becameActive() }
         }
+        .onChange(of: server.client?.session) { (_: String?, _: String?) -> Void in model?.signedInAgain(server.client) }
         .confirmationDialog(EditWords.discardTitle, isPresented: $askingDiscard, titleVisibility: .visible) {
             Button(EditWords.discard.titled, role: .destructive) { discarded() }
             Button(EditWords.keepEditing.titled, role: .cancel) { keptEditing() }

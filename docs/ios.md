@@ -1186,6 +1186,8 @@ The rest of the differences:
   and the window comes back on the tab and page you left, the Library on the page it showed. **⌘Q** quits deadwax,
   and the music stops. While Edit album has changes, or a playlist's Edit has, the window can't be closed - Close
   Window is dimmed and the red button off - until you've finished or thrown them away.
+- **Signing in again** with Edit album open, when deadwax asks for it, keeps the album and what you've typed: signed in
+  as yourself, carry on where you were. Someone else signing in starts the app afresh.
 - **No turntable**: there's no Now Playing on the Mac to show it, and Settings' Playback hasn't Now Playing opens as
   or Pause winds the record down. The turntable stays the phone's.
 - **Your sign-in** is kept in a file rather than the Keychain - see [Where the Mac keeps your sign-in](#where-the-mac-keeps-your-sign-in).

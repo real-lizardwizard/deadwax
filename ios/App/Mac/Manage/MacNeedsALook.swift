@@ -149,6 +149,7 @@ struct MacNeedsALook: View {
             guard phase == .active else { return }
             Task { await editor?.becameActive() }
         }
+        .onChange(of: server.client?.session) { (_: String?, _: String?) -> Void in editor?.signedInAgain(server.client) }
         .confirmationDialog(EditWords.discardTitle, isPresented: $askingDiscard, titleVisibility: .visible) {
             Button(EditWords.discard.titled, role: .destructive) { discarded() }
             Button(EditWords.keepEditing.titled, role: .cancel) { keptEditing() }

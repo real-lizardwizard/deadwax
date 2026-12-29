@@ -44,7 +44,7 @@ final class RetagModel {
     private(set) var coverResult: String?
     private(set) var flow: RetagFlow
 
-    /// The client asked with - the editor's, set again when the person's changes.
+    /// The client asked with - the editor's, set again as the same person signs in again (EditAlbumModel.signedInAgain).
     @ObservationIgnored var client: DeadwaxClient?
     /// Whoever runs deadwax: errors carry their own words in brackets.
     @ObservationIgnored let admin: Bool
