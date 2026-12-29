@@ -1863,9 +1863,11 @@ def test_a_search_is_read_as_find_candidates_sends_it():
     assert [answer for answer in answers if '**({"replaces": replacing} if replacing is not None else {})' in answer] == \
         [answers[1]]
     assert "store = try StoreStateAnswer(from: decoder)" in swift_struct("FindCandidatesAnswer")
-    # an enqueue: its job, or (logins on) the download somebody else asked for, joined
+    # an enqueue: its job, or (logins on) the download somebody else asked for, joined - by its pressing, or a manual
+    # search's by its folder (server 3.0.23)
     enqueued = returned_literals(download_route.enqueue)
-    assert len(enqueued) == 2 and all("job_id" in literal_keys(one) for one in enqueued)
+    assert len(enqueued) == 3 and all("job_id" in literal_keys(one) for one in enqueued)
+    assert sum('"joined": True' in one for one in enqueued) == 2
     keys = set().union(*(literal_keys(one) for one in enqueued))
     assert set(fields("EnqueueAnswer")) <= keys
     # its refusals: deadwax's 409 (already downloading, or already yours) and slskd's 502, each with its words

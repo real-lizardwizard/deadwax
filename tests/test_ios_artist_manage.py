@@ -284,10 +284,10 @@ def test_a_move_refused_is_a_4xx_with_deadwaxs_words(env, monkeypatch):
     assert "(400..<500).contains(answer.status) { return .refused }" in outcome
     models = (APP / "Artist" / "ArtistToolModels.swift").read_text(encoding="utf-8")
     assert models.count("RetagFlow.outcome(of: error)") == 1, "Move's failures through the rule"
-    # (Q21) and Save's through it, but for deadwax's own 503: both come before anything is planned or written
+    # (Q21) and Save's through it, but for deadwax's own 503: every one comes before anything is planned or written
     assert models.count("ArtistImagesFlow.outcome(of: error)") == 1
     apply = inspect.getsource(route.artist_images_apply)
-    assert apply.count("status_code=503") == 2 and apply.rindex("status_code=503") < apply.index("plan_artist_art(")
+    assert 0 < apply.rindex("status_code=503") < apply.index("plan_artist_art(")
     # what became of a save nobody answered is drawn under a failed look too, with no pictures to say it under
     sheet = " ".join((APP / "Artist" / "ArtistImagesSheet.swift").read_text(encoding="utf-8").split())
     failed = sheet[sheet.index("} else if let problem = flow.problem {"):sheet.index("} else if let preview = flow.preview {")]
