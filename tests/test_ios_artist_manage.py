@@ -300,22 +300,41 @@ def test_a_move_refused_is_a_4xx_with_deadwaxs_words(env, monkeypatch):
     assert (env.root / OLD / "Donda (2021)").is_dir()
 
 
-def test_an_id_with_no_facts_is_musicbrainz_away(env, monkeypatch):
-    # what the phone tells a look that failed from one that found no pictures by (ArtistImagesFlow.looked)
+def test_a_look_musicbrainz_didnt_answer_says_so(env, monkeypatch):
+    # what the phone tells a look that failed by (ArtistImagesFlow.looked): the field, and before 3.0.24 an id with no facts
     asked = {"artist": OLD, "artist_mbid": YE}
     env.client.app.state.musicbrainz_client = MusicBrainz()
-    assert env.client.post("/deadwax/library/artist/images/preview", json=asked).json()["facts"]
+    found = env.client.post("/deadwax/library/artist/images/preview", json=asked).json()
+    assert found["facts"] and found["musicbrainz_away"] is False
 
     class Away(MusicBrainz):
         async def get_artist(self, mbid):
+            return {"error": True}
+
+        async def search_artists(self, name, limit=5):
             return {"error": True}
 
     env.client.app.state.musicbrainz_client = Away()
     found = env.client.post("/deadwax/library/artist/images/preview", json=asked).json()
     assert found["mbid"] == YE and found["facts"] is None and found["candidates"] == []
     assert found["problems"] == ["MusicBrainz could not be reached just now"] and "art" in found
+    assert found["musicbrainz_away"] is True
+    # (Q24) the same by name, where nobody goes by it otherwise
+    found = env.client.post("/deadwax/library/artist/images/preview", json={"artist": OLD}).json()
+    assert found["mbid"] is None and found["matches"] == [] == found["candidates"]
+    assert found["problems"] == ["MusicBrainz could not be reached just now"] and found["musicbrainz_away"] is True
     looked = " ".join(swift_function("ArtistManageFlow.swift", "looked").split())
-    assert "let away = found.mbid != nil && found.facts == nil" in looked
+    assert "let away = found.musicbrainzAway ?? (found.mbid != nil && found.facts == nil)" in looked
+    assert found["sources_away"] == [] and "|| found.sourcesAway?.isEmpty == false" in looked
+
+    # (Q24) and the only source of pictures there is not answering: named, with no picture and MusicBrainz well
+    env.client.app.state.musicbrainz_client = MusicBrainz()
+    monkeypatch.setattr(route.artist_images_client, "_client",
+                        httpx.AsyncClient(transport=httpx.MockTransport(lambda request: httpx.Response(503))))
+    found = env.client.post("/deadwax/library/artist/images/preview", json=asked).json()
+    assert found["sources_away"] == ["fanart.tv"] and found["candidates"] == [] and found["musicbrainz_away"] is False
+    assert found["facts"] and found["problems"] == [
+        "fanart.tv could not be reached just now, so its pictures aren't offered"]
 
 
 # ---------------------------------------------------------------------------- how long it waits

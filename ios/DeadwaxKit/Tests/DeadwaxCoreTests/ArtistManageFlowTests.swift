@@ -618,6 +618,80 @@ import Testing
         #expect(flow.problem == nil && flow.searchOpen && flow.matches.count == 1)
     }
 
+    /// (Q24) Files that don't say who they are, looked up by name with MusicBrainz away: a look that failed, not nobody
+    /// by that name - once deadwax says which it was (3.0.24).
+    @Test func aNameMusicBrainzDidntAnswerForIsALookThatFailed() throws {
+        let said = "MusicBrainz could not be reached just now"
+        func found(_ away: Bool?, mbid: String? = nil, facts: MBArtistFacts? = nil,
+                   problem: String = said) -> ArtistImagesPreview {
+            ArtistImagesPreview(artist: "Ye", path: "Ye", art: Self.both, mbid: mbid, facts: facts, kinds: Self.preview.kinds,
+                                problems: [problem], musicbrainzAway: away)
+        }
+        var flow = ArtistImagesFlow(folder: "Ye", mbid: nil, name: "Ye", online: true)
+        for _ in 0..<2 {
+            flow.looked(try given(flow.look(mbid: nil, name: "Ye")), found(true))
+            #expect(flow.problem == said && flow.preview == nil && flow.loading == nil)
+            #expect(!flow.searchOpen && !flow.canSave && !flow.holdsWork, "nobody to pick from, and nothing to save")
+        }
+        // back: who they are found by the name, and the best of each chosen
+        try look(&flow, [:])
+        #expect(flow.problem == nil && flow.chosen.count == 2 && flow.canSave)
+        // looked at again with it away: every choice kept
+        flow.toggle(kind: "logo", url: "https://assets.fanart.tv/a.jpg")
+        let chosen = flow.chosen
+        flow.looked(try given(flow.look(mbid: nil, name: "Ye")), found(true))
+        #expect(flow.problem == said && flow.chosen == chosen && flow.notOffered == nil && !flow.searchOpen && !flow.canSave)
+        #expect(flow.preview?.art == Self.both && flow.preview?.candidates.isEmpty == false, "the folder was read")
+        // it answered, and nobody goes by that name - or a deadwax that can't tell: the search, as before
+        for away in [false, nil] {
+            var nobody = ArtistImagesFlow(folder: "Ye", mbid: nil, name: "Ye", online: true)
+            nobody.looked(try given(nobody.look(mbid: nil, name: "Ye")), found(away, problem: "nobody by that name"))
+            #expect(nobody.problem == nil && nobody.searchOpen && nobody.preview != nil, "\(String(describing: away))")
+        }
+        // what deadwax says goes before what is read from an id with no facts, either way
+        for away in [true, false] {
+            var known = ArtistImagesFlow(folder: "Ye", mbid: Self.ye, name: "Ye", online: true)
+            known.looked(try given(known.look(mbid: Self.ye, name: "Ye")), found(away, mbid: Self.ye))
+            #expect((known.problem != nil) == away, "\(away)")
+        }
+        // the folder's pictures as a save left them keep it; read loosely
+        #expect(found(true).with(art: [:]).musicbrainzAway == true && Self.preview.musicbrainzAway == nil)
+        for (json, read) in [("true", true), ("false", false), ("null", nil), ("\"yes\"", nil)] as [(String, Bool?)] {
+            let answer = Data("{\"artist\": \"Ye\", \"musicbrainz_away\": \(json)}".utf8)
+            #expect(try JSONDecoder().decode(ArtistImagesPreview.self, from: answer).musicbrainzAway == read, "\(json)")
+        }
+    }
+
+    /// (Q24) A picture source that didn't answer (deadwax 3.0.25): with no pictures from another, a look that failed; with
+    /// some, a look like any other, deadwax's line beside them.
+    @Test func aPictureSourceThatDidntAnswerIsALookThatFailedWithNoPictures() throws {
+        let said = "fanart.tv could not be reached just now, so its pictures aren't offered"
+        func found(_ away: [String]?, pictures: Bool) -> ArtistImagesPreview {
+            ArtistImagesPreview(artist: "Ye", path: "Ye", mbid: Self.ye, facts: Self.preview.facts,
+                                candidates: pictures ? Self.preview.candidates : [],
+                                best: pictures ? Self.preview.best : [:], kinds: Self.preview.kinds, problems: [said],
+                                musicbrainzAway: false, sourcesAway: away)
+        }
+        var flow = ArtistImagesFlow(folder: "Ye", mbid: Self.ye, name: "Ye", online: true)
+        flow.looked(try given(flow.look(mbid: Self.ye, name: "Ye")), found(["fanart.tv"], pictures: false))
+        #expect(flow.problem == said && flow.preview == nil && !flow.searchOpen && !flow.canSave)
+        let some = found(["fanart.tv"], pictures: true)
+        flow.looked(try given(flow.look(mbid: Self.ye, name: "Ye")), some)
+        #expect(flow.problem == nil && flow.preview == some && flow.chosen.count == 2 && flow.canSave)
+        // every source answered, or a deadwax that doesn't say: nobody has a picture of them, as before
+        for away in [[], nil] as [[String]?] {
+            var none = ArtistImagesFlow(folder: "Ye", mbid: Self.ye, name: "Ye", online: true)
+            none.looked(try given(none.look(mbid: Self.ye, name: "Ye")), found(away, pictures: false))
+            #expect(none.problem == nil && none.preview != nil, "\(String(describing: away))")
+        }
+        #expect(some.with(art: [:]).sourcesAway == ["fanart.tv"] && Self.preview.sourcesAway == nil)
+        for (json, read) in [("[\"fanart.tv\", \"Wikidata\"]", ["fanart.tv", "Wikidata"]), ("[]", []), ("null", nil),
+                             ("\"fanart.tv\"", nil), ("[1]", nil)] as [(String, [String]?)] {
+            let answer = Data("{\"artist\": \"Ye\", \"sources_away\": \(json)}".utf8)
+            #expect(try JSONDecoder().decode(ArtistImagesPreview.self, from: answer).sourcesAway == read, "\(json)")
+        }
+    }
+
     /// deadwax's own 503 comes before it writes: an answer. A proxy's has no words of deadwax's, and any other 5xx may
     /// come after a picture is written.
     @Test func aSaveMusicBrainzStoppedIsAnAnswer() throws {

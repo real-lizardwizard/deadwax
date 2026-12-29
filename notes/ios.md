@@ -47833,7 +47833,7 @@ App Design's Q21-13, after the slice above. James didn't ask for it by name. The
 **A first look, or one at another artist picked, that finds MusicBrainz away is drawn as a failed look**: its reason, and Look Again. It was drawn as a look that had landed - the reason over empty slots with Save dimmed - and only a gap, or closing the sheet, asked again.
 
 - **An artist's id with no facts is MusicBrainz away for certain** (`ArtistImagesFlow.looked`): deadwax sets the facts from the very answer it makes the pictures' list from, so an artist nobody has a picture of comes with them, and is drawn as before.
-- **Who they are not known** (no id, nobody matched) can't be told from an artist MusicBrainz hasn't got: deadwax says the same of both. A first look like that opens the search, as before.
+- **Who they are not known** (no id, nobody matched) can't be told from an artist MusicBrainz hasn't got: deadwax says the same of both. A first look like that opens the search, as before (told apart since 3.0.24: "Artist images: a name MusicBrainz didn't answer for, and a picture source away" below).
 - **Another artist picked**: whose pictures were drawn, and what was chosen of them, are kept under it, as under a look that got no answer; Save is off until pictures come, and theirs start afresh.
 
 **NOT verified**: seen nowhere.
@@ -47864,3 +47864,16 @@ App Design's queue, Q23 (deadwax-plans/q23-start-note.md, q23-trace.md). James d
 **Accepted**: a 5xx in deadwax's words under the sign-in still says nothing (App Design: a refusal alone).
 
 **NOT verified**: seen nowhere, nor heard with VoiceOver.
+
+## Artist images: a name MusicBrainz didn't answer for, and a picture source away (29 Dec)
+
+App Design's queue, Q24 (deadwax-plans/q24-start-note.md): what "a first look with MusicBrainz away" above had to leave. James didn't ask for it by name. The iPhone's and the Mac's code; nothing the Apple TV draws. No check.
+
+**Files that don't say who the artist is, looked up by name with MusicBrainz away, are a look that failed**: deadwax's reason, and Look Again. They opened "Which artist the pictures are of" under it, a search that would have failed the same way.
+
+- **deadwax says so itself since 3.0.24** (`musicbrainz_away` in the preview, `ArtistImagesPreview.musicbrainzAway`), of the name's search and of the artist's own lookup. From one before it the field is missing, and only an id with no facts tells, as before: a name opens the search.
+- **A picture source that didn't answer** (`sources_away`, 3.0.25: fanart.tv, TheAudioDB, Wikidata) makes a look with no pictures one that failed too (Q24-7): it was drawn as an artist nobody has a picture of. With pictures from another source it lands as before, deadwax's line beside them. Still so: looked at again with one source away, a choice from it is dropped and said to be offered no more (Q24-8, left for a trace of its own).
+- **What a page had is kept** under such a look, as under any that failed; there is no way to the search from a first look like it (App Design's Q24-6).
+- **Nothing else reads the preview.** "Which artist is this?" and the sheet's own search ask a route of their own, whose 503 both draw as a failed search.
+
+**NOT verified**: seen nowhere.

@@ -490,12 +490,17 @@ public struct ArtistImagesPreview: Decodable, Sendable, Equatable {
     public let theaudiodb: Bool?
     public let hasKey: Bool
     public let problems: [String]
+    /// MusicBrainz didn't answer this look, by name or by id (deadwax 3.0.24; nil from one before it).
+    public let musicbrainzAway: Bool?
+    /// The picture sources that didn't answer it, by name (3.0.25; nil before).
+    public let sourcesAway: [String]?
 
     public init(artist: String, path: String? = nil, folderProblem: String? = nil, art: [String: String] = [:],
                 mbid: String? = nil, mbidSource: String? = nil, matches: [MBArtistMatch] = [],
                 facts: MBArtistFacts? = nil, candidates: [ArtistImageCandidate] = [],
                 best: [String: ArtistImageCandidate] = [:], kinds: [ArtistImageKind] = [], fanarttv: Bool? = nil,
-                theaudiodb: Bool? = nil, hasKey: Bool = false, problems: [String] = []) {
+                theaudiodb: Bool? = nil, hasKey: Bool = false, problems: [String] = [], musicbrainzAway: Bool? = nil,
+                sourcesAway: [String]? = nil) {
         self.artist = artist
         self.path = path
         self.folderProblem = folderProblem
@@ -511,6 +516,8 @@ public struct ArtistImagesPreview: Decodable, Sendable, Equatable {
         self.theaudiodb = theaudiodb
         self.hasKey = hasKey
         self.problems = problems
+        self.musicbrainzAway = musicbrainzAway
+        self.sourcesAway = sourcesAway
     }
 
     enum CodingKeys: String, CodingKey {
@@ -518,6 +525,8 @@ public struct ArtistImagesPreview: Decodable, Sendable, Equatable {
         case folderProblem = "folder_problem"
         case mbidSource = "mbid_source"
         case hasKey = "has_key"
+        case musicbrainzAway = "musicbrainz_away"
+        case sourcesAway = "sources_away"
     }
 
     enum SourceKeys: String, CodingKey { case fanarttv, theaudiodb }
@@ -540,6 +549,8 @@ public struct ArtistImagesPreview: Decodable, Sendable, Equatable {
         theaudiodb = sources?.looseField(Bool.self, .theaudiodb)
         hasKey = fields.looseField(Bool.self, .hasKey) ?? false
         problems = fields.looseList(String.self, .problems) ?? []
+        musicbrainzAway = fields.looseField(Bool.self, .musicbrainzAway)
+        sourcesAway = fields.looseField([String].self, .sourcesAway)
     }
 
     /// `imageNotes(preview)`.

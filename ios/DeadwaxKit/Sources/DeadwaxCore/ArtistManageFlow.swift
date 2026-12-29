@@ -113,9 +113,11 @@ public struct ArtistImagesFlow: Sendable, Equatable {
         guard ticket == asks else { return }
         loading = nil
         settle(found)
-        // (Q21) MusicBrainz away: a look that failed, so no choice is dropped - but the folder's pictures were read. An
-        // id with no facts is it away for certain, whoever was drawn before or nobody
-        let away = found.mbid != nil && found.facts == nil
+        // (Q21) MusicBrainz away: a look that failed, so no choice is dropped - but the folder's pictures were read,
+        // whoever was drawn before or nobody. deadwax says so (Q24); one before 3.0.24 only by an id with no facts
+        let away = found.musicbrainzAway ?? (found.mbid != nil && found.facts == nil)
+            // or a source of the pictures, with none from another
+            || found.sourcesAway?.isEmpty == false
         let emptied = preview.map { (had: ArtistImagesPreview) -> Bool in
             !had.candidates.isEmpty && (found.mbid.map { $0 == had.mbid } ?? found.matches.isEmpty)
         } ?? false
@@ -323,7 +325,7 @@ extension ArtistImagesPreview {
         ArtistImagesPreview(artist: artist, path: path, folderProblem: folderProblem, art: art, mbid: mbid,
                             mbidSource: mbidSource, matches: matches, facts: facts, candidates: candidates, best: best,
                             kinds: kinds, fanarttv: fanarttv, theaudiodb: theaudiodb, hasKey: hasKey,
-                            problems: problems)
+                            problems: problems, musicbrainzAway: musicbrainzAway, sourcesAway: sourcesAway)
     }
 }
 
