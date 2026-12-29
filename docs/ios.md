@@ -4260,7 +4260,8 @@ album](#edit-album). While it runs, its row has a meter and where it is - "3 of 
 being the one fetched - and **Stop** (VoiceOver: "Stop after this album · 3 of 12"): tap it and it says
 **Stopping…**, finishes that album and goes no further. When it ends it
 says what it did, as the web app does ("Got 10 covers. 1 has none in the Cover Art Archive. 1 failed - run it again to
-try it again."; lyrics are counted in tracks), VoiceOver reads it, and it stays on the page until that run starts
+try it again."; lyrics are counted in tracks) - and, when an album got no answer, "An album that didn't answer may have
+got its cover all the same - running it again is safe." VoiceOver reads it, and it stays on the page until that run starts
 again. Needs a look's count follows each album a run saved something for. After a run that saved something, the page
 reads the library again before offering that run again - "Checking the library…" for that moment - so its button
 never comes back over the albums it has just done.
@@ -4298,7 +4299,7 @@ run before its next album, and the next person's Library care starts afresh.
 
 **When deadwax goes out of reach**, the app lets go of the album it's on at once, and the run ends there, saying so
 after its result: "It stopped as deadwax went out of reach - Get covers carries on once it's back." - unless that album
-was a Get's last (the run is then complete, and says only what it did), or a stop was already waiting (Stop pressed,
+was a Get's last (the run is then complete, and doesn't say it stopped), or a stop was already waiting (Stop pressed,
 or the app gone to the background), whose words are said instead. A Get's album is counted as failed - deadwax may
 have saved it all the same, and the library is read again before that run is offered again - and the check's isn't
 counted: deadwax keeps what it measured, and the next check takes the album if any of it is left. While an album is

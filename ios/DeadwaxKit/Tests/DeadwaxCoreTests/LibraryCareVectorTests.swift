@@ -171,7 +171,7 @@ import Testing
 
     /// Each run through runBulk replayed through CareRuns: started over albums every kind takes, Stop pressed before the
     /// album runBulk was stopped before, each album's outcome told - a throw as an album that never answered (the web
-    /// counts it failed, `failedAs`; the phone counts it so too, and holds the kind behind: it may have written).
+    /// counts it failed, `failedAs`; the phone counts it so too, holds the kind behind, and says it may have written).
     @Test func runsGoAsTheWebsGo() {
         for each in fixture["runs"].list {
             let kind = Self.kind(each["kind"])
@@ -215,8 +215,10 @@ import Testing
             #expect(runs.under == nil)
             #expect(runs.run(kind) == Self.run(each["final"]), "\(each)")
             #expect(runs.run(kind) == Self.run(progress[progress.count - 1]))
-            #expect(Self.same(runs.result(kind), each["summary"].string), "\(each)")
-            #expect(Self.same(runs.result(kind), each["result"].string))
+            // (Q19) the web's words to the letter - and after them, when an album never answered, the apps' own sentence
+            let own = threw ? " " + LibraryCare.mayHaveGot(kind) : ""
+            #expect(Self.same(runs.result(kind), each["summary"].string! + own), "\(each)")
+            #expect(Self.same(runs.result(kind), each["result"].string! + own))
             #expect((runs.behind[kind] != nil) == (each["behind"].bool! || threw), "\(each)")
         }
     }

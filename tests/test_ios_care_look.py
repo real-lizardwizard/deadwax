@@ -1089,7 +1089,7 @@ def test_the_guide_says_it_and_asks_checks_1335_to_1341():
                   "again before that run is offered again - and the check's isn't counted: deadwax keeps what it "
                   "measured, and the next check takes the album if any of it is left.",
                   # (the fix round, L4) not always "there": a Get's last album, or another stop already waiting
-                  "- unless that album was a Get's last (the run is then complete, and says only what it did), or a "
+                  "- unless that album was a Get's last (the run is then complete, and doesn't say it stopped), or a "
                   "stop was already waiting (Stop pressed, or the app gone to the background), whose words are said "
                   "instead.",
                   "When the status bar's facts don't fit the window, the last of them go, whole - never the album "

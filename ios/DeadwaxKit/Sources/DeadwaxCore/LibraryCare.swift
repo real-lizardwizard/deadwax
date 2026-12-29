@@ -122,7 +122,13 @@ public enum BulkTargets {
     /// The step a failure is (`pictureStep`'s catch, runBulk's for lyrics).
     public static func step(_ kind: Kind, _ album: ScanAlbum, failure error: any Error) -> Step {
         var status: Int?
-        if case .answered(let answer)? = error as? APIFailure { status = answer.status }
+        // (Q19) deadwax's own 502, in its words, is said before it writes anything: the Archive couldn't be reached. A
+        // proxy's has none of deadwax's words, and what deadwax was doing behind it isn't known
+        var archive = false
+        if case .answered(let answer)? = error as? APIFailure {
+            status = answer.status
+            archive = answer.status == 502 && answer.detail != nil && kind != .lyrics
+        }
         let outcome: Outcome
         if kind == .lyrics {
             outcome = Outcome(failed: failedAs(kind, album))
@@ -132,7 +138,7 @@ public enum BulkTargets {
             outcome = Outcome(failed: 1)
         }
         if status == 403 { return .forbidden(outcome) }
-        return RetagFlow.outcome(of: error) == .refused ? .answered(outcome) : .unanswered(outcome)
+        return archive || RetagFlow.outcome(of: error) == .refused ? .answered(outcome) : .unanswered(outcome)
     }
 
     // MARK: the words
@@ -418,6 +424,13 @@ public enum LibraryCare {
         }
     }
 
+    /// (Q19) An album that never answered may have got its own all the same: said last in its run's result, as Re-time's
+    /// is (Retime.mayHaveRetimed).
+    public static func mayHaveGot(_ kind: BulkTargets.Kind) -> String {
+        let its = kind == .covers ? "cover" : kind == .disc ? "CD art" : "lyrics"
+        return "An album that didn't answer may have got its \(its) all the same - running it again is safe."
+    }
+
     /// Kept on screen while a run is under way and its page is in front (isIdleTimerDisabled).
     public static let screenOnNote = "The screen stays on while a run is under way and this page shows."
     /// (The Mac app, slice 7) Under a run under way on the Mac: nothing keeps a run going past ⌘Q - it is the app's own,
@@ -483,6 +496,8 @@ public struct CareRuns: Sendable, Equatable {
     public struct Ended: Sendable, Equatable {
         public let run: BulkTargets.Run
         public let stop: Stop?
+        /// An album of it never answered: it may have written.
+        public let maybe: Bool
     }
 
     /// What `next` says: the album to fetch now, or the run just ended (say its result), or nothing to do.
@@ -713,7 +728,7 @@ public struct CareRuns: Sendable, Equatable {
     private mutating func finish(_ now: Under) {
         var run = now.run
         run.running = false
-        ended[now.kind] = Ended(run: run, stop: run.done < run.total ? now.stop : nil)
+        ended[now.kind] = Ended(run: run, stop: run.done < run.total ? now.stop : nil, maybe: now.maybe)
         if run.written > 0 || now.maybe { behind[now.kind] = reads }
         under = nil
     }
@@ -740,12 +755,11 @@ public struct CareRuns: Sendable, Equatable {
     }
 
     /// What `kind`'s last run did, said as it ended and kept until the next ("" while none, and while one runs) - the
-    /// web's summary, and the phone's word for a stop of its own.
+    /// web's summary, the phone's word for a stop of its own, and that an album never heard from may have got it.
     public func result(_ kind: BulkTargets.Kind) -> String {
         guard under?.kind != kind, let ended = ended[kind] else { return "" }
-        let summary = BulkTargets.summary(kind, ended.run)
-        guard let stop = ended.stop, let said = LibraryCare.stopped(stop, kind: kind) else { return summary }
-        return summary + " " + said
+        return [BulkTargets.summary(kind, ended.run), ended.stop.flatMap { LibraryCare.stopped($0, kind: kind) },
+                ended.maybe ? LibraryCare.mayHaveGot(kind) : nil].compactMap { $0 }.joined(separator: " ")
     }
 
     /// The screen stays on: a run under way and its page in front.

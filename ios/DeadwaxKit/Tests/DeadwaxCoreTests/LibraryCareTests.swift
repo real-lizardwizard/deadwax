@@ -162,7 +162,7 @@ import Testing
         #expect(got8 == .ended(.covers))
         #expect(runs.under == nil)
         #expect(runs.result(.covers) == "Got 2 covers. 1 has none in the Cover Art Archive. 2 failed - run it again to try "
-                + "them again.")
+                + "them again. An album that didn't answer may have got its cover all the same - running it again is safe.")
         // nothing told past the end
         let got9 = runs.finished(.answered(.init(written: 1)))
         #expect(!got9)
@@ -269,7 +269,7 @@ import Testing
         #expect(got27 == .ended(.lyrics))
         #expect(runs.result(.lyrics) == "Saved lyrics for 0 tracks. 10 failed - try them again from the album's own Get "
                 + "lyrics, in Edit album. Stopped at 1 of 5 albums. It stopped as deadwax went out of reach - Get lyrics "
-                + "carries on once it's back.")
+                + "carries on once it's back. " + LibraryCare.mayHaveGot(.lyrics))
         #expect(runs.behind[.lyrics] != nil, "an album that never answered may have written")
         // back: nothing starts until a read begun now lands
         runs.reach(true)
@@ -282,7 +282,7 @@ import Testing
         _ = runs.start(.lyrics, Self.five, allowed: true, online: true)
         let got28 = runs.next(allowed: true, online: false)
         #expect(got28 == .ended(.lyrics))
-        #expect(runs.ended[.lyrics] == CareRuns.Ended(run: .init(total: 5, running: false), stop: .outOfReach))
+        #expect(runs.ended[.lyrics] == CareRuns.Ended(run: .init(total: 5, running: false), stop: .outOfReach, maybe: false))
     }
 
     @Test func thePermissionGoingStopsTheRunBeforeTheNextAlbum() {
@@ -330,7 +330,8 @@ import Testing
         runs.stop(.covers)
         runs.finished(.answered(.init()))
         _ = runs.next(allowed: true, online: true)
-        #expect(runs.result(.covers) == "Got 0 covers. 1 failed - run it again to try it again. Stopped at 2 of 5.")
+        #expect(runs.result(.covers) == "Got 0 covers. 1 failed - run it again to try it again. Stopped at 2 of 5. "
+                + LibraryCare.mayHaveGot(.covers))
         #expect(runs.behind[.covers] != nil, "it may have written")
     }
 
@@ -355,11 +356,57 @@ import Testing
             #expect(runs.ended[kind]?.run.done == 1, "\(kind)")
             #expect(runs.behind[kind] != nil, "\(kind): its button waits for a read begun after it")
             #expect(runs.result(kind).hasSuffix("It stopped as deadwax went out of reach - \(LibraryCare.label(kind)) "
-                                                + "carries on once it's back."), "\(kind)")
+                                                + "carries on once it's back. " + LibraryCare.mayHaveGot(kind)), "\(kind)")
         }
         #expect(CareRuns.heartbeat == 20)
         #expect(Routes.timeouts[Routes.health] == nil)
         #expect(OfflineRule.probeTimeout == 3)
+    }
+
+    /// (Q19) A run with an album that never answered says last that it may have got its own all the same - in each kind's
+    /// words, whether the run stopped short or not - and one deadwax refused, or that failed answered, says nothing of it.
+    @Test func aRunSaysAnAlbumThatNeverAnsweredMayHaveGotItsOwn() {
+        let words: [BulkTargets.Kind: String] = [
+            .covers: "An album that didn't answer may have got its cover all the same - running it again is safe.",
+            .disc: "An album that didn't answer may have got its CD art all the same - running it again is safe.",
+            .lyrics: "An album that didn't answer may have got its lyrics all the same - running it again is safe.",
+        ]
+        #expect(words.count == BulkTargets.kinds.count)
+        for kind in BulkTargets.kinds {
+            for (step, maybe): (BulkTargets.Step, Bool) in [(.unanswered(.init(failed: 1)), true),
+                                                            (.answered(.init(failed: 1)), false)] {
+                for albums in [1, 3] {
+                    var runs = Self.ready()
+                    _ = runs.start(kind, Array(Self.five.prefix(albums)), allowed: true, online: true)
+                    _ = runs.next(allowed: true, online: true)
+                    runs.finished(step)
+                    // one that answered after it changes nothing
+                    if albums == 3 {
+                        _ = runs.next(allowed: true, online: true)
+                        runs.finished(.answered(.init(written: 1)))
+                        runs.suspended()
+                    }
+                    let over = runs.next(allowed: true, online: true)
+                    #expect(over == .ended(kind))
+                    let said = runs.result(kind)
+                    #expect(said.hasSuffix(" " + words[kind]!) == maybe && said.contains("didn't answer") == maybe, "\(said)")
+                    #expect(said.contains("the app went to the background") == (albums == 3), "after why it stopped")
+                }
+            }
+        }
+    }
+
+    /// (Q19) The Cover Art Archive away is an answer: deadwax's 502, in its own words, before it writes anything - failed,
+    /// nothing told and nothing said of an album that didn't answer. A proxy's 502 has no words of deadwax's.
+    @Test func theArchiveAwayIsAnAnswer() {
+        let away = APIFailure.answered(.init(status: 502, method: "POST", path: "/library/art/fetch",
+                                             detail: "the Cover Art Archive couldn't be reached - try again"))
+        let album = Self.five[0]
+        for kind in [BulkTargets.Kind.covers, .disc] {
+            #expect(BulkTargets.step(kind, album, failure: away) == .answered(.init(failed: 1)))
+            #expect(BulkTargets.step(kind, album, failure: Self.refusal(502)) == .unanswered(.init(failed: 1)))
+        }
+        #expect(BulkTargets.step(.lyrics, album, failure: away) == .unanswered(.init(failed: 10)))
     }
 
     /// (Slice 7's review) A 403 is deadwax saying Edit albums is no longer this person's: the album counted as the web

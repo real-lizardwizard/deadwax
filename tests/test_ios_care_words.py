@@ -7,8 +7,10 @@ What is said, and asked with, around a change that may have gone through (notes/
     read out; until when is Core's to say (CareRuns.rescanMaybe, Held.Flow.mayHaveFinished).
 """
 
+import inspect
 import re
 
+from src.routes import library as library_route
 from tests.test_ios_tv import _flat, app_code, body
 
 
@@ -53,3 +55,11 @@ def test_a_held_albums_write_with_no_answer_is_drawn_as_maybe():
     act = _flat(body(code["Manage/HeldByNobodyScreen.swift"], "func act("))
     assert ("flow.ended(maybe: said == EditWords.mayHaveFinished) if let said { "
             "AccessibilityNotification.Announcement(said).post() } await read()") in act
+
+
+def test_deadwaxs_502_for_a_cover_or_cd_art_is_said_before_anything_is_written():
+    """BulkTargets.step takes one with deadwax's words as an answer: nothing was saved."""
+    for route, writes, answers in ((library_route._save_cover_alone, "save_cover_art,", 1),
+                                   (library_route.fetch_disc_art, "save_disc_art,", 2)):
+        source = inspect.getsource(route)
+        assert source.count("status_code=502") == answers and source.rindex("status_code=502") < source.index(writes)
