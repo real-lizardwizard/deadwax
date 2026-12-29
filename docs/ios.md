@@ -2744,7 +2744,8 @@ answer comes, the sheet says "deadwax may have finished this - looking again", w
 moved, and looks again before offering Save or Move once more - it never sends the same thing twice
 unseen. For a move, looking again works out how far it got: "deadwax had finished: 2 albums from Kanye
 West moved into Ye/." (then **Done**), or "deadwax had moved 1 of the 2 albums under Kanye West - the
-rest are below, to move again." with **Move** offered for the rest. Move needs to know how big each
+rest are below, to move again." with **Move** offered for the rest. If it can't tell yet - MusicBrainz
+isn't answering, say - it says why, with **Look Again**. Move needs to know how big each
 name's albums are, to know how long to wait: if deadwax can't say just then, nothing moves and the
 sheet says "Couldn't read their folders just now, so nothing was moved - try again." If someone else
 signs in on the phone while albums are moving, the rest aren't moved ("Stopped before the rest -

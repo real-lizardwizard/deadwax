@@ -296,7 +296,7 @@ extension ArtistImagesPreview {
 /// moved when deadwax no longer files anything under it (its preview a 404, `gone`), the page's names no longer hold
 /// it, or none of the albums its preview showed moving are under it now. Then it is said - had finished, with the
 /// outcome and Done when nothing is left to move; hadn't, with how many had moved and the plan for the rest, Move
-/// offered again. A name with nothing left under it is never asked for a preview: the page's names no longer holding
+/// offered again. A preview with a problem tells it nothing: why, and Look again. A name with nothing left under it is never asked for a preview: the page's names no longer holding
 /// any name settles it without one, so Look again always does something.
 public struct ArtistRefileFlow: Sendable, Equatable {
     /// What the previews are asked for: the names to move (namesToMove), the page's id and their name now.
@@ -411,6 +411,12 @@ public struct ArtistRefileFlow: Sendable, Equatable {
     /// 404 - nothing to move under them).
     public mutating func previewed(_ ticket: Int, _ found: [ArtistManage.NamedPlan], gone: [String] = []) {
         guard ticket == previews else { return }
+        // (Q19) a check can tell nothing from a plan with a problem (MusicBrainz not reached, who they are not known): it
+        // names no album, as the plan after a finished Move does - so it is a look that failed, asked for again
+        if settling != nil, let why = ArtistManage.refileView(found)?.problems, !why.isEmpty {
+            previewFailed(ticket, words: why.joined(separator: "\n"))
+            return
+        }
         loading = false
         plans = found
         madeFor = asking

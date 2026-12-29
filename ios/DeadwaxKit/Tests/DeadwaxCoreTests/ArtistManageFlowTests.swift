@@ -631,6 +631,44 @@ import Testing
         #expect(rest.canMove && rest.view?.moves == [Self.graduation])
     }
 
+    /// A look back that couldn't say - MusicBrainz away, so its plan names no album at all - is no verdict: still maybe,
+    /// with why and Look again, and Move off, until a look that can.
+    @Test func aCheckWithAProblemSaysNothingOfWhatBecameOfTheMove() throws {
+        let ask = ArtistRefileFlow.Ask(names: ["Kanye", "Kanye West"], mbid: Self.ye, current: "Ye")
+        let plans = [Self.plan("Kanye", moves: [Self.yeezus]), Self.plan("Kanye West", moves: [Self.graduation])]
+        let first = ArtistManage.AppliedName(name: "Kanye", plan: plans[0].plan,
+                                             results: ArtistRefileResults(moved: [.init(from: "Kanye/Yeezus",
+                                                                                        to: "Ye/Yeezus")]))
+        let away = "MusicBrainz could not be reached just now"
+        let lost = { () throws -> ArtistRefileFlow in
+            var flow = ArtistRefileFlow(ask, online: true)
+            flow.previewed(try given(flow.preview()).ticket, plans)
+            _ = try given(flow.beginMove())
+            _ = flow.moveEnded(applied: [first], stopped: (.unanswered, nil))
+            return flow
+        }
+        // of the name it asks about; of another beside it, the first gone; and one beside albums still there to move
+        let looks: [(found: [ArtistManage.NamedPlan], gone: [String])] = [
+            ([Self.plan("Kanye West", moves: [], problems: [away])], ["Kanye"]),
+            ([Self.plan("Kanye", moves: [], problems: [away])], ["Kanye West"]),
+            ([Self.plan("Kanye", moves: [], problems: [away]), Self.plan("Kanye West", moves: [Self.graduation])], []),
+        ]
+        for look in looks {
+            var flow = try lost()
+            flow.previewed(try given(flow.preview()).ticket, look.found, gone: look.gone)
+            #expect(flow.outcome == nil && flow.settled == nil && flow.settling?.name == "Kanye West")
+            #expect(flow.mayHaveFinished && flow.partly == "Moved 1 album into Ye/." && flow.error == away)
+            #expect(flow.needsRead && !flow.canMove && !flow.loading, "asked again as the app comes back to the front")
+            // Look again, MusicBrainz back
+            flow.previewed(try given(flow.preview()).ticket, [], gone: ["Kanye", "Kanye West"])
+            #expect(flow.outcome?.moved == 2 && flow.error == nil && !flow.mayHaveFinished)
+        }
+        // with no Move to look back on, a problem is drawn over its plan as ever
+        var plain = ArtistRefileFlow(ask, online: true)
+        plain.previewed(try given(plain.preview()).ticket, looks[0].found)
+        #expect(plain.view?.problems == [away] && plain.error == nil && !plain.mayHaveFinished && !plain.canMove)
+    }
+
     /// Move's waits are worked out from each name's size: one the page hadn't read is read as Move starts, and
     /// without it Move doesn't start - nothing sent, said, and offered again.
     @Test func moveStartsOnlyWithEveryNamesSize() throws {
