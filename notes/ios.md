@@ -47719,3 +47719,9 @@ that it may have started - a manual search's too, which has no release to be kno
 **Left**, on App Design's later list: a notice drawn under the sign-in; Pins' new order lost on a refusal; a removal from your library that landed unanswered and still shows as yours; and an ordinary download's Another source, which takes a dropped connection as it did.
 
 **NOT verified**: seen nowhere. That URLSession says `.networkConnectionLost` of a request cut off as an iPhone locks or leaves its Wi-Fi is what I know of it, not tried here.
+
+## Small faults around a change (28 Dec)
+
+App Design's queue, Q17: what Q16's trace left on the later list (deadwax-plans/q17-start-note.md). James didn't ask for it by name. The iPhone's and the Mac's code; nothing the Apple TV does. No check: each needs a session ended or a connection cut at a chosen second.
+
+**A notice said while the sign-in is up is drawn over it.** A session that ends mid-use brings the sign-in over the app, and the notice is drawn by the page beneath, so whatever a change answered then ("Couldn't pin Dummy. ...") was read out by VoiceOver and seen by nobody. `RootView` draws it too while the sign-in stands over the app (`NoticeOverSignIn`): the same `Notice`, its 5 s and its words, at the window's foot, above the keyboard while it is up. Every notice, not only a change's; none on the launch's own sign-in, where there is no app to say anything. The one beneath stays, covered. For VoiceOver nothing changes: `PlayerModel.say` reads the words as it did, and an announcement moves no focus; the drawn one is hidden from it, so it can't be gone to and the sign-in keeps the focus. That is what the code says; it hasn't been heard.

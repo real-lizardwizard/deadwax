@@ -29,6 +29,8 @@ struct RootView: View {
                     .background((Platform.mac ? DWPalette.bg : DWPalette.page).ignoresSafeArea())
                     .accessibilityAddTraits(.isModal)
                     .transition(.opacity)
+                // (Q17) and what the app says meanwhile over it: the page's own notice is under the sign-in, covered
+                NoticeOverSignIn()
             }
         }
         .animation(.default, value: server.signInOver)
@@ -203,5 +205,29 @@ struct RootView: View {
         } else {
             MainTabs()
         }
+    }
+}
+
+/// (Q17 - notes/ios.md "Small faults around a change (28 Dec)") The app's notice while a sign-in stands over the app: the
+/// same drawing, words and 5 s as the page's own (MainTabs' NoticeInset, MacTabStack's MacNotice), which the sign-in covers
+/// - at the window's foot, above the keyboard while it is up. Never one of VoiceOver's elements, so the sign-in keeps its
+/// focus: PlayerModel.say reads the words out, as everywhere. It takes no touch (Notice).
+private struct NoticeOverSignIn: View {
+    @Environment(PlayerModel.self) private var player
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Spacer(minLength: 0)
+            if let notice = player.notice {
+                Notice(text: notice)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .padding(.horizontal, 8)
+                    .padding(.bottom, 8)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .animation(.default, value: player.notice)
     }
 }
