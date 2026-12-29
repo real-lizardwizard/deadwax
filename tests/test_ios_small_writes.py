@@ -5,7 +5,11 @@ Core's tests can't run.
   - A notice said while a sign-in stands over the app is drawn over it, once, and never takes VoiceOver's focus.
   - Pins' Edit whose Done was refused is open again with its order, its line and a way out - and which answer shows it was
     kept after all is Core's to say (PinEdit, PinsTests).
+  - An album's Add or Remove that got no answer is looked for once before it is said to have failed; whether it was done is
+    Core's to say (Whose.landed, ScreenWhoseTests).
 """
+
+import re
 
 from tests.test_ios_tv import _flat, app_code, body
 
@@ -76,3 +80,41 @@ def test_cancel_is_beside_done_only_while_a_done_was_not_kept():
     assert part.count(look) == 2
     # each page's own line, by its kind
     assert "if let problem = pins.problems[kind] {" in part
+
+
+def test_an_add_or_remove_with_no_answer_is_looked_for_once():
+    model = app_code()["Models/AlbumModel.swift"]
+    signature = "func change(_ action: AlbumMine.Action, client: DeadwaxClient?, library: LibraryModel, downloads: DownloadModel)"
+    change = _flat(model)
+    change = change[change.index(signature):]
+    change = change[:change.index("private func taken(")]
+    look = change[change.index("if RequestOverlays.unanswered(error) {"):]
+    # the album and the bridge, each asked itself: through the page's own asks the button would turn as each came in
+    assert look.startswith(
+        "if RequestOverlays.unanswered(error) { KeptAlbumAnswers.shared.forget(route.id) "
+        "async let found = client.albumAnswered(id: route.id) async let bridge = client.storeAlbum(navidromeID: route.id) "
+        "let landed = Whose.landed(action, album: try? await found.album, store: try? await bridge) "
+        "if landed == true { return taken(action, library: library, downloads: downloads) } "
+        "if landed == nil { unheard = StoreWords.unanswered(action) } library.libraryChanged() } "
+        "busy = false if APIFailure.isCancellation(error) { return } refused = error answered += 1")
+    # one look, the button busy through it, and the downloads told of what is known alone: `taken`'s
+    assert not re.search(r"\bwhile\b|\bfor\b|\brepeat\b|askAlbum|askStore|downloads\.", change)
+    taken = _flat(body(model, "private func taken(_ action: AlbumMine.Action, library: LibraryModel, downloads: DownloadModel)"))
+    assert "busy = false" in taken and "downloads.libraryChanged(album: route.id, removed: action == .remove)" in taken
+
+
+def test_what_may_have_been_done_is_not_said_as_refused():
+    """In the refusal's place, on both pages and read out, in the quiet words the store line has for it."""
+    code = app_code()
+    phone, mac = _flat(code["Album/MineBlock.swift"]), _flat(code["Mac/Album/MacAlbumPage.swift"])
+    assert ("if let unheard { Text(unheard) .font(SheetLook.small) .foregroundStyle(DWPalette.t2) "
+            ".multilineTextAlignment(.center) .fixedSize(horizontal: false, vertical: true) } "
+            "else if let refused { ErrorNote(refused)") in phone
+    assert ("if let unheard = model.unheard { Text(unheard) .font(Typeface.Look.text(.smallButton)) .foregroundStyle(DWPalette.t2) "
+            ".fixedSize(horizontal: false, vertical: true) } else if let refused = model.refused { ErrorNote(refused)") in mac
+    page = _flat(code["Album/AlbumView.swift"])
+    assert "refused: model.refused, unheard: model.unheard," in page
+    assert "Notice.announce(model.unheard ?? ErrorWords.of(refused, admin: server.access.seesDetail).said)" in page
+    # gone wherever the refusal goes: another album or person, a refresh, the next press
+    model = _flat(code["Models/AlbumModel.swift"])
+    assert model.count("refused = nil unheard = nil") == 3 == model.count("refused = nil")

@@ -54,6 +54,8 @@ final class AlbumModel {
     private(set) var busy = false
     /// deadwax refused the last Add or Remove: said under the button in ErrorWords' words, and announced.
     private(set) var refused: (any Error)?
+    /// (Q17) ...or nothing answered it, nor the look for it after: that it may have been done, said in the refusal's place.
+    private(set) var unheard: String?
     /// One more each time an Add or Remove is answered, taken or refused: the page moves VoiceOver to what it says.
     private(set) var answered = 0
     /// The album is drawn from the answer this phone kept with its downloads; deadwax's own replaces it as it comes.
@@ -153,6 +155,7 @@ final class AlbumModel {
             storeFailed = false
             changed = nil
             refused = nil
+            unheard = nil
             warmed = nil
             fromPhone = false
             fromKept = false
@@ -189,6 +192,7 @@ final class AlbumModel {
         guard let client, online else { return }
         changed = nil
         refused = nil
+        unheard = nil
         let asksStore = personal
         await withTaskGroup(of: Void.self) { group in
             group.addTask { await self.askAlbum(client, player: player, downloads: downloads, again: true, kept: kept) }
@@ -278,11 +282,17 @@ final class AlbumModel {
     /// announceAddedToLibrary / announceRemovedFromLibrary, which useMyLibrary.ts and useYourAlbums.ts hear) - and so are
     /// the downloads, whose library followed is checked at once (phase3-autodownload.md 2.2's `changedHere`). Refused:
     /// `refused`, and `changed` stays as it was. Not a page's request - it runs to its answer even if the page goes.
+    ///
+    /// (Q17) No answer (RequestOverlays.unanswered): it may have been done, so the album and the bridge are asked what it
+    /// is now, once, the button still saying "Adding…" - and nothing drawn of either until both are in. Done after all
+    /// (Whose.landed), it is taken as if answered; not done, the failure is said as any other; and with no answer to the
+    /// look either, that it may have been (`unheard`). The Library asks again whichever it was.
     func change(_ action: AlbumMine.Action, client: DeadwaxClient?, library: LibraryModel,
                 downloads: DownloadModel) async {
         guard !busy, let client else { return }
         busy = true
         refused = nil
+        unheard = nil
         do {
             switch action {
             case .add:
@@ -290,20 +300,34 @@ final class AlbumModel {
             case .remove:
                 _ = try await client.removeFromLibrary(navidromeID: route.id)
             }
-            busy = false
-            // (Speed A) the session's kept answer is of the album before: its starred is the other way now
-            KeptAlbumAnswers.shared.forget(route.id)
-            let done: AlbumMine.Change = action == .add ? .added : .removed
-            changed = done
-            answered += 1
-            library.libraryChanged()
-            downloads.libraryChanged(album: route.id, removed: action == .remove)
+            taken(action, library: library, downloads: downloads)
         } catch {
+            if RequestOverlays.unanswered(error) {
+                KeptAlbumAnswers.shared.forget(route.id)
+                async let found = client.albumAnswered(id: route.id)
+                async let bridge = client.storeAlbum(navidromeID: route.id)
+                let landed = Whose.landed(action, album: try? await found.album, store: try? await bridge)
+                if landed == true { return taken(action, library: library, downloads: downloads) }
+                if landed == nil { unheard = StoreWords.unanswered(action) }
+                library.libraryChanged()
+            }
             busy = false
             if APIFailure.isCancellation(error) { return }
             refused = error
             answered += 1
         }
+    }
+
+    /// An Add or Remove taken: by deadwax's answer or, (Q17) with none, by what the album is now.
+    private func taken(_ action: AlbumMine.Action, library: LibraryModel, downloads: DownloadModel) {
+        busy = false
+        // (Speed A) the session's kept answer is of the album before: its starred is the other way now
+        KeptAlbumAnswers.shared.forget(route.id)
+        let done: AlbumMine.Change = action == .add ? .added : .removed
+        changed = done
+        answered += 1
+        library.libraryChanged()
+        downloads.libraryChanged(album: route.id, removed: action == .remove)
     }
 }
 

@@ -698,6 +698,9 @@ import Testing
         #expect(StoreWords.joinUnanswered.hasSuffix("join it again."))
         #expect(StoreWords.addUnanswered.hasPrefix("deadwax didn't answer in time, so it may have been added anyway."))
         #expect(StoreWords.addUnanswered.hasSuffix("add it again."))
+        // (Q17) and an album's page's, by what was asked
+        #expect(StoreWords.unanswered(.add) == StoreWords.addUnanswered)
+        #expect(StoreWords.unanswered(.remove) == "deadwax didn't answer in time, so it may have been removed anyway. If it's still in your library in a minute, remove it again.")
         // an Add stars in Navidrome before it answers: a join's time, past a call that never answers (four 10 s phases)
         #expect(Routes.timeouts[Routes.libraryAdd] == Routes.timeouts[Routes.joinJob])
         #expect((Routes.timeouts[Routes.libraryAdd] ?? 0) > 4 * 10)

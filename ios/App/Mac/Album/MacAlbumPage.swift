@@ -510,7 +510,12 @@ struct MacAlbumPage: View {
                     .buttonStyle(DWButtonStyle(kind: action == .add ? .pri : .normal))
                     .opacity(model.busy ? DWPalette.off : 1)
                 }
-                if let refused = model.refused {
+                if let unheard = model.unheard {
+                    Text(unheard)
+                        .font(Typeface.Look.text(.smallButton))
+                        .foregroundStyle(DWPalette.t2)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else if let refused = model.refused {
                     ErrorNote(refused)
                 }
             }

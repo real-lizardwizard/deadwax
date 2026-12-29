@@ -445,6 +445,13 @@ public enum StoreWords {
     /// The same for an Add - deadwax writes it into your library before it stars it in Navidrome, which is the slow part;
     /// a second Add of a pressing already yours is harmless.
     public static let addUnanswered = "deadwax didn't answer in time, so it may have been added anyway. If it isn't in your library soon, add it again."
+    /// (Q17) The same for a Remove, an album's page's: a second Remove changes nothing.
+    public static let removeUnanswered = "deadwax didn't answer in time, so it may have been removed anyway. If it's still in your library in a minute, remove it again."
+
+    /// (Q17) What an album's page says of an Add or Remove that may have been done.
+    public static func unanswered(_ action: AlbumMine.Action) -> String {
+        action == .add ? addUnanswered : removeUnanswered
+    }
 }
 
 extension StoreLine {

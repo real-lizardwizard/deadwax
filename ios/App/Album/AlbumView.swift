@@ -255,7 +255,7 @@ struct AlbumView<Desk: View>: View {
                 MinePlaceholder()
                     .listRowSeparator(.hidden)
             } else if model.mineBlockShown {
-                MineBlock(mine: model.mine, busy: model.busy, refused: model.refused,
+                MineBlock(mine: model.mine, busy: model.busy, refused: model.refused, unheard: model.unheard,
                           act: { action in
                               Task { await model.change(action, client: server.client, library: library, downloads: downloads) }
                           },
@@ -531,7 +531,7 @@ struct AlbumView<Desk: View>: View {
     /// handed to the line); refused - the refusal is read out where the button keeps the focus (role=alert).
     private func told() {
         if let refused = model.refused {
-            Notice.announce(ErrorWords.of(refused, admin: server.access.seesDetail).said)
+            Notice.announce(model.unheard ?? ErrorWords.of(refused, admin: server.access.seesDetail).said)
         } else if model.mine.note != nil {
             // after the line is drawn: the focus can only go to a view that is there
             Task { @MainActor in

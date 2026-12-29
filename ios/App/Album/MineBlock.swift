@@ -15,6 +15,8 @@ struct MineBlock: View {
     let mine: AlbumMine
     let busy: Bool
     let refused: (any Error)?
+    /// (Q17) The last one may have been done, nothing having answered: said in the refusal's place, not as one.
+    let unheard: String?
     let act: (AlbumMine.Action) -> Void
     var noteFocused: AccessibilityFocusState<Bool>.Binding
     /// (Phase 3) Remove from my library takes the album's download from this phone too: said with the line.
@@ -47,7 +49,13 @@ struct MineBlock: View {
                 }
                 .opacity(busy ? DWPalette.off : 1)
             }
-            if let refused {
+            if let unheard {
+                Text(unheard)
+                    .font(SheetLook.small)
+                    .foregroundStyle(DWPalette.t2)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if let refused {
                 ErrorNote(refused)
                     .foregroundStyle(DWPalette.redChipText)
                     .multilineTextAlignment(.center)

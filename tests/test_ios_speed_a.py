@@ -196,8 +196,10 @@ def test_an_album_opened_again_draws_its_kept_answer_and_asks_behind_it():
     assert "if gone { album = nil fromKept = false }" in ask
     assert "kept: kept)" in flat(func(model, "refresh"))
     # this page's Add or Remove changes the album's starred: its kept answer goes
-    change = flat(func(model, "change"))
-    assert change.index("KeptAlbumAnswers.shared.forget(route.id)") < change.index("changed = done")
+    # - (Q17) once taken, by its answer or by the look after none
+    taken = flat(func(model, "taken"))
+    assert taken.index("KeptAlbumAnswers.shared.forget(route.id)") < taken.index("changed = done")
+    assert flat(func(model, "change")).count("taken(action, library: library, downloads: downloads)") == 2
 
 
 def test_the_kept_answers_are_per_person_and_drop_on_every_write():

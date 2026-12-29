@@ -47733,3 +47733,15 @@ App Design's queue, Q17: what Q16's trace left on the later list (deadwax-plans/
 - **Cancel, new on a drawn screen** (App Design's ruling Q17-16, to be told to James by name): at Done's left, in its type and colour, only while a Done wasn't kept, whether refused or held offline. It lets the order and its line go and sends nothing.
 - **A Done that was kept, its answer lost**, closes by itself: `PinEdit.landed(in:)`, when an answer has the very pins it sent in its order, and nothing was changed in Edit since. Never one whose Done wasn't sent. Until then Done again sends the same order, which does no harm.
 - **Left**: an unheard Done that unpinned something, pinned again elsewhere since, is unpinned by Done again.
+
+**An Add or Remove on an album's page that got no answer is looked for before it is said to have failed.** deadwax writes an Add into your library, then stars it in Navidrome before it answers; a Remove is three calls to Navidrome, and the app waits 8 s for it. So either could land and be called a failure, the page showing the album as it was.
+
+- **One look** (`AlbumModel.change`), on `RequestOverlays.unanswered` alone: the album and the id bridge, asked together. Both, since an Add that landed may not be starred yet: whose it is is the bridge's `yours`. `Whose.landed`: an Add when either says yours, a Remove when neither does. Not known when either ask failed, or the bridge has folders of the album and couldn't say whose.
+- **The button keeps "Adding…" or "Removing…" through it**, and nothing of the two answers is drawn. Through the page's own asks the first in would have turned the button to the other word.
+- **As asked**: taken as if answered, the downloads told too. **As before**: today's words. **Not known**: "deadwax didn't answer in time, so it may have been added anyway. …", the store line's sentence, and one of the same shape for a Remove, in the store line's quiet type and not as an error. The downloads aren't told then, so a Remove that isn't known takes nothing off the device.
+- The kept answer goes and your library is asked again whichever it was, as the store line's Add has it.
+- **Left**: with deadwax out of reach the page draws no button and no line for it, so the sentence waits for its return. The look isn't made again then.
+
+**Main's 3.0.21** came in with it: a manual search's Get sent twice is refused by its folder and its peer. Read for what the apps say of that and left as it is: the second row says "didn't start", "It's already downloading.", with no notice, as for any manual Get; the first's row, "starting…" or "may have started", is untouched and still gives way to its download at the next poll.
+
+**NOT verified**: seen nowhere, nor heard with VoiceOver.

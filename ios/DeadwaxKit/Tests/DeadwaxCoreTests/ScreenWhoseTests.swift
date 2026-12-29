@@ -154,4 +154,30 @@ import Testing
                                    releaseSaid: "rel-third", changed: .removed)
         #expect(mine == AlbumMine(yours: false, badge: "In the collection", action: .add, note: Whose.removedFromPage, pending: false))
     }
+
+    /// (Q17) An Add or Remove that got no answer, looked for: done when the album and the bridge, asked since, read as it
+    /// asked - by either for an Add, by both for a Remove; with one of them not in, not known.
+    @Test func anAddOrRemoveThatGotNoAnswerIsLookedForInBothAnswers() {
+        let starred = Album(id: "al", starred: "2026-12-28T10:00:00Z")
+        let plain = Album(id: "al", starred: nil)
+        func bridge(_ yours: Bool?) -> StoreAlbum { StoreAlbum(releaseMbid: "r", navidromeId: "al", yours: yours) }
+        // an Add is in your library first, starred after: the bridge alone says so
+        #expect(Whose.landed(.add, album: plain, store: bridge(true)) == true)
+        #expect(Whose.landed(.add, album: starred, store: bridge(false)) == true)
+        #expect(Whose.landed(.add, album: plain, store: bridge(false)) == false)
+        // a Remove is unstarred first, out of your library after: half of it isn't it
+        #expect(Whose.landed(.remove, album: plain, store: bridge(false)) == true)
+        #expect(Whose.landed(.remove, album: plain, store: bridge(true)) == false)
+        #expect(Whose.landed(.remove, album: starred, store: bridge(false)) == false)
+        // no `yours`: with no folder of it there is nothing to say, and the star alone tells; with one, it couldn't be said
+        #expect(Whose.landed(.remove, album: plain, store: bridge(nil)) == true)
+        #expect(Whose.landed(.add, album: plain, store: bridge(nil)) == false)
+        let unsaid = StoreAlbum(releaseMbid: "r", present: [StoreRow(id: 1, path: "A/B", artist: "A", album: "B")])
+        #expect(Whose.landed(.remove, album: plain, store: unsaid) == nil && Whose.landed(.add, album: plain, store: unsaid) == nil)
+        #expect(Whose.landed(.remove, album: starred, store: unsaid) == false && Whose.landed(.add, album: starred, store: unsaid) == true)
+        for action in [AlbumMine.Action.add, .remove] {
+            #expect(Whose.landed(action, album: nil, store: bridge(true)) == nil)
+            #expect(Whose.landed(action, album: starred, store: nil) == nil)
+        }
+    }
 }
