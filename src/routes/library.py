@@ -13,7 +13,8 @@ from src.artist_refile import execute_artist_refile, plan_artist_refile
 from src.artists import (ARTIST_ART_KINDS, KIND_LABELS, artist_facts, artist_match,
                          best_per_kind)
 from src.api.artist_images_endpoint import (PICTURE_URL_MAX, ArtistImagesClient, PictureHostDown, PictureHostSlow,
-                                            PictureRefused, PicturesBusy, artist_pictures, host_of, picture_address)
+                                            PictureRefused, PicturesBusy, artist_pictures, host_of, picture_address,
+                                            sources_away)
 from src.api.musicbrainz_endpoint import MusicBrainzUnavailable
 from src.config import COVER_ART_SIZES, rename_wait_seconds
 from src.disc_art import (choose_from_caa, choose_from_fanarttv, disc_art_filename, disc_face, plan_disc_art,
@@ -2211,6 +2212,7 @@ async def artist_images_preview(request: Request, body: ArtistImagesRequest):
     unreached, source = source == UNREACHED, None if source == UNREACHED else source
 
     facts, candidates, problems = None, [], []
+    away: list[str] = []
 
     if summary["folder_problem"]:
         problems.append(summary["folder_problem"])
@@ -2223,7 +2225,7 @@ async def artist_images_preview(request: Request, body: ArtistImagesRequest):
                 unreached = True
             else:
                 facts = artist_facts(found)
-                candidates = await artist_images_client.candidates(found)
+                candidates, away = await artist_images_client.offered(found)
         except (AttributeError, MusicBrainzUnavailable):
             unreached = True
     elif matches:
@@ -2232,6 +2234,9 @@ async def artist_images_preview(request: Request, body: ArtistImagesRequest):
         problems.append(NOT_IN_MUSICBRAINZ)
     if unreached:
         problems.append(MUSICBRAINZ_AWAY)
+    if away:
+        #? (3.0.25) a picture source that didn't answer: its pictures are missing from this look, not from it
+        problems.append(sources_away(away))
 
     best = best_per_kind(candidates)
     plan = (plan_artist_art(summary["path"], list(best), Config.LIBRARY_PATH or "", body.replace)
@@ -2263,6 +2268,8 @@ async def artist_images_preview(request: Request, body: ArtistImagesRequest):
         #? (3.0.24) MusicBrainz didn't answer this look - the name's search, or the artist's own facts: what is
         #? here says nothing of the artist, and a page keeps what it had rather than reading "nobody" into it
         "musicbrainz_away": unreached,
+        #? (3.0.25) the picture sources that didn't answer this look, by name - [] when all did
+        "sources_away": away,
     }
 
 
@@ -2303,23 +2310,34 @@ async def artist_images_apply(request: Request, body: ArtistImagesRequest):
     if "error" in found:
         raise HTTPException(status_code=503, detail="MusicBrainz could not be reached")
 
-    candidates = await artist_images_client.candidates(found)
+    candidates, away = await artist_images_client.offered(found)
     offered = {c["url"] for c in candidates}
     chosen = body.choices or {kind: c["url"] for kind, c in best_per_kind(candidates).items()}
 
-    wanted, refused = {}, []
+    #? (3.0.25) with a picture source not answering, a choice that isn't offered may well be that source's own:
+    #? it couldn't be checked, which is not the same as not being this artist's
+    wanted, refused, unchecked = {}, [], False
     for kind, url in chosen.items():
         if kind not in ARTIST_ART_KINDS:
             refused.append(f"{kind} is not an artist image deadwax writes")
+        elif url not in offered and away:
+            unchecked = True
+            refused.append(f"the {kind} chosen couldn't be checked")
         elif url not in offered:
             refused.append(f"the {kind} chosen is not one of this artist's own pictures")
         else:
             wanted[kind] = url
 
+    if unchecked:
+        refused.append(sources_away(away))
+
     #? Said before planning, or a request whose choices were ALL refused comes back as "no
-    #? images asked for" - which is true of the plan and a lie about what happened.
+    #? images asked for" - which is true of the plan and a lie about what happened. A 503 when a source was
+    #? away, as MusicBrainz away above: nothing was written, and asking again later may be answered.
     if refused and not wanted:
-        raise HTTPException(status_code=400, detail="; ".join(refused))
+        raise HTTPException(status_code=503 if unchecked else 400, detail="; ".join(refused))
+    if away and not chosen:
+        raise HTTPException(status_code=503, detail=sources_away(away))
 
     plan = plan_artist_art(summary["path"], list(wanted), Config.LIBRARY_PATH or "", body.replace)
 

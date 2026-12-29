@@ -1666,6 +1666,8 @@ export interface ArtistImagesPreview extends ArtistSummary {
   problems: string[]
   /** (3.0.24) MusicBrainz didn't answer this look: nothing here says who the artist is, or isn't. */
   musicbrainz_away: boolean
+  /** (3.0.25) The picture sources that didn't answer this look, by name; their pictures are missing from it. */
+  sources_away: string[]
 }
 
 export interface ArtistImagesResult {

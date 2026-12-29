@@ -15,6 +15,7 @@ talks only to deadwax - GET /deadwax/library/artist/picture?url= (src/routes/lib
 """
 
 import asyncio
+from contextvars import ContextVar
 from urllib.parse import quote
 
 import httpx
@@ -44,6 +45,29 @@ MAX_IMAGE_BYTES = 20 * 1024 * 1024
 
 IMAGE_TIMEOUT = httpx.Timeout(30.0, connect=10.0)
 JSON_TIMEOUT = httpx.Timeout(15.0, connect=10.0)
+
+#? (3.0.25) The sources whose PICTURES a look offers - one of these not answering costs its pictures, so a look
+#? says so. Commons is asked only how wide a file is, and its silence leaves the picture offered.
+PICTURE_SOURCES = ("TheAudioDB", "fanart.tv", "Wikidata")
+
+#? The sources that didn't answer during one offered() - a list of that call's own, so two looks at once never
+#? read each other's. None outside one: nothing is kept.
+_away: ContextVar[list[str] | None] = ContextVar("artist_images_away", default=None)
+
+
+def _heard_nothing(what: str) -> None:
+    """`what` didn't answer - told to the look under way, once, if it is one whose pictures are then missing."""
+    heard = _away.get()
+    if heard is not None and what in PICTURE_SOURCES and what not in heard:
+        heard.append(what)
+
+
+def sources_away(away: list[str]) -> str:
+    """The sentence for picture sources that didn't answer: "" for none."""
+    if not away:
+        return ""
+    names = away[0] if len(away) == 1 else f"{', '.join(away[:-1])} and {away[-1]}"
+    return f"{names} could not be reached just now, so {'its' if len(away) == 1 else 'their'} pictures aren't offered"
 
 
 def image_user_agent() -> str:
@@ -77,18 +101,24 @@ class ArtistImagesClient:
             )
         except httpx.HTTPError as e:
             logger.warning(f"could not reach {what}: {e}")
+            _heard_nothing(what)
             return None
 
         if response.status_code != 200:
             #? 404 from TheAudioDB means "this artist isn't in it", which is ordinary and not
             #? worth an error in the user's log
             logger.debug(f"{what} answered {response.status_code}")
+            #? (3.0.25) its own trouble, or "not so fast", is it away; any other refusal is an answer about
+            #? the artist or the key, as before
+            if response.status_code >= 500 or response.status_code == 429:
+                _heard_nothing(what)
             return None
 
         try:
             return response.json()
         except ValueError:
             logger.warning(f"{what} did not answer with JSON")
+            _heard_nothing(what)
             return None
 
     async def wikidata(self, entity_id: str) -> dict | None:
@@ -183,6 +213,22 @@ class ArtistImagesClient:
                 found += list(from_wikidata(entity))
 
         return await self._size_commons(found)
+
+    async def offered(self, artist: dict) -> tuple[list[dict], list[str]]:
+        """
+        candidates(), and which picture sources didn't answer while it asked (3.0.25).
+
+        The second is what makes a short list honest: with fanart.tv down its pictures are just not
+        there, and a look can't tell that from an artist fanart.tv has nothing of. Names as
+        PICTURE_SOURCES spells them, in the order asked, once each; empty when all answered.
+        """
+        heard: list[str] = []
+        token = _away.set(heard)
+        try:
+            found = await self.candidates(artist)
+        finally:
+            _away.reset(token)
+        return found, heard
 
     async def commons_width(self, title: str) -> int:
         """
