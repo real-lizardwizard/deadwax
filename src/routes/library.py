@@ -2066,6 +2066,20 @@ def _artist_summary(name: str, albums: list[dict]) -> dict:
 UNREACHED = "unreached"
 MUSICBRAINZ_AWAY = "MusicBrainz could not be reached just now"
 NOT_IN_MUSICBRAINZ = "this artist isn't in MusicBrainz under that name, and the files don't say who they are"
+#? (3.0.26) MusicBrainz ANSWERED, with nobody at the id asked about - a tag it no longer has. Not "away":
+#? asking again gets the same answer, so the way on is to say who this is.
+NO_ARTIST_AT_ID = "MusicBrainz has no artist under the id these files give for them"
+NO_ARTIST_AT_GIVEN = "MusicBrainz has no artist under that id"
+
+
+def _no_artist_at(source: str | None) -> str:
+    """The sentence for an id MusicBrainz has nobody at: the files' own, or one a page sent."""
+    return NO_ARTIST_AT_GIVEN if source == "given" else NO_ARTIST_AT_ID
+
+
+def _nobody_there(found) -> bool:
+    """MusicBrainz's answer to a lookup by id was that nothing is at it (request_with_retries' 404)."""
+    return isinstance(found, dict) and found.get("code") == 404
 
 
 async def _resolve_artist_mbid(request: Request, name: str, albums: list[dict], given: str | None):
@@ -2213,6 +2227,7 @@ async def artist_images_preview(request: Request, body: ArtistImagesRequest):
 
     facts, candidates, problems = None, [], []
     away: list[str] = []
+    gone = False
 
     if summary["folder_problem"]:
         problems.append(summary["folder_problem"])
@@ -2221,7 +2236,9 @@ async def artist_images_preview(request: Request, body: ArtistImagesRequest):
         try:
             client = request.app.state.musicbrainz_client
             found = await client.get_artist(mbid)
-            if "error" in found:
+            if _nobody_there(found):
+                gone = True
+            elif "error" in found:
                 unreached = True
             else:
                 facts = artist_facts(found)
@@ -2232,6 +2249,13 @@ async def artist_images_preview(request: Request, body: ArtistImagesRequest):
         problems.append("more than one artist in MusicBrainz goes by this name")
     elif not unreached:
         problems.append(NOT_IN_MUSICBRAINZ)
+    if gone:
+        #? (3.0.26) the id is no artist's: said, and the answer carries no id, so a page asks who this is -
+        #? with whoever goes by the name offered, none of them taken for granted. The search is the look's
+        #? second MusicBrainz request, as a name's search and its lookup are: no longer a worst case.
+        problems.append(_no_artist_at(source))
+        _, source, matches = await _resolve_artist_mbid(request, body.artist, [], None)
+        mbid, unreached, source = None, source == UNREACHED, None
     if unreached:
         problems.append(MUSICBRAINZ_AWAY)
     if away:
@@ -2307,6 +2331,9 @@ async def artist_images_apply(request: Request, body: ArtistImagesRequest):
     except (AttributeError, MusicBrainzUnavailable):
         raise HTTPException(status_code=503, detail="MusicBrainz could not be reached")
 
+    if _nobody_there(found):
+        #? (3.0.26) an answer, not an outage: a 400 with the reason, and nothing planned or written
+        raise HTTPException(status_code=400, detail=_no_artist_at(source))
     if "error" in found:
         raise HTTPException(status_code=503, detail="MusicBrainz could not be reached")
 
@@ -2471,7 +2498,8 @@ async def _refile_plan(request: Request, body: ArtistRefileRequest) -> tuple[dic
     except (AttributeError, MusicBrainzUnavailable):
         found = {"error": True}
     if "error" in found:
-        return plan_artist_refile(Config.LIBRARY_PATH or "", [], "", None), [MUSICBRAINZ_AWAY]
+        return (plan_artist_refile(Config.LIBRARY_PATH or "", [], "", None),
+                [_no_artist_at(source) if _nobody_there(found) else MUSICBRAINZ_AWAY])
 
     current = artist_facts(found).get("name") or ""
     return await asyncio.to_thread(plan_artist_refile, Config.LIBRARY_PATH or "", albums, current, mbid), []

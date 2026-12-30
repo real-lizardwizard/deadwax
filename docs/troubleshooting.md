@@ -1044,6 +1044,15 @@ nothing for that picture - deadwax only saves a picture it has just been offered
 site is back. If it keeps saying so for days, check the site itself, and that the server deadwax runs
 on can reach it.
 
+## Artist images… says MusicBrainz has no artist under the id these files give
+
+The files carry a MusicBrainz artist id that MusicBrainz no longer has - a mistyped tag, or an artist
+since removed there. It isn't an outage, and looking again says the same. **Artist images…** then asks
+who the artist is, offering whoever goes by the name: choose them (**Not them?**), and the pictures are
+theirs for this visit. To mend it for good, apply one of the artist's albums' releases
+(**Edit → Release**), which writes the right id into the files. **Move albums to …** says the same
+sentence, and moves nothing until the files say who the artist is.
+
 ## Artist images… is greyed out, or Move albums to … isn't there
 
 **Artist images…** needs the one folder the artist's albums share, and says under it why there

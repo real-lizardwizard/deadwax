@@ -343,6 +343,67 @@ def test_a_name_search_musicbrainz_didnt_answer_is_said_as_away(env, monkeypatch
     assert refile.json()["problems"] == [NO_NAME, route.NOT_IN_MUSICBRAINZ]
 
 
+def test_an_id_musicbrainz_has_nobody_at_is_not_said_as_away(env, monkeypatch):
+    """(3.0.26) A tag's artist id MusicBrainz no longer has comes back from its client as an error dict with
+    code 404 - an ANSWER. Read as any other error it said "MusicBrainz could not be reached just now" on every
+    look, for ever, with no way to say who the artist is; Save answered a 503 and Move albums the same untruth.
+    Now the look says the id is nobody's, carries no id, and offers whoever goes by the name; Save is a 400."""
+    from tests.test_artists import ARTIST
+    from tests.test_retag import write_flac
+
+    library = env.tmp / "library"
+    stale = "0d3f6a1c-0000-4000-8000-000000000404"
+    write_flac(library / ARTIST / "Jackpot Juicer (2022)" / "01 - Untitled 2.flac", title="Untitled 2",
+               album="Jackpot Juicer", albumartist=ARTIST, artist=ARTIST, date="2022",
+               musicbrainz_albumartistid=stale)
+    monkeypatch.setattr(Config, "LIBRARY_PATH", str(library))
+    asked = {"artist": ARTIST}
+    NO_NAME = "MusicBrainz gave no name to file them under"
+    looked_up = []
+
+    async def nothing_there(mbid):
+        looked_up.append(mbid)
+        return {"error": "MusicBrainz has nothing at that address", "status": "failed", "code": 404}
+
+    async def two(name, limit=5):
+        return {"artists": [{"id": "one", "name": ARTIST, "score": 100}, {"id": "two", "name": ARTIST, "score": 90}]}
+
+    env.app.state.musicbrainz_client = SimpleNamespace(get_artist=nothing_there, search_artists=two)
+    found = env.client.post("/deadwax/library/artist/images/preview", json=asked).json()
+    assert looked_up == [stale], "the files' own id was what was asked about, once"
+    assert found["problems"] == [route.NO_ARTIST_AT_ID] == [
+        "MusicBrainz has no artist under the id these files give for them"]
+    #? no id and nobody taken for granted - the page asks who this is, from whoever goes by the name
+    assert found["mbid"] is None and found["mbid_source"] is None and found["facts"] is None
+    assert [match["mbid"] for match in found["matches"]] == ["one", "two"]
+    assert found["musicbrainz_away"] is False and found["sources_away"] == [] and found["candidates"] == []
+
+    #? Save and Move albums say the same, neither as an outage; nothing is written
+    applied = env.client.post("/deadwax/library/artist/images/apply", json={**asked, "choices": {}})
+    assert applied.status_code == 400 and applied.json()["detail"] == route.NO_ARTIST_AT_ID
+    refile = env.client.post("/deadwax/library/artist/refile/preview", json=asked)
+    assert refile.json()["moves"] == [] and refile.json()["problems"] == [NO_NAME, route.NO_ARTIST_AT_ID]
+
+    #? an id a page sent, the same: said of "that id"
+    given = {**asked, "artist_mbid": "one"}
+    found = env.client.post("/deadwax/library/artist/images/preview", json=given).json()
+    assert found["problems"] == [route.NO_ARTIST_AT_GIVEN] == ["MusicBrainz has no artist under that id"]
+    assert found["mbid"] is None and len(found["matches"]) == 2
+    applied = env.client.post("/deadwax/library/artist/images/apply", json={**given, "choices": {}})
+    assert applied.status_code == 400 and applied.json()["detail"] == route.NO_ARTIST_AT_GIVEN
+
+    #? and with the name's search not answering after it, that IS away as well: both said, nobody offered
+    async def silent(name, limit=5):
+        return {"error": "MusicBrainz did not answer"}
+
+    env.app.state.musicbrainz_client = SimpleNamespace(get_artist=nothing_there, search_artists=silent)
+    found = env.client.post("/deadwax/library/artist/images/preview", json=asked).json()
+    assert found["problems"] == [route.NO_ARTIST_AT_ID, route.MUSICBRAINZ_AWAY]
+    assert found["mbid"] is None and found["matches"] == [] and found["musicbrainz_away"] is True
+
+    assert sorted(path.name for path in (library / ARTIST).iterdir()) == ["Jackpot Juicer (2022)"], "nothing written"
+
+
 def test_the_contact_is_sent_when_there_is_one(env, monkeypatch):
     monkeypatch.setattr(Config, "MUSICBRAINZ_EMAIL", "someone@example.com")
     assert picture(env, THEAUDIODB).status_code == 200
