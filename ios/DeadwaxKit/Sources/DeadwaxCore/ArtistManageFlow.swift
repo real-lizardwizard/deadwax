@@ -108,7 +108,8 @@ public struct ArtistImagesFlow: Sendable, Equatable {
     /// have written - the phone's own; the web never looks again unasked): the person's choices are kept where the new
     /// look still offers them, and what they started from (`baseline`) and what the last save said are kept too - a
     /// gap never undoes an edit, nor makes Close stop asking. A choice the new look no longer offers is dropped and
-    /// said (`notOffered`). Another artist's look starts again from the best of each kind, as the web's does.
+    /// said (`notOffered`) - unless a picture source didn't answer it (Q27), which says nothing of what that source has.
+    /// Another artist's look starts again from the best of each kind, as the web's does.
     public mutating func looked(_ ticket: Int, _ found: ArtistImagesPreview) {
         guard ticket == asks else { return }
         loading = nil
@@ -116,9 +117,8 @@ public struct ArtistImagesFlow: Sendable, Equatable {
         // (Q21) MusicBrainz away: a look that failed, so no choice is dropped - but the folder's pictures were read,
         // whoever was drawn before or nobody. deadwax says so (Q24); one before 3.0.24 only by an id with no facts
         let away = found.musicbrainzAway ?? (found.mbid != nil && found.facts == nil)
-            // or a source of the pictures, with none from another
-            || found.sourcesAway?.isEmpty == false
-        let emptied = preview.map { (had: ArtistImagesPreview) -> Bool in
+        // (Q27) nothing offered any more is an answer once deadwax says which sources didn't (3.0.25)
+        let emptied = found.sourcesAway == nil && preview.map { (had: ArtistImagesPreview) -> Bool in
             !had.candidates.isEmpty && (found.mbid.map { $0 == had.mbid } ?? found.matches.isEmpty)
         } ?? false
         if found.candidates.isEmpty, !found.problems.isEmpty, away || emptied {
@@ -130,8 +130,17 @@ public struct ArtistImagesFlow: Sendable, Equatable {
             guard let was = had.mbid, let now = found.mbid, !had.candidates.isEmpty else { return false }
             return WebText.same(was, now)
         } ?? false
+        let had = again ? preview : nil
+        var found = found
+        if let had, found.sourcesAway?.isEmpty == false {
+            // (Q27) a picture source away: what the last look offered stays, with anything this one adds
+            let more = found.candidates.filter { (new: ArtistImageCandidate) -> Bool in
+                !had.candidates.contains { $0.kind == new.kind && $0.url == new.url }
+            }
+            found = found.with(art: found.art, candidates: had.candidates + more)
+        }
         preview = found
-        if again {
+        if let had {
             let offered = found.candidates.map(\.url)
             var kept: [String: String] = [:]
             var dropped: [String] = []
@@ -140,6 +149,13 @@ public struct ArtistImagesFlow: Sendable, Equatable {
                     kept[kind] = url
                 } else {
                     dropped.append(kind)
+                }
+            }
+            // (Q27) a slot that a look with a source away had nothing for takes the best, as a first look's does
+            if had.sourcesAway?.isEmpty == false {
+                for (kind, url) in ArtistManage.bestUrls(found.best)
+                where chosen[kind] == nil && !had.candidates.contains(where: { $0.kind == kind }) {
+                    (kept[kind], baseline[kind]) = (url, url)
                 }
             }
             chosen = kept
@@ -321,11 +337,12 @@ public struct ArtistImagesFlow: Sendable, Equatable {
 
 extension ArtistImagesPreview {
     /// The same look with the folder's pictures as a save left them.
-    public func with(art: [String: String]) -> ArtistImagesPreview {
+    public func with(art: [String: String], candidates: [ArtistImageCandidate]? = nil) -> ArtistImagesPreview {
         ArtistImagesPreview(artist: artist, path: path, folderProblem: folderProblem, art: art, mbid: mbid,
-                            mbidSource: mbidSource, matches: matches, facts: facts, candidates: candidates, best: best,
-                            kinds: kinds, fanarttv: fanarttv, theaudiodb: theaudiodb, hasKey: hasKey,
-                            problems: problems, musicbrainzAway: musicbrainzAway, sourcesAway: sourcesAway)
+                            mbidSource: mbidSource, matches: matches, facts: facts,
+                            candidates: candidates ?? self.candidates, best: best, kinds: kinds, fanarttv: fanarttv,
+                            theaudiodb: theaudiodb, hasKey: hasKey, problems: problems,
+                            musicbrainzAway: musicbrainzAway, sourcesAway: sourcesAway)
     }
 }
 

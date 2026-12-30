@@ -327,9 +327,10 @@ def test_a_look_musicbrainz_didnt_answer_says_so(env, monkeypatch):
     assert found["problems"] == ["MusicBrainz could not be reached just now"] and found["musicbrainz_away"] is True
     looked = " ".join(swift_function("ArtistManageFlow.swift", "looked").split())
     assert "let away = found.musicbrainzAway ?? (found.mbid != nil && found.facts == nil)" in looked
-    assert found["sources_away"] == [] and "|| found.sourcesAway?.isEmpty == false" in looked
+    # (Q27) which sources didn't answer is said of every look: with that there, nothing offered is an answer
+    assert found["sources_away"] == [] and "let emptied = found.sourcesAway == nil && preview.map" in looked
 
-    # (Q24) and the only source of pictures there is not answering: named, with no picture and MusicBrainz well
+    # and the only source of pictures there is not answering: named, with no picture and MusicBrainz well
     env.client.app.state.musicbrainz_client = MusicBrainz()
     monkeypatch.setattr(route.artist_images_client, "_client",
                         httpx.AsyncClient(transport=httpx.MockTransport(lambda request: httpx.Response(503))))
@@ -337,6 +338,11 @@ def test_a_look_musicbrainz_didnt_answer_says_so(env, monkeypatch):
     assert found["sources_away"] == ["fanart.tv"] and found["candidates"] == [] and found["musicbrainz_away"] is False
     assert found["facts"] and found["problems"] == [
         "fanart.tv could not be reached just now, so its pictures aren't offered"]
+    # ...which lands, with the failed look's own button straight under that line, and only while a source is away
+    sheet = " ".join((APP / "Artist" / "ArtistImagesSheet.swift").read_text(encoding="utf-8").split())
+    assert ("HoldoutLine(said) } } // (Q27) a picture source didn't answer: worth another look "
+            "if preview.sourcesAway?.isEmpty == false { HoldoutButtons { Button { Task { await model.lookAgain() } } "
+            "label: { HoldoutWords(EditWords.lookAgain) } .disabled(!flow.online || flow.saving) } }") in sheet
 
 
 # ---------------------------------------------------------------------------- how long it waits

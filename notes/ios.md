@@ -47872,8 +47872,23 @@ App Design's queue, Q24 (deadwax-plans/q24-start-note.md): what "a first look wi
 **Files that don't say who the artist is, looked up by name with MusicBrainz away, are a look that failed**: deadwax's reason, and Look Again. They opened "Which artist the pictures are of" under it, a search that would have failed the same way.
 
 - **deadwax says so itself since 3.0.24** (`musicbrainz_away` in the preview, `ArtistImagesPreview.musicbrainzAway`), of the name's search and of the artist's own lookup. From one before it the field is missing, and only an id with no facts tells, as before: a name opens the search.
-- **A picture source that didn't answer** (`sources_away`, 3.0.25: fanart.tv, TheAudioDB, Wikidata) makes a look with no pictures one that failed too (Q24-7): it was drawn as an artist nobody has a picture of. With pictures from another source it lands as before, deadwax's line beside them. Still so: looked at again with one source away, a choice from it is dropped and said to be offered no more (Q24-8, left for a trace of its own).
-- **What a page had is kept** under such a look, as under any that failed; there is no way to the search from a first look like it (App Design's Q24-6). With MusicBrainz away the search would fail too; with only a picture source away it wouldn't, and an artist found wrongly by name can't be corrected till the source answers.
+- **A picture source that didn't answer** (`sources_away`, 3.0.25: fanart.tv, TheAudioDB, Wikidata) made a look with no pictures one that failed too (Q24-7). Since Q27 such a look lands: "Artist images keeps its pictures while a source of them is away" below.
+- **What a page had is kept** under such a look, as under any that failed; there is no way to the search from a first look like it (App Design's Q24-6). With MusicBrainz away the search would fail too.
 - **Nothing else reads the preview.** "Which artist is this?" and the sheet's own search ask a route of their own, whose 503 both draw as a failed search.
+
+**NOT verified**: seen nowhere.
+
+## Artist images keeps its pictures while a source of them is away (29 Dec)
+
+App Design's queue, Q27 (deadwax-plans/q27-start-note.md): Q24-8, 9 and 10. James didn't ask for it by name. The iPhone's and the Mac's code; nothing the Apple TV draws. No check: it needs fanart.tv, TheAudioDB or Wikidata not answering.
+
+**A look a picture source didn't answer lands** (`sources_away` not empty, deadwax 3.0.25), with pictures from another source or none: MusicBrainz answered, so who they are, their slots, Not Them? and what is in their folder are known. With no pictures it was drawn as a look that failed (Q24-7), which hid all of that behind one line.
+
+- **Look Again is under deadwax's line**, in the notes' group, while a source is away: the failed look's own words and action, the same on both. It is off out of reach and while a Save runs.
+- **Looked at again, the pictures offered are the last look's and anything new in this one** (the same slot and address is the same picture: a label counts fanart.tv's likes, which change). So nothing chosen is dropped or said to be offered no more, and Save stays on. The folder's pictures, deadwax's lines and who they are come from the new look. This is in place of keeping the page only when a chosen picture was missing (Q27-6): a slot the person had emptied would have lost its pictures in the outage, and then been filled by the rule below.
+- **A slot a look with a source away had nothing for takes the best once there is one**, and that is what the page starts from, so Close doesn't ask. Never a slot whose pictures were offered and left alone, nor one with another slot's picture put in it.
+- **Nothing offered, with every source there, is an answer** (`sources_away` empty): it lands, and a choice is dropped and said, as any other. Before 3.0.25 deadwax doesn't say, so such a look over a page with pictures is still taken as one that failed (Q21).
+
+**Accepted**: while one source is away, a picture another source has since removed is still offered; deadwax refuses it if it is saved. deadwax's line says the source's pictures "aren't offered" over ones kept from the last look. A name that really finds nobody the second time lands on the search with the choices gone (Q27-10).
 
 **NOT verified**: seen nowhere.

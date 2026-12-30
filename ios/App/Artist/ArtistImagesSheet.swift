@@ -254,6 +254,17 @@ private struct ArtistImagesRoot: View {
                         HoldoutLine(said)
                     }
                 }
+                // (Q27) a picture source didn't answer: worth another look
+                if preview.sourcesAway?.isEmpty == false {
+                    HoldoutButtons {
+                        Button {
+                            Task { await model.lookAgain() }
+                        } label: {
+                            HoldoutWords(EditWords.lookAgain)
+                        }
+                        .disabled(!flow.online || flow.saving)
+                    }
+                }
             }
         }
         if preview.mbid != nil, let dropped = flow.notOffered {

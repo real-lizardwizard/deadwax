@@ -2708,10 +2708,13 @@ key…" - and then a section for each slot: **Square Image**, **Banner**, **Back
 - If deadwax goes away and comes back, or you look again, your choices are kept - except one it no
   longer finds, which is dropped and said ("The picture you chose for the banner isn't offered any
   more, so it won't be saved - choose another."). When it couldn't look at all (MusicBrainz not
-  answering, or no pictures and a source of them not answering), the first time or later, it says why
-  with **Look Again**, and every choice is still there once a look finds the pictures. (With a deadwax
-  before 3.0.24, an artist it has only a name for opens the search instead; before 3.0.25, a source of
-  pictures not answering looks like nobody having a picture of them.)
+  answering), the first time or later, it says why with **Look Again**, and every choice is still there
+  once a look finds the pictures. (With a deadwax before 3.0.24, an artist it has only a name for opens
+  the search instead.)
+- When fanart.tv, TheAudioDB or Wikidata doesn't answer, the page says which, with **Look Again** under
+  it, and shows the pictures the others have. The ones it had already found stay, and stay chosen. Once
+  the source is back, a slot it had left with nothing takes its best picture. (With a deadwax before
+  3.0.25 the page can't tell, and shows only what the others have.)
 - **Replace pictures that are already there** (off to start) says whether a slot with a file in it is
   written over. **In Their Folder Now** shows the pictures already there, with their file names.
 - **Save** writes the chosen pictures into their folder, then says what it wrote ("Saved artist.jpg,

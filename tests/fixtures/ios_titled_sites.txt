@@ -36,6 +36,7 @@ Artist/ArtistImagesSheet.swift | ArtistManageWords.whichArtist | table: ArtistMa
 Artist/ArtistImagesSheet.swift | EditWords.close | table: EditWords.close
 Artist/ArtistImagesSheet.swift | EditWords.discard | table: EditWords.discard
 Artist/ArtistImagesSheet.swift | EditWords.keepEditing | table: EditWords.keepEditing
+Artist/ArtistImagesSheet.swift | EditWords.lookAgain | table: EditWords.lookAgain
 Artist/ArtistImagesSheet.swift | another | table: ArtistManageWords.useAnother, ArtistManageWords.slotPictures
 Artist/ArtistImagesSheet.swift | flow.saving ? ArtistManageWords.saving : ArtistManageWords.save | table: ArtistManageWords.saving
 Artist/ArtistImagesSheet.swift | line.isEmpty ? slot.label.titled : "\(slot.label.titled) \u{00B7} \(line)" | as is

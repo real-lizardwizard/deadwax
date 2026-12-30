@@ -662,40 +662,135 @@ import Testing
         }
     }
 
-    /// (Q24) A picture source that didn't answer (deadwax 3.0.25): with no pictures from another, a look that failed; with
-    /// some, a look like any other, deadwax's line beside them.
-    @Test func aPictureSourceThatDidntAnswerIsALookThatFailedWithNoPictures() throws {
-        let said = "fanart.tv could not be reached just now, so its pictures aren't offered"
-        func found(_ away: [String]?, pictures: Bool) -> ArtistImagesPreview {
-            ArtistImagesPreview(artist: "Ye", path: "Ye", mbid: Self.ye, facts: Self.preview.facts,
-                                candidates: pictures ? Self.preview.candidates : [],
-                                best: pictures ? Self.preview.best : [:], kinds: Self.preview.kinds, problems: [said],
-                                musicbrainzAway: false, sourcesAway: away)
-        }
+    static let fanartAway = "fanart.tv could not be reached just now, so its pictures aren't offered"
+    static let square = "https://assets.fanart.tv/a.jpg", banner = "https://r2.theaudiodb.com/b.jpg"
+    static let photo = "https://commons.wikimedia.org/wiki/Special:FilePath/Ye.jpg?width=1000"
+
+    /// A look at Ye's pictures: those at `urls` offered (nil: every one), and the sources deadwax said were away.
+    func sources(_ away: [String]?, _ urls: [String]? = nil, art: [String: String] = [:], mbid: String = ye,
+                 musicbrainzAway: Bool = false) -> ArtistImagesPreview {
+        let all = Self.preview.candidates.filter { (one: ArtistImageCandidate) -> Bool in urls?.contains(one.url) ?? true }
+        let problems = away == [] ? [] : [Self.fanartAway]
+        return ArtistImagesPreview(artist: "Ye", path: "Ye", art: art, mbid: mbid, facts: Self.preview.facts, candidates: all,
+                                   best: Dictionary(all.map { ($0.kind, $0) }) { first, _ in first }, kinds: Self.preview.kinds,
+                                   problems: problems, musicbrainzAway: musicbrainzAway, sourcesAway: away)
+    }
+
+    /// (Q27) A first look a picture source didn't answer (deadwax 3.0.25) lands as any other, with pictures from another
+    /// or none: MusicBrainz answered, so who they are, and what is in their folder, is known.
+    @Test func aPictureSourceThatDidntAnswerDoesntStopTheFirstLook() throws {
         var flow = ArtistImagesFlow(folder: "Ye", mbid: Self.ye, name: "Ye", online: true)
-        flow.looked(try given(flow.look(mbid: Self.ye, name: "Ye")), found(["fanart.tv"], pictures: false))
-        #expect(flow.problem == said && flow.preview == nil && !flow.searchOpen && !flow.canSave)
-        let some = found(["fanart.tv"], pictures: true)
+        let none = sources(["fanart.tv"], [], art: Self.both)
+        flow.looked(try given(flow.look(mbid: Self.ye, name: "Ye")), none)
+        #expect(flow.problem == nil && flow.preview == none && flow.loading == nil && !flow.searchOpen)
+        #expect(!flow.canSave && !flow.holdsWork && flow.notOffered == nil, "nothing to choose yet")
+        // looked at again with some: the best of each, as a first look's
+        let some = sources(["fanart.tv"], [Self.photo])
         flow.looked(try given(flow.look(mbid: Self.ye, name: "Ye")), some)
-        #expect(flow.problem == nil && flow.preview == some && flow.chosen.count == 2 && flow.canSave)
-        // another artist picked: whose pictures were drawn, and what was chosen of them, wait for theirs
+        #expect(flow.preview == some && flow.chosen == ["thumb": Self.photo] && flow.canSave && !flow.holdsWork)
+        // another artist picked: theirs land too, nothing of the first's kept under them
         let other = "5b11f4ce-a62d-471e-81fc-a69a8278c7db"
-        let chosen = flow.chosen
-        let theirs = ArtistImagesPreview(artist: "Ye", path: "Ye", mbid: other, facts: Self.preview.facts, kinds: Self.preview.kinds,
-                                         problems: [said], musicbrainzAway: false, sourcesAway: ["fanart.tv"])
+        let theirs = sources(["fanart.tv"], [], mbid: other)
         flow.looked(try given(flow.look(mbid: other, name: "Another Ye")), theirs)
-        #expect(flow.problem == said && !flow.canSave && flow.chosen == chosen && flow.lastAsked.mbid == other)
-        // every source answered, or a deadwax that doesn't say: nobody has a picture of them, as before
-        for away in [[], nil] as [[String]?] {
-            var none = ArtistImagesFlow(folder: "Ye", mbid: Self.ye, name: "Ye", online: true)
-            none.looked(try given(none.look(mbid: Self.ye, name: "Ye")), found(away, pictures: false))
-            #expect(none.problem == nil && none.preview != nil, "\(String(describing: away))")
-        }
+        #expect(flow.problem == nil && flow.preview == theirs && flow.chosen.isEmpty && !flow.canSave && !flow.holdsWork)
+        // MusicBrainz away as well, with nothing found: a look that failed, as without it
+        flow.looked(try given(flow.look(mbid: Self.ye, name: "Ye")), sources(["fanart.tv"], [], musicbrainzAway: true))
+        #expect(flow.problem == Self.fanartAway && flow.preview == theirs)
         #expect(some.with(art: [:]).sourcesAway == ["fanart.tv"] && Self.preview.sourcesAway == nil)
         for (json, read) in [("[\"fanart.tv\", \"Wikidata\"]", ["fanart.tv", "Wikidata"]), ("[]", []), ("null", nil),
                              ("\"fanart.tv\"", nil), ("[1]", nil)] as [(String, [String]?)] {
             let answer = Data("{\"artist\": \"Ye\", \"sources_away\": \(json)}".utf8)
             #expect(try JSONDecoder().decode(ArtistImagesPreview.self, from: answer).sourcesAway == read, "\(json)")
+        }
+    }
+
+    /// (Q27) Looked at again with a source away: what the last look offered stays, chosen or not, with the folder as it
+    /// is now - nothing dropped, nothing said to be offered no more, and Save on.
+    @Test func aLaterLookWithAPictureSourceAwayKeepsThePage() throws {
+        for left in [[], [Self.banner], [Self.photo, Self.banner]] as [[String]] {
+            var flow = ArtistImagesFlow(folder: "Ye", mbid: Self.ye, name: "Ye", online: true)
+            flow.looked(try given(flow.look(mbid: Self.ye, name: "Ye")), sources([]))
+            flow.toggle(kind: "logo", url: Self.square)
+            let chosen = flow.chosen
+            #expect(chosen == ["thumb": Self.square, "banner": Self.banner, "logo": Self.square])
+            for _ in 0..<2 {
+                flow.looked(try given(flow.look(mbid: Self.ye, name: "Ye")), sources(["fanart.tv"], left, art: Self.both))
+                #expect(flow.problem == nil && flow.chosen == chosen && flow.notOffered == nil, "\(left)")
+                #expect(flow.canSave && flow.holdsWork && !flow.needsRead)
+                #expect(flow.preview?.candidates == Self.preview.candidates, "each once, as they were")
+                #expect(flow.preview?.art == Self.both && flow.preview?.problems == [Self.fanartAway]
+                        && flow.preview?.sourcesAway == ["fanart.tv"])
+            }
+            // every source back: a look like any other, and a picture gone by then is dropped and said
+            flow.looked(try given(flow.look(mbid: Self.ye, name: "Ye")), sources([], [Self.photo, Self.banner]))
+            #expect(flow.chosen == ["banner": Self.banner] && flow.preview?.sourcesAway == [])
+            #expect(flow.notOffered == "The pictures you chose for the square image and the logo aren't offered any more, "
+                    + "so they won't be saved - choose others.")
+        }
+        // a like more on fanart.tv is the same picture; one from a source that is back is offered at once
+        var flow = ArtistImagesFlow(folder: "Ye", mbid: Self.ye, name: "Ye", online: true)
+        flow.looked(try given(flow.look(mbid: Self.ye, name: "Ye")), sources(["TheAudioDB"], [Self.square]))
+        let liked = ArtistImageCandidate(kind: "thumb", url: Self.square, source: "fanart.tv", label: "Square image (4)")
+        flow.looked(try given(flow.look(mbid: Self.ye, name: "Ye")),
+                    sources(["Wikidata"], [Self.banner]).with(art: [:], candidates: [liked, Self.preview.candidates[2]]))
+        #expect(flow.preview?.candidates.map(\.url) == [Self.square, Self.banner])
+        #expect(flow.chosen == ["thumb": Self.square, "banner": Self.banner] && !flow.holdsWork)
+    }
+
+    /// (Q27) A slot nothing was offered for with a source away takes the best once there is one, which is no edit; one the
+    /// person left empty stays empty through an outage, a save between or not.
+    @Test func aSlotASourceLeftEmptyIsFilledAndOneLeftEmptyIsNot() throws {
+        var flow = ArtistImagesFlow(folder: "Ye", mbid: Self.ye, name: "Ye", online: true)
+        flow.looked(try given(flow.look(mbid: Self.ye, name: "Ye")), sources(["TheAudioDB"], [Self.square, Self.photo]))
+        flow.toggle(kind: "thumb", url: Self.photo)
+        flow.looked(try given(flow.look(mbid: Self.ye, name: "Ye")), sources([]))
+        #expect(flow.chosen == ["thumb": Self.photo, "banner": Self.banner] && flow.holdsWork, "their own square is kept")
+        flow.toggle(kind: "thumb", url: Self.square)
+        #expect(!flow.holdsWork, "the banner put in is what the page starts from")
+        // nor over another slot's picture, put there meanwhile
+        flow = ArtistImagesFlow(folder: "Ye", mbid: Self.ye, name: "Ye", online: true)
+        flow.looked(try given(flow.look(mbid: Self.ye, name: "Ye")), sources(["TheAudioDB"], [Self.square]))
+        flow.toggle(kind: "banner", url: Self.square)
+        flow.looked(try given(flow.look(mbid: Self.ye, name: "Ye")), sources([]))
+        #expect(flow.chosen == ["thumb": Self.square, "banner": Self.square] && flow.holdsWork)
+        // never into a slot a look with every source there had nothing for
+        flow = ArtistImagesFlow(folder: "Ye", mbid: Self.ye, name: "Ye", online: true)
+        flow.looked(try given(flow.look(mbid: Self.ye, name: "Ye")), sources([], [Self.square]))
+        flow.looked(try given(flow.look(mbid: Self.ye, name: "Ye")), sources([]))
+        #expect(flow.chosen == ["thumb": Self.square])
+        for save in [false, true] {
+            flow = ArtistImagesFlow(folder: "Ye", mbid: Self.ye, name: "Ye", online: true)
+            flow.looked(try given(flow.look(mbid: Self.ye, name: "Ye")), sources([]))
+            flow.toggle(kind: "banner", url: Self.banner)
+            if save {
+                let saving = try given(flow.beginSave())
+                flow.saveAnswered(saving.ticket, ArtistImagesApplied(artist: "Ye", path: "Ye",
+                                                                     results: ArtistImagesResults(written: ["artist.jpg"]),
+                                                                     art: ["thumb": "artist.jpg"]))
+            }
+            for away in [["TheAudioDB"], []] {
+                flow.looked(try given(flow.look(mbid: Self.ye, name: "Ye")),
+                            sources(away, away == [] ? nil : [Self.square, Self.photo]))
+                #expect(flow.chosen == ["thumb": Self.square] && flow.holdsWork != save, "saved \(save), away \(away)")
+            }
+        }
+    }
+
+    /// (Q27) Nothing offered any more: an answer once deadwax says every source was there (3.0.25) - and before that, a
+    /// look that may have failed, so nothing is dropped.
+    @Test func nothingOfferedIsAnAnswerOnceDeadwaxSaysEverySourceWasThere() throws {
+        for away in [[], nil] as [[String]?] {
+            var flow = ArtistImagesFlow(folder: "Ye", mbid: Self.ye, name: "Ye", online: true)
+            flow.looked(try given(flow.look(mbid: Self.ye, name: "Ye")), Self.preview)
+            let none = ArtistImagesPreview(artist: "Ye", path: "Ye", mbid: Self.ye, facts: Self.preview.facts,
+                                           kinds: Self.preview.kinds, problems: ["no pictures of this artist in any of the sources"],
+                                           musicbrainzAway: false, sourcesAway: away)
+            flow.looked(try given(flow.look(mbid: Self.ye, name: "Ye")), none)
+            #expect((flow.problem == nil) == (away != nil) && flow.chosen.isEmpty == (away != nil), "\(String(describing: away))")
+            #expect((flow.notOffered != nil) == (away != nil) && !flow.canSave)
+            var first = ArtistImagesFlow(folder: "Ye", mbid: Self.ye, name: "Ye", online: true)
+            first.looked(try given(first.look(mbid: Self.ye, name: "Ye")), none)
+            #expect(first.problem == nil && first.preview == none, "nobody has a picture of them")
         }
     }
 
