@@ -259,16 +259,19 @@ public struct ArtistImagesFlow: Sendable, Equatable {
     public mutating func saveAnswered(_ ticket: Int, _ applied: ArtistImagesApplied) -> Bool {
         guard ticket == saves else { return false }
         saving = false
+        let had = preview?.art ?? [:]
         preview = preview?.with(art: applied.art)
         let results = applied.results
         saved = results.line
         baseline = chosen
         if !results.problems.isEmpty {
             // (Q27) not all of it written (a source away, a picture that couldn't be fetched), or (Q30) none: a choice not
-            // written, nor left for the picture already there, is still an edit
+            // written, nor left for the picture already there, is still an edit - with Replace off one there stays,
+            // though deadwax doesn't say so of a choice it couldn't check
             baseline = chosen.filter { (kind: String, _: String) -> Bool in
                 applied.art[kind].map { results.written.contains($0) } == true
                     || results.skipped.contains { $0.hasPrefix("\(kind): ") && $0.hasSuffix(" is already there") }
+                    || (!replace && had[kind] != nil)
             }
         }
         savedReplace = replace

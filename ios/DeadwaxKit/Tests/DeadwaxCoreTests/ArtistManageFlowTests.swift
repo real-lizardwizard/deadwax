@@ -744,41 +744,47 @@ import Testing
         #expect(flow.preview?.sourcesAway == ["Wikidata"] && !flow.earlier, "all of it is offered now")
     }
 
-    /// (Q27) Some of a save written and some not - a kept choice whose source is away can't be checked: both said, and
-    /// what wasn't saved is still an edit. What was already there and left there isn't.
+    /// (Q27) Some of a save written and some not, or (Q30) none of it - a kept choice whose source is away can't be checked,
+    /// a picture can't be fetched: said, and what wasn't saved is still an edit. What was already there and left there isn't.
     @Test func aSaveSaysWhatItDidntWriteBesideWhatItDid() throws {
-        var flow = ArtistImagesFlow(folder: "Ye", mbid: Self.ye, name: "Ye", online: true)
-        flow.looked(try given(flow.look(mbid: Self.ye, name: "Ye")), sources([]))
-        flow.looked(try given(flow.look(mbid: Self.ye, name: "Ye")), sources(["TheAudioDB"], [Self.square, Self.photo]))
-        #expect(!flow.holdsWork)
         let refused = ["the banner chosen couldn't be checked", Self.fanartAway]
-        func answer(_ written: [String], _ problems: [String], skipped: [String] = [],
-                    art: [String: String] = ["thumb": "artist.jpg", "banner": "banner.png"]) -> ArtistImagesApplied {
-            ArtistImagesApplied(artist: "Ye", path: "Ye",
-                                results: ArtistImagesResults(written: written, skipped: skipped, problems: problems), art: art)
-        }
-        var ticket = try given(flow.beginSave()).ticket
-        flow.saveAnswered(ticket, answer(["artist.jpg"], refused))
-        #expect(flow.saved == "Saved artist.jpg. The banner chosen couldn't be checked. \(Self.fanartAway).")
-        #expect(flow.chosen == ["thumb": Self.square, "banner": Self.banner] && flow.holdsWork && flow.canSave)
-        // the banner's own picture left where it is: nothing undone by it
-        ticket = try given(flow.beginSave()).ticket
-        flow.saveAnswered(ticket, answer(["artist.jpg"], ["a note"], skipped: ["banner: banner.png is already there"]))
-        #expect(flow.saved == "Saved artist.jpg. A note." && !flow.holdsWork)
-        // one that couldn't be fetched beside one that was, every source there: the same - (Q29) deadwax says it in `skipped`
-        // too, as nothing to write - and (Q30) with nothing else written; all of it written, or in place: no edit left
-        for (written, problems, skipped, said, work) in [
-            (["artist.jpg"], ["the banner could not be fetched"], ["logo: logo.png is already there", "banner: nothing to write"],
+        let thumb = ["thumb": "artist.jpg"], banner = ["banner": "banner.png"]
+        let unfetched = "the thumb could not be fetched", full = "could not save artist.jpg: [Errno 28] No space left on device"
+        let bannerThere = "banner: banner.png is already there"
+        // Replace, the folder's pictures before and after, what deadwax answers, what is said, and whether an edit is left
+        for (replace, had, art, written, problems, skipped, said, work) in [
+            // the banner's source away
+            (false, [:], thumb, ["artist.jpg"], refused, [],
+             "Saved artist.jpg. The banner chosen couldn't be checked. \(Self.fanartAway).", true),
+            (true, Self.both, Self.both, ["artist.jpg"], refused, [],
+             "Saved artist.jpg. The banner chosen couldn't be checked. \(Self.fanartAway).", true),
+            // ...and with Replace off, over the picture it has: deadwax says only that it couldn't be checked
+            (false, banner, Self.both, ["artist.jpg"], refused, [],
+             "Saved artist.jpg. The banner chosen couldn't be checked. \(Self.fanartAway).", false),
+            (false, Self.both, Self.both, [], refused, ["thumb: artist.jpg is already there"], refused[0], false),
+            // (Q29) one that couldn't be fetched is in `skipped` too, as nothing to write
+            (false, [:], thumb, ["artist.jpg"], ["the banner could not be fetched"], ["banner: nothing to write"],
              "Saved artist.jpg. The banner could not be fetched.", true),
-            (["artist.jpg", "banner.png"], [], [], "Saved artist.jpg, banner.png.", false),
-            ([], ["the thumb could not be fetched"], ["thumb: nothing to write"], "the thumb could not be fetched", true),
-            ([], ["the thumb could not be fetched"], ["banner: banner.png is already there", "thumb: nothing to write"],
-             "the thumb could not be fetched", true),
-            ([], ["a note"], ["thumb: artist.jpg is already there", "banner: banner.png is already there"], "a note", false),
-        ] as [([String], [String], [String], String, Bool)] {
-            ticket = try given(flow.beginSave()).ticket
-            flow.saveAnswered(ticket, answer(written, problems, skipped: skipped))
-            #expect(flow.saved == said && flow.holdsWork == work, "\(said)")
+            (false, [:], [:], [], [unfetched, "the banner could not be fetched"],
+             ["thumb: nothing to write", "banner: nothing to write"], unfetched, true),
+            (false, banner, banner, [], [unfetched], [bannerThere, "thumb: nothing to write"], unfetched, true),
+            // a full disk leaves a file it couldn't finish
+            (false, banner, Self.both, [], [full], [bannerThere], full, true),
+            // all of it written, or in place: no edit left
+            (false, [:], Self.both, ["artist.jpg", "banner.png"], [], [], "Saved artist.jpg, banner.png.", false),
+            (false, Self.both, Self.both, [], [], ["thumb: artist.jpg is already there", bannerThere],
+             "Nothing needed writing.", false),
+        ] as [(Bool, [String: String], [String: String], [String], [String], [String], String, Bool)] {
+            var flow = ArtistImagesFlow(folder: "Ye", mbid: Self.ye, name: "Ye", online: true)
+            flow.looked(try given(flow.look(mbid: Self.ye, name: "Ye")), sources([], [Self.square, Self.banner], art: had))
+            #expect(flow.chosen == ["thumb": Self.square, "banner": Self.banner] && !flow.holdsWork)
+            flow.replace = replace
+            let ticket = try given(flow.beginSave()).ticket
+            flow.saveAnswered(ticket, ArtistImagesApplied(
+                artist: "Ye", path: "Ye", results: ArtistImagesResults(written: written, skipped: skipped, problems: problems),
+                art: art))
+            #expect(flow.saved == said && flow.holdsWork == work && flow.canSave, "\(had) \(said)")
+            #expect(flow.chosen == ["thumb": Self.square, "banner": Self.banner])
         }
     }
 

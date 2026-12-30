@@ -378,6 +378,22 @@ def test_a_save_with_one_source_away_writes_what_it_can_and_says_the_rest(env, m
     results = answer.json()["results"]
     assert results["written"] == [art["thumb"]] and results["skipped"] == ["banner: nothing to write"]
     assert results["problems"] == ["the banner could not be fetched"]
+    # (Q30) ...and with nothing else to write: a 200 all the same, nothing in `written`
+    (env.root / OLD / "banner.jpg").unlink()
+    answer = env.client.post("/deadwax/library/artist/images/apply",
+                             json={**body, "replace": False, "choices": {"thumb": THUMB, "banner": BANNER}})
+    assert answer.status_code == 200 and answer.json()["art"] == {"thumb": art["thumb"]}
+    assert answer.json()["results"] == {
+        "mode": "apply", "dry_run": False, "written": [], "problems": ["the banner could not be fetched"],
+        "skipped": [f"thumb: {art['thumb']} is already there", "banner: nothing to write"]}
+    # with its source away too, a choice over a picture that is there is only refused: nothing says it was left there
+    monkeypatch.setattr(route.artist_images_client, "_client",
+                        httpx.AsyncClient(transport=httpx.MockTransport(audiodb_away), follow_redirects=True))
+    choices = {"thumb": "https://r2.theaudiodb.com/thumb.jpg", "banner": BANNER}
+    answer = env.client.post("/deadwax/library/artist/images/apply", json={**body, "replace": False, "choices": choices})
+    assert answer.status_code == 200 and answer.json()["art"]["thumb"] == art["thumb"]
+    assert answer.json()["results"]["skipped"] == []
+    assert answer.json()["results"]["problems"][0] == "the thumb chosen couldn't be checked"
     saved = " ".join(swift_function("ArtistManageFlow.swift", "saveAnswered").split())
     assert r'skipped.contains { $0.hasPrefix("\(kind): ") && $0.hasSuffix(" is already there") }' in saved
 
