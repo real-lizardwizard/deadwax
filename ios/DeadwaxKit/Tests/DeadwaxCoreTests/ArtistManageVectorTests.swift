@@ -198,6 +198,9 @@ import Testing
             #expect(ArtistManage.savedLine(written: each.written, problems: each.problems) == each.line)
             #expect(ArtistImagesResults(written: each.written, problems: each.problems).line == each.line)
         }
+        // (Q29) the web's sim's own cases (3.0.27): fanart.tv keeps its case, and a blank problem says nothing
+        #expect(ArtistManage.savedLine(written: ["artist.jpg"], problems: ["the banner chosen couldn't be checked", " ", "fanart.tv is away"])
+                == "Saved artist.jpg. The banner chosen couldn't be checked. fanart.tv is away.")
         for each in fixture.matches {
             #expect(ArtistManage.matchLine(each.match) == each.line, "\(each.match)")
         }

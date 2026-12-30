@@ -194,10 +194,13 @@ public enum ArtistManage {
         return []
     }
 
-    /// `savedLine(results)`: the files written, else the first problem, else that nothing needed writing.
+    /// `savedLine(results)`: the files written, and (the web's 3.0.27) what wasn't beside them, each as a sentence - else
+    /// the first problem, else that nothing needed writing.
     public static func savedLine(written: [String], problems: [String]) -> String {
-        if !written.isEmpty { return "Saved \(written.joined(separator: ", "))." }
-        return problems.first ?? "Nothing needed writing."
+        if written.isEmpty { return problems.first ?? "Nothing needed writing." }
+        let unwritten = problems.filter { !WebText.trim($0).isEmpty }
+            .map { ErrorWords.asSentence($0, keeping: ["fanart.tv"]) }
+        return (["Saved \(written.joined(separator: ", "))."] + unwritten).joined(separator: " ")
     }
 
     /// `matchLine(match)`: a MusicBrainz artist found by a search, in a line - the name they matched as, who they are.

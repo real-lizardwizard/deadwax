@@ -264,10 +264,8 @@ public struct ArtistImagesFlow: Sendable, Equatable {
         saved = results.line
         baseline = chosen
         if !results.written.isEmpty, !results.problems.isEmpty {
-            // (Q27) some written, some not (a choice whose source is away can't be checked): both said, and a choice not
-            // written, nor left for the picture already there, is still an edit
-            saved = ([results.line] + results.problems.map { ErrorWords.asSentence($0, keeping: ["fanart.tv"]) })
-                .joined(separator: " ")
+            // (Q27) some written, some not (a choice whose source is away can't be checked): a choice not written, nor
+            // left for the picture already there, is still an edit
             baseline = chosen.filter { (kind: String, _: String) -> Bool in
                 applied.art[kind].map { results.written.contains($0) } == true
                     || results.skipped.contains { $0.hasPrefix("\(kind): ") }
