@@ -278,6 +278,10 @@ def test_back_in_reach_the_search_and_the_pressing_are_asked_again():
     assert "flow.searchesOnReturn(atOnce: Retag.searchesAtOnce(album))" in back
     assert "Retag.currentToLoad(candidates, album: album, selectedId: selectedId," in back
     assert "await load(current, seed: false)" in back
+    # (Q28) an Apply no connection was made for: its line, which hides what Apply would change, goes once deadwax is back
+    for page in (retag, code(EDIT / "TagsModel.swift")):
+        assert "unsent = RequestOverlays.neverMade(error) ? applyError : nil" in page
+        assert "if applyError == unsent { applyError = nil }" in block(page, page.index("{", page.index("func cameBack()")))
 
 
 def test_each_part_of_the_root_is_its_permissions():

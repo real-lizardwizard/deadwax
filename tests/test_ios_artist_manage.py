@@ -491,7 +491,9 @@ def test_the_writes_are_held_and_said_as_maybe_finished():
     assert 'BackgroundHold(named: "Move albums")' in models
     assert models.count("AccessibilityNotification.Announcement(EditWords.mayHaveFinished).post()") == 1
     # what moved, and why the rest didn't: a refusal is heard, not only drawn (Outcome.said)
-    assert 'Announcement(again ? EditWords.mayHaveFinished : flow.outcome?.said ?? "").post()' in models
+    assert 'Announcement(again ? EditWords.mayHaveFinished : flow.outcome?.said ?? flow.notStarted ?? "").post()' in models
+    # (Q28) nothing moved and no connection made: not over - why is said under Move, offered again
+    assert 'if applied.isEmpty, RequestOverlays.neverMade(error) { flow.moveNotStarted(words: stopped?.words ?? "") }' in models
     # nothing after a write touches the pages past a sign-out
     assert models.count("guard samePerson else { return }") >= 3
     view = (APP / "Artist" / "ArtistView.swift").read_text(encoding="utf-8")

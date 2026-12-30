@@ -37,6 +37,7 @@ final class TagsModel {
     /// What the last apply did ("Saved 3 files."), and what it couldn't do.
     private(set) var applied: String?
     private(set) var applyError: String?
+    @ObservationIgnored private var unsent: String?
     /// Saved, and the fields given back to the files - which are being read again (review, 16 Nov): until that read
     /// lands the fields aren't drawn (they would show what the files said before), only "Saved…" and "Reading the
     /// files…" - or, the read failed, its failure with Look again.
@@ -280,6 +281,7 @@ final class TagsModel {
         case .failure(let error):
             outcome = RetagFlow.outcome(of: error)
             applyError = EditWords.writeFailure(error, failed: TagEditWords.applyFailed, admin: admin)
+            unsent = RequestOverlays.neverMade(error) ? applyError : nil
             plan = nil
         }
         flow.applyEnded(outcome)
@@ -299,6 +301,7 @@ final class TagsModel {
     /// Back in reach: nothing offered until the files are read again (EditAlbumModel reads the folder, and albumRead
     /// reads them).
     func cameBack() {
+        if applyError == unsent { applyError = nil }
         flow.cameBack()
     }
 

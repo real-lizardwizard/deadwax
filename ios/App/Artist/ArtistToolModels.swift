@@ -314,13 +314,15 @@ final class ArtistMoveModel {
                 let outcome = APIFailure.isCancellation(error) ? RetagFlow.Outcome.unanswered
                     : RetagFlow.outcome(of: error)
                 stopped = (outcome, EditWords.writeFailure(error, failed: ArtistManageWords.moveFailed, admin: admin))
+                // (Q28) nothing moved, and this one never sent: Move offered again
+                if applied.isEmpty, RequestOverlays.neverMade(error) { flow.moveNotStarted(words: stopped?.words ?? "") }
                 break
             }
         }
         let again = flow.moveEnded(applied: applied, stopped: stopped)
         // a move carries the pictures along into their folder now: drawn again wherever they are
         if flow.wrote > before { ArtistFolderVersions.shared.wrote(client, path: toFolder) }
-        AccessibilityNotification.Announcement(again ? EditWords.mayHaveFinished : flow.outcome?.said ?? "").post()
+        AccessibilityNotification.Announcement(again ? EditWords.mayHaveFinished : flow.outcome?.said ?? flow.notStarted ?? "").post()
         guard samePerson else { return }
         if flow.wrote > before { onMoved?() }
         // (slice 6) a write anywhere in managing, or one that may have been: Needs a look's count asked again

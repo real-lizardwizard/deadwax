@@ -50,6 +50,8 @@ final class RetagModel {
     @ObservationIgnored let admin: Bool
     @ObservationIgnored private var previewTask: Task<Void, Never>?
     @ObservationIgnored private var started = false
+    /// (Q28) The apply's error when no connection was made for it: gone once deadwax is back.
+    @ObservationIgnored private var unsent: String?
 
     init(album: ScanAlbum, online: Bool, admin: Bool, client: DeadwaxClient?) {
         self.album = album
@@ -256,6 +258,7 @@ final class RetagModel {
             // here when it sent some, and the folder read again
             outcome = RetagFlow.outcome(of: error)
             applyError = EditWords.writeFailure(error, failed: RetagWords.applyFailed, admin: admin)
+            unsent = RequestOverlays.neverMade(error) ? applyError : nil
         }
         flow.applyEnded(outcome)
         if outcome == .refused { schedulePreview() }
@@ -317,6 +320,7 @@ final class RetagModel {
     /// (EditAlbumModel reads it and calls albumRead); a search that failed or never finished searched again
     /// (RetagFlow.searchesOnReturn) - else the tagged pressing's tracklist loaded if it never came (Retag.currentToLoad).
     func cameBack() {
+        if applyError == unsent { applyError = nil }
         flow.cameBack()
         if flow.searchesOnReturn(atOnce: Retag.searchesAtOnce(album)) {
             Task { await search() }

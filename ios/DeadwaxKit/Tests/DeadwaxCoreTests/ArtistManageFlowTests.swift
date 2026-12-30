@@ -1146,6 +1146,15 @@ import Testing
         #expect(!flow.applying && flow.notStarted == ArtistManageWords.sizesFailed && flow.canMove && flow.wrote == 0)
         _ = try given(flow.beginMove())
         #expect(flow.notStarted == nil)
+        // (Q28) nor once deadwax is back; and the Move's end, told after it, changes nothing
+        flow.moveNotStarted(words: "Can't connect to deadwax.")
+        let looks = flow.moveEnded(applied: [], stopped: (.refused, "Can't connect to deadwax."))
+        #expect(!looks && flow.outcome == nil && flow.canMove && flow.notStarted == "Can't connect to deadwax.")
+        flow.wentAway()
+        let back = flow.cameBack()
+        #expect(back && flow.notStarted == nil && !flow.canMove)
+        flow.previewed(try given(flow.preview()).ticket, plans)
+        #expect(flow.canMove)
     }
 
     @Test func theMenuOffersEachToolByItsOwnPermission() {

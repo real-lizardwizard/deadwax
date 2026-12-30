@@ -626,6 +626,7 @@ public struct ArtistRefileFlow: Sendable, Equatable {
     /// deadwax is back: true - preview again before Move comes back (never while one is under way: its answer decides).
     public mutating func cameBack() -> Bool {
         online = true
+        notStarted = nil
         guard !applying, outcome == nil else { return false }
         needsRead = true
         return true
