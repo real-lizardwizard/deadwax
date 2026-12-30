@@ -765,14 +765,16 @@ import Testing
         ticket = try given(flow.beginSave()).ticket
         flow.saveAnswered(ticket, answer(["artist.jpg"], ["a note"], skipped: ["banner: banner.png is already there"]))
         #expect(flow.saved == "Saved artist.jpg. A note." && !flow.holdsWork)
-        // one that couldn't be fetched beside one that was, every source there: the same; all of it written, or none: as before
-        for (written, problems, said, work) in [
-            (["artist.jpg"], ["the banner could not be fetched"], "Saved artist.jpg. The banner could not be fetched.", true),
-            (["artist.jpg", "banner.png"], [], "Saved artist.jpg, banner.png.", false),
-            ([], ["the thumb could not be fetched"], "the thumb could not be fetched", false),
-        ] as [([String], [String], String, Bool)] {
+        // one that couldn't be fetched beside one that was, every source there: the same - (Q29) deadwax says it in `skipped`
+        // too, as nothing to write; all of it written, or none: as before
+        for (written, problems, skipped, said, work) in [
+            (["artist.jpg"], ["the banner could not be fetched"], ["logo: logo.png is already there", "banner: nothing to write"],
+             "Saved artist.jpg. The banner could not be fetched.", true),
+            (["artist.jpg", "banner.png"], [], [], "Saved artist.jpg, banner.png.", false),
+            ([], ["the thumb could not be fetched"], ["thumb: nothing to write"], "the thumb could not be fetched", false),
+        ] as [([String], [String], [String], String, Bool)] {
             ticket = try given(flow.beginSave()).ticket
-            flow.saveAnswered(ticket, answer(written, problems))
+            flow.saveAnswered(ticket, answer(written, problems, skipped: skipped))
             #expect(flow.saved == said && flow.holdsWork == work, "\(said)")
         }
     }

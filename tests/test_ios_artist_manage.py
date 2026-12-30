@@ -367,6 +367,20 @@ def test_a_save_with_one_source_away_writes_what_it_can_and_says_the_rest(env, m
                                                                           "choices": {"thumb": THUMB, "banner": BANNER}})
     assert answer.json()["results"]["skipped"] == [f"thumb: {art['thumb']} is already there"]
 
+    # (Q29) one offered but not fetched is in `skipped` too, as nothing to write: only the sentence above is a picture there
+    def banner_gone(request):
+        return httpx.Response(404) if str(request.url) == BANNER else fanarttv(request)
+
+    monkeypatch.setattr(route.artist_images_client, "_client",
+                        httpx.AsyncClient(transport=httpx.MockTransport(banner_gone), follow_redirects=True))
+    answer = env.client.post("/deadwax/library/artist/images/apply",
+                             json={**body, "choices": {"thumb": THUMB, "banner": BANNER}})
+    results = answer.json()["results"]
+    assert results["written"] == [art["thumb"]] and results["skipped"] == ["banner: nothing to write"]
+    assert results["problems"] == ["the banner could not be fetched"]
+    saved = " ".join(swift_function("ArtistManageFlow.swift", "saveAnswered").split())
+    assert r'skipped.contains { $0.hasPrefix("\(kind): ") && $0.hasSuffix(" is already there") }' in saved
+
 
 # ---------------------------------------------------------------------------- how long it waits
 

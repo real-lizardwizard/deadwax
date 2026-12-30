@@ -268,7 +268,7 @@ public struct ArtistImagesFlow: Sendable, Equatable {
             // left for the picture already there, is still an edit
             baseline = chosen.filter { (kind: String, _: String) -> Bool in
                 applied.art[kind].map { results.written.contains($0) } == true
-                    || results.skipped.contains { $0.hasPrefix("\(kind): ") }
+                    || results.skipped.contains { $0.hasPrefix("\(kind): ") && $0.hasSuffix(" is already there") }
             }
         }
         savedReplace = replace
