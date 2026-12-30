@@ -197,6 +197,14 @@ extension APIFailure {
         return codes.contains(code)
     }
 
+    /// (Q28) What a request that failed with `code` is thrown as: a write that ran out of time with no request begun on any
+    /// connection (`starts`, each transaction's requestStartDate) never left the device - the VPN off, say - so it couldn't
+    /// connect. With no metrics (nil) that isn't known, and a read has nothing to have done: each as it came.
+    public static func thrown(_ code: URLError.Code, method: String, starts: [Date?]?) -> URLError.Code {
+        guard code == .timedOut, method != "GET", let starts, starts.allSatisfy({ $0 == nil }) else { return code }
+        return .cannotConnectToHost
+    }
+
     /// A URL's route under /deadwax, percent-encoded as sent, with its query.
     public static func route(of url: URL) -> String {
         let parts = URLComponents(url: url, resolvingAgainstBaseURL: false)

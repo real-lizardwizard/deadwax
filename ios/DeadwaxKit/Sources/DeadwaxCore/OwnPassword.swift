@@ -189,7 +189,7 @@ public enum OwnPassword {
     }
 
     /// A failure as what it means (RetagFlow.outcome's rule, with the 401 and the 5xx's words of its own): a 4xx is a
-    /// refusal, nothing changed; a 401 the session ended; a 5xx with deadwax's words, those words; anything else may
+    /// refusal, nothing changed, as is (Q28) a connection never made; a 401 the session ended; a 5xx with deadwax's words, those words; anything else may
     /// have changed it.
     public static func outcome(of error: any Error, admin: Bool) -> Outcome {
         if APIFailure.isCancellation(error) { return .cancelled }
@@ -202,6 +202,7 @@ public enum OwnPassword {
                 return .failed(words: said(error, admin: admin), fix: fixWords(answer.fix))
             }
         }
+        if RequestOverlays.neverMade(error) { return .refused(words: said(error, admin: admin), kind: nil, fix: nil) }
         return .unknown(words: unknownWords(error, admin: admin))
     }
 

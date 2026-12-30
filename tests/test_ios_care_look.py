@@ -659,7 +659,8 @@ def test_deadwax_out_of_reach_lets_the_album_out_go_and_a_heartbeat_hears_it_go(
     send = flat(body(code(APP / "URLSessionTransport.swift"),
                      "func send(_ request: HTTPRequest) async throws -> HTTPResponse {"))
     assert send.count("heard(") == 3 and not re.search(r"catch\s*\{", send)
-    assert ("} catch let error as URLError where error.code != .cancelled { heard(false) throw error } catch let error "
+    assert ("} catch let error as URLError where error.code != .cancelled { heard(false) throw URLError(APIFailure.thrown("
+            "error.code, method: request.method, starts: begun.dates), userInfo: error.userInfo) } catch let error "
             "as HTTPTooLarge { heard(true) throw error } if answered { heard(true) }") in send
     # Core's steps for a cancellation: a Get's may have written (unanswered), the check's let go - not counted, and the
     # run ends (out of reach, or the stop already waiting)

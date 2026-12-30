@@ -75,8 +75,15 @@ def test_no_session_stores_anything_and_covers_have_their_own_connections():
             } else if CoverDisk.takes(request), let cache = Self.coverCache {
                 (data, response, answered) = try await cover(request, sent: sent, cache: cache, timeout: timeout)
             } else {
-                (data, response) = try await session(waiting: timeout).data(for: sent)
+                (data, response) = try await session(waiting: timeout).data(for: sent, delegate: begun)
             }""") in send
+    # (Q28) a write that never left is thrown as couldn't connect (Core's APIFailure.thrown), by its own metrics alone: a
+    # capped read and a cover have none, and are thrown as they came
+    assert send.count("begun") == 3 and flat("""
+            heard(false)
+            throw URLError(APIFailure.thrown(error.code, method: request.method, starts: begun.dates), userInfo: error.userInfo)
+        """) in send
+    assert "kept = metrics.transactionMetrics.map(\\.requestStartDate)" in transport
     # a cover the disk answered without asking never says deadwax answered
     assert "if answered { heard(true) }" in send and send.count("heard(true)") == 2
     # the event log's stream keeps its own session

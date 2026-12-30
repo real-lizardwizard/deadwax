@@ -145,7 +145,7 @@ private struct OwnPictureQuestion: View {
                         }
                     }
                     .buttonStyle(DWButtonStyle(kind: .pri, size: .large, fills: true))
-                    .disabled(sending || model.pictureRefused != nil || !model.canGet)
+                    .disabled(sending || model.pictureOff || !model.canGet)
                 }
             }
             .font(Platform.mac ? Typeface.Look.text(.field) : Typeface.Phone.text(.small))

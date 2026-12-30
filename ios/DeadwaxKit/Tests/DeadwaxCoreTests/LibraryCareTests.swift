@@ -396,6 +396,24 @@ import Testing
         }
     }
 
+    /// (Q28) A Get no connection was made for: the album counted as failed, and no word that deadwax may
+    /// have written it.
+    @Test func aGetThatWasNeverSentIsFailedAndNoMaybe() {
+        let never = APIFailure.offline(.init(server: Self.server, method: "POST", path: "/library/art/fetch",
+                                             reason: "could not connect", device: .iPhone))
+        for kind in [BulkTargets.Kind.covers, .disc, .lyrics] {
+            let failed = kind == .lyrics ? 10 : 1
+            #expect(BulkTargets.step(kind, Self.five[0], failure: never) == .answered(.init(failed: failed)), "\(kind)")
+            var runs = Self.ready()
+            _ = runs.start(kind, Self.five, allowed: true, online: true)
+            guard case .album(let album) = runs.next(allowed: true, online: true) else { Issue.record("an album"); return }
+            runs.reach(false)
+            _ = runs.finished(BulkTargets.step(kind, album, failure: never))
+            let over = runs.next(allowed: true, online: true)
+            #expect(over == .ended(kind) && !runs.result(kind).contains(LibraryCare.mayHaveGot(kind)), "\(kind)")
+        }
+    }
+
     /// (Q19) The Cover Art Archive away is an answer: deadwax's 502, in its own words, before it writes anything - failed,
     /// nothing told and nothing said of an album that didn't answer. A proxy's 502 has no words of deadwax's.
     @Test func theArchiveAwayIsAnAnswer() {

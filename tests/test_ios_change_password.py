@@ -413,7 +413,12 @@ def test_every_session_the_app_makes_follows_a_redirect_only_within_the_address_
     transport = made["URLSessionTransport.swift"][0]
     # every route's sessions and the event log's stream, the rule's own class; and the capped read's delegate
     assert transport.count("delegate: SameOriginRedirects.shared") == 2
-    assert "final class SameOriginRedirects: NSObject, URLSessionTaskDelegate" in transport
+    assert "class SameOriginRedirects: NSObject, URLSessionTaskDelegate" in transport
+    # (Q28) a request's own delegate, whose rule comes with the class: nothing of its own said of a redirect
+    starts = transport[transport.index("private final class RequestStarts: SameOriginRedirects,"):]
+    starts = starts[:starts.index("private final class CappedRead")]
+    assert "willPerformHTTPRedirection" not in starts and starts.count("func urlSession(") == 1
+    assert transport.count("delegate: begun") == 1
     assert transport.count(FOLLOWS) == 2
     assert "delegate: SameOriginRedirects.shared" in made["Reachability.swift"][0]
     # Core's rule: the same scheme, host and port, each URL's own port where it names none

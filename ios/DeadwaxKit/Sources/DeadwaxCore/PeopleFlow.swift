@@ -783,7 +783,7 @@ public struct PeopleAfter: Sendable, Equatable {
 
 extension People {
     /// A write's failure as what it means (RetagFlow.outcome's rule, with the 401 and People's 403 of its own): a 4xx is
-    /// a refusal, nothing changed; a 401 the session ended; a 5xx with deadwax's words, those words; anything else may
+    /// a refusal, nothing changed, as is (Q28) a connection never made; a 401 the session ended; a 5xx with deadwax's words, those words; anything else may
     /// have gone through.
     public static func outcome(of error: any Error, failed: String, admin: Bool) -> PeopleOutcome {
         if APIFailure.isCancellation(error) { return .cancelled }
@@ -800,6 +800,9 @@ extension People {
                 return .failed(words: onPhone(refusalWords(error, failed: failed, admin: admin)), kind: kind,
                                fix: onPhone(given(answer.fix)))
             }
+        }
+        if RequestOverlays.neverMade(error) {
+            return .refused(words: refusalWords(error, failed: failed, admin: admin), kind: nil, fix: nil, askMe: false)
         }
         return .unknown(words: unknownWords(error, admin: admin))
     }

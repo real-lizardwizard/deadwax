@@ -959,6 +959,17 @@ import Testing
                 "VoiceOver hears why it stopped, not only what moved")
         #expect(flow.wrote == 1)
 
+        // (Q28) one never sent stops it the same way: what had moved, and why it stopped - no maybe, nothing looked for
+        let never = APIFailure.offline(.init(server: ServerAddress(base: URL(string: "http://deadwax.test:8080")!), method: "POST",
+                                             path: "/library/artist/refile/apply", reason: "could not connect", device: .iPhone))
+        var unsent = ArtistRefileFlow(ask, online: true)
+        unsent.previewed(try given(unsent.preview()).ticket, plans)
+        _ = try given(unsent.beginMove())
+        let looks = unsent.moveEnded(applied: [first], stopped: (RetagFlow.outcome(of: never), EditWords.writeFailure(
+            never, failed: ArtistManageWords.moveFailed, admin: false)))
+        #expect(!looks && !unsent.mayHaveFinished && unsent.wrote == 1)
+        #expect(unsent.outcome?.said == "Moved 1 album into Ye/.\nCan't connect to deadwax. Check your connection, then try again.")
+
         var lost = ArtistRefileFlow(ask, online: true)
         lost.previewed(try given(lost.preview()).ticket, plans)
         _ = try given(lost.beginMove())

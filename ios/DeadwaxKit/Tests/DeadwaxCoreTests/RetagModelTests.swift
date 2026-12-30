@@ -145,9 +145,17 @@ import Testing
         var flow = Self.previewed()
         #expect(Self.take(&flow) { $0.beginApply(Self.plan) })
         let server = try ServerAddress.parse("192.168.3.20:8090").get()
-        let none = APIFailure.NoAnswer(server: server, method: "POST", path: "/library/retag/apply", reason: "The request timed out.", device: .iPhone)
+        var none = APIFailure.NoAnswer(server: server, method: "POST", path: "/library/retag/apply", reason: "The request timed out.", device: .iPhone)
         #expect(RetagFlow.outcome(of: APIFailure.timeout(none)) == .unanswered)
+        // (Q28) a connection never made: nothing was sent, so nothing was written - one lost on the way may have been
+        let never = APIFailure.offline(none)
+        #expect(RetagFlow.outcome(of: never) == .refused && ArtistImagesFlow.outcome(of: never) == .refused)
+        #expect(EditWords.writeFailure(never, failed: RetagWords.applyFailed, admin: false)
+                == "Can't connect to deadwax. Check your connection, then try again.")
+        #expect(EditWords.writeFailure(never, failed: RetagWords.applyFailed, admin: true)?.hasSuffix(" (The request timed out.)") == true)
+        none.lost = true
         #expect(RetagFlow.outcome(of: APIFailure.offline(none)) == .unanswered)
+        #expect(EditWords.writeFailure(APIFailure.offline(none), failed: RetagWords.applyFailed, admin: false) == nil)
         #expect(RetagFlow.outcome(of: APIFailure.other("lost")) == .unanswered)
         #expect(RetagFlow.outcome(of: URLError(.networkConnectionLost)) == .unanswered)
         let refused = APIFailure.answered(.init(status: 400, method: "POST", path: "/library/retag/apply",

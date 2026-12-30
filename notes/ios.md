@@ -47894,3 +47894,19 @@ App Design's queue, Q27 (deadwax-plans/q27-start-note.md): Q24-8, 9 and 10. Jame
 **Accepted**: while one source is away, a picture another source has since removed is still offered; a Save says it couldn't be checked. A Commons photo can be listed twice in Use Another Picture when Commons doesn't say its width in one of the looks (the address carries the width). After a look that really found nothing, pictures found later start from the best of each, a slot emptied before it among them. A name that really finds nobody the second time lands on the search with the choices gone (Q27-10).
 
 **NOT verified**: seen nowhere.
+
+## A change that never left the phone (29 Dec)
+
+App Design's queue, Q28 (deadwax-plans/q28-trace.md, with its rulings). James didn't ask for it by name. The iPhone's and the Mac's code; no Apple TV screen writes through it.
+
+**A write no connection was made for says "Can't connect to deadwax. Check your connection, then try again.", and nothing was written.** It said "deadwax may have finished this - looking again", as one deadwax took and never answered does: `RetagFlow.outcome` called every failure but a 4xx unanswered.
+
+- **One rule**: `RequestOverlays.neverMade`, beside `unanswered` - `.offline`, and not one lost on the way. `RetagFlow.outcome` answers `.refused` for it, so every write through it takes it and none needed a fourth case: the form is kept, the reason said, nothing looked for. `.other` (a TLS failure, an answer that couldn't be read) stays maybe finished. People's writes and Change password have rules of their own and take it too; a playlist's picture already had it, written out by hand.
+- **With the VPN off it is a timeout** on a network where nothing answers for deadwax's address: `-1001` after the whole wait, the same code as a deadwax that took the write and never answered. The task's metrics tell them apart: no transaction has a `requestStartDate`. `APIFailure.thrown` is that rule, pure; `URLSessionTransport.send` throws `cannotConnectToHost` for it. Measured on the Mac with a throwaway program: a server stopped (-1004), a name not found (-1003), an address that never answers (-1001, 0 bytes sent), a server that took it and never answered (-1001, 286 bytes), one that dropped it (-1005).
+- **Not a GET**, which has nothing to have done, and says "That took too long." as before. A POST that only reads (a preview, a search) or signs in takes it too, and says it can't connect.
+- **Only `send`'s ordinary path** has the metrics: a capped read, a cover and a download are thrown as they came. The request's delegate (`RequestStarts`) is a `SameOriginRedirects`, so a redirect elsewhere is still refused for it.
+- **Your own picture as the cover**: any other refusal turns Replace off; after this one it can be pressed again, with the picture still there.
+
+**Accepted**: a write sent on a connection kept open from before the VPN went off did leave the app, so it stays maybe finished. People's idle check counts such a failure as deadwax having answered, as it does any refusal, so a run-out unlock can be noticed that much later; the next ask says it.
+
+**NOT verified**: seen nowhere, and not measured on an iPhone. Check 1642.

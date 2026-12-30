@@ -268,6 +268,12 @@ struct PlaylistFlowTests {
             tries.failed("Late night", Self.answered(status))
             #expect(!tries.asksFirst("Late night"), "\(status): nothing was made")
         }
+        // (Q28) nor by one never sent
+        var unsent = PlaylistTries(before: [])
+        unsent.failed("Late night", APIFailure.offline(.init(server: ServerAddress(base: URL(string: "http://deadwax.test:8080")!),
+                                                             method: "POST", path: "/navidrome/playlists",
+                                                             reason: "could not connect", device: .iPhone)))
+        #expect(!unsent.asksFirst("Late night"))
         // Navidrome not answering deadwax, and an answer the app couldn't read, may have made one
         for error in [Self.answered(500), Self.answered(502), Self.answered(504), .other("not a playlist"), Self.gone] {
             var tries = PlaylistTries(before: [])

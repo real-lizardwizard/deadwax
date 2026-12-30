@@ -335,6 +335,12 @@ import Testing
         lost.failed(APIFailure.answered(.init(status: 502, method: "POST", path: "/x", detail: "the Cover Art Archive couldn't be reached - try again")), admin: false)
         #expect(lost.state == .unanswered && lost.wrote && GetResults.label(.cover, lost, trackCount: 1) == "Try again")
         #expect(lost.said?.hasPrefix("The Cover Art Archive couldn't be reached - try again.") == true, "the route's words")
+        // (Q28) never sent: the same words, nothing written, nothing read again
+        var never = GetRun(kind: .cover, path: "A")
+        never.failed(APIFailure.offline(.init(server: ServerAddress(base: URL(string: "http://deadwax.test:8080")!), method: "POST",
+                                              path: "/x", reason: "could not connect", device: .iPhone)), admin: false)
+        #expect(never.state == .failed && !never.wrote && GetResults.label(.cover, never, trackCount: 1) == "Try again")
+        #expect(never.said == "Can't connect to deadwax. Check your connection.")
         var none = GetRun(kind: .disc, path: "A")
         none.failed(missing, admin: false)
         #expect(none.state == .none && !none.wrote)

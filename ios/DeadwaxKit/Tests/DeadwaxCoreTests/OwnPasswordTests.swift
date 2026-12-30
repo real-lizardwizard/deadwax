@@ -122,7 +122,11 @@ import Testing
             Issue.record("a proxy's 502 may have changed it")
         }
         let server = try ServerAddress.parse("192.168.3.20:8090").get()
-        let none = APIFailure.NoAnswer(server: server, method: "POST", path: "/me/password", reason: "The network connection was lost.", device: .iPhone)
+        var none = APIFailure.NoAnswer(server: server, method: "POST", path: "/me/password", reason: "The network connection was lost.", device: .iPhone)
+        // (Q28) no connection made: nothing sent, so nothing changed - the form kept, as after any refusal
+        #expect(OwnPassword.outcome(of: APIFailure.offline(none), admin: false)
+                == .refused(words: "Can't connect to deadwax. Check your connection, then try again.", kind: nil, fix: nil))
+        none.lost = true
         #expect(OwnPassword.outcome(of: APIFailure.offline(none), admin: false) == .unknown(words: OwnPassword.unknownLine))
         #expect(OwnPassword.outcome(of: APIFailure.timeout(none), admin: true)
                 == .unknown(words: OwnPassword.unknownLine + " (The network connection was lost.)"))
@@ -440,9 +444,15 @@ import Testing
                 == .signedOut(reason: "Your session has ended. Sign in again."))
         // the hook told, with the session it went out under - as every route's 401
         #expect(heard.all.count == 1 && heard.all.first?.1 == "s.old")
-        transport.goAway()
-        #expect(await deadwax.changeOwnPassword(Self.body, admin: false) == .unknown(words: OwnPassword.unknownLine))
+        for code in [URLError.Code.timedOut, .networkConnectionLost] {
+            transport.fail(code)
+            #expect(await deadwax.changeOwnPassword(Self.body, admin: false) == .unknown(words: OwnPassword.unknownLine))
+        }
+        // (Q28) never sent: nothing changed
+        transport.fail(.cannotConnectToHost)
+        #expect(await deadwax.changeOwnPassword(Self.body, admin: false)
+                == .refused(words: "Can't connect to deadwax. Check your connection, then try again.", kind: nil, fix: nil))
         // never asked again by itself: one request each
-        #expect(transport.sent.count == 3)
+        #expect(transport.sent.count == 5)
     }
 }

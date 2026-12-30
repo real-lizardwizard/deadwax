@@ -231,6 +231,12 @@ extension RequestOverlays {
         return ErrorWords.kind(of: error) == .timeout || (error as? URLError)?.code == .networkConnectionLost
     }
 
+    /// (Q28) A connection never made: nothing was sent, so nothing was done - said as can't connect, never as maybe done.
+    public static func neverMade(_ error: any Error) -> Bool {
+        if case .offline(let none)? = error as? APIFailure { return !none.lost }
+        return false
+    }
+
     /// The phone stopped waiting for `key`'s answer: still "starting…", now looked for in every poll.
     public func stoppedWaiting(_ key: String) -> RequestOverlays {
         var next = self

@@ -2194,11 +2194,17 @@ background (often under a minute); deadwax carries on either way. If the answer 
 long, WireGuard dropped) - or comes as a server error, from deadwax or from a reverse proxy in front of it giving up on
 the wait - the sheet says "deadwax may have finished this - looking again", reads the folder again and works What Apply
 does out afresh: never the same Apply again on the old answer. Only a refusal (deadwax saying no before it wrote
-anything) keeps What Apply does as it was. If the library can't be read then, the sheet says "Couldn't read the
+anything), or a change that never left the phone, keeps What Apply does as it was. If the library can't be read then, the sheet says "Couldn't read the
 library." with **Look Again** - on every page waiting for it, Delete's too - and nothing can be applied until it
 has been read. Only one write runs at a time: while
 Release applies or saves a cover, Edit tags' Apply, the Gets and Delete permanently are dimmed, and the other way round
 - and after any of them, the others' previews are worked out again once the folder has been read.
+
+**A change that never left the phone** - WireGuard off, say - says "Can't connect to deadwax. Check your connection,
+then try again." and nothing more: nothing was changed, and what you typed or chose is still there to send again. It's
+the same for every change here, for artist images and Move albums, in Managing and People, and for your password. On
+some networks it takes as long to say so as the change would have been given to finish. If WireGuard went off only a
+moment before, the app can't always tell, and says "deadwax may have finished this" as above.
 
 **When Navidrome gives the album a new id** - an applied release can - the album page under the sheet becomes the
 album's page as Navidrome has it now, on every tab it was open in, and VoiceOver says "The album page now shows the
@@ -14366,6 +14372,15 @@ played something else - so another album could stop at the song in the same plac
   its first, second and sixth songs alone (each one's **•••** > **Download**). Then play some other album with its **Play** button, open **Up Next**, and tap the second song listed there, that album's third: it plays.
   Go back to the first album and press its **Play** button. As its first song plays, turn on **Airplane Mode**, then press **Next** twice. "Skipped 3 songs that aren't on this phone", and the sixth song plays. Before,
   the music stopped at the third: "Not on this phone - it plays once deadwax is back."
+
+#### A change that never left the phone (1642)
+
+With WireGuard off, a change could say "deadwax may have finished this - looking again" when it had never reached deadwax. Now it says it can't connect, and what you typed stays.
+App 0.13 (a build after 29 Dec), any deadwax. **Not verified anywhere yet.**
+
+- **1642 Apply with WireGuard off.** (A phone, away from home.) **Not done yet.** Open **Edit album** for any album, then **Edit Tags**, and change one title. Turn WireGuard off, wait a minute, and come back to the page. If
+  **Apply** is off, with "deadwax is out of reach" over the page, that's right too: you're done. If it's on, press it: after a wait it says "Can't connect to deadwax. Check your connection, then try again.", and
+  your change is still there. Close it with **Discard**, and turn WireGuard on again.
 
 ## What it can't do yet
 

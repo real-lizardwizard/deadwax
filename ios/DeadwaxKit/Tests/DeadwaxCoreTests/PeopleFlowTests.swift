@@ -904,7 +904,10 @@ import Testing
     // MARK: what a failure means
 
     @Test func eachFailureIsWhatItMeans() throws {
-        let offline = APIFailure.offline(.init(server: Self.server, method: "POST", path: "/people/create", reason: "The network connection was lost.", device: .iPhone))
+        var lost = APIFailure.NoAnswer(server: Self.server, method: "POST", path: "/people/create", reason: "The network connection was lost.", device: .iPhone)
+        let never = APIFailure.offline(lost)
+        lost.lost = true
+        let offline = APIFailure.offline(lost)
         let timeout = APIFailure.timeout(.init(server: Self.server, method: "POST", path: "/people/create", reason: "timed out", device: .iPhone))
         let cases: [(any Error, PeopleOutcome)] = [
             (Self.answered(409, "Unlock People with your Navidrome password.", kind: "locked"),
@@ -929,6 +932,9 @@ import Testing
              .failed(words: "deadwax couldn't forget them.", fix: nil)),
             (Self.answered(502), .unknown(words: EditWords.mayHaveFinished)),
             (offline, .unknown(words: EditWords.mayHaveFinished)),
+            // (Q28) no connection made: nothing sent, so nothing done
+            (never, .refused(words: "Can't connect to deadwax. Check your connection, then try again.", kind: nil, fix: nil,
+                             askMe: false)),
             (timeout, .unknown(words: EditWords.mayHaveFinished)),
             (Self.answered(401, "Signed out."), .signedOut),
             (CancellationError(), .cancelled),

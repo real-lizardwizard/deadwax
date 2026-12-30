@@ -99,7 +99,7 @@ public enum PlaylistPicture {
     public static func failed(_ error: any Error, seesDetail: Bool) -> Failed {
         guard case .answered(let answer)? = error as? APIFailure else {
             // nothing came back: it may have landed - unless no connection was made (the review's 3), said as offline
-            if case .offline(let none)? = error as? APIFailure, !none.lost {
+            if RequestOverlays.neverMade(error) {
                 return .say(ErrorWords.notice("", error, admin: seesDetail), kept: true)
             }
             return .check

@@ -438,7 +438,13 @@ import Testing
         var run = RetimeRun()
         run.read(run.start(allowed: true, online: true, unsaved: false)!, Self.library)
         _ = run.next(allowed: true, online: true)
-        run.finished(RetimeRun.step(failure: Self.unreached))
+        // (Q28) never sent: failed, and no maybe
+        var unsent = run
+        unsent.finished(RetimeRun.step(failure: Self.unreached))
+        #expect(unsent.totals.failed == 3 && !unsent.maybe)
+        run.finished(RetimeRun.step(failure: APIFailure.timeout(.init(server: Self.server, method: "POST",
+                                                                      path: "/library/lyrics/fetch", reason: "timed out",
+                                                                      device: .iPhone))))
         #expect(run.totals.failed == 3 && run.maybe)
         _ = run.next(allowed: true, online: true)
         let forbidden = APIFailure.answered(.init(status: 403, method: "POST", path: "/library/lyrics/fetch"))
@@ -608,12 +614,15 @@ import Testing
                                              detail: "Not Found"))
         #expect(SavedAnswers.clearFailure(gone, admin: true)
                 == ErrorWords.notice("", gone, admin: true, failed: SavedAnswers.clearFailed))
-        #expect(SavedAnswers.clearUnansweredWords(Self.unreached, admin: true) == nil, "nothing of deadwax's to say")
+        #expect(SavedAnswers.clearUnansweredWords(silent, admin: true) == nil, "nothing of deadwax's to say")
         #expect(SavedAnswers.clearUnansweredWords(crashed, admin: false) == "Database is locked.", "deadwax's own, as a sentence")
         #expect(RetimeRun.readFailure(Self.unreached, admin: false)
                 == ErrorWords.notice("", Self.unreached, failed: RetimeRun.readFailed, retry: true))
         #expect(ServerSettings.unansweredWords(silent, admin: true) == nil)
-        #expect(ServerSettings.unansweredWords(Self.unreached, admin: true) == nil)
+        // (Q28) a Save or a Clear never sent is a refusal, said as can't connect
+        #expect(RetagFlow.outcome(of: Self.unreached) == .refused)
+        #expect([ServerSettings.saveFailure(Self.unreached, admin: false), SavedAnswers.clearFailure(Self.unreached, admin: false)]
+                == Array(repeating: "Can't connect to deadwax. Check your connection, then try again.", count: 2))
     }
 
     // MARK: the waits

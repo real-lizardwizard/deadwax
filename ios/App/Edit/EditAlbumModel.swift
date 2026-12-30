@@ -614,8 +614,10 @@ final class EditAlbumModel {
     private(set) var preparingPicture = false
     /// The picture being sent: a write, as a Get is (`getting`).
     private(set) var sendingPicture = false
-    /// The question's refusal (a 4xx), said in it - its action off.
+    /// The question's refusal (a 4xx), said in it - its action off, but when (Q28) it was never sent: it can be again.
     private(set) var pictureRefused: String?
+    private var pictureUnsent = false
+    var pictureOff: Bool { pictureRefused != nil && !pictureUnsent }
     /// What came of the last picture, under the button - for its folder alone.
     private var pictureLine: (path: String, words: String)?
     var pictureSaid: String? { pictureLine.flatMap { $0.path == album?.path ? $0.words : nil } }
@@ -668,10 +670,11 @@ final class EditAlbumModel {
     /// read again and the page beneath told after it. A refusal is said in the question (a 400 reads the folder again);
     /// one that may have gone ahead puts it down, said as maybe finished.
     func sendPicture() async {
-        guard let asked = ownPicture, pictureRefused == nil, canGet, let client, let before = album else { return }
+        guard let asked = ownPicture, !pictureOff, canGet, let client, let before = album else { return }
         guard before.path == asked.path else { return elsewhere() }
         following += 1
         defer { following -= 1 }
+        pictureRefused = nil
         sendingPicture = true
         let hold = BackgroundHold(named: "Edit album: \(OwnPicture.Words.replace)")
         defer { hold.end() }
@@ -688,6 +691,7 @@ final class EditAlbumModel {
             said = OwnPicture.failure(error, admin: admin)
             heard = outcome == .refused ? said ?? "" : EditWords.mayHaveFinished
             readAgain = OwnPicture.readsAgain(error)
+            pictureUnsent = RequestOverlays.neverMade(error)
         }
         sendingPicture = false
         if outcome == .refused {

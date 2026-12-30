@@ -30,7 +30,7 @@ public struct RetagFlow: Sendable, Equatable {
     public enum Outcome: Sendable, Equatable {
         /// deadwax answered the write (with what it did, or with files it couldn't write).
         case applied
-        /// deadwax refused it with a 4xx - nothing was written.
+        /// deadwax refused it with a 4xx, or (Q28) it was never sent, no connection made - nothing was written.
         case refused
         /// No answer that says nothing was written: none came (the phone went, the connection dropped, it took too
         /// long), or a 5xx - deadwax failing after the files were written and the folder moved, or a reverse proxy
@@ -203,13 +203,13 @@ public struct RetagFlow: Sendable, Equatable {
         wrote(outcome)
     }
 
-    /// How a write's failure is taken (Apply's, the cover's): a 4xx - deadwax refusing before it wrote anything - is
-    /// `refused`; anything else is `unanswered`, the write may have gone ahead on the server: nothing answering, or not
+    /// How a write's failure is taken (Apply's, the cover's): a 4xx - deadwax refusing before it wrote anything - or
+    /// (Q28) a connection never made is `refused`; anything else is `unanswered`, the write may have gone ahead on the server: nothing answering, or not
     /// in time, and every 5xx - `_retag_apply` answers 500 for an exception raised after the files are written and the
     /// folder moved, and a reverse proxy answers 502 or 504 while the scan wait runs on.
     public static func outcome(of error: any Error) -> Outcome {
         if case .answered(let answer)? = error as? APIFailure, (400..<500).contains(answer.status) { return .refused }
-        return .unanswered
+        return RequestOverlays.neverMade(error) ? .refused : .unanswered
     }
 
     // MARK: the cover alone
@@ -833,7 +833,7 @@ public enum EditWords {
         return ErrorWords.notice("", error, admin: admin, failed: failed)
     }
 
-    /// What a write's failure says beside RetagFlow's outcome: a refusal (a 4xx) as `said`; one that may have gone ahead
+    /// What a write's failure says beside RetagFlow's outcome: a refusal (a 4xx, or never sent) as `said`; one that may have gone ahead
     /// (`unanswered`: no answer, or a 5xx) says deadwax's own words when it sent some - an exception's, or the Cover Art
     /// Archive out of reach - and nothing more: the line over the page says it may have finished, and the folder is
     /// read again.

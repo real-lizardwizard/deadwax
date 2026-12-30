@@ -90,6 +90,7 @@ final class URLSessionTransport: HTTPTransport, @unchecked Sendable {
         let response: URLResponse
         // (Speed A) whether deadwax answered: always - but a cover the disk answered without asking
         var answered = true
+        let begun = RequestStarts()
         do {
             if let most = request.mostBytes {
                 (data, response) = try await CappedRead.read(sent, most: most,
@@ -97,11 +98,12 @@ final class URLSessionTransport: HTTPTransport, @unchecked Sendable {
             } else if CoverDisk.takes(request), let cache = Self.coverCache {
                 (data, response, answered) = try await cover(request, sent: sent, cache: cache, timeout: timeout)
             } else {
-                (data, response) = try await session(waiting: timeout).data(for: sent)
+                (data, response) = try await session(waiting: timeout).data(for: sent, delegate: begun)
             }
         } catch let error as URLError where error.code != .cancelled {
             heard(false)
-            throw error
+            // (Q28) a write that never left the device couldn't connect, however long it was waited for
+            throw URLError(APIFailure.thrown(error.code, method: request.method, starts: begun.dates), userInfo: error.userInfo)
         } catch let error as HTTPTooLarge {
             // deadwax answered, with more than the request reads
             heard(true)
@@ -271,12 +273,24 @@ extension URLRequest {
 /// elsewhere is refused, and its 3xx is the answer. URLSessionTransport's sessions (every route, and the event log's
 /// stream) and the reachability probe take this; a capped read and the player's StreamFetch are their own delegates and
 /// ask the same rule; the downloads' background session can't be asked (DownloadSession).
-final class SameOriginRedirects: NSObject, URLSessionTaskDelegate, Sendable {
+class SameOriginRedirects: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
     static let shared = SameOriginRedirects()
 
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
                     newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
         completionHandler(Redirects.follows(from: task.originalRequest?.url, to: request.url) ? request : nil)
+    }
+}
+
+/// (Q28) When one request began on each connection tried for it, from its task's metrics - nil until they come, as they do
+/// before its failure is thrown. The task's own delegate, so the redirects' rule comes with it.
+private final class RequestStarts: SameOriginRedirects, @unchecked Sendable {
+    private let lock = NSLock()
+    private var kept: [Date?]?
+    var dates: [Date?]? { lock.withLock { kept } }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didFinishCollecting metrics: URLSessionTaskMetrics) {
+        lock.withLock { kept = metrics.transactionMetrics.map(\.requestStartDate) }
     }
 }
 

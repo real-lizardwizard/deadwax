@@ -114,7 +114,7 @@ def test_the_send_is_a_write_as_a_get_is():
     assert "var getting: Bool { sendingPicture || runs.values.contains { $0.state == .working } }" in model
     assert "var canChoosePicture: Bool { canGet && !preparingPicture }" in model
     send_ = body(model, "func sendPicture()")
-    assert send_.lstrip().startswith("guard let asked = ownPicture, pictureRefused == nil, canGet, let client, "
+    assert send_.lstrip().startswith("guard let asked = ownPicture, !pictureOff, canGet, let client, "
                                      "let before = album else { return }\n        guard before.path == asked.path else "
                                      "{ return elsewhere() }")
     # (the review's) a picture for a folder no longer shown - the folder moved while it was made ready, or the album
@@ -129,11 +129,15 @@ def test_the_send_is_a_write_as_a_get_is():
     assert "if outcome == .unanswered { unansweredGet = .cover }" in send_
     assert "if readAgain { await lookUp() }" in send_ and "readAgain = OwnPicture.readsAgain(error)" in send_
     assert "pictureRefused = said" in send_
+    # (Q28) refused, Replace is off - but after one never sent, which can go again, its words gone as it does
+    assert "var pictureOff: Bool { pictureRefused != nil && !pictureUnsent }" in model
+    assert send_.count("pictureUnsent = RequestOverlays.neverMade(error)") == model.count("pictureUnsent = ") - 1 == 1
+    assert "pictureRefused = nil\n        sendingPicture = true" in send_
     put = body(model, "func putPictureDown()")
     assert "guard !sendingPicture else { return }" in put
     sheet = code(SHEET)
     assert ".interactiveDismissDisabled(sending)" in sheet and ".escapeCloses(!sending)" in sheet
-    assert ".disabled(sending || model.pictureRefused != nil || !model.canGet)" in sheet
+    assert ".disabled(sending || model.pictureOff || !model.canGet)" in sheet
 
 
 def test_a_picture_comes_from_the_phones_menu_the_open_panel_or_the_macs_drop():

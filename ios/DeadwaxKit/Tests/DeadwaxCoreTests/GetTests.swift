@@ -261,6 +261,12 @@ import Testing
         #expect(RequestOverlays.unanswered(URLError(.networkConnectionLost)))
         //? never sent, or refused: no download started
         #expect(!RequestOverlays.unanswered(APIFailure.offline(none)))
+        // (Q28) and that is the one failure said as never sent: not a refusal, a timeout, a dropped one, or anything else
+        #expect(RequestOverlays.neverMade(APIFailure.offline(none)))
+        for error in [APIFailure.offline(dropped), .timeout(none), answered(409), answered(504), .other("TLS")] {
+            #expect(!RequestOverlays.neverMade(error), "\(error)")
+        }
+        #expect(!RequestOverlays.neverMade(CancellationError()))
         for code in [URLError.Code.notConnectedToInternet, .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed, .dataNotAllowed] {
             #expect(!RequestOverlays.unanswered(URLError(code)), "no connection was made")
         }
@@ -268,6 +274,26 @@ import Testing
         #expect(!RequestOverlays.unanswered(answered(502)))
         // and the phone waits for it as long as for a search (deadwax puts no bound on it)
         #expect(Routes.timeouts[Routes.enqueue] == Routes.timeouts[Routes.findCandidates])
+    }
+
+    /// (Q28) A write that ran out of time with no request begun on any connection never left: the VPN off, on a network
+    /// where nothing answers for deadwax's address. Anything not known to be that stays as it came.
+    @Test func aWriteThatNeverLeftCouldntConnect() {
+        let now = Date(timeIntervalSince1970: 1_790_000_000)
+        for method in ["POST", "PUT", "DELETE"] {
+            for starts in [[nil], [nil, nil], []] as [[Date?]] {
+                #expect(APIFailure.thrown(.timedOut, method: method, starts: starts) == .cannotConnectToHost, "\(method) \(starts)")
+            }
+            // a request begun on any of them may have reached deadwax
+            for starts in [[now], [nil, now], [now, nil]] as [[Date?]] {
+                #expect(APIFailure.thrown(.timedOut, method: method, starts: starts) == .timedOut, "\(method) \(starts)")
+            }
+            #expect(APIFailure.thrown(.timedOut, method: method, starts: nil) == .timedOut, "no metrics: timed out as before")
+            for code in [URLError.Code.networkConnectionLost, .cannotFindHost, .secureConnectionFailed, .cancelled] {
+                #expect(APIFailure.thrown(code, method: method, starts: [nil]) == code, "only a timeout")
+            }
+        }
+        #expect(APIFailure.thrown(.timedOut, method: "GET", starts: [nil]) == .timedOut, "a GET: as before")
     }
 
     /// (U8e's fix round) A Get's row refused - a 409, a 502 - is `refused`, so the phone's sheet going after it says no
