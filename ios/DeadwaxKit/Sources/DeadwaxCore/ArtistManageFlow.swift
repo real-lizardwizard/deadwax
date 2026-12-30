@@ -263,9 +263,9 @@ public struct ArtistImagesFlow: Sendable, Equatable {
         let results = applied.results
         saved = results.line
         baseline = chosen
-        if !results.written.isEmpty, !results.problems.isEmpty {
-            // (Q27) some written, some not (a choice whose source is away can't be checked): a choice not written, nor
-            // left for the picture already there, is still an edit
+        if !results.problems.isEmpty {
+            // (Q27) not all of it written (a source away, a picture that couldn't be fetched), or (Q30) none: a choice not
+            // written, nor left for the picture already there, is still an edit
             baseline = chosen.filter { (kind: String, _: String) -> Bool in
                 applied.art[kind].map { results.written.contains($0) } == true
                     || results.skipped.contains { $0.hasPrefix("\(kind): ") && $0.hasSuffix(" is already there") }

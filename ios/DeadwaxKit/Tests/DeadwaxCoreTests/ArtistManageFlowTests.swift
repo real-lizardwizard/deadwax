@@ -766,12 +766,15 @@ import Testing
         flow.saveAnswered(ticket, answer(["artist.jpg"], ["a note"], skipped: ["banner: banner.png is already there"]))
         #expect(flow.saved == "Saved artist.jpg. A note." && !flow.holdsWork)
         // one that couldn't be fetched beside one that was, every source there: the same - (Q29) deadwax says it in `skipped`
-        // too, as nothing to write; all of it written, or none: as before
+        // too, as nothing to write - and (Q30) with nothing else written; all of it written, or in place: no edit left
         for (written, problems, skipped, said, work) in [
             (["artist.jpg"], ["the banner could not be fetched"], ["logo: logo.png is already there", "banner: nothing to write"],
              "Saved artist.jpg. The banner could not be fetched.", true),
             (["artist.jpg", "banner.png"], [], [], "Saved artist.jpg, banner.png.", false),
-            ([], ["the thumb could not be fetched"], ["thumb: nothing to write"], "the thumb could not be fetched", false),
+            ([], ["the thumb could not be fetched"], ["thumb: nothing to write"], "the thumb could not be fetched", true),
+            ([], ["the thumb could not be fetched"], ["banner: banner.png is already there", "thumb: nothing to write"],
+             "the thumb could not be fetched", true),
+            ([], ["a note"], ["thumb: artist.jpg is already there", "banner: banner.png is already there"], "a note", false),
         ] as [([String], [String], [String], String, Bool)] {
             ticket = try given(flow.beginSave()).ticket
             flow.saveAnswered(ticket, answer(written, problems, skipped: skipped))
