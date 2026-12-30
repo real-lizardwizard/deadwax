@@ -491,6 +491,11 @@ console.log('\n...Artist images…, the main page\'s picker\'s rules')
   check('...and where the keys go said as deadwax\'s settings has them (Connections)', M.imageNotes({ has_key: false, sources: {} })[0].includes('under Connections'), true)
   check('what a save says', [M.savedLine({ written: ['artist.jpg', 'banner.png'], problems: [] }), M.savedLine({ written: [], problems: ['the banner could not be fetched'] }), M.savedLine({ written: [], problems: [] })],
     ['Saved artist.jpg, banner.png.', 'the banner could not be fetched', 'Nothing needed writing.'])
+  check('...and what a save did not write, beside what it did (3.0.27): each as a sentence, fanart.tv keeping its case',
+    [M.savedLine({ written: ['artist.jpg'], problems: ["the banner chosen couldn't be checked", "fanart.tv could not be reached just now, so its pictures aren't offered"] }),
+      M.savedLine({ written: ['artist.jpg', 'banner.jpg'], problems: ['the logo could not be fetched'] }), M.savedLine({ written: ['artist.jpg'], problems: [''] })],
+    ["Saved artist.jpg. The banner chosen couldn't be checked. fanart.tv could not be reached just now, so its pictures aren't offered.",
+      'Saved artist.jpg, banner.jpg. The logo could not be fetched.', 'Saved artist.jpg.'])
   check('an artist found: the name they matched as, what tells them apart',
     [M.matchLine({ name: 'Ye', matched_as: 'Kanye West', disambiguation: 'US rapper', type: 'Person', country: 'US' }), M.matchLine({ name: 'Nirvana', matched_as: 'Nirvana', disambiguation: '', type: 'Group', country: 'GB' }), M.matchLine({ name: 'X', matched_as: '', disambiguation: '', type: '', country: '' })],
     ['as Kanye West · US rapper · Person · US', 'Group · GB', ''])

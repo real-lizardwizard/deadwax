@@ -1074,3 +1074,17 @@ sentence (before anything is planned), and Move albums' preview says it as its p
 tests/test_artist_picture_relay.py, through the whole app with a fake MusicBrainz. **Not verified**: against
 MusicBrainz itself - that a stale id answers 404 and a merged one redirects is from its documentation and
 musicbrainz_endpoint.py's own comment, not seen here; the artist page's other lookups by id were not looked at.
+
+**A Save that wrote some and not others (3.0.27).** The Save writes what it can: a choice it refuses (not
+offered while a source was away, 3.0.25) or can't fetch goes into `results.problems`, and it is an error only
+when nothing is left to write. `savedLine` (`ui/src/lib/artistManage.ts`) said "Saved artist.jpg." whenever
+anything was written and dropped the problems, so the page said nothing of a banner that wasn't saved. It now
+says both, each problem as a sentence (`asSentenceKeeping(['fanart.tv'])`, the name lower-case at a sentence's
+start too): "Saved artist.jpg. The banner chosen couldn't be checked. fanart.tv could not be reached just now,
+so its pictures aren't offered." With nothing written it is as before - the first problem as the server wrote
+it. Found by the review of the apps' Q27, which says the same from their own flow; **ios's
+`ArtistManage.savedLine` is pinned to this function's vectors, so the merge into ios needs it to follow.**
+**Verified**: artist.sim.cjs (the function). **Not verified**: in the page, or against a real source away.
+The other lookups by id, looked at since: describe.py and credits.py read a 404 as an answer;
+`GET /search_musicbrainz/artist` still answers it as a 503, so the web's About says MusicBrainz didn't answer,
+with a Try again that can't work, for an id MusicBrainz deleted. Not fixed.

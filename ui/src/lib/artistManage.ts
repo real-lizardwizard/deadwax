@@ -27,6 +27,7 @@
 import type { ArtistFacts, ArtistImageCandidate, ArtistImagesPreview, ArtistMatch, ArtistMember, ArtistSummary } from '../api/types'
 import type { ArtistRefilePlan, ArtistRefileResults } from '../api/library'
 import { mbidOf, everyOwned } from './artistPage'
+import { asSentenceKeeping } from './errorWords'
 import { formatSize } from './format'
 import { foldName, type OwnedIndex } from './owned'
 
@@ -264,10 +265,16 @@ export function imageNotes(preview: Pick<ArtistImagesPreview, 'has_key' | 'sourc
   return []
 }
 
-/** What a save says: the files written, else the first problem, else that nothing needed writing. */
+/**
+ * What a save says: the files written, else the first problem, else that nothing needed writing. And (3.0.27) what
+ * wasn't written beside what was - the route writes what it can and answers the rest in `problems` ("the banner
+ * chosen couldn't be checked" with a picture source away, "the logo could not be fetched") - so a save is never said
+ * to have written a picture it didn't. Each as a sentence; "fanart.tv" keeps its case at the start of one.
+ */
 export function savedLine(results: { written: readonly string[]; problems: readonly string[] }): string {
-  if (results.written.length) return `Saved ${results.written.join(', ')}.`
-  return results.problems[0] ?? 'Nothing needed writing.'
+  if (!results.written.length) return results.problems[0] ?? 'Nothing needed writing.'
+  const unwritten = results.problems.filter((problem) => problem.trim()).map(asSentenceKeeping(['fanart.tv']))
+  return [`Saved ${results.written.join(', ')}.`, ...unwritten].join(' ')
 }
 
 /** A MusicBrainz artist found by a search, in a line: the name they matched as, who they are. */

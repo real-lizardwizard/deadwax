@@ -709,7 +709,8 @@ and fanart.tv (with a key), and saves your choices into the artist's folder:
 The extension is the picture's own (`.jpg`, `.png`…). Any picture can go in any slot, and a
 folder that holds tracks is refused, since an `artist.jpg` there would mean something else. The
 square `artist.*` is the page's own picture, as Navidrome serves it; `fanart.*` fills the top of the
-page and `logo.*` stands for the name, read from the folder by deadwax.
+page and `logo.*` stands for the name, read from the folder by deadwax. A Save that could write some
+of your choices and not others says both: "Saved artist.jpg. The banner could not be fetched."
 
 ![Artist images for Pink Floyd: the pictures found for each slot, beside their page's In your library and About](../assets/images/artist-images.png)
 
