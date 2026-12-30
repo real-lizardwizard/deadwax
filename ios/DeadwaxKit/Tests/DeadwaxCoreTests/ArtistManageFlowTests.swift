@@ -717,13 +717,13 @@ import Testing
                 flow.looked(try given(flow.look(mbid: Self.ye, name: "Ye")), sources(["fanart.tv"], left, art: Self.both))
                 #expect(flow.problem == nil && flow.chosen == chosen && flow.notOffered == nil, "\(left)")
                 #expect(flow.canSave && flow.holdsWork && !flow.needsRead)
-                #expect(flow.preview?.candidates == Self.preview.candidates, "each once, as they were")
+                #expect(flow.preview?.candidates == Self.preview.candidates && flow.earlier, "each once, as they were")
                 #expect(flow.preview?.art == Self.both && flow.preview?.problems == [Self.fanartAway]
                         && flow.preview?.sourcesAway == ["fanart.tv"])
             }
             // every source back: a look like any other, and a picture gone by then is dropped and said
             flow.looked(try given(flow.look(mbid: Self.ye, name: "Ye")), sources([], [Self.photo, Self.banner]))
-            #expect(flow.chosen == ["banner": Self.banner] && flow.preview?.sourcesAway == [])
+            #expect(flow.chosen == ["banner": Self.banner] && flow.preview?.sourcesAway == [] && !flow.earlier)
             #expect(flow.notOffered == "The pictures you chose for the square image and the logo aren't offered any more, "
                     + "so they won't be saved - choose others.")
         }
@@ -734,7 +734,47 @@ import Testing
         flow.looked(try given(flow.look(mbid: Self.ye, name: "Ye")),
                     sources(["Wikidata"], [Self.banner]).with(art: [:], candidates: [liked, Self.preview.candidates[2]]))
         #expect(flow.preview?.candidates.map(\.url) == [Self.square, Self.banner])
-        #expect(flow.chosen == ["thumb": Self.square, "banner": Self.banner] && !flow.holdsWork)
+        #expect(flow.chosen == ["thumb": Self.square, "banner": Self.banner] && !flow.holdsWork && !flow.earlier)
+        // MusicBrainz away next: what is drawn is still from before
+        flow.looked(try given(flow.look(mbid: Self.ye, name: "Ye")), sources(["Wikidata"], [Self.banner]))
+        #expect(flow.earlier && EditWords.earlierLook == "Some pictures shown are from an earlier look.")
+        flow.looked(try given(flow.look(mbid: Self.ye, name: "Ye")), away(mbid: Self.ye))
+        #expect(flow.problem != nil && flow.earlier)
+        flow.looked(try given(flow.look(mbid: Self.ye, name: "Ye")), sources(["Wikidata"], [Self.square, Self.banner]))
+        #expect(flow.preview?.sourcesAway == ["Wikidata"] && !flow.earlier, "all of it is offered now")
+    }
+
+    /// (Q27) Some of a save written and some not - a kept choice whose source is away can't be checked: both said, and
+    /// what wasn't saved is still an edit. What was already there and left there isn't.
+    @Test func aSaveSaysWhatItDidntWriteBesideWhatItDid() throws {
+        var flow = ArtistImagesFlow(folder: "Ye", mbid: Self.ye, name: "Ye", online: true)
+        flow.looked(try given(flow.look(mbid: Self.ye, name: "Ye")), sources([]))
+        flow.looked(try given(flow.look(mbid: Self.ye, name: "Ye")), sources(["TheAudioDB"], [Self.square, Self.photo]))
+        #expect(!flow.holdsWork)
+        let refused = ["the banner chosen couldn't be checked", Self.fanartAway]
+        func answer(_ written: [String], _ problems: [String], skipped: [String] = [],
+                    art: [String: String] = ["thumb": "artist.jpg", "banner": "banner.png"]) -> ArtistImagesApplied {
+            ArtistImagesApplied(artist: "Ye", path: "Ye",
+                                results: ArtistImagesResults(written: written, skipped: skipped, problems: problems), art: art)
+        }
+        var ticket = try given(flow.beginSave()).ticket
+        flow.saveAnswered(ticket, answer(["artist.jpg"], refused))
+        #expect(flow.saved == "Saved artist.jpg. The banner chosen couldn't be checked. \(Self.fanartAway).")
+        #expect(flow.chosen == ["thumb": Self.square, "banner": Self.banner] && flow.holdsWork && flow.canSave)
+        // the banner's own picture left where it is: nothing undone by it
+        ticket = try given(flow.beginSave()).ticket
+        flow.saveAnswered(ticket, answer(["artist.jpg"], ["a note"], skipped: ["banner: banner.png is already there"]))
+        #expect(flow.saved == "Saved artist.jpg. A note." && !flow.holdsWork)
+        // one that couldn't be fetched beside one that was, every source there: the same; all of it written, or none: as before
+        for (written, problems, said, work) in [
+            (["artist.jpg"], ["the banner could not be fetched"], "Saved artist.jpg. The banner could not be fetched.", true),
+            (["artist.jpg", "banner.png"], [], "Saved artist.jpg, banner.png.", false),
+            ([], ["the thumb could not be fetched"], "the thumb could not be fetched", false),
+        ] as [([String], [String], String, Bool)] {
+            ticket = try given(flow.beginSave()).ticket
+            flow.saveAnswered(ticket, answer(written, problems))
+            #expect(flow.saved == said && flow.holdsWork == work, "\(said)")
+        }
     }
 
     /// (Q27) A slot nothing was offered for with a source away takes the best once there is one, which is no edit; one the
@@ -758,6 +798,14 @@ import Testing
         flow.looked(try given(flow.look(mbid: Self.ye, name: "Ye")), sources([], [Self.square]))
         flow.looked(try given(flow.look(mbid: Self.ye, name: "Ye")), sources([]))
         #expect(flow.chosen == ["thumb": Self.square])
+        // nor while a save nobody answered is still looked for: seen to have written, there is nothing left to ask about
+        flow = ArtistImagesFlow(folder: "Ye", mbid: Self.ye, name: "Ye", online: true)
+        flow.looked(try given(flow.look(mbid: Self.ye, name: "Ye")), sources(["TheAudioDB"], [Self.square]))
+        _ = flow.saveFailed(try given(flow.beginSave()).ticket, outcome: .unanswered, words: nil)
+        for art in [[:], ["thumb": "artist.jpg"]] {
+            flow.looked(try given(flow.look(mbid: Self.ye, name: "Ye")), sources([], art: art))
+            #expect(flow.chosen == ["thumb": Self.square] && !flow.holdsWork, "\(art)")
+        }
         for save in [false, true] {
             flow = ArtistImagesFlow(folder: "Ye", mbid: Self.ye, name: "Ye", online: true)
             flow.looked(try given(flow.look(mbid: Self.ye, name: "Ye")), sources([]))

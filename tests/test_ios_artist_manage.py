@@ -341,8 +341,31 @@ def test_a_look_musicbrainz_didnt_answer_says_so(env, monkeypatch):
     # ...which lands, with the failed look's own button straight under that line, and only while a source is away
     sheet = " ".join((APP / "Artist" / "ArtistImagesSheet.swift").read_text(encoding="utf-8").split())
     assert ("HoldoutLine(said) } } // (Q27) a picture source didn't answer: worth another look "
-            "if preview.sourcesAway?.isEmpty == false { HoldoutButtons { Button { Task { await model.lookAgain() } } "
+            "if preview.sourcesAway?.isEmpty == false { if flow.earlier { HoldoutLine(EditWords.earlierLook) } HoldoutButtons { Button { Task { await model.lookAgain() } } "
             "label: { HoldoutWords(EditWords.lookAgain) } .disabled(!flow.online || flow.saving) } }") in sheet
+
+
+def test_a_save_with_one_source_away_writes_what_it_can_and_says_the_rest(env, monkeypatch):
+    # what the phone reads what wasn't saved by (ArtistImagesFlow.saveAnswered): the files written, the folder's
+    # pictures by kind, "kind: " before what was left as it was, and deadwax's sentences
+    monkeypatch.setattr(Config, "THEAUDIODB_KEY", "123")
+
+    def audiodb_away(request):
+        return httpx.Response(503) if "theaudiodb" in request.url.host else fanarttv(request)
+
+    monkeypatch.setattr(route.artist_images_client, "_client",
+                        httpx.AsyncClient(transport=httpx.MockTransport(audiodb_away), follow_redirects=True))
+    body = {"artist": OLD, "artist_mbid": YE, "replace": True,
+            "choices": {"thumb": THUMB, "logo": "https://r2.theaudiodb.com/logo.png"}}
+    answer = env.client.post("/deadwax/library/artist/images/apply", json=body)
+    assert answer.status_code == 200
+    results, art = answer.json()["results"], answer.json()["art"]
+    assert results["written"] == [art["thumb"]] and "logo" not in art
+    assert results["problems"] == ["the logo chosen couldn't be checked",
+                                   "TheAudioDB could not be reached just now, so its pictures aren't offered"]
+    answer = env.client.post("/deadwax/library/artist/images/apply", json={**body, "replace": False,
+                                                                          "choices": {"thumb": THUMB, "banner": BANNER}})
+    assert answer.json()["results"]["skipped"] == [f"thumb: {art['thumb']} is already there"]
 
 
 # ---------------------------------------------------------------------------- how long it waits

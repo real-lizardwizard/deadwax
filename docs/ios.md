@@ -2712,13 +2712,15 @@ key…" - and then a section for each slot: **Square Image**, **Banner**, **Back
   once a look finds the pictures. (With a deadwax before 3.0.24, an artist it has only a name for opens
   the search instead.)
 - When fanart.tv, TheAudioDB or Wikidata doesn't answer, the page says which, with **Look Again** under
-  it, and shows the pictures the others have. The ones it had already found stay, and stay chosen. Once
-  the source is back, a slot it had left with nothing takes its best picture. (With a deadwax before
-  3.0.25 the page can't tell, and shows only what the others have.)
+  it, and shows the pictures the others have. The ones it had already found stay, and stay chosen ("Some
+  pictures shown are from an earlier look."). Once the source is back, a slot it had left with nothing
+  takes its best picture. (With a deadwax before 3.0.25 the page can't tell, and shows only what the
+  others have.)
 - **Replace pictures that are already there** (off to start) says whether a slot with a file in it is
   written over. **In Their Folder Now** shows the pictures already there, with their file names.
 - **Save** writes the chosen pictures into their folder, then says what it wrote ("Saved artist.jpg,
-  banner.jpg."), or why nothing needed writing. Saving a square image makes it the page's picture.
+  banner.jpg."), what it couldn't write and why (a picture whose source isn't answering can't be saved
+  until it does), or why nothing needed writing. Saving a square image makes it the page's picture.
 - Every picture is passed on by deadwax (2.1.32 or later), which fetches it from Wikimedia Commons,
   TheAudioDB or fanart.tv: the phone never asks those sites itself. A picture deadwax couldn't get is
   shown as its name and where it's from, with "deadwax couldn't get that picture just now." - never as

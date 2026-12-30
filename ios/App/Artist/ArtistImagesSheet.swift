@@ -256,6 +256,7 @@ private struct ArtistImagesRoot: View {
                 }
                 // (Q27) a picture source didn't answer: worth another look
                 if preview.sourcesAway?.isEmpty == false {
+                    if flow.earlier { HoldoutLine(EditWords.earlierLook) }
                     HoldoutButtons {
                         Button {
                             Task { await model.lookAgain() }

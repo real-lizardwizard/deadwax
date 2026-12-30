@@ -702,6 +702,8 @@ public enum EditWords {
     public static let whichFolder = "Which folder is this album?"
     public static let folder = "Folder"
     public static let lookAgain = "Look again"
+    /// (Q27) Artist images, a source of them away: under deadwax's line, beside pictures the newest look didn't offer.
+    public static let earlierLook = "Some pictures shown are from an earlier look."
     public static let chooseFolder = "Choose the folder"
     /// Choose the folder's search field.
     public static let folderPrompt = "Folder, artist or album"

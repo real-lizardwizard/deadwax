@@ -64,6 +64,8 @@ public struct ArtistImagesFlow: Sendable, Equatable {
     public private(set) var wrote = 0
     /// The person's choices a look of the same artist no longer offers, said (nil: none were dropped).
     public private(set) var notOffered: String?
+    /// (Q27) A picture the newest look didn't offer is still offered from one before it, a source being away: said.
+    public private(set) var earlier = false
 
     /// What the choices and Replace were when last written or offered: anything else is an unsaved edit.
     private var baseline: [String: String] = [:]
@@ -132,11 +134,13 @@ public struct ArtistImagesFlow: Sendable, Equatable {
         } ?? false
         let had = again ? preview : nil
         var found = found
+        earlier = false
         if let had, found.sourcesAway?.isEmpty == false {
             // (Q27) a picture source away: what the last look offered stays, with anything this one adds
             let more = found.candidates.filter { (new: ArtistImageCandidate) -> Bool in
                 !had.candidates.contains { $0.kind == new.kind && $0.url == new.url }
             }
+            earlier = !Set(had.candidates.map(\.url)).isSubset(of: found.candidates.map(\.url))
             found = found.with(art: found.art, candidates: had.candidates + more)
         }
         preview = found
@@ -152,7 +156,8 @@ public struct ArtistImagesFlow: Sendable, Equatable {
                 }
             }
             // (Q27) a slot that a look with a source away had nothing for takes the best, as a first look's does
-            if had.sourcesAway?.isEmpty == false {
+            // - not while a save nobody answered is still looked for, whose choices are what the page goes back to
+            if sent == nil, had.sourcesAway?.isEmpty == false {
                 for (kind, url) in ArtistManage.bestUrls(found.best)
                 where chosen[kind] == nil && !had.candidates.contains(where: { $0.kind == kind }) {
                     (kept[kind], baseline[kind]) = (url, url)
@@ -255,8 +260,19 @@ public struct ArtistImagesFlow: Sendable, Equatable {
         guard ticket == saves else { return false }
         saving = false
         preview = preview?.with(art: applied.art)
-        saved = applied.results.line
+        let results = applied.results
+        saved = results.line
         baseline = chosen
+        if !results.written.isEmpty, !results.problems.isEmpty {
+            // (Q27) some written, some not (a choice whose source is away can't be checked): both said, and a choice not
+            // written, nor left for the picture already there, is still an edit
+            saved = ([results.line] + results.problems.map { ErrorWords.asSentence($0, keeping: ["fanart.tv"]) })
+                .joined(separator: " ")
+            baseline = chosen.filter { (kind: String, _: String) -> Bool in
+                applied.art[kind].map { results.written.contains($0) } == true
+                    || results.skipped.contains { $0.hasPrefix("\(kind): ") }
+            }
+        }
         savedReplace = replace
         notOffered = nil
         wrote += 1
