@@ -164,8 +164,11 @@ def test_the_find_paces_as_search_and_takes_searchs_kept_answers():
 
 
 def test_the_search_is_kept_by_the_pages_artist_and_let_go_with_the_person():
-    assert "_find = State(initialValue: ArtistFindModel(page: ArtistFind.Session.page(navidrome: route.id)))" in code(VIEW)
-    assert code(VIEW).count("_find = State(initialValue:") == 2
+    #? (One artist page on the phone, 31 Dec) both inits alike: by MusicBrainz's id for an artist you don't have
+    kept = "_find = State(initialValue: ArtistFindModel(page: session ?? ArtistFind.Session.page(navidrome: route.id)))"
+    assert code(VIEW).count(kept) == code(VIEW).count("_find = State(initialValue:") == 2
+    assert code(VIEW).count("let session = route.musicBrainz.map { (mbid: String) -> String in "
+                            "ArtistFind.Session.page(mbid: mbid) }") == 2
     assert "_find = State(initialValue: ArtistFindModel(page: ArtistFind.Session.page(mbid: route.mbid)))" in code(MB_VIEW)
     init = flat(member(code(FIND), "init(page: String) {"))
     assert "if let kept = Self.session.kept(page) {" in init and "doors.reopen(songs: kept.openSongs, folds: kept.openFolds)" in init
@@ -186,7 +189,8 @@ def test_the_phones_top_folds_away_and_cancel_puts_the_page_back():
     # (fix round) the box in one place - under Play and Shuffle, and under the bar whatever the page holds while folded
     assert ("let whole = !(model.answer == nil && !online && mine.isEmpty) && !model.gone "
             "&& !(model.failure != nil && model.answer == nil && online)") in view
-    assert ("if whole && !finding { plays(rows: mine, online: online, personal: personal) } "
+    #? (One artist page on the phone, 31 Dec) no Play or Shuffle for an artist you don't have, the box in their place
+    assert ("if whole && !finding && route.musicBrainz == nil { plays(rows: mine, online: online, personal: personal) } "
             "if whole || finding { findBox(online: online, personal: personal) } "
             "if model.answer == nil && !online && mine.isEmpty {") in view
     assert "} else if find.searching { findResults(albums: albums, online: online, personal: personal) } else {" in view

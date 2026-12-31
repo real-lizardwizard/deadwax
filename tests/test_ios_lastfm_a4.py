@@ -105,7 +105,9 @@ def test_about_is_at_the_top_of_both_pages_on_both_devices():
     #? words - Play and Shuffle folded away with the top while it is up. (A4a's fix round) Play, Shuffle and the box
     #? drawn before the page's three stand-in states, each only when the page is drawn whole (the box also while the top
     #? is folded), so About is still the first thing under them
-    assert ("if whole && !finding { plays(rows: mine, online: online, personal: personal) } if whole || finding { "
+    #? (One artist page on the phone, 31 Dec) and none of them for an artist you don't have: the box under the top
+    assert ("if whole && !finding && route.musicBrainz == nil { plays(rows: mine, online: online, personal: personal) } "
+            "if whole || finding { "
             "findBox(online: online, personal: personal) } if model.answer == nil && !online && mine.isEmpty {") in page
     assert ("} else if find.searching { findResults(albums: albums, online: online, personal: personal) } else { "
             "AboutSection(slot: about) if !arrival.holding {") in page

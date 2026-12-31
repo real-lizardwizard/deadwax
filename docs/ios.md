@@ -2532,7 +2532,7 @@ album** to open its page.
   deadwax can't find on MusicBrainz, only what you have is searched, and it says so; with MusicBrainz away the songs
   say "Their other songs can't be searched right now - try again in a few minutes." with **Try Again**, never that
   there are none; while deadwax can't be reached nothing new is looked for ("Search works once deadwax is back.").
-  Search's page for an artist you don't have has the box too, under the top. On the Mac every artist's page has the
+  An artist you don't have's page has the box too, straight under the top. On the Mac every artist's page has the
   box in its toolbar, an artist you don't have's too ([The Mac app](#the-mac-app)).
 - deadwax finds the artist on MusicBrainz by Navidrome's MusicBrainz id for them, or else by the
   MusicBrainz tags in their albums' folders. For an artist it can't find, or while deadwax can't be
@@ -2543,8 +2543,8 @@ album** to open its page.
   ([Managing an artist](#managing-an-artist)) - then the **pin** ([Pins](#pins)): bare glyphs, no circle behind
   them. Pinned, the artist is at the top of the Library's Artists. For an artist gone from the collection the pin
   is dimmed.
-- Not on the phone yet: the description. Their pictures and the names their albums are filed
-  under are [managed from the page](#managing-an-artist).
+- Their pictures and the names their albums are filed under are [managed from the page](#managing-an-artist).
+- **An artist you don't have** has this page too, without Play and Shuffle ([Search](#search) says how it differs).
 
 **From Last.fm** (with `LASTFM_API_KEY` set on deadwax - see [configuration](configuration.md) - and **deadwax
 2.1.41 or later**): under the name, how many people listen to them on Last.fm ("2.3M listeners"), and **Top Songs**
@@ -2595,7 +2595,7 @@ for all ten. Under them, **From Last.fm** opens their page on last.fm in the bro
   them as a grid on a page titled Similar Artists (on the Mac, how a mouse reaches every one). **From Last.fm** under
   the row opens their page on last.fm.
 - **An artist you have** shows their picture and their name, and opens their page. **One you don't** shows the person
-  glyph, their name and "Not in your library", and opens their MusicBrainz page, where Get is. One is yours when
+  glyph, their name and "Not in your library", and opens their page, where Get is. One is yours when
   Last.fm's MusicBrainz id for them is your artist's, or else - only where Last.fm or your artist has no MusicBrainz
   id - when exactly one of your artists has their name (case, accents, a bracketed aside and a leading "The" aside).
   Two ids that differ are two artists, whatever their names; two of yours who share a name ("Low" and "LOW") are no
@@ -2982,17 +2982,17 @@ go.
   **Get** button, for the album its line names. In Top results a song you don't have
   opens the album its line names, and says **Get** at its end as an album's row does: **Get** opens the page with Choose
   a Source starting, the rest of the row the page alone.
-- **An artist you don't have** opens their page: their name, who they are ("Group · Bristol · since
-  1991"), and **Albums** - their albums from MusicBrainz, newest first, each with its cover and "1994 · in
-  your library · 2 pressings" or "2008 · Live album · not in your library", the one you have ticked.
-  **Studio Only** (on until you turn it off, kept for each artist) leaves out live albums, compilations and
-  the like; off, it lists everything. **Singles & EPs** beside it (off until you turn it on) mixes in their singles and
-  EPs, each saying what it is, as on [an artist's page](#artists). Tap an album: the album you don't have's page, or yours. An artist with
-  over 500 says "Showing their first 500 albums."; if MusicBrainz couldn't list them, "Their other albums
-  can't be shown right now - try again in a few minutes." and **Try Again**. Their description and links
-  come later on the phone; on the Mac it's [an artist's page](#the-mac-app), with About, Top Songs, Similar Artists
-  and Pin. On an album you don't have's page the artist is a link to theirs when they aren't in your
-  library.
+- **An artist you don't have** opens the page [an artist of yours](#artists) has, by their MusicBrainz id, with nothing
+  of yours on it: no **Play** or **Shuffle**, and nothing to manage. From the top: an empty round picture (deadwax has
+  none for them), their name, who they are ("Group · Bristol · since 1991") and, with the Last.fm key, their listeners;
+  the box, **Search their albums and songs**; **About**; **Top Songs**, each opening its album; the strip, **Studio
+  Only**, **Everything** and **Singles & EPs**; **Albums** from MusicBrainz, newest first or by **Most Played**, each with
+  its cover, "2008 · Live album · not in your library" and **Get**, or "1994 · in your library" and the arrow for one the
+  library holds under another name; and **Similar Artists**. The **pin** and the **•••** at the top right pin them, as
+  [any artist](#pins). Their albums wait for your library's word a second and a half at most, so one you have isn't
+  offered to get. Their troubles are said as on any artist's page. The Mac has had this page for them since 14 Dec;
+  until a build after 31 Dec the phone had a shorter one, their name and albums alone. On an album you don't have's page the
+  artist is a link to theirs when they aren't in your library.
 - **An artist you have** opens their own page, with Play, Shuffle and Top Songs, whatever you opened them from: Search,
   that link, a name in Info's Credits, a Similar Artists picture or a pin made on the web. deadwax looks for them in your
   library as the page opens, by their MusicBrainz id, else by name. When it hasn't heard from your library yet the page is
@@ -3020,7 +3020,7 @@ go.
   asked of MusicBrainz meanwhile, nor taken from the answers kept. An album you
   don't have's page keeps what it has shown; one that hasn't loaded its pressings says "This album's
   pressings load once deadwax is back." and loads them when it is. An artist you don't have's page says
-  "Their albums show once deadwax is back." where their albums go, and lists them once it is.
+  "Their albums show once deadwax is back." under their name, in place of all the rest, and fills in once it is.
 - **VoiceOver** reads a row as one: its title, its line, and for a song "plays it from its album" or "opens
   its album" - for a song you don't have, "Shows the albums it's on." (or "Hides…" once open). The list is
   announced as it comes in ("In your library: 1 artist, 2 albums, 11 songs.", then "Also found: 2 artists, 3
@@ -11879,9 +11879,9 @@ in with **Get albums**. **Not verified anywhere yet.**
 - **1067 Studio Only with it on.** (Needs a phone.) **Not done yet.** With Singles & EPs on, tap **Everything**: live
   and remix singles join ("1998 · Live ep"). Back to **Studio Only**: they leave. Each time the list never shows the
   other choice's singles once it has settled.
-- **1068 Search's artist page.** (Needs a phone.) **Not done yet.** Search for an artist you don't have and open them:
-  **Singles & EPs** sits beside Studio Only, off. Turn it on: their singles and EPs among the albums, each saying what
-  it is. At the largest text size the two buttons stack rather than being cut off.
+- **1068 Search's artist page.** (Needs a phone; rewritten 31 Dec.) **Not done yet.** Search for an artist you don't have
+  and open them: **Singles & EPs** is on the strip after Studio Only and Everything, off. Turn it on: their singles and
+  EPs among the albums, each saying what it is.
 - **1069 The Mac.** (Mac only.) **Not done yet.** On AC/DC's page the toolbar reads Studio Only | Everything, then a
   **Singles & EPs** checkbox, unticked - and still there in a narrow window, where the managers' buttons fold into the
   •••. They fold sooner than before: in a window from about 1043 to 1158 points wide (the sidebar at its usual
@@ -12458,8 +12458,8 @@ anywhere yet.**
 - **1184 After a Get.** (The Mac.) **Not done yet.** Get an album by an artist you didn't have. Once it is filed and
   Navidrome has scanned it, open them from Search again, a minute or more later, and again after that: their own page.
   Say which visit it was, and how long after the filing.
-- **1185 The phone's page for an artist you don't have.** (The phones.) **Not done yet.** On Green Anole, then on Ethan's phone (or "not done
-  yet"), after TestFlight's next build: an artist you don't have, from Search or Info's Credits, is the page it was.
+- **1185 The phone's page for an artist you don't have.** Not needed any more: it asked whether that page was as it had
+  been, and since a build after 31 Dec it is meant to be another ([1655-1661](#an-artist-you-dont-have-on-the-iphone-1655-1661)).
 - **1186 An artist you don't have.** (The Mac.) **Not done yet.** Search for an artist you don't have and open them.
   It's the same page as your artists': the band with an empty round picture, their name, who they are, listeners
   and About, and "10 more to get" at its right; the toolbar with Studio Only | Everything, Singles & EPs, Pin and the
@@ -14315,8 +14315,7 @@ moved, so 1627 is the Mac's. App 0.13 (a build after 27 Dec), any deadwax. **Not
   artist you have, and tap their name at once: their own page, perhaps after a moment with nothing but **‹** at the top (a second and a half at most).
   Say whether that moment feels wrong, and whether a page ever turns into another while you look at it. (On a slow connection it may open as an
   artist you don't have instead, if your library hasn't answered in that time. Go back and open them again: their own page.)
-- **1624 An artist you don't have.** (A phone.) **Not done yet.** From Search and from a song's credits: the page it was, with their albums, **Studio Only** and
-  **Singles & EPs**.
+- **1624 An artist you don't have.** Not needed any more, as 1185: see [1655-1661](#an-artist-you-dont-have-on-the-iphone-1655-1661).
 - **1625 After a Get.** (A phone.) **Not done yet.** Get an album by an artist you didn't have. Once it is filed and Navidrome has scanned it, open
   them from Search a minute or more later, go back, and open them again: their own page by the second time.
 - **1626 Out of reach.** (A phone.) **Not done yet.** Open **Artists**, then a song's **Info** with somebody you have in its credits. Without closing deadwax, turn on **Airplane Mode** and tap their name:
@@ -14452,6 +14451,29 @@ two devices signed in as you. **Not verified anywhere yet: nobody has seen any o
 - **1654 Not in front.** (An iPhone and a Mac.) **Not done yet - nobody has seen this.** Leave the phone paused and go to its Home Screen for a minute, while the Mac plays on to another song. Open deadwax on
   the phone: it picks up the Mac's song a moment after it opens, as it always has.
 
+#### An artist you don't have, on the iPhone (1655-1661)
+
+On the iPhone, an artist you don't have now has the page your own artists have, as on the Mac: About, their listeners, Top Songs, Similar Artists and a
+pin, with no Play or Shuffle. deadwax for iPhone from the first build after 31 Dec, with any deadwax 2.1.79 or later; listeners, Top Songs and Similar Artists
+need the Last.fm key. **Not verified anywhere yet: nobody has seen any of it.**
+
+- **1655 The page.** (A phone.) **Not done yet - nobody has seen this.** In Search, open an artist you don't have. Under an empty round picture and their
+  name: who they are, their listeners, then straight away the box, **Search their albums and songs** - no Play, no Shuffle, and no gap where they'd be.
+  Then About, Top Songs, the strip, their albums each with **Get**, and Similar Artists at the foot. Does it read as one page with your own artists'?
+- **1656 Top Songs.** (A phone.) **Not done yet - nobody has seen this.** On it, each of the five says "Not in your library". Tap one: it spins, then its album opens
+  with the song marked. Back, then **See All**: all ten, and one of the last five opens its album too.
+- **1657 Their albums.** (A phone.) **Not done yet - nobody has seen this.** Tap **Everything**, then **Singles & EPs**: live albums and compilations join, then singles, each
+  saying what it is. Tap **Get** on one, or the row: the album you don't have's page. If your library holds one of theirs under another name, it has the
+  arrow and opens yours. Say if any row shows **Get** and then changes.
+- **1658 Pin.** (A phone, then the Mac.) **Not done yet - nobody has seen this.** Tap the pin at the top right: it fills. The **•••** has **Unpin** and nothing else.
+  In the Library's Artists they are under **Pinned**: tap them and it's this page again. They are in the Mac's sidebar too. Unpin them from the **•••**.
+- **1659 From one to the next.** (A phone.) **Not done yet - nobody has seen this.** In Similar Artists tap one you don't have, then one of theirs, then **‹** back
+  through each: every page where you left it. Then tap one you have: their own page, with Play and Shuffle.
+- **1660 Search on it.** (A phone.) **Not done yet - nobody has seen this.** Tap the box: the top folds away and their name is the bar's title. Type part of a title: Albums, each with **Get**,
+  then Songs you don't have. Open an album found, go **‹** back: the words and the rows are still there. **Cancel** puts the page back.
+- **1661 Out of reach.** (A phone.) **Not done yet - nobody has seen this.** With one of these pages open, turn on **Airplane Mode**: "Their albums show once deadwax is
+  back." under the name, nothing spinning, and no word of downloaded albums. Turn it off: the page fills in by itself.
+
 ## What it can't do yet
 
 These are the web app's for now - open deadwax's address in a browser for them, since nothing in the app takes you
@@ -14461,8 +14483,8 @@ there. Looking after deadwax isn't among them any more: every managing tool is t
   five drawings, with their options and full screen (see [The Mac app](#the-mac-app)); each opening starts afresh -
   nothing it drew is kept once it closes - and it has no setting of its own for sensitivity to flashing light.
 - **The page following an artist** whose albums [Move albums](#managing-an-artist) moved to their name now.
-- In **Search**, an artist you don't have's page lists their albums, without their description or links, on the
-  phone (on the Mac it's an artist's page, About included, still without the links). A search
+- An artist's page says who they are in a line, and About in words; their members, other names and links are on the web
+  app's artist page. A search
   of what's downloaded while deadwax can't be reached isn't built: offline, Search keeps a list already drawn, and
   new words wait for deadwax.
 - **Home** and **pins** - and so Home's Arriving: outside Requests, the tab's badge is the phone's only sign of a

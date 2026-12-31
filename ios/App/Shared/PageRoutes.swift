@@ -53,8 +53,9 @@ struct ArtistRoute: Hashable {
     let id: String
     var preview: Artist?
     /// (One artist page on the Mac, 14 Dec - notes/ios.md "One artist page on the Mac (14 Dec)") An artist known only
-    /// by MusicBrainz, their id - the Mac's alone (MacArtistOpen). `id` is then "mb:<mbid>": it keeps the session's
-    /// answers for them apart, and is never Navidrome's - nothing is asked of Navidrome by it.
+    /// by MusicBrainz, their id - made by MacArtistOpen and, since 31 Dec, the phone's PhoneArtistOpen alone. `id` is
+    /// then "mb:<mbid>": it keeps the session's answers for them apart, and is never Navidrome's - nothing is asked of
+    /// Navidrome by it.
     let musicBrainz: String?
 
     init(id: String, preview: Artist? = nil) {

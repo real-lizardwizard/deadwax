@@ -11,6 +11,9 @@ wait, the decision kept for the visit, and the phone's page untouched.
 
 (27 Dec - notes/ios.md "The phone's page for an artist you have (27 Dec)") The phone does the same: the deciding is one
 view both use (ArtistOpener), each drawing its own pages from what it says.
+
+(31 Dec - notes/ios.md "The phone's one artist page (31 Dec)"; James: "Build it") And the phone draws an artist you don't
+have as the Mac's step 2 does: ArtistView by their MusicBrainz id alone, with nothing of Play and Shuffle.
 """
 
 import hashlib
@@ -120,7 +123,9 @@ def test_the_phone_looks_in_the_library_first_too():
     opens = flat(member(code(OPENER), "struct PhoneArtistOpen: View {"))
     assert "ArtistOpener(route: route) { shown, waited in switch shown {" in opens
     assert ("case .library(let artist)?: ArtistView(route: ArtistRoute(artist), ownedWaited: waited) .id(artist.id) "
-            "case .theirs?: MBArtistView(route: route) ") in opens
+            #? (31 Dec) the artist page by their MusicBrainz id, the opener's wait spent - MBArtistView until then
+            "case .theirs?: ArtistView(route: ArtistRoute(musicBrainz: route), ownedWaited: waited) .id(route.mbid) "
+            ) in opens
     # (Q4-4) while it waits: the page's own ground under the bar and Back - no spinner, no name
     assert 'case nil: Color.clear .navigationTitle("") .navigationBarTitleDisplayMode(.inline) }' in opens
 
@@ -145,6 +150,7 @@ MODEL = APP / "Models" / "ArtistPageModel.swift"
 PINS = APP / "Shared" / "PinControls.swift"
 PAGE = MAC / "Artist" / "MacArtistPage.swift"
 SIMILAR = APP / "Artist" / "SimilarArtistsScreen.swift"
+TOP = APP / "Artist" / "TopSongsScreen.swift"
 #? Every use of an artist page's `route.id` (and the Mac page's `desk.route`, the model's `model.route`) in the page,
 #? its model, its pin, the Mac's page and Similar Artists' See All (which the Mac opens with the same route) - each the
 #? device's own (a key, a kept answer, a choice), or Navidrome's only for a route of Navidrome's: for an artist known
@@ -161,8 +167,9 @@ ROUTE_ID_USES = {
         "page: route.id, mbid: mbid))",
         "artists.choose(route.id, match)",
         "artists.forget(route.id)",
+        # (31 Dec) both inits, the Mac's and the phone's
         "_find = State(initialValue: ArtistFindModel(page: session ?? ArtistFind.Session.page(navidrome: route.id)))",
-        "_find = State(initialValue: ArtistFindModel(page: ArtistFind.Session.page(navidrome: route.id)))",
+        "_find = State(initialValue: ArtistFindModel(page: session ?? ArtistFind.Session.page(navidrome: route.id)))",
         # an album of yours' artist line - Navidrome's id, so never theirs (they have no albums of yours anyway)
         "if album.artistId == nil, route.musicBrainz == nil { album.artistId = route.id }",
         # deadwax's description (it asks Navidrome by it) and the search's library id: Navidrome's routes alone
@@ -190,6 +197,13 @@ ROUTE_ID_USES = {
         "model.mbid(index: search.ownedIndex, version: search.ownedVersion) ?? artists.chosen[route.id]?.mbid",
         "page: route.id, mbid: mbid) : []",
     ],
+    # (31 Dec) See All on the phone, opened with the same route: the same keys as Similar Artists' own
+    TOP: [
+        'private var taskKey: String { "\\(server.person)|\\(route.id)|top-songs" }',
+        "private var model: ArtistPageModel { artists.page(route.id) ?? own }",
+        "private var alone: Bool { artists.page(route.id) == nil }",
+        "model.mbid(index: search.ownedIndex, version: search.ownedVersion) ?? artists.chosen[route.id]?.mbid",
+    ],
 }
 #? (The review's fix round) The route's `preview` is `Artist(id: "mb:<mbid>", name:)` for them: only its name and cover
 #? are read, never its id. Every use in the same files; a new one is a decision, as above.
@@ -197,7 +211,7 @@ PREVIEW_USES = {
     VIEW: ["let who = ArtistManage.Who(mbid: mbid, name: model.answer?.name ?? current ?? route.preview?.name,"],
     MODEL: ['var name: String { answer?.name ?? route.preview?.name ?? "" }',
             "var coverArt: String? { answer.map(\\.coverArt) ?? route.preview?.coverArt }"],
-    PINS: [], PAGE: [], SIMILAR: [], ARTIST: [],
+    PINS: [], PAGE: [], SIMILAR: [], TOP: [], ARTIST: [], OPENER: [],
 }
 
 
@@ -210,14 +224,15 @@ def test_an_artist_you_dont_have_is_the_macs_artist_page_too():
         assert "MBArtistView(" not in code(path), path
 
 
-def test_the_musicbrainz_route_is_the_macs_alone():
+def test_the_musicbrainz_route_is_the_two_openers_alone():
     route = flat(member(code(PAGE_ROUTES), "struct ArtistRoute: Hashable {"))
     assert "init(id: String, preview: Artist? = nil) { self.id = id self.preview = preview musicBrainz = nil }" in route
     assert ('init(musicBrainz route: MBArtistRoute) { id = "mb:\\(route.mbid)" preview = Artist(id: id, name: '
             "route.name) musicBrainz = route.mbid }") in route
-    for path in APP.rglob("*.swift"):
-        if "ArtistRoute(musicBrainz:" in code(path):
-            assert MAC in path.parents, f"{path}: the phone never makes one"
+    #? (31 Dec) the phone's opener makes one too - and nobody else, a door least of all: whether the library has them is
+    #? decided before one is made
+    made = {path: code(path).count("ArtistRoute(musicBrainz:") for path in APP.rglob("*.swift")}
+    assert {path: count for path, count in made.items() if count} == {ARTIST: 1, OPENER: 1}
 
 
 def test_its_mb_id_never_reaches_navidrome():
@@ -240,6 +255,44 @@ def test_similar_artists_asks_lastfm_for_them_at_once():
         "guard own.answered else { return nil } return LastfmPage.Ask(mbid: mbid, name: own.name)")
     assert "|\\(own.answered)|" in similar and "inHand: own.answered," in similar
     assert not re.search(r"\bown\.answer\b(?!ed)", similar), "every gate on their answer is `answered`"
+
+
+def test_top_songs_asks_lastfm_for_them_at_once_too():
+    # (31 Dec) the phone's See All for them, with no artist page under it: asked by `answered`, as Similar Artists' is -
+    # it went by Navidrome's answer, which they never have, and would have spun for good
+    top = code(TOP)
+    assert flat(member(top, "private var ownAsk: LastfmPage.Ask? {")) == (
+        "guard own.answered else { return nil } return LastfmPage.Ask(mbid: mbid, name: own.name)")
+    assert "|\\(own.answered)|" in top and "inHand: own.answered," in top
+    assert not re.search(r"\bown\.answer\b(?!ed)", top), "every gate on their answer is `answered`"
+
+
+def test_the_phone_draws_no_play_and_their_own_words_out_of_reach():
+    # (31 Dec, AP-2, AP-3) Play, Shuffle, their line and Try Again are `plays`, drawn once and never for them - no other
+    # call of it, so no room held for it either; the state that stands in for the page says their page's words, the Mac's
+    view = flat(code(VIEW))
+    assert view.count("plays(rows: mine") == 1
+    assert ("if whole && !finding && route.musicBrainz == nil { plays(rows: mine, online: online, personal: personal) }"
+            in view)
+    assert ("if model.answer == nil && !online && mine.isEmpty { "
+            "ShelfNote(route.musicBrainz == nil ? DownloadWords.onlyDownloadedPlay : MBArtistPage.offline) }") in view
+    # with no Play under the top, the box 16 below it: 8 of the top's, 8 of its own
+    hero = flat(member(code(VIEW), "private func phoneHero(_ managing: ArtistManaged, lastfm: LastfmPage.Shown, "
+                                   "factsRoom: Bool) -> some View {"))
+    assert ".padding(.bottom, route.musicBrainz == nil ? 0 : ArtistDrawn.phoneHeroBelow)" in hero
+    assert "static let phoneHeroBelow: CGFloat = 8" in view
+    box = flat(member(code(VIEW), "private func findBox(online: Bool, personal: Bool) -> some View {"))
+    assert box.startswith("ArtistFindBox(find: find, name: model.name, focused: $findFocused) .padding(.vertical, 8)")
+
+
+def test_pin_is_in_the_phones_bar_for_them_and_nothing_else_of_the_menu():
+    # (31 Dec, AP-4) the glyph, and the ••• only with something in it: Pin, and Which artist is this? never (managing()
+    # allows them nothing) - pinned by their MusicBrainz id alone (PinTarget.artistPage, below)
+    view = flat(code(VIEW))
+    assert ("if offered.who || pinTarget != nil { ToolbarItem(placement: .topBarTrailing) { toolsMenu(offered) } } "
+            "ToolbarItem(placement: .topBarTrailing) { PinBarGlyph(target: pinTarget) }") in view
+    menu = flat(member(code(VIEW), "private func toolsMenu(_ offered: ArtistManage.Offered) -> some View {"))
+    assert menu.startswith("Menu { if let pinTarget { PinMenuItem(target: pinTarget) } if offered.who { ")
 
 
 def test_the_wait_is_not_spent_twice():

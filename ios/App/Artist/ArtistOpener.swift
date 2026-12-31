@@ -58,7 +58,8 @@ struct ArtistOpener<Page: View>: View {
     }
 }
 
-/// The phone's: your artist's own page, or MBArtistView for one you don't have, as it always was. While it waits, the
+/// The phone's: your artist's own page - or, (one artist page on the phone, 31 Dec - notes/ios.md "The phone's one artist
+/// page (31 Dec)") for one you don't have, the same page by their MusicBrainz id alone, as the Mac's. While it waits, the
 /// page's own ground under the bar and Back.
 struct PhoneArtistOpen: View {
     let route: MBArtistRoute
@@ -70,7 +71,8 @@ struct PhoneArtistOpen: View {
                 ArtistView(route: ArtistRoute(artist), ownedWaited: waited)
                     .id(artist.id)
             case .theirs?:
-                MBArtistView(route: route)
+                ArtistView(route: ArtistRoute(musicBrainz: route), ownedWaited: waited)
+                    .id(route.mbid)
             case nil:
                 Color.clear
                     .navigationTitle("")

@@ -47455,7 +47455,8 @@ have's credit and a Similar Artists tile do look, and were wrong only when the l
   was decided, nil while it waits, and whether the wait was spent. MacArtistOpen draws the same three pages it drew; PhoneArtistOpen draws your artist's
   page, or MBArtistView.
 - **No door changed** (Q4-5), so one added later is right without asking.
-- **MBArtistView has no diff** (Q4-2), nor its model: the Mac's one page for both was James's to ask for on the Mac, and is on the phone.
+- **MBArtistView has no diff** (Q4-2), nor its model: the Mac's one page for both was James's to ask for on the Mac, and is on the phone. (Asked for 31 Dec:
+  "The phone's one artist page (31 Dec)".)
 - **While it waits** (Q4-4): the page's own ground under the bar and Back, no spinner and no name, 1.5 s at most (SearchPacing.ownedWaitMs, the Mac's).
   The bar is inline from the start, so the page that follows doesn't move.
 - **ArtistView's phone init takes `ownedWaited`** too, or an artist's rows would wait the 1.5 s a second time.
@@ -48001,3 +48002,27 @@ stamps moved.
 
 **NOT verified**: none of it seen on a device, nor the stream read from a running deadwax by the app. Not known: how iOS treats a stream open under a locked screen
 in the moment before the scene goes inactive, and what App Nap does to one on a Mac whose window is hidden for long. Checks 1649-1654.
+
+## The phone's one artist page (31 Dec)
+
+James, 31 Dec, to "Build the fuller phone page for artists you don't have?": "Build it". The Mac's step 2 (14 Dec, "One artist page on the Mac") on the phone, left his
+to ask for by ruling Q4-2. App Design's rulings AP-1 to AP-10, deadwax-plans/phone-one-artist-page-start-note.md.
+
+- **PhoneArtistOpen's `.theirs` draws ArtistView** by `ArtistRoute(musicBrainz:)`, the opener's wait spent (`ownedWaited`), in MBArtistView's place. Every ask, wait and gate
+  was there from the Mac's: the model asks nothing of Navidrome by an "mb:" id, Last.fm and About go by their MusicBrainz id at once, every top song is one you don't have,
+  nothing is offered to manage, and the pin is by that id alone. No door changed (AP-7).
+- **What the phone's body still took for granted**, found by reading it through as such a route:
+  - Play, Shuffle, their line and Try Again (`plays`) were drawn whenever the page was: now for the library's artists alone, with nothing in their place (AP-2). The box is 16 under
+    the top, as it was on their old page: 8 the top's (`phoneHeroBelow`), 8 its own.
+  - Out of reach with nothing in hand said "Only downloaded albums play until deadwax is back.": now "Their albums show once deadwax is back." (AP-3, the Mac's words).
+  - The phone's init kept the page's search as `navidrome:mb:<mbid>`: now `mb:<mbid>`, the Mac's key and MBArtistView's.
+  - **Top Songs' See All** (TopSongsScreen) asked Last.fm once Navidrome's artist was in hand - never, for them. With their page under it, it draws that page's rows and asks nothing;
+    with none, and no answer kept by the session, it would have spun for good. It goes by `answered` now, as Similar Artists' See All has since the Mac's review. The Mac has no See All there.
+- **Right as it was**: the round picture's place (no cover art, no folder's square: the person mark), the ••• (Pin or Unpin alone; `offered.who` is false for them), See All's grid, the Albums
+  heading's count ("16", or "16 · 2 yours" for some the library holds), the foot under them, a pull (your library's word and Last.fm asked again), and the line at the foot about
+  Last.fm's key, for whoever runs deadwax.
+- **What their old page had and this one hasn't**: the box while deadwax can't be reached (the page is its top and one line, as any artist's with nothing in hand; a search already typed
+  keeps its box), the picture at 200 over a centred name, and two lines held under it.
+
+**NOT verified**: not seen on a phone (docs/ios.md, checks 1655-1661; 1185 and 1624 asked whether the page was as it had been, and are done with). Least sure: how much of the first
+screen About's held room and Top Songs take before any album shows, on the smallest phone.

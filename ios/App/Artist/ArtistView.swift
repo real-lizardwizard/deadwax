@@ -77,8 +77,9 @@ import SwiftUI
 /// place, handed this page's model, its rows and its actions (ArtistDesk): every ask, wait and letting go stays this
 /// page's - the Mac draws, nothing more. On the iPhone there is no desk (`init(route:)`).
 ///
-/// (One artist page on the Mac, 14 Dec - notes/ios.md) On the Mac it is also an artist known only by MusicBrainz
-/// (`route.musicBrainz`): nothing asked of Navidrome, their albums all theirs, no Play, Shuffle or managing.
+/// (One artist page on the Mac, 14 Dec; on the phone too since 31 Dec - notes/ios.md) It is also an artist known only by
+/// MusicBrainz (`route.musicBrainz`), one you don't have: nothing asked of Navidrome, their albums all theirs, no Play,
+/// Shuffle or managing - on the phone the box straight under the top - and out of reach, their page's own words.
 struct ArtistView<Desk: View>: View {
     let route: ArtistRoute
     /// (R6) The Mac's artist page, drawn in the ScrollView's place - none on the iPhone.
@@ -126,7 +127,7 @@ struct ArtistView<Desk: View>: View {
         self.desk = desk
         _ownedWaited = State(initialValue: ownedWaited)
         _model = State(initialValue: ArtistPageModel(route: route))
-        // (One artist page on the Mac) an artist known only by MusicBrainz: the session MBArtistView keeps for them
+        // (One artist page on the Mac) an artist known only by MusicBrainz: the search kept by that id
         let session = route.musicBrainz.map { (mbid: String) -> String in ArtistFind.Session.page(mbid: mbid) }
         _find = State(initialValue: ArtistFindModel(page: session ?? ArtistFind.Session.page(navidrome: route.id)))
     }
@@ -248,14 +249,17 @@ struct ArtistView<Desk: View>: View {
                                 .onAppear { nameInBar = false }
                                 .onDisappear { nameInBar = true }
                         }
-                        if whole && !finding { plays(rows: mine, online: online, personal: personal) }
+                        // (One artist page on the phone) none of them, nor their room, for an artist you don't have
+                        if whole && !finding && route.musicBrainz == nil {
+                            plays(rows: mine, online: online, personal: personal)
+                        }
                         // (A4a) the page's own search, under Play and Shuffle - and (fix round), the top folded, under
                         // the bar whatever the page holds: one place, so it keeps the cursor as the top folds
                         if whole || finding { findBox(online: online, personal: personal) }
                         if model.answer == nil && !online && mine.isEmpty {
                             // nothing of theirs in hand, and deadwax out of reach: a state, not a failure - nothing
                             // was asked
-                            ShelfNote(DownloadWords.onlyDownloadedPlay)
+                            ShelfNote(route.musicBrainz == nil ? DownloadWords.onlyDownloadedPlay : MBArtistPage.offline)
                         } else if model.gone {
                             ErrorNote(text: ErrorWords.artistGone)
                                 .padding(.top, 8)
@@ -513,6 +517,8 @@ struct ArtistView<Desk: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.top, ArtistDrawn.phoneHeroAbove)
+        // (One artist page on the phone) with no Play under it, 16 to the box, 8 of them the box's own
+        .padding(.bottom, route.musicBrainz == nil ? 0 : ArtistDrawn.phoneHeroBelow)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -1058,6 +1064,7 @@ private enum ArtistDrawn {
     static let phoneHeroGap: CGFloat = 14        // drawn: iArtist's top .f gap
     static let phoneNameTracking: CGFloat = -0.4 // drawn: iArtist's name letter-spacing
     static let phoneHeroAbove: CGFloat = 8       // drawn: iArtist's top .f padding-top
+    static let phoneHeroBelow: CGFloat = 8
     static let edge: CGFloat = 16
 }
 
@@ -1068,7 +1075,9 @@ extension ArtistView where Desk == EmptyView {
         desk = nil
         _ownedWaited = State(initialValue: ownedWaited)
         _model = State(initialValue: ArtistPageModel(route: route))
-        _find = State(initialValue: ArtistFindModel(page: ArtistFind.Session.page(navidrome: route.id)))
+        // (One artist page on the phone) an artist you don't have: by their MusicBrainz id, as the Mac's above
+        let session = route.musicBrainz.map { (mbid: String) -> String in ArtistFind.Session.page(mbid: mbid) }
+        _find = State(initialValue: ArtistFindModel(page: session ?? ArtistFind.Session.page(navidrome: route.id)))
     }
 }
 
