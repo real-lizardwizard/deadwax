@@ -28,6 +28,8 @@ struct TVAlbumPage: View {
     private var key: String { "\(server.person)|\(server.access.hasLibrary)|\(route.id)" }
     private var kept: KeptAnswers<Album>.Stamp { KeptAlbumAnswers.stamp(server: server, navigation: navigation, library: library) }
     private var songs: [Song] { model.gone ? [] : model.songs }
+    /// Pressed on the Top Shelf, and its songs are in.
+    private var due: Bool { navigation.fromShelf?.album == route.id && !songs.isEmpty }
 
     var body: some View {
         TVSongsPage {
@@ -42,6 +44,7 @@ struct TVAlbumPage: View {
         }
         .defaultFocus($onPlay, true)
         .task(id: key) { await load() }
+        .onChange(of: due, initial: true) { if due { startFromShelf() } }
         .onChange(of: reachability.online) { _, online in
             model.online = online
             if online { Task { await load() } }
@@ -147,6 +150,14 @@ struct TVAlbumPage: View {
         guard let album = model.album, !songs.isEmpty else { return }
         player.play(songs: songs, album: album, at: index, shuffle: index == nil)
         navigation.played(player)
+    }
+
+    /// Play pressed on the Top Shelf is Play pressed here - but this album playing already, in a queue of nothing else, goes on (SP-4).
+    private func startFromShelf() {
+        defer { navigation.fromShelf = nil }
+        guard let until = navigation.fromShelf?.until, Monotonic.seconds() < until else { return }
+        let on = player.isPlaying && player.queue.tracks.allSatisfy { (track: QueueTrack) -> Bool in track.albumId == route.id }
+        if on { navigation.played(player) } else { play(at: 0) }
     }
 }
 

@@ -110,8 +110,9 @@ them, makes one with the songs in it. **Settings** says who is signed in and whe
 **Normalization**, can turn off the Home Screen's row (below), and says what each row is beside it. It opens with
 what you last played on your phone, your Mac or the web, paused where you left it, and they pick up what you played on it.
 Opening an album on it leaves the album's New mark as it was. With deadwax in the top row of the Apple TV's Home Screen, the
-**Top Shelf** above it is your **Recently Played**, twelve covers at most: press one and deadwax opens on that album. It is there for
-anyone in the room, only while you are signed in, and playing from it isn't built. **Recently Played on the Home Screen** in its Settings turns
+**Top Shelf** above it is your **Recently Played**, twelve covers at most: press one and deadwax opens on that album; press
+**Play/Pause** on one and deadwax opens and plays it, from its first song, in place of what was playing. It is there for
+anyone in the room, only while you are signed in. **Recently Played on the Home Screen** in its Settings turns
 the row off, and on again. It comes by TestFlight: its first build, on 25 Dec, was one plain
 screen that signs in and plays. **Nobody has said it runs yet**: the checks of [that build](#the-apple-tvs-first-build-1384-1400), of [its own
 screens](#the-apple-tvs-own-screens-1401-1418), of [its artists](#the-apple-tvs-artists-1419-1427), of [its
@@ -124,8 +125,9 @@ list](#the-apple-tvs-letters-1528-1535), of [its Info](#the-apple-tvs-info-1536-
 press](#the-apple-tvs-long-press-1545-1559), of [the same in its
 Queue](#the-apple-tvs-long-press-in-the-queue-1560-1566), of [the decades over a list by
 year](#the-apple-tvs-decades-1567-1571), of [adding to a playlist](#the-apple-tvs-add-to-a-playlist-1572-1586), of [the Top
-Shelf](#the-apple-tvs-top-shelf-1587-1602), of [making a playlist](#the-apple-tvs-new-playlist-1605-1616) and of [the Home Screen's
-switch](#the-apple-tvs-home-screen-switch-1617-1620) say what to look for.
+Shelf](#the-apple-tvs-top-shelf-1587-1602), of [making a playlist](#the-apple-tvs-new-playlist-1605-1616), of [the Home Screen's
+switch](#the-apple-tvs-home-screen-switch-1617-1620) and of [playing from the Home
+Screen](#playing-from-the-apple-tvs-home-screen-1643-1648) say what to look for.
 
 The app talks only to deadwax, never to Navidrome, through deadwax's own routes, so the phone never
 needs the Navidrome account deadwax itself uses. With logins on, you sign in with your own Navidrome
@@ -14179,8 +14181,8 @@ space only to an app there. If an update of deadwax ever hangs with it in the to
 - **1589 Its names.** **Not done yet - nobody has seen this.** An album's name is under its cover only while the remote is on it. That is the Apple
   TV's own way, and so is one line and no artist.
 - **1590 Pressing one.** **Not done yet - nobody has seen this.** Go up to a cover and press Select: deadwax opens on that album's page, and nothing
-  starts to play. Back goes to the tab you were on. The remote's **Play/Pause** on a cover does the same: it opens the album and plays
-  nothing.
+  starts to play. Back goes to the tab you were on. The remote's **Play/Pause** on a cover does the same, until the build of 1643: there it
+  plays the album.
 - **1591 With music on.** **Not done yet - nobody has seen this.** Play something, open Now Playing, and leave it until it goes quiet. Then go to the
   Home Screen and press another album there: its page is what you see, the remote on **Play**, and the music goes on as it was, its
   queue untouched. The same from **Search** with the keyboard up: the keyboard is gone and the album's page is there.
@@ -14384,6 +14386,28 @@ App 0.13 (a build after 29 Dec), any deadwax. **Not verified anywhere yet.**
 - **1642 Apply with WireGuard off.** (A phone, away from home.) **Not done yet.** Open **Edit album** for any album, then **Edit Tags**, and change one title. Turn WireGuard off, wait a minute, and come back to the page. If
   **Apply** is off, with "deadwax is out of reach" over the page, that's right too: you're done. If it's on, press it: after a wait it says "Can't connect to deadwax. Check your connection, then try again.", with
   the reason in brackets, and your change is still there. Turn WireGuard on again: the line goes, and **Apply** comes back on. Close it with **Discard**.
+
+#### Playing from the Apple TV's Home Screen (1643-1648)
+
+deadwax for Apple TV from the first build after 30 Dec, with any deadwax 3.0 or later. **Not verified anywhere yet, and nobody has seen any of
+it, nor the row it is on** (1587-1602, to be looked at first). deadwax has to be in the Home Screen's top row. Press **Select** on a cover and
+nothing has changed: its page, and nothing starts.
+
+- **1643 It plays.** **Not done yet - nobody has seen this.** With nothing playing, go up to a cover and press the remote's **Play/Pause**: deadwax opens on that
+  album's page, and as soon as its songs are there it plays from the first, **Now Playing** over the page. Back is the album's page, and Back again the
+  tab you were on. **Now Playing** may come while the page is still sliding in. We couldn't see that here: say if anything stops half-way, or is left blank.
+- **1644 From closed.** **Not done yet - nobody has seen this.** Close deadwax (press the remote's TV button twice and swipe it up), then press **Play/Pause** on a cover:
+  the same. Then once more when the Apple TV has been asleep for an hour or so. Its network may take some seconds to be back, and the
+  page may say it can't reach deadwax meanwhile: the album still starts by itself, if that is within half a minute.
+- **1645 With music on.** **Not done yet - nobody has seen this, and it is what we are least sure of.** Play an album you don't mind losing your place in, go to the Home Screen, and press
+  **Play/Pause** on another album's cover. Nobody says what the Apple TV does: either the music pauses, or the other album starts in its place.
+  Say which, and whether you'd have it otherwise. With the remote on deadwax's icon and not on a cover, Play/Pause should be the music's.
+- **1646 The one playing already.** **Not done yet - nobody has seen this.** The same on the cover of the album that is playing, where it doesn't pause the music: the
+  song goes on where it was, and **Now Playing** opens. (Only when the queue is that album and nothing else. Otherwise it starts from its first song.)
+- **1647 Paused.** **Not done yet - nobody has seen this.** Pause an album part-way, go to the Home Screen, and press **Play/Pause** on its cover: it starts again from its first
+  song, as **Play** on its page does. To go on from where you were, open deadwax and press Play/Pause there.
+- **1648 Out of reach.** **Not done yet - nobody has seen this.** Take the Apple TV off its network and press **Play/Pause** on a cover: the page says deadwax can't be reached, and
+  nothing starts. Wait a minute and put the network back: the page fills, and still nothing starts until you press **Play**.
 
 ## What it can't do yet
 

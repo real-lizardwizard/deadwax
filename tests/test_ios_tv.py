@@ -1934,8 +1934,10 @@ def test_the_top_shelfs_extension_knows_a_list_and_nothing_else():
     assert re.findall(r"public let (\w+): ([\w?]+)", album) == [("id", "String"), ("name", "String"), ("picture", "String?")]
     assert re.findall(r"^    public let (\w+): (\S+)", shared["TopShelf.swift"], re.M) == [("format", "Int"), ("albums", "[Album]")]
     code = _flat(extension["ContentProvider.swift"])
-    #? no address plays: both of an item's actions carry the one that opens its page
-    assert re.findall(r"item\.(\w+Action) = TVTopShelfAction\(url: (\w+)\)", code) == [("displayAction", "address"), ("playAction", "address")]
+    #? (SP-1, SP-7) Select's carries the album's page alone, Play's the one address that starts it
+    assert code.count("Action = ") == 2 and "item.displayAction = TVTopShelfAction(url: address)" in code
+    assert "guard let address = TopShelfAddress.of(album: album.id) else { return nil }" in code
+    assert "item.playAction = TopShelfAddress.of(album: album.id, plays: true).map {" in code and code.count("plays:") == 1
     assert re.findall(r"screenScale\dx", code) == ["screenScale1x", "screenScale2x"] and code.count("setImageURL(picture, for:") == 2
 
 
@@ -2000,16 +2002,21 @@ def test_nothing_is_written_for_the_home_screen_while_its_row_is_off():
     assert "storageKey" not in "".join(text for name, text in tv_code().items() if name != "TVTopShelf.swift")
 
 
-def test_an_album_pressed_on_the_top_shelf_is_opened_and_plays_nothing():
+def test_an_album_pressed_on_the_top_shelf_is_opened():
     tv = tv_code()
     screen, navigation = _flat(tv["TVScreen.swift"]), _flat(tv["TVNavigation.swift"])
-    assert "if let album = TopShelfAddress.album(in: url) { open(press.pressed(album, in: place)) }" in screen
+    #? (SP-2) any app may open an address: it starts an album only if deadwax left it on the row, and opens its page if not
+    assert ("guard let album = TopShelfAddress.album(in: url) else { return } open(press.pressed(album.id, plays: album.plays && shelf.has(album.id), "
+            "in: place, at: Monotonic.seconds()))") in screen
+    assert ("func has(_ album: String) -> Bool { folder?.read()?.albums.contains { (one: TopShelf.Album) -> Bool in one.id == album } ?? false }"
+            ) in _flat(tv["TVTopShelf.swift"])
     assert screen.count(".onOpenURL") == 1 and not [name for name, code in tv.items() if "onOpenURL" in code and name != "TVScreen.swift"]
     opened = navigation[navigation.index("func openFromShelf"):navigation.index("func leave(")]
     #? the pages alone: no player in reach of it
     assert "pages = [.album(album)]" in opened and "player" not in opened and "play" not in opened
-    assert ("private func open(_ album: String?) { guard let album else { return } UIApplication.shared.sendAction("
-            "#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) navigation.openFromShelf(") in screen
+    assert ("private func open(_ pressed: TopShelfPress.Pressed?) { guard let pressed else { return } UIApplication.shared.sendAction("
+            "#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) let known = home.album(pressed.album)") in screen
+    assert "navigation.openFromShelf(known ?? AlbumRoute(id: pressed.album), pressed)" in screen
     #? whichever field the keyboard is up for, Search's or New Playlist's: told to nobody by name, it is whoever has it that hears
     fields = {name for name, code in tv.items() if re.search(r"\bTextField\(", code)}
     assert fields == {"TVNewPlaylistPage.swift", "TVSearch.swift", "TVSignIn.swift"}
@@ -2022,6 +2029,30 @@ def test_an_album_pressed_on_the_top_shelf_is_opened_and_plays_nothing():
     assert f'public static let group = "{group}"' in core
     for name in ("Info.plist", "Info-Mac.plist", "Info-TVShelf.plist"):
         assert "CFBundleURLTypes" not in plistlib.loads((IOS / "Config" / name).read_bytes()), name
+
+
+def test_play_pressed_on_the_top_shelf_starts_the_album_from_its_page_or_not_at_all():
+    """(SP-3 to SP-5) By the page's own Play, once its songs are in and within the press's 30 seconds. Let go by the page leaving the front
+    (Back, another page, another person), by deadwax leaving it, and by a sign-in or anything else come in the app's place."""
+    tv = tv_code()
+    page, screen, navigation = _flat(struct("TVAlbumPage")), _flat(tv["TVScreen.swift"]), _flat(tv["TVNavigation.swift"])
+    assert "private var due: Bool { navigation.fromShelf?.album == route.id && !songs.isEmpty }" in page
+    assert ".onChange(of: due, initial: true) { if due { startFromShelf() } }" in page
+    assert ("private func startFromShelf() { defer { navigation.fromShelf = nil } guard let until = navigation.fromShelf?.until, "
+            "Monotonic.seconds() < until else { return } let on = player.isPlaying && player.queue.tracks.allSatisfy { (track: QueueTrack) -> Bool in "
+            "track.albumId == route.id } if on { navigation.played(player) } else { play(at: 0) } }") in page
+    assert "var pages: [AppRoute] = [] { didSet { if !atFront(fromShelf?.album) { fromShelf = nil } } }" in navigation
+    opened = navigation[navigation.index("func openFromShelf"):navigation.index("func leave(")]
+    #? the pages first: the press before it goes with them
+    assert "if !atFront(album.id) { pages = [.album(album)] } fromShelf = pressed }" in opened
+    assert ("private func atFront(_ album: String?) -> Bool { if case .album(let front)? = pages.last { front.id == album } else { false } }"
+            ) in opened
+    assert "pages = []" in navigation[navigation.index("func reset()"):]
+    assert ".onChange(of: place) { _, now in if now != .app { navigation.fromShelf = nil } }" in screen
+    assert "case .background: press.left() navigation.fromShelf = nil player.movedToBackground()" in screen
+    #? nowhere else: the page is the one thing that starts it
+    others = "".join(code for name, code in tv.items() if name not in {"TVAlbumPage.swift", "TVScreen.swift", "TVNavigation.swift"})
+    assert "fromShelf" not in others
 
 
 def test_githubs_runner_builds_the_tv_unsigned():

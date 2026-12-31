@@ -44,7 +44,9 @@ final class AppNavigation {
     /// The tab on - the app opens on Home.
     var tab: AppTab = .home
     /// The pages over it. A page has no bar; the remote's Back takes one off.
-    var pages: [AppRoute] = []
+    var pages: [AppRoute] = [] { didSet { if !atFront(fromShelf?.album) { fromShelf = nil } } }
+    /// The album pressed on the Top Shelf, for its page to start if it was by Play - gone with that page's place at the front.
+    var fromShelf: TopShelfPress.Pressed?
     /// Yours | All, with a library of your own (Core's LibrarySide): one choice for Albums and Artists, as the phone has it.
     var side: LibrarySide = .yours
     /// The order's choices are open, under their word on Albums. Here for the bar to close them (TVFrame).
@@ -68,13 +70,14 @@ final class AppNavigation {
     /// engine that couldn't be made keeps no queue, and the page itself says so. The remote's Play/Pause opens nothing.
     func played(_ player: PlayerModel) { if player.hasQueue { open(.playing) } }
     /// An album pressed on the Top Shelf (T8): its page is what is seen, over the tab that was on, whatever was over that. The music
-    /// plays on. One already at the front stays as it is.
-    func openFromShelf(_ album: AlbumRoute) {
+    /// goes on until the page starts its own (TVAlbumPage). One already at the front stays as it is.
+    func openFromShelf(_ album: AlbumRoute, _ pressed: TopShelfPress.Pressed) {
         ordering = false
         signingOut = false
-        if case .album(let front)? = pages.last, front.id == album.id { return }
-        pages = [.album(album)]
+        if !atFront(album.id) { pages = [.album(album)] }
+        fromShelf = pressed
     }
+    private func atFront(_ album: String?) -> Bool { if case .album(let front)? = pages.last { front.id == album } else { false } }
     /// New Playlist's page left: by Cancel, or its playlist made with songs. One made with none (`playlist`) has its own page in that
     /// one's place, and the tiles of Playlists, which it comes back to, may change. False when it had been left already.
     @discardableResult

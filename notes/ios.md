@@ -47306,7 +47306,8 @@ first playlist, to Cancel and back again as one stage takes another's place; and
 What was played last, over deadwax's icon on the Home Screen, for an app in its top row. James said to build it on 27 Dec, and with it to change
 the project, its checker and ios/Config for this alone. The start note, the trace and the rulings: deadwax-plans/tvos-topshelf-start-note.md,
 tvos-topshelf-trace.md and tvos-topshelf-answers.md; the drawing is tvTopShelf.dc.html. Slice A: the row, and a press that opens an
-album. **Playing from the Home Screen is not built** (ruling 23), nor was any switch (ruling 19), until "The Apple TV, the Home Screen's switch" below.
+album. Playing from the Home Screen was not built (ruling 23) until "The Apple TV, playing from the Home Screen" below, nor any switch (ruling 19)
+until "The Apple TV, the Home Screen's switch".
 
 - **The extension knows a list and nothing else** (ruling 14). ios/TVShelf/ContentProvider.swift reads `shelf.json` and gives tvOS one row of
   square items. No session, address or person's name, and it asks nothing of anyone. Its whole code is that file and TopShelf.swift.
@@ -47340,7 +47341,7 @@ album. **Playing from the Home Screen is not built** (ruling 23), nor was any sw
   ended elsewhere is still up: nothing of deadwax's runs to take it away.
 - **The address** is `deadwax://album/<id>`, in Info-TV.plist alone, read letter for letter by Core (TopShelfAddress): one part of 1 to 64
   letters, digits, `-` or `_`. Any app on the Apple TV may open it, so it opens a page and can do nothing else; both of an item's
-  actions carry the same. The pages become that one album, whatever was up (`openFromShelf`), or stay if it is at the front
+  actions carried the same until 30 Dec, when Play's had `/play` after it. The pages become that one album, whatever was up (`openFromShelf`), or stay if it is at the front
   already. A page is given its route as its identity, or one put in another's place would keep the other's songs. One press at
   most waits while deadwax is asked who this is, the newest (TopShelfPress), and goes if that ends anywhere but in the app. Search's
   keyboard, the system's own over the whole screen, is told to close first.
@@ -47913,3 +47914,30 @@ App Design's queue, Q28 (deadwax-plans/q28-trace.md, with its rulings). James di
 **Accepted**: Library care's Gets still say "may have" with the VPN off: the heartbeat finds deadwax gone after about half a minute and lets the album out go, and a call let go says nothing of whether it left. Only one that fails at once (deadwax stopped) is counted failed with no maybe. A Save of artist images nobody answered is forgotten when a second is pressed and refused, as Q21 has it, this refusal included. A write sent on a connection kept open from before the VPN went off did leave the app, so it stays maybe finished. People's idle check counts such a failure as deadwax having answered, as it does any refusal, so a run-out unlock can be noticed that much later; the next ask says it.
 
 **NOT verified**: seen nowhere, and not measured on an iPhone. Check 1642.
+
+## The Apple TV, playing from the Home Screen (30 Dec)
+
+James, 30 Dec, of six ideas App Design put to them: "let's do all but #4". The third was this one. The trace and the rulings (SP-1 to SP-8):
+deadwax-plans/tvos-shelf-play-trace.md and tvos-shelf-play-rulings.md. The Apple TV's code alone, and no path that is held.
+
+**Play/Pause on an album in the Top Shelf's row opens deadwax and plays it.** Select opens its page and plays nothing, as before. Apple's header keeps
+the two apart: `playAction` is the Play/Pause press on an item with the remote on it, `displayAction` is Select. Each is an address and no more.
+
+- **`deadwax://album/<id>/play`** (SP-1), read letter for letter as the other. It is the one address that starts anything: ruling 17 of T8 amended.
+- **Only an album on the row as deadwax left it is started** (SP-2, `TVTopShelf.has`): any app on the Apple TV may open an address, and Navidrome's ids can
+  be worked out. Any other opens its page alone, so with the switch off nothing plays. The price: where tvOS has emptied the folder and still draws the row, Play
+  does what Select does.
+- **The page plays itself**: the press waits in `AppNavigation.fromShelf`, and TVAlbumPage makes its own Play's call once its songs are in. So one way to
+  play an album, every failure in the page's own words, and Now Playing over it (SP-5).
+- **For 30 seconds from the press** (SP-3). A page out of reach fills by itself when deadwax is back, which may be long after: without an end it would start
+  music with nobody asking. Letting go at the first failure instead would lose the likeliest cold start, an Apple TV just woken whose network isn't up yet.
+- **Let go before that** by the page leaving the front - Back, another page over it, another press, another person - read off the pages themselves (`pages`'
+  didSet) and not off onDisappear, which comes for the page before too, after the new press is there; by deadwax leaving the front; and
+  by anything come in the app's place, so nothing starts by itself after a sign-in. One made while deadwax is still asked who this is keeps its 30 seconds
+  (TopShelfPress), and if deadwax is left meanwhile only opens its page.
+- **The album playing already, in a queue of nothing else, goes on** (SP-4), since that press may have been meant to pause it. Paused, or among other songs, it
+  starts from its first. Any other queue is replaced with no question (SP-6), as by Play anywhere, and that is the queue the person's other devices pick up.
+- **The saved queue's return is no obstacle**: ResumeController gives way to a play, and one already put back is replaced.
+
+**NOT verified**: nothing here has been seen on an Apple TV, nor the row it is on (docs/ios.md, checks 1643-1648). Least sure: Now Playing put over a page that
+is still sliding in; and whether Play/Pause on the row, with music on, is the item's or the music's (SP-8: nobody says).

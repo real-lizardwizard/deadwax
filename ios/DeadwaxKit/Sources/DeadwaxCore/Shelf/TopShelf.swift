@@ -42,20 +42,23 @@ public struct TopShelf: Codable, Sendable, Equatable {
 
 /// The address a press on the Top Shelf opens deadwax with: `deadwax://album/<id>`. It names an album's page and can ask for
 /// nothing else, whatever app on the Apple TV opens it: read letter for letter, one part of 1 to 64 letters, digits, `-` or `_`,
-/// and nothing before or after.
+/// and nothing before or after - but `/play` for a press of Play/Pause: that the page starts it, if it may (TVTopShelf.has).
 public enum TopShelfAddress {
     public static let scheme = "deadwax"
     private static let start = "\(scheme)://album/"
+    private static let play = "/play"
 
     /// Nil for an id it can't carry.
-    public static func of(album id: String) -> URL? { fits(id) ? URL(string: start + id) : nil }
+    public static func of(album id: String, plays: Bool = false) -> URL? { fits(id) ? URL(string: start + id + (plays ? play : "")) : nil }
 
-    /// The album it names - nil for any other address.
-    public static func album(in url: URL) -> String? {
+    /// The album it names, and whether it is to start - nil for any other address.
+    public static func album(in url: URL) -> (id: String, plays: Bool)? {
         let text = url.absoluteString
         guard text.utf8.starts(with: start.utf8) else { return nil }
-        let id = String(decoding: text.utf8.dropFirst(start.utf8.count), as: UTF8.self)
-        return fits(id) ? id : nil
+        let rest = text.utf8.dropFirst(start.utf8.count)
+        let plays = rest.suffix(play.utf8.count).elementsEqual(play.utf8)
+        let id = String(decoding: rest.dropLast(plays ? play.utf8.count : 0), as: UTF8.self)
+        return fits(id) ? (id, plays) : nil
     }
 
     private static func fits(_ id: String) -> Bool {

@@ -49,6 +49,9 @@ final class TVTopShelf {
         home.answered = { [weak self] albums in self?.put(albums) }
     }
 
+    /// Whether an album is on the row as it was left. Any app may open an address: only one of these is started by it (ruling SP-2).
+    func has(_ album: String) -> Bool { folder?.read()?.albums.contains { (one: TopShelf.Album) -> Bool in one.id == album } ?? false }
+
     /// Turned on or off in Settings. On, it is made at once of what Home holds, where somebody is in the app.
     func show(_ on: Bool) {
         shown = on

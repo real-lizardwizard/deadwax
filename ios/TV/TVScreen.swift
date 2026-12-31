@@ -58,8 +58,11 @@ struct TVScreen: View {
             open(press.moved(to: place))
         }
         .onOpenURL { (url: URL) in
-            if let album = TopShelfAddress.album(in: url) { open(press.pressed(album, in: place)) }
+            guard let album = TopShelfAddress.album(in: url) else { return }
+            open(press.pressed(album.id, plays: album.plays && shelf.has(album.id), in: place, at: Monotonic.seconds()))
         }
+        // a sign-in come over the app: nothing starts by itself after it
+        .onChange(of: place) { _, now in if now != .app { navigation.fromShelf = nil } }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .active:
@@ -71,6 +74,8 @@ struct TVScreen: View {
                 // New marks) are of things not shown here
                 AlbumScope.allCases.forEach(library.refreshIfOld)
             case .background:
+                press.left()
+                navigation.fromShelf = nil
                 player.movedToBackground()
                 shelf.left()
             default:
@@ -88,11 +93,12 @@ struct TVScreen: View {
         }
     }
 
-    private func open(_ album: String?) {
-        guard let album else { return }
+    private func open(_ pressed: TopShelfPress.Pressed?) {
+        guard let pressed else { return }
         // Search's keyboard is the system's, the whole screen over whatever is opened under it
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-        navigation.openFromShelf(home.album(album).map { (known: IndexAlbum) -> AlbumRoute in AlbumRoute(known) } ?? AlbumRoute(id: album))
+        let known = home.album(pressed.album).map { (known: IndexAlbum) -> AlbumRoute in AlbumRoute(known) }
+        navigation.openFromShelf(known ?? AlbumRoute(id: pressed.album), pressed)
     }
 
     private var showsSignIn: Bool {

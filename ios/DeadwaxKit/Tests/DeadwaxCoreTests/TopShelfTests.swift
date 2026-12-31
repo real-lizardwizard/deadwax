@@ -55,20 +55,28 @@ import Testing
 
     @Test func anAddressReadsBackAsTheAlbumItWasMadeOf() throws {
         for id in ["a", "4kF9xQ2ZtR0bLm7Yc1VwPd", "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9", "A_z-9", String(repeating: "x", count: 64)] {
-            let url = try #require(TopShelfAddress.of(album: id))
-            #expect(url.absoluteString == "deadwax://album/\(id)")
-            #expect(TopShelfAddress.album(in: url) == id)
+            let page = try #require(TopShelfAddress.of(album: id)), play = try #require(TopShelfAddress.of(album: id, plays: true))
+            #expect(page.absoluteString == "deadwax://album/\(id)" && play.absoluteString == "deadwax://album/\(id)/play")
+            // Select's asks for the page alone (ruling SP-7), Play's for the album to start too
+            #expect(try #require(TopShelfAddress.album(in: page)) == (id, false))
+            #expect(try #require(TopShelfAddress.album(in: play)) == (id, true))
         }
+        // an album whose id is that word is an album
+        let named = try #require(URL(string: "deadwax://album/play"))
+        #expect(try #require(TopShelfAddress.album(in: named)) == ("play", false))
     }
 
     @Test func anIdNoAddressCanCarryMakesNone() {
         for id in ["", "a b", "a/b", "a?b", "a#b", "a.b", "a%20b", "é", "a\n", "..", String(repeating: "x", count: 65)] {
-            #expect(TopShelfAddress.of(album: id) == nil, "\(id)")
+            #expect(TopShelfAddress.of(album: id) == nil && TopShelfAddress.of(album: id, plays: true) == nil, "\(id)")
         }
     }
 
     @Test func nothingButAnAlbumsAddressIsRead() throws {
-        for text in ["deadwax://album/", "deadwax://album", "deadwax://album/a1/", "deadwax://album/a1/play", "deadwax://album//a1",
+        for text in ["deadwax://album/", "deadwax://album", "deadwax://album/a1/", "deadwax://album/a1/play/", "deadwax://album//a1",
+                     "deadwax://album/a1/play/play", "deadwax://album/a1//play", "deadwax://album//play", "deadwax://album/a1/Play",
+                     "deadwax://album/a1/play?now=1", "deadwax://album/a1/play#now", "deadwax://album/a1%2Fplay", "deadwax://album/a1/pause",
+                     "deadwax://album/play/a1", "deadwax://album/a%201/play", "deadwax://ALBUM/a1/play", "http://album/a1/play",
                      "deadwax://album/a1?play=1", "deadwax://album/a1#play", "deadwax://album/a%201", "deadwax://album/a.1",
                      "deadwax://user@album/a1", "deadwax://user:word@album/a1", "deadwax://album:80/a1", "deadwax://play/a1",
                      "deadwax://signout", "deadwax:album/a1", "deadwax:///album/a1", "DEADWAX://album/a1", "deadwax://ALBUM/a1",
@@ -83,25 +91,43 @@ import Testing
 
     @Test func aPressInTheAppOpensAtOnceAndOnce() {
         var press = TopShelfPress()
-        #expect(press.pressed("a1", in: .app) == "a1")
+        #expect(press.pressed("a1", plays: false, in: .app, at: 5) == TopShelfPress.Pressed(album: "a1", until: nil))
         #expect(press.moved(to: .app) == nil)
         #expect(press == TopShelfPress())
     }
 
+    /// (Ruling SP-3) Thirty seconds from the press itself, however long deadwax took to say who this is.
+    @Test func aPressOfPlayIsGoodForThirtySeconds() {
+        var press = TopShelfPress()
+        #expect(press.pressed("a1", plays: true, in: .app, at: 5) == TopShelfPress.Pressed(album: "a1", until: 35))
+        #expect(press.pressed("a1", plays: true, in: .asking, at: 100) == nil)
+        #expect(press.moved(to: .app) == TopShelfPress.Pressed(album: "a1", until: 130))
+    }
+
+    /// Left while deadwax is asked who this is, it opens the page on the way back and starts nothing.
+    @Test func oneKeptAsDeadwaxLeavesTheFrontOnlyOpens() {
+        var press = TopShelfPress()
+        press.left()
+        #expect(press == TopShelfPress())
+        #expect(press.pressed("a1", plays: true, in: .asking, at: 5) == nil)
+        press.left()
+        #expect(press.moved(to: .app) == TopShelfPress.Pressed(album: "a1", until: nil))
+    }
+
     @Test func oneMadeWhileDeadwaxIsAskedIsKeptTheNewestAlone() {
         var press = TopShelfPress()
-        #expect(press.pressed("a1", in: .asking) == nil)
-        #expect(press.pressed("a2", in: .asking) == nil)
+        #expect(press.pressed("a1", plays: true, in: .asking, at: 5) == nil)
+        #expect(press.pressed("a2", plays: false, in: .asking, at: 6) == nil)
         #expect(press.moved(to: .asking) == nil)
-        #expect(press.moved(to: .app) == "a2")
+        #expect(press.moved(to: .app) == TopShelfPress.Pressed(album: "a2", until: nil))
         #expect(press.moved(to: .app) == nil)
     }
 
     @Test func oneIsLetGoAnywhereElseForGood() {
         var press = TopShelfPress()
-        #expect(press.pressed("a1", in: .elsewhere) == nil)
+        #expect(press.pressed("a1", plays: true, in: .elsewhere, at: 5) == nil)
         #expect(press.moved(to: .app) == nil)
-        #expect(press.pressed("a1", in: .asking) == nil)
+        #expect(press.pressed("a1", plays: true, in: .asking, at: 5) == nil)
         #expect(press.moved(to: .elsewhere) == nil)
         #expect(press.moved(to: .asking) == nil)
         #expect(press.moved(to: .app) == nil)

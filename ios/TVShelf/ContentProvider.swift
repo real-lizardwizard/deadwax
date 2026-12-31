@@ -19,9 +19,9 @@ final class ContentProvider: TVTopShelfContentProvider {
                 item.setImageURL(picture, for: .screenScale1x)
                 item.setImageURL(picture, for: .screenScale2x)
             }
-            // Play/Pause does what Select does: no address plays anything
+            // Select opens its page; Play/Pause opens it and starts it
             item.displayAction = TVTopShelfAction(url: address)
-            item.playAction = TVTopShelfAction(url: address)
+            item.playAction = TopShelfAddress.of(album: album.id, plays: true).map { (play: URL) -> TVTopShelfAction in TVTopShelfAction(url: play) }
             return item
         }
         guard !items.isEmpty else { return nil }

@@ -36,20 +36,29 @@ public extension TopShelf {
 public struct TopShelfPress: Sendable, Equatable {
     public enum Place: Sendable { case app, asking, elsewhere }
 
-    private var kept: String?
+    /// An album to open - and, Play having been pressed on it, until when its page may start it (30 seconds on, ruling SP-3).
+    public struct Pressed: Sendable, Equatable {
+        public let album: String
+        public fileprivate(set) var until: Double?
+    }
+
+    private var kept: Pressed?
 
     public init() {}
 
     /// The album to open now.
-    public mutating func pressed(_ album: String, in place: Place) -> String? {
-        kept = album
+    public mutating func pressed(_ album: String, plays: Bool, in place: Place, at now: Double) -> Pressed? {
+        kept = Pressed(album: album, until: plays ? now + 30 : nil)
         return moved(to: place)
     }
 
     /// Where the app is has changed: the album to open now.
-    public mutating func moved(to place: Place) -> String? {
+    public mutating func moved(to place: Place) -> Pressed? {
         guard place != .asking else { return nil }
         defer { kept = nil }
         return place == .app ? kept : nil
     }
+
+    /// deadwax has left the front: the one kept only opens its page now.
+    public mutating func left() { kept?.until = nil }
 }
