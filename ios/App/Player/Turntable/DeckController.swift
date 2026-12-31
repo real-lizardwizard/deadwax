@@ -335,6 +335,7 @@ final class DeckController {
         frameTarget.controller = self
         observe()
         watchPlayer()
+        player.recordPlaysOn = { [weak self] in self?.rules?.meantToPlay() == true }
     }
 
     // MARK: Now Playing's calls

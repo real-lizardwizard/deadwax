@@ -78,7 +78,7 @@ def test_the_saved_queue_is_never_taken_from_under_a_press_or_a_person():
     assert ("if Resume.asksAgain(on: Platform.device), reachability?.online == true { self?.resuming?.reached() } }"
             in _flat(player))
     #? a Play still asking for deadwax is for the song shown (askFirst: the Apple TV's alone)
-    assert "-> UpNextQueue? { guard asking == nil else { return nil } guard let controller = ensureController()" in _flat(player)
+    assert "-> UpNextQueue? { guard asking == nil, !recordPlaysOn() else { return nil } guard let controller = ensureController()" in _flat(player)
     #? the meter's waiting presses were for the queue before
     assert ".onChange(of: player.queue.upNext?.id) { move = TVMove() }" in struct("TVNowPlaying")
     #? Change Address, from the app itself, then a sign-in as someone else: the person before is always known, and let go

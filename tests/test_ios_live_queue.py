@@ -67,23 +67,28 @@ def test_the_apple_tv_has_no_way_to_it():
 
 def test_one_place_listens_and_hears_of_everything_it_reads():
     listen = flat(swift_like(PLAYER, "listenLive"))
-    assert ("let wanted = resuming != nil && server.signInOver == nil && reachability?.online != false && LiveQueue.listens("
+    assert ("let wanted = resuming != nil && server.signInOver == nil && reachability?.online != false && !interrupted && LiveQueue.listens("
             "on: Platform.device, inFront: inFront, playing: isPlaying, mine: server.access.hasLibrary)") in listen
     # begun once, called off at once: a change of nothing it reads leaves the stream as it is
     assert "guard wanted != (listening != nil) else { return } listening?.cancel() listening = !wanted ? nil : Task {" in listen
     # the session in hand as each stream is asked for; the two things resume is told, and nothing to the listener
     assert "guard let client = self?.server.client else { throw CancellationError() } return try await client.queueChanges()" in listen
-    assert "opened: { self?.resuming?.streamOpened() }, changed: { self?.resuming?.poked($0) }" in listen
+    assert "opened: { self?.resuming?.streamOpened(first: $0) }, changed: { self?.resuming?.poked($0) }" in listen
     assert "say" not in listen and "notice" not in listen
     # the queue and playing; the app in front or not; a person gone; who is signed in; deadwax in reach or not
     assert "listenLive()" in swift_like(PLAYER, "observeResume")
+    # every state the engine gives, whatever its phase - a song that ends or fails opens the stream as a pause does - and each
+    # change of the queue, a play and a pause
+    engine = flat(swift_like(PLAYER, "engineChanged"))
+    assert "keepAndPrefetch() observeResume() showNowPlaying()" in engine[engine.index("default: break }"):]
+    assert "observeResume()" in swift_like(PLAYER, "queueChanged") and PLAYER.count("observeResume()") == 6
     assert "inFront = now" in swift_like(PLAYER, "listens")
     assert "resuming = nil resumeFor = nil listenLive()" in flat(swift_like(PLAYER, "reset"))
     changed = flat(swift_like(PLAYER, "serverChanged"))
     assert "guard Resume.follows(on: Platform.device) else { return } defer { listenLive() }" in changed
     assert "_ = server.signInOver" in swift_like(PLAYER, "watchServer")
     assert "self?.listenLive()" in flat(PLAYER[PLAYER.index("reachability.whenChanged {"):][:300])
-    assert PLAYER.count("listenLive()") == 6, "the five, and the function"
+    assert PLAYER.count("listenLive()") == 7, "the six, and the function"
     # the phone's in front is the scene active - not a call over it, nor the app switcher - and known from the first
     root = app_file("Root", "RootView.swift")
     assert ".onChange(of: scenePhase, initial: true) { _, phase in player.listens(inFront: phase == .active) }" in root
@@ -100,7 +105,7 @@ def test_the_stream_is_the_servers_and_heard_out_by_the_logs_reader():
     assert 'if case .message("changed", let data, _) = frame { changed(data) }' in listen
     # lost, the log's 5 s; refused - a status, or an answer that isn't a stream - longer each time, from the start once open
     assert "try await wait(settle) while true { var pause = EventStream.retry do {" in listen
-    assert "refusals = 0 opened()" in listen
+    assert "refusals = 0 opened(first) first = false" in listen
     assert ("catch where (error as? APIFailure)?.status != nil || error is EventStream.NotTheStream { refusals += 1 "
             "pause = retryAfter(refusals) } catch {}") in listen
     # its silence says nothing of deadwax out of reach, and it alone is like that
@@ -112,6 +117,22 @@ def test_the_stream_is_the_servers_and_heard_out_by_the_logs_reader():
     assert lines.count("heard(false)") == 2 and transport.count(".quiet") == 2
 
 
+def test_nothing_is_put_back_under_a_hand_on_the_record_nor_started_by_a_calls_end():
+    """(LA-11) The review: a record held is a paused player, and the let-go plays whatever song is there by then."""
+    back = flat(swift_like(PLAYER, "putBack"))
+    assert back.startswith("guard asking == nil, !recordPlaysOn() else { return nil }")
+    assert back.endswith("guard made != nil else { return nil } pruneShelf() interrupted = false listenLive() return made")
+    deck = flat(_code(app_file("Player", "Turntable", "DeckController.swift")))
+    assert deck.count("player.recordPlaysOn = { [weak self] in self?.rules?.meantToPlay() == true }") == 1
+    # a call's own mark: let go wherever the listener plays - Play, a new queue, a row tapped, an older one - never by songs only
+    # added during it
+    assert "sleptSincePlay = false interrupted = false" in flat(swift_like(PLAYER, "playOn"))
+    for name in ("jump", "rollBack"):
+        assert "cancelRetry() musicDown.over() interrupted = false var took = false" in flat(swift_like(PLAYER, name)), name
+    assert "if cancelsRetry { cancelRetry() musicDown.over() interrupted = false }" in flat(swift_like(PLAYER, "startQueue"))
+    assert len(re.findall(r"(?<!var )\binterrupted = ", PLAYER)) == 8, "the call, its end, the sleep, those four, one put back"
+
+
 def test_resume_is_told_two_things_and_takes_by_its_own_rules():
     # useResume.ts: a poke is front() at once, its 15 s aside; the stream opening is front() under them
     assert ("if (stream !== made || !pokeAsks((event as MessageEvent).data, device, lastRev, flying)) return\n"
@@ -119,4 +140,8 @@ def test_resume_is_told_two_things_and_takes_by_its_own_rules():
     assert "made.onopen = () => {\n      if (stream !== made) return\n      refusals = 0\n      front()\n" in HOOK
     assert flat(swift_function("ResumeController.swift", "poked")).strip("{} ") == (
         "guard LiveQueue.asks(data, device: device, lastRev: lastRev, flying: flying) else { return } askedAt = nil front()")
-    assert flat(swift_function("ResumeController.swift", "streamOpened")).strip("{} ") == "front()"
+    # (LA-12) the first opening of a stretch of listening asks whatever was asked just before
+    assert flat(swift_function("ResumeController.swift", "streamOpened")).strip() == "if first { askedAt = nil } front()"
+    # (LA-13) said once: by the songs deadwax held, before this device's Repeat has them
+    take = flat(swift_function("ResumeController.swift", "take"))
+    assert 'let songs = back.queue.tracks.map(\\.id).joined(separator: ",")' in take

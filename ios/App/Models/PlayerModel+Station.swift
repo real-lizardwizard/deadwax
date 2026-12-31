@@ -89,6 +89,7 @@ final class StationKeeper {
     private func watch() {
         withObservationTracking {
             _ = player?.queue
+            _ = player?.isPlaying
             _ = player?.repeatMode
             _ = autoplay
             _ = server.access.lastfm
@@ -106,7 +107,8 @@ final class StationKeeper {
     /// The top-up (Station.wantsMore): a station not of this queue let go; Autoplay turned off while an edit waited,
     /// its songs taken out now; then, while the queue wants more, Autoplay's station begun (seeded by the queue's last
     /// entry), its next songs taken and appended, or its answer asked for. Never while an edit waits for the join: the
-    /// queue it would be made against isn't the one in hand.
+    /// queue it would be made against isn't the one in hand. (LA-10) Nor while paused: a queue only picked up from another device
+    /// would be added to, and saved, with nobody at this one - and that device would take it back.
     private func check() {
         guard let player else { return }
         let queue = player.queue
@@ -116,7 +118,7 @@ final class StationKeeper {
             letAutoplayGo()
             return
         }
-        guard Station.wantsMore(queue, mode: player.repeatMode, lastfm: server.access.lastfm == .on, station: station,
+        guard player.isPlaying, Station.wantsMore(queue, mode: player.repeatMode, lastfm: server.access.lastfm == .on, station: station,
                                 autoplay: autoplay) else { return }
         if station == nil {
             guard autoplay, let made = Station.autoplay(queue) else { return }

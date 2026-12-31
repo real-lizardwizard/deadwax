@@ -47949,7 +47949,7 @@ is still sliding in; and whether Play/Pause on the row, with music on, is the it
 ## Live queue pick-up in the iPhone's and the Mac's apps (31 Dec)
 
 James, 30 Dec: "let's do all but #4", and the first of the six: pause or change the queue on the Mac and the phone shows it while open, and the other way
-round. The server's stream and the web's half are main's 3.0.30 (notes/app.md "Live queue pick-up (3.0.30)"). The plan and the rulings (LA-1 to LA-9):
+round. The server's stream and the web's half are main's 3.0.30 (notes/app.md "Live queue pick-up (3.0.30)"). The plan and the rulings (LA-1 to LA-16):
 deadwax-plans/live-queue.md and live-queue-apps-start-note.md.
 
 **A phone or a Mac left open and paused is told when the person's queue is saved elsewhere, and looks at once**, where it looked only on opening and on coming to
@@ -47957,8 +47957,8 @@ the front. What is taken, when, and what is said of it are front()'s and take()'
 
 - **The rule is Core's, the web's own** (`LiveQueue`, from ui/src/lib/liveQueue.ts): when it listens, which saves are asked after, the waits. Tests by hand that name
   the web's lines (LiveQueueTests, tests/test_ios_live_queue.py), since ios/scripts' exporters don't know that file and are not this slice's to change.
-- **ResumeController has two more ways in and nothing else** (LA-3): `poked` (its 15 s set aside, then front()) and `streamOpened` (front() under them, each time the
-  stream opens, for a save that went by while nothing listened).
+- **ResumeController has two more ways in and nothing else** (LA-3): `poked` (its 15 s set aside, then front()) and `streamOpened` (front(), for a save that
+  went by while nothing listened).
 - **PlayerModel.listenLive is the one place that listens**: a queue's controller in hand, paused, in front (a phone's scene active: not under a call, nor in the app
   switcher; a Mac is always in front, LA-5), a queue of the person's own. It is asked at each change of any of them, and begins or calls off only where the answer changed.
 - **`mine` is Access.hasLibrary**, from /me, where the web asks `shared` and `off` of GET /queue's answer: /me has said it before the app has a queue at all, so the
@@ -47972,6 +47972,21 @@ the front. What is taken, when, and what is said of it are front()'s and take()'
 - **The 2 s before it is asked for** is kept from the web. This app's `isPlaying` counts a song loading as playing, so it isn't seen to stop between two songs but for the
   1.5 s wait of a song tried again: the 2 s covers that, and a pause pressed and taken back.
 - **The Apple TV is out** (LA-6): `LiveQueue.follows` is a gate of its own, since Resume.follows is true there (T2).
+
+**After review** (one, read only: the stream's own life held up; what a poke now sets off in an app left open didn't). Four mended, each read in the code, none seen:
+
+- **Autoplay adds nothing while paused** (LA-10). StationKeeper's top-up had no such rule: a phone left paused took the Mac's queue near its end, added ten songs and
+  SAVED it, the Mac took that back, and with the Mac playing they took turns, up to a station's 100. The watch reads `isPlaying`; its songs come a moment after Play.
+- **Nothing is put back under a hand on the record** (LA-11): taking a playing record is a pause, so a queue put back then was played by the let-go
+  (DeckRules.songChanged). `putBack` refuses while `DeckRules.meantToPlay` (`recordPlaysOn`), and the next look has it. **Nor does a call's end start
+  it**: `interrupted` is let go by a queue put back and wherever the listener plays (Play, a new queue, a row tapped), and while it stands the app doesn't listen. After another app's sound took over for good, then, the
+  phone follows again once it has been left and opened, or played.
+- **The first opening of a stretch of listening looks whatever was asked just before** (LA-12): coming to the front asks at 0 s, the Mac is paused at 1 s, the stream opens at 2.2 s -
+  inside the 15 s, and a paused Mac never saves again. An opening after a loss keeps to the 15 s, for a proxy that ends every stream.
+- **The notice compares the songs deadwax held** (LA-13), not those songs as this device's Repeat has them: with Repeat One here it was said, and spoken, at every song.
+
+Accepted: a poke while the opening ask is still out after 2 s, whose own ask then fails, leaves the queue kept on the phone not put back until the next look; and a poke that lands before
+the answer to this device's own save is missed until the next one.
 
 The merge of 3.0.30 changed createResume, which the app's resume traces are stamped with: they were made again, and only the stamp moved.
 

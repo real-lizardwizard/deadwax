@@ -165,7 +165,7 @@ def test_autoplay_off_takes_its_rows_out_and_never_touches_a_radio():
     # the check makes it once the held edit has landed (the queue changes, so the watch looks again), before anything
     check = inner(station, "private func check() {")
     assert ("guard !player.holdsAnEdit else { return } if !autoplay, station?.kind == .autoplay { letAutoplayGo() "
-            "return } guard Station.wantsMore(") in check
+            "return } guard player.isPlaying, Station.wantsMore(") in check
     assert inner(code(PLAYER), "func removeStation(from start: Int) {") == (
         "guard let controller else { return } act { controller.removeStation(from: start) }")
     controller = flat(core("QueueController.swift"))
@@ -320,7 +320,7 @@ def test_the_top_up_is_watched_outside_every_view_reading_only_what_it_needs():
     station = code(STATION)
     watch = body(station, "private func watch() {")
     assert inner(watch, "withObservationTracking {") == (
-        "_ = player?.queue _ = player?.repeatMode _ = autoplay _ = server.access.lastfm _ = reachability?.online")
+        "_ = player?.queue _ = player?.isPlaying _ = player?.repeatMode _ = autoplay _ = server.access.lastfm _ = reachability?.online")
     assert "DispatchQueue.main.async { MainActor.assumeIsolated { self?.check() self?.watch() } }" in watch
     # one keeper, the player's, made with it and wired in once
     player = code(PLAYER)
@@ -337,7 +337,9 @@ def test_the_top_up_is_watched_outside_every_view_reading_only_what_it_needs():
     assert check.startswith("guard let player else { return } let queue = player.queue if let held = station, "
                             "held.queueId != queue.upNext?.id { drop() } guard !player.holdsAnEdit else { return } "
                             "if !autoplay, station?.kind == .autoplay { letAutoplayGo() return } "
-                            "guard Station.wantsMore(queue, mode: player.repeatMode, lastfm: server.access.lastfm == .on, "
+                            # (LA-10) only while playing: a queue just picked up from another device is added to by nobody
+                            "guard player.isPlaying, "
+                            "Station.wantsMore(queue, mode: player.repeatMode, lastfm: server.access.lastfm == .on, "
                             "station: station, autoplay: autoplay) else { return }")
     # Autoplay's station begun only with Autoplay on; offline only songs on this device
     assert "if station == nil { guard autoplay, let made = Station.autoplay(queue) else { return } station = made }" in check
@@ -356,7 +358,7 @@ def test_the_keepers_every_definition_is_as_written():
     assert inner(station, "private func check() {") == (
         "guard let player else { return } let queue = player.queue if let held = station, held.queueId != "
         "queue.upNext?.id { drop() } guard !player.holdsAnEdit else { return } if !autoplay, station?.kind == .autoplay "
-        "{ letAutoplayGo() return } guard Station.wantsMore(queue, mode: player.repeatMode, lastfm: "
+        "{ letAutoplayGo() return } guard player.isPlaying, Station.wantsMore(queue, mode: player.repeatMode, lastfm: "
         "server.access.lastfm == .on, station: station, autoplay: autoplay) else { return } if station == nil { guard "
         "autoplay, let made = Station.autoplay(queue) else { return } station = made } guard var working = station, "
         "!working.exhausted else { return } guard working.songs != nil else { ask() return } let online = "

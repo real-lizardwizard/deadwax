@@ -276,6 +276,8 @@ final class FakeResumePlayer: ResumePlayer {
     var restored: [(ids: [String], index: Int, position: Double)] = []
     /// (app 0.8) every continuing() told - the queue put back mid-song, or nil
     var continued: [UpNextQueue?] = []
+    /// this device's Repeat, which a queue put back is fitted to
+    var repeats = Repeat.off
     weak var controller: ResumeController?
 
     func position() -> Double { at }
@@ -286,7 +288,7 @@ final class FakeResumePlayer: ResumePlayer {
 
     func restoreQueue(_ queue: UpNextQueue, position: Double) -> UpNextQueue? {
         if playing { return nil }
-        let next = toppedUp(withRepeat(queue, .off), .off)
+        let next = toppedUp(withRepeat(queue, repeats), repeats)
         guard next.current != nil else { return nil }
         restored.append((next.ids, next.index, position))
         self.queue = next

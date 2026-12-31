@@ -252,6 +252,8 @@ final class PlayerModel {
     /// (Live queue pick-up) What hears of another device's saves, while it is wanted (`listenLive`); and whether the app is in front.
     @ObservationIgnored private var listening: Task<Void, any Error>?
     @ObservationIgnored private var inFront = false
+    /// (LA-11) Whether a hand on the turntable's record holds the song paused, to play on from it: nothing is put back under it.
+    @ObservationIgnored var recordPlaysOn: () -> Bool = { false }
     @ObservationIgnored private var resumeFor: Int?
     @ObservationIgnored private var sessionSeen: String?
     @ObservationIgnored private var sessionCount = 0
@@ -509,6 +511,7 @@ final class PlayerModel {
         }
         controller.intendsToPlay = true
         sleptSincePlay = false
+        interrupted = false
         musicDown.over()
         link.resume()
         sayRefusal()
@@ -615,6 +618,7 @@ final class PlayerModel {
         guard let controller else { return false }
         cancelRetry()
         musicDown.over()
+        interrupted = false
         var took = false
         act { took = controller.jumpTo(key: key) }
         startTicking()
@@ -632,6 +636,7 @@ final class PlayerModel {
         guard let controller else { return false }
         cancelRetry()
         musicDown.over()
+        interrupted = false
         var took = false
         act { took = controller.rollBack(rows, floor: floor) }
         startTicking()
@@ -802,6 +807,7 @@ final class PlayerModel {
             cancelRetry()
             // songs only added leave the word as it stands: a run being passed over goes on
             musicDown.over()
+            interrupted = false
         }
         sleptSincePlay = false
         let generation = link.generation
@@ -1609,9 +1615,10 @@ final class PlayerModel {
 
     /// The queue resume put back (its one action): paused at `position` seconds into its song, nothing loaded or
     /// fetched, fitted to this device's Repeat - a new queue, its listen from where it was left. Not under a Play still
-    /// asking for deadwax (the Apple TV, `askFirst`): it was pressed for the song shown, and wins as any play does.
+    /// asking for deadwax (the Apple TV, `askFirst`): it was pressed for the song shown, and wins as any play does. A call's end
+    /// resumes what it paused, never this.
     private func putBack(_ saved: UpNextQueue, position at: Double) -> UpNextQueue? {
-        guard asking == nil else { return nil }
+        guard asking == nil, !recordPlaysOn() else { return nil }
         guard let controller = ensureController(), let link else { return nil }
         link.beginStart()
         listenFrom = at
@@ -1619,7 +1626,10 @@ final class PlayerModel {
         act { made = controller.restoreQueue(saved, position: at) }
         listenFrom = 0
         link.endStart()
-        if made != nil { pruneShelf() }
+        guard made != nil else { return nil }
+        pruneShelf()
+        interrupted = false
+        listenLive()
         return made
     }
 
@@ -1629,9 +1639,9 @@ final class PlayerModel {
     }
 
     /// (Live queue pick-up) deadwax listened to for saves of the queue made elsewhere, or not, as it stands now: never while it is
-    /// known to be out of reach, nor under a sign-in.
+    /// known to be out of reach, nor under a sign-in, nor in a call that the music goes on after.
     private func listenLive() {
-        let wanted = resuming != nil && server.signInOver == nil && reachability?.online != false
+        let wanted = resuming != nil && server.signInOver == nil && reachability?.online != false && !interrupted
             && LiveQueue.listens(on: Platform.device, inFront: inFront, playing: isPlaying, mine: server.access.hasLibrary)
         guard wanted != (listening != nil) else { return }
         listening?.cancel()
@@ -1639,7 +1649,7 @@ final class PlayerModel {
             try await LiveQueue.listen(stream: {
                 guard let client = self?.server.client else { throw CancellationError() }
                 return try await client.queueChanges()
-            }, opened: { self?.resuming?.streamOpened() }, changed: { self?.resuming?.poked($0) }, wait: { try await Task.sleep(for: .seconds($0)) })
+            }, opened: { self?.resuming?.streamOpened(first: $0) }, changed: { self?.resuming?.poked($0) }, wait: { try await Task.sleep(for: .seconds($0)) })
         }
     }
 

@@ -909,7 +909,7 @@ public final class DeckRules<M: DeckMaths> {
     }
 
     /// deck.ts:1918
-    func meantToPlay() -> Bool {
+    public func meantToPlay() -> Bool {
         if let press, press.taken, press.intent == .play { return true }
         if case .plan(let motion) = motion, motion.role == .handover { return true }
         return false

@@ -266,8 +266,12 @@ public final class ResumeController {
         front()
     }
 
-    /// (Live queue pick-up) The stream that says so opened, each time: a save may have gone by while nothing listened.
-    public func streamOpened() { front() }
+    /// (Live queue pick-up) The stream that says so opened: a save may have gone by while nothing listened. The 15 s aside too for the
+    /// `first` of a stretch of listening (LA-12), not for one opened again after a loss: a proxy may end every stream at once.
+    public func streamOpened(first: Bool) {
+        if first { askedAt = nil }
+        front()
+    }
 
     /// A sign-out, or a sign-in as someone else: answers still out are let go, the waits too, and nothing more is
     /// done - the app makes a new controller for whoever is next.
@@ -486,7 +490,8 @@ public final class ResumeController {
             case .app(let name): return "app:\(name)"
             }
         }
-        let songs = put.tracks.map(\.id).joined(separator: ",")
+        //? as deadwax had them, not as this device's Repeat has them (LA-13): Repeat One's copies move with the song
+        let songs = back.queue.tracks.map(\.id).joined(separator: ",")
         let again = why == .front && untouched && said?.from == from && said?.ids == songs
         if !again, let words = pickedUpWords(back.from, shared: answer.shared) { say(words) }
         said = from.map { ($0, songs) }

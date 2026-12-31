@@ -33,9 +33,9 @@ public enum LiveQueue {
     /// The stream held until the task is called off: asked for once it has been wanted for `settle`, and again after it is lost
     /// (EventStream.retry - no answer at all is lost too) or refused (`retryAfter`: a status, or an answer that isn't a stream).
     @MainActor
-    public static func listen(stream: () async throws -> AsyncThrowingStream<EventStream.Frame, any Error>, opened: () -> Void,
+    public static func listen(stream: () async throws -> AsyncThrowingStream<EventStream.Frame, any Error>, opened: (_ first: Bool) -> Void,
                               changed: (String) -> Void, wait: (Double) async throws -> Void) async throws {
-        var refusals = 0
+        var refusals = 0, first = true
         try await wait(settle)
         while true {
             var pause = EventStream.retry
@@ -43,7 +43,8 @@ public enum LiveQueue {
                 let frames = try await stream()
                 try Task.checkCancellation()
                 refusals = 0
-                opened()
+                opened(first)
+                first = false
                 for try await frame in frames {
                     if case .message("changed", let data, _) = frame { changed(data) }
                 }

@@ -22,6 +22,20 @@ struct LiveQueueTests {
         }
     }
 
+    /// Whose queue it is comes from /me (Access.hasLibrary): with logins off, or signed in as the break-glass admin, no stream is
+    /// ever opened - by whatever device, in front and paused.
+    @Test func loginsOffAndTheBreakGlassAdminNeverOpenAStream() {
+        let off = Access(me: Me(user: "local", admin: true, auth: "off"))
+        let breakGlass = Access(me: Me(user: Access.breakGlassUser, admin: true, auth: "on"))
+        let sam = Access(me: Me(user: "sam", admin: false, auth: "on"))
+        for device in Device.allCases {
+            for access in [off, breakGlass] {
+                #expect(!LiveQueue.listens(on: device, inFront: true, playing: false, mine: access.hasLibrary))
+            }
+        }
+        #expect(LiveQueue.listens(on: .iPhone, inFront: true, playing: false, mine: sam.hasLibrary))
+    }
+
     /// pokeAsks, the sim's own nine: another device's always, this one's only when it isn't this app's own.
     @Test func whichSavesAreAskedAfter() {
         let mine = "phone-device-1"
@@ -62,7 +76,7 @@ struct LiveQueueTests {
                     for frame in frames { stream.yield(frame) }
                     stream.finish()
                 }
-            }, opened: { did.append("opened") }, changed: { did.append($0) }, wait: {
+            }, opened: { did.append($0 ? "opened first" : "opened") }, changed: { did.append($0) }, wait: {
                 waited += 1
                 if waited > waits { throw Done() }
                 did.append("wait \(Int($0))")
@@ -80,13 +94,13 @@ struct LiveQueueTests {
     @Test @MainActor func itIsAskedForAfterAMomentAndHandsOnEveryChange() async {
         let frames: [EventStream.Frame] = [.comment(""), .message(type: "changed", data: "a", id: ""), .comment(""),
                                            .message(type: "message", data: "never", id: ""), .message(type: "changed", data: "b", id: "")]
-        #expect(await life([.success(frames)], waits: 1) == ["wait 2", "ask", "opened", "a", "b", "stopped"])
+        #expect(await life([.success(frames)], waits: 1) == ["wait 2", "ask", "opened first", "a", "b", "stopped"])
     }
 
     /// Ended by deadwax, or no answer at all: lost, so asked again in 5 s, however often.
     @Test @MainActor func lostItIsAskedForAgainInFiveSeconds() async {
         #expect(await life([.success([]), .failure(APIFailure.other("")), .failure(URLError(.networkConnectionLost)), .success([])], waits: 4)
-                == ["wait 2", "ask", "opened", "wait 5", "ask", "wait 5", "ask", "wait 5", "ask", "opened", "stopped"])
+                == ["wait 2", "ask", "opened first", "wait 5", "ask", "wait 5", "ask", "wait 5", "ask", "opened", "stopped"])
     }
 
     /// Refused - a status, or an answer that isn't a stream: 30 s, 60, 120... and from 30 again once one has opened. One lost in
@@ -105,7 +119,7 @@ struct LiveQueueTests {
             try await LiveQueue.listen(stream: {
                 asked += 1
                 return AsyncThrowingStream { _ in }
-            }, opened: {}, changed: { _ in }, wait: { _ in })
+            }, opened: { _ in }, changed: { _ in }, wait: { _ in })
         }
         while asked == 0 { await Task.yield() }
         listening.cancel()
@@ -146,17 +160,22 @@ struct LiveQueueTests {
     /// A save heard of is asked after at once, the front's 15 s aside, and taken by the rules it always was.
     @Test func aSaveElsewhereIsAskedAfterAtOnceAndTaken() {
         let p = ResumePage(answer: answerOf(["1", "2"], 1, 30, kept: keptOf(["1", "2"], 1, 30)))
-        #expect(p.asked(.get).count == 1 && p.player.restored.count == 1)
+        #expect(p.asked(.get).count == 1 && p.player.restored.count == 1 && p.said.count == 1)
         p.focus()
         #expect(p.asked(.get).count == 1, "the front's own spacing")
         p.controller.poked(Self.elsewhere)
         p.ask(.get, 1).answer(Self.other())
         p.run(10)
         #expect(p.restored(1)?.ids == ["1", "2", "3"] && p.restored(1)?.index == 2 && p.restored(1)?.position == 12)
-        #expect(!p.player.playing && p.said.last == "Picked up from your Mac")
-        // and the next, straight after
+        #expect(!p.player.playing && p.said == ["Picked up from your Mac", "Picked up from your Mac"], "other songs: said")
+        // the same songs, the Mac one further on: taken, and not said again
         p.controller.poked(#"{"rev":10,"device":"desk-device-2"}"#)
-        #expect(p.asked(.get).count == 3)
+        p.ask(.get, 2).answer(answerOf(["1", "2", "3"], 0, 40, kept: keptOf(["1", "2", "3"], 0, 40, rev: 10)))
+        p.run(10)
+        #expect(p.restored(2)?.index == 0 && p.restored(2)?.position == 40 && p.said.count == 2)
+        // and the next, straight after
+        p.controller.poked(#"{"rev":11,"device":"desk-device-2"}"#)
+        #expect(p.asked(.get).count == 4)
     }
 
     @Test func itsOwnSavesAndOnesWhilePlayingAskNothing() {
@@ -165,7 +184,7 @@ struct LiveQueueTests {
         #expect(p.asked(.get).count == 1, "the one it took")
         p.set(p.player.queue, playing: true)
         p.controller.poked(Self.elsewhere)
-        p.controller.streamOpened()
+        p.controller.streamOpened(first: true)
         #expect(p.asked(.get).count == 1, "a player playing keeps its own queue")
         // its own pause, saved and heard of before it is answered
         p.play(5_000)
@@ -184,18 +203,58 @@ struct LiveQueueTests {
         #expect(p.asked(.full).count == 1 && p.asked(.get).count == 1)
     }
 
-    /// Each time the stream opens it looks once, as often as it may on coming to the front.
-    @Test func theStreamOpeningLooksUnderTheFrontsSpacing() {
+    /// (LA-12) The Mac paused a second after the phone came to the front, before the stream was open: a paused Mac never saves
+    /// again, so the first opening looks whatever was asked just before. One opened again after a loss is held to the 15 s.
+    @Test func theFirstOpeningLooksAtOnceAndOneAfterALossUnderTheSpacing() {
         let p = ResumePage(answer: answerOf(["1", "2"], 1, 30, kept: keptOf(["1", "2"], 1, 30)))
-        p.controller.streamOpened()
-        #expect(p.asked(.get).count == 1)
-        p.run(15_000)
-        p.controller.streamOpened()
-        #expect(p.asked(.get).count == 2)
         p.run(16_000)
+        p.focus()
+        p.ask(.get, 1).answer(answerOf(["1", "2"], 1, 30, kept: keptOf(["1", "2"], 1, 30)))
+        p.run(2_200)
+        p.controller.streamOpened(first: true)
+        p.ask(.get, 2).answer(Self.other())
+        p.run(10)
+        #expect(p.restored(1)?.ids == ["1", "2", "3"] && p.restored(1)?.position == 12)
+        p.run(5_000)
+        p.controller.streamOpened(first: false)
+        #expect(p.asked(.get).count == 3, "a proxy ending each stream at once: not asked every 5 s")
+        p.run(10_000)
+        p.controller.streamOpened(first: false)
+        #expect(p.asked(.get).count == 4)
         p.controller.stop()
-        p.controller.streamOpened()
+        p.controller.streamOpened(first: true)
         p.controller.poked(Self.elsewhere)
-        #expect(p.asked(.get).count == 2, "signed out: nothing")
+        #expect(p.asked(.get).count == 4, "signed out: nothing")
+    }
+
+    /// (LA-13) Repeat One here puts two copies after the song playing, so the queue in hand is other songs at each song the Mac
+    /// moves to; the queue deadwax holds isn't, and the pick-up is said once.
+    @Test(arguments: [Repeat.off, .one, .all]) func theSamePickUpIsSaidOnceWhateverRepeatIsHere(_ mode: Repeat) {
+        let p = ResumePage()
+        p.player.repeats = mode
+        p.ask(.get, 0).answer(answerOf(["1", "2", "3"], 0, 3, kept: keptOf(["1", "2", "3"], 0, 3, rev: 5)))
+        p.run(10)
+        for (rev, index) in [(6, 1), (7, 2)] {
+            p.controller.poked(#"{"rev":\#(rev),"device":"desk-device-2"}"#)
+            p.asked(.get).last?.answer(answerOf(["1", "2", "3"], index, 9, kept: keptOf(["1", "2", "3"], index, 9, rev: rev)))
+            p.run(10)
+        }
+        #expect(p.player.restored.count == 3 && p.player.queue.current?.id == "3")
+        #expect(p.said == ["Picked up from your Mac"])
+    }
+
+    /// (LA-11) Refused by the player - a hand on the record - it is taken at the next look, not lost.
+    @Test func oneThePlayerRefusesIsTakenAtTheNextLook() {
+        let p = ResumePage(answer: answerOf(["1", "2"], 1, 30, kept: keptOf(["1", "2"], 1, 30)))
+        p.player.playing = true // the player's own no; the controller still has it paused
+        p.controller.poked(Self.elsewhere)
+        p.ask(.get, 1).answer(Self.other())
+        p.run(10)
+        #expect(p.player.restored.count == 1 && p.said.count == 1)
+        p.player.playing = false
+        p.controller.poked(#"{"rev":10,"device":"desk-device-2"}"#)
+        p.ask(.get, 2).answer(Self.other(10))
+        p.run(10)
+        #expect(p.restored(1)?.ids == ["1", "2", "3"])
     }
 }

@@ -3798,7 +3798,7 @@ there.
   phone or Mac alone. While it's on, a queue nearing its end - two songs left after the one playing, so on the
   album's third-to-last song - gets ten songs like its last one, under a heading of their own, **Autoplay**, after
   the album's or list's ("From Currents"); the album ends and they play on, and ten more come as they near their
-  end. It never starts the music by itself. Turned off, the Autoplay songs still to come go out of the Queue and the
+  end. It never starts the music by itself, and paused it adds nothing: they come once you press Play. Turned off, the Autoplay songs still to come go out of the Queue and the
   album stops at its end, its heading and Repeat All's "Then … again" line naming the album again, and Repeat All
   then repeats the album alone - one that has already played stays where it is in the queue. Turned off in a song's
   last moments, it's done as the next song begins. A radio's songs stay. On the Mac, where the Queue panel's three
@@ -5359,22 +5359,6 @@ Coming back to the app while paused, it looks again (at most every 15 seconds). 
 takes what another device saved since this phone last did. With logins off everyone shares one queue,
 and a paused phone never takes somebody else's. The break-glass `deadwax` keeps no queue.
 
-### Following another device
-
-With deadwax 3.0.30 or later and logins on, an iPhone or a Mac left open and paused follows your other devices as they play: its
-song changes within a few seconds of theirs, at their second, and Play goes on from there. It's by the same rules as
-coming back to the app, only sooner:
-
-- **The phone** follows only with the app in front of you and the screen on. **The Mac** follows with its window behind another
-  app too, or closed with deadwax still running.
-- **Playing, it follows nobody**: it keeps its own queue, whatever your other devices play. It never starts by itself.
-- **A change you made here** that isn't saved yet is saved, not replaced.
-- **As soon as the other device saves**: a pause at once, a change of song a second after, a change to its queue two seconds
-  after, and otherwise every 30 seconds.
-- **Out of deadwax's reach** nothing is said of it; it follows again once deadwax is back.
-- A queue another Subsonic app saved in Navidrome comes as you open or come back to the app, as before. The Apple TV takes a newer
-  queue only as it opens or you come back to it.
-
 The phone also keeps the queue it last saved or picked up, in your own downloads' store on the phone:
 
 - **Opened with deadwax out of reach** (Airplane Mode, WireGuard off, deadwax or Navidrome down), it
@@ -5387,6 +5371,24 @@ The phone also keeps the queue it last saved or picked up, in your own downloads
   is picked up as usual; otherwise the phone's own goes. While music plays, saves go as they always
   do. A save refused because you were signed out waits for you to sign in again as the same person;
   it's never sent for anyone else.
+
+### Following another device
+
+With deadwax 3.0.30 or later and logins on, an iPhone or a Mac left open and paused follows your other devices as they play: its
+song changes within a few seconds of theirs, and Play goes on from where they last saved. It's by the same rules as
+coming back to the app, only sooner:
+
+- **The phone** follows only with the app in front of you and the screen on. **The Mac** follows with its window behind another
+  app's too.
+- **Playing, it follows nobody**: it keeps its own queue, whatever your other devices play - with your hand holding the
+  turntable's record too, or in a call the music goes on after. It never starts by itself.
+- **A change you just made here** is saved, not replaced. One that couldn't be sent, with deadwax out of reach, gives way to a queue
+  another device saved since, as above.
+- **As soon as the other device saves**: a pause at once, a change of song a second after, a change to its queue two seconds
+  after, and otherwise every 30 seconds.
+- **Out of deadwax's reach** nothing is said of it; it follows again once deadwax is back.
+- A queue another Subsonic app saved in Navidrome comes as you open or come back to the app, as before. The Apple TV takes a newer
+  queue only as it opens or you come back to it.
 
 ## The songs kept on the phone
 
