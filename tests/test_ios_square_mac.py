@@ -220,7 +220,7 @@ def test_the_macs_covers_take_the_covers_corner():
     # covers, an artist's albums and top songs, Downloads, the playlist picker
     for name, times in (("Library/LibraryTiles.swift", 2), ("Library/SongsScreen.swift", 1),
                         ("UpNext/UpNextScreen.swift", 1), ("Info/InfoView.swift", 1), ("Album/AlbumInfoView.swift", 1),
-                        ("Search/MBArtistView.swift", 1), ("Edit/ChooseFolderView.swift", 1),
+                        ("Edit/ChooseFolderView.swift", 1),
                         ("Downloads/DownloadsScreen.swift", 1), ("Artist/TopSongsSection.swift", 1),
                         ("Artist/ArtistView.swift", 2), ("Playlists/PlaylistPicker.swift", 1)):
         assert files[name].count("DWCorners.coverShape") == times, name

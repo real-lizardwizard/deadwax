@@ -50,7 +50,6 @@ GET_SOURCES = "Mac/Search/MacGetSources.swift"
 REQUESTS = "Mac/Requests/MacRequestsPage.swift"
 PANELS = "Player/MacPanels.swift"
 STORE = "Get/StoreLineView.swift"
-MB_ARTIST = "Search/MBArtistView.swift"
 DOWNLOADS = "Downloads/DownloadsScreen.swift"
 HERO = "Album/AlbumHero.swift"
 PLAYLIST = "Playlists/PlaylistView.swift"
@@ -210,7 +209,7 @@ def test_the_store_line_is_gets_box_on_the_mac_and_flat_on_the_phone():
     # its buttons the look's; the old faces gone from every file R19 redrew
     assert ".buttonStyle(DWButtonStyle()) .opacity(phase == .busy ? DWPalette.off : 1)" in flat(store)
     #? (U8c) the manual search's sheet gone, its boxes on Requests (tests/test_ios_phone_look.py holds their look)
-    for name in (STORE, SOURCES, MB_ARTIST, DOWNLOADS, PLAYLIST, ERROR):
+    for name in (STORE, SOURCES, DOWNLOADS, PLAYLIST, ERROR):
         assert not re.search(r"\b(PrimaryFace|SecondaryPill)\b|\.bordered|\.borderless", code(name)), name
 
 
@@ -231,7 +230,6 @@ OLD_LOOK = re.compile(r"(?<![\w.])Palette\.|(?<![\w.])Corners\.|Typeface\.(?:hea
 #? bar's amount 22), counted
 WHOLE_FILES = {
     SOURCES: {}, STORE: {}, ERROR: {}, SETTINGS: {}, FRAME: {}, ROOT: {}, PRESSINGS: {},
-    MB_ARTIST: {"Typeface.title": 1},
     DOWNLOADS: {"Typeface.title2": 2},
     HERO: {"Typeface.title3": 2, "Typeface.title2": 1},
 }
@@ -276,12 +274,6 @@ def test_the_old_type_each_moved_to_its_very_size():
     assert "Text(DownloadWords.nothingYetHeadline) .font(Typeface.Phone.text(.topName).weight(.semibold))" in downloads
     assert downloads.count(".font(Typeface.body)") == 3
     assert "Text(detail) .font(Typeface.Phone.text(.small))" in downloads and ".tint(DWPalette.redChipText)" in downloads
-    # an MB artist's rows on the look's hairline, at the look's corners, no shadow under the picture
-    artist = flat(code(MB_ARTIST))
-    assert "DWRule(colour: Platform.mac ? DWPalette.rowline : DWPalette.rowRule) .padding(.leading, LibraryRow.textInset)" in artist
-    assert "Divider()" not in artist and ".shadow(" not in artist and ".clipShape(DWCorners.coverShape)" in artist
-    assert (".toggleStyle(.button) .buttonStyle(DWButtonStyle(kind: model.studioOnly ? .on : .normal, size: .small))"
-            in artist)
     # the playlist's (-) the red button's face and words, not the system's red
     edit = flat(member(code(PLAYLIST), "private func editRow("))
     assert ".foregroundStyle(DWPalette.redText, DWPalette.redFace)" in edit and ".buttonStyle(.plain)" in edit
@@ -400,24 +392,18 @@ def drawn_words(name: str) -> set[str]:
 #? titled, and Loading while the list is nil - 16 -> 19. None of the sheet's went.
 #? (U8c) The manual search's sheet (6) is gone, and its words with it but for the boxes' own on Requests
 #? (tests/test_ios_manual_search.py) - the footer the one dropped, as App Design's Q15 ruled.
-#? (A2) The MusicBrainz artist's page gains one: Singles & EPs, titled, beside Studio Only - 12 -> 13 (its singles' own
-#? words are ArtistSinglesFoot's, in ArtistView.swift, tests/test_ios_artist_singles.py).
-#? (A4a) And Cancel, titled, at the bar's end while its search is up on a phone - 13 -> 14 (the search's own words are
-#? ArtistFindParts.swift's, tests/test_ios_artist_find.py).
+#? (31 Dec) The MusicBrainz artist's page (14) is gone, and no word with it: the artist page draws them.
 WORDS = {
     #? (V3c's removal) SOURCES 32 to 31: the cards' foot's Text(SourcesLook.speeds(shown)) went with the foot
     #? (F4c) SOURCES 31 to 33: another copy's head's lines and why nothing could be asked for; its title is the page's own
     #? or another copy's, titled where the bar draws it
-    STORE: 7, ERROR: 3, PRESSINGS: 11, HERO: 7, MB_ARTIST: 14, SOURCES: 33, PLAYLIST: 41, SETTINGS: 31,
+    STORE: 7, ERROR: 3, PRESSINGS: 11, HERO: 7, SOURCES: 33, PLAYLIST: 41, SETTINGS: 31,
     DOWNLOADS: 62, ROOT: 1, PICKER: 19,
 }
 SAID = {
     STORE: {"status.title", "status.lines[at]", "notes[at]", "words.done", "words.unanswered", "refused",
             "(phase == .busy ? words.busy : words.idle).titled"},
     ERROR: {"line.said", "detail", "ErrorWords.forWhoever.titled"},
-    MB_ARTIST: {"MBArtistPage.studioOnly.titled", "MBArtistPage.loading", "SearchWords.tryAgain.titled",
-                "ArtistWords.albumsHeading.titled", "MBArtistPage.singlesAndEPs.titled",
-                "LibrarySwitchWords.cancelFind.titled"},
     SOURCES: {"SourcesWords.searchAgain", "SourcesLook.close.titled", "request.subtitle", "title.titled", "notAsked.said",
               "Sources.searchingLine(search.release", "Sources.searchTakes", "notPicked", "Sources.nothingLosslessNote",
               "Sources.searchedLine(answer", "words"},

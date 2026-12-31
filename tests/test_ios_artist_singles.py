@@ -22,7 +22,6 @@ TESTS = IOS / "DeadwaxKit" / "Tests" / "DeadwaxCoreTests"
 MODEL = APP / "Models" / "MBArtistModel.swift"
 PAGE_MODEL = APP / "Models" / "ArtistPageModel.swift"
 VIEW = APP / "Artist" / "ArtistView.swift"
-MB_VIEW = APP / "Search" / "MBArtistView.swift"
 STRIP = APP / "Phone" / "PhoneStrip.swift"
 MAC = APP / "Mac" / "Artist" / "MacArtistPage.swift"
 
@@ -202,7 +201,6 @@ def test_condition_1_capitals():
     # the toggle, the checkbox, the column head and Try Again titled; sentences and a row's kind as the web says them
     assert "Text(words(option).titled)" in flat(code(STRIP))
     assert "case .singles: return ArtistPageFacts.Words.singlesAndEPs" in flat(code(VIEW))
-    assert "Toggle(MBArtistPage.singlesAndEPs.titled," in flat(code(MB_VIEW))
     assert "DWCheckbox(words: ArtistPageFacts.Words.singlesAndEPs.titled," in flat(code(MAC))
     assert 'MacListColumn(title: ArtistPageFacts.Words.type, width: .fixed(Drawn.type), key: "type")' in flat(code(MAC))
     assert 'public static let type = "Type"' in code(CORE / "ArtistPageFacts.swift")
@@ -229,30 +227,16 @@ def test_the_phones_heading_counts_every_row_and_says_so():
     assert "spoken: ArtistPageFacts.headingSpoken(counts, singles: singles)" in view
     # the albums' empty words say singles and all once theirs are in, as the web's nothingFound
     assert "ShelfNote(MBArtistPage.none(studio: theirs.studioOnly, singles: theirs.singlesState == .done))" in view
-    assert "ShelfNote(MBArtistPage.none(studio: model.studioOnly, singles: model.singlesState == .done))" in flat(code(MB_VIEW))
 
 
-def test_search_s_artist_page_has_the_switch_and_mixes_them_in():
-    mb = flat(code(MB_VIEW))
-    assert ("Toggle(MBArtistPage.singlesAndEPs.titled, isOn: Binding(get: { model.singlesOn }, set: { (_: Bool) -> Void "
-            "in model.toggleSingles(client: server.client, online: reachability.online) })) .toggleStyle(.button) "
-            ".buttonStyle(DWButtonStyle(kind: model.singlesOn ? .on : .normal, size: .small))") in mb
-    assert ("MBArtistPage.rows((model.shown ?? model.albums)?.groups ?? [], more: model.singles, "
-            "index: search.ownedIndex)") in mb
-    assert "Task { await model.browseSingles(client: server.client, online: true, again: true) }" in mb
-    # (A2's fix round) its two Try Agains one size, small - the size the artist page draws its pair at - so MusicBrainz's
-    # trouble looks the same on both pages
-    albums = mb[mb.index("Button(SearchWords.tryAgain.titled) { if reachability.online { Task { await model.browse("):]
-    assert albums[:albums.index(".disabled(")].endswith(".buttonStyle(DWButtonStyle(size: .small)) ")
+def test_musicbrainzs_two_try_agains_are_one_size():
+    # (A2's fix round) the albums' and the singles', small, so its trouble looks the same wherever it is said (Search's own
+    # artist page, drawn as they were, went 31 Dec: an artist you don't have has this one)
     view = flat(code(VIEW))
     for foot in ("struct ArtistTheirFoot: View {", "struct ArtistSinglesFoot: View {"):
         part = view[view.index(foot):]
         part = part[:part.find("struct ", 10) if "struct " in part[10:] else len(part)]
         assert "Button(SearchWords.tryAgain.titled, action: again) .buttonStyle(DWButtonStyle(size: .small))" in part, foot
-    assert "DWButtonStyle()" not in mb[mb.index("private func foot("):]
-    # the page's task asks them too, the switch on
-    load = flat(member(code(MODEL), "func load(client: DeadwaxClient?, online: Bool) async {"))
-    assert "async let more: Void = browseSingles(client: client, online: online)" in load
 
 
 # ------------------------------------------------------------------------------------------------ the Mac

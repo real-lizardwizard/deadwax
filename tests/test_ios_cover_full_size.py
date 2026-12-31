@@ -294,8 +294,6 @@ SITES = [
     ("Artist/TopSongsSection.swift", ".disabled(!playable) .leadingCoverClick(cover, album: album.name ?? \"\", "
      "artist: album.artist ?? \"\", side: LibraryLook.rowCover)"),
     ("Artist/TopSongsSection.swift", ".coverAction(cover, album: album.name ?? \"\", artist: album.artist ?? \"\")"),
-    ("Search/MBArtistView.swift", ".coverClick(.archive(ArchiveCoverID.addresses(release: nil, group: row.group.id)), "
-     "album: row.title, artist: \"\")"),
     ("Downloads/DownloadsScreen.swift", ".coverClick(.navidrome(album?.coverArt ?? \"\"), album: album?.name ?? \"\", "
      "artist: album?.artist ?? \"\")"),
     ("Downloads/DownloadsScreen.swift", ".coverAction(.navidrome(album?.coverArt ?? \"\"), "
@@ -454,10 +452,6 @@ def test_artist_pictures_open_too():
     assert similar.index(".disabled(dimmed)") < similar.index(".accessibilityElement(children: .ignore)") \
         < similar.index(".artistTileOpens(")
     assert "Button(action: open)" in similar
-    # MusicBrainz's artist draws the person mark - no picture, nothing to open, and nothing added
-    mb = code(APP / "Search" / "MBArtistView.swift")
-    assert "ArtistPicture(id: nil, side: Self.pictureSide, pixels: CoverSize.hero)" in mb
-    assert ".artist(" not in mb and ".artistFolder(" not in mb
     # Artist Images…'s sheet: its pictures are choices - untouched (check 867 asks James)
     sheet = code(APP / "Artist" / "ArtistImagesSheet.swift")
     for word in ("coverClick", "opensFullSize", "coverAction", "artistTileOpens", "FullSize", "showCover"):

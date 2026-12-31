@@ -517,8 +517,8 @@ final class MacRefresh {
     }
 
     /// (U6a, App Design's answer 5) The page in front's Find - the eight: Albums', Artists', Playlists', Downloaded's, the
-    /// event log's, Library care's, Edit an album's folders' and (A4b) an artist page's search; and MBArtistView's box,
-    /// whose ⌘F its page registers (ArtistFindCommandF) - as deep as the deepest thing showing: none under a sheet, and
+    /// event log's, Library care's, Edit an album's folders' and (A4b) an artist page's search - as deep as the deepest
+    /// thing showing: none under a sheet, and
     /// none once its page is gone (a page pushed over it, another tab). Only a Find registers, so a page in front with
     /// none leaves none - Edit > Find then goes to the sidebar's search, as before.
     var findInFront: (@MainActor () -> Void)? {

@@ -1799,10 +1799,11 @@ R20_PAGES = {"You/DebugView.swift", "Artist/ArtistImagesSheet.swift", "Artist/Ar
 #? groups on the Mac; the EQ page itself is R3b's file's (tests/test_ios_eq_look.py holds what each draws)
 R17_PAGES = {"EQ/EQPagePieces.swift", "EQ/EQPresetsScreen.swift", "EQ/EQCorrectionScreen.swift",
              "EQ/EQProfileScreen.swift", "EQ/EQFilterEditor.swift", "EQ/EQImport.swift", "EQ/EQNameAlert.swift"}
-#? (the panel review's R19) the pages it moved off the old type and Palette that no slice had listed - an artist found on
-#? MusicBrainz, what went wrong, the manual search (already the look's) - in the phone's sizes and the look's buttons.
-#? (U8c) The manual search's sheet is gone: its boxes are Requests' own (R8's file)
-R19_PAGES = {"Search/MBArtistView.swift", "Shared/ErrorNote.swift", "Root/RootView.swift"}
+#? (the panel review's R19) the pages it moved off the old type and Palette that no slice had listed - what went wrong, the
+#? manual search (already the look's) - in the phone's sizes and the look's buttons.
+#? (U8c) The manual search's sheet is gone: its boxes are Requests' own (R8's file). (31 Dec) And the page of an artist
+#? found on MusicBrainz: they have the artist page
+R19_PAGES = {"Shared/ErrorNote.swift", "Root/RootView.swift"}
 #? (27 Nov, no circles in the bars) the app's own back on a page pushed on a tab, PhoneBack in the bar's leading place
 #? (tests/test_ios_flat_bars.py holds what it draws)
 FLAT_BARS = {"Shared/AppBack.swift"}

@@ -48021,6 +48021,8 @@ to ask for by ruling Q4-2. App Design's rulings AP-1 to AP-10, deadwax-plans/pho
 - **Right as it was**: the round picture's place (no cover art, no folder's square: the person mark), the ••• (Pin or Unpin alone; `offered.who` is false for them), See All's grid, the Albums
   heading's count ("16", or "16 · 2 yours" for some the library holds), the foot under them, a pull (your library's word and Last.fm asked again), and the line at the foot about
   Last.fm's key, for whoever runs deadwax.
+- **What went, in a commit of its own** (AP-8): MBArtistView.swift with its row, and what only it used - the phone box's Escape and its ⌘F on the Mac (ArtistFindCommandF; the Mac hasn't
+  drawn that page since 14 Dec), MBArtistModel's `load` (the artist page asks its parts itself) and LibraryRow's two sizes. The project's folders are synchronized, so no held path moved.
 - **What their old page had and this one hasn't**: the box while deadwax can't be reached (the page is its top and one line, as any artist's with nothing in hand; a search already typed
   keeps its box), the picture at 200 over a centred name, and two lines held under it.
 

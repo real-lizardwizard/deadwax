@@ -2,8 +2,8 @@ import DeadwaxCore
 import Foundation
 import Observation
 
-/// A MusicBrainz artist's page's answers (Phase 5, slice 3 - question 9; the web's ArtistPage.tsx for an artist known
-/// by MusicBrainz, its `browse` and its facts): who they are (`/search_musicbrainz/artist`, the line under the name) and
+/// What MusicBrainz has of an artist, for their page (ArtistPageModel's `discography`; until 31 Dec also a page of its
+/// own, for one you don't have) (Phase 5, slice 3 - question 9; the web's `browse` and its facts): who they are (`/search_musicbrainz/artist`, the line under the name) and
 /// their albums (`/search_musicbrainz/discography`, `types=album`, the studio ones alone with Studio only - on unless
 /// turned off, for each artist), asked as the page opens. (A2 - notes/ios.md "Singles & EPs on the artist page (A2)")
 /// And, with the Singles & EPs switch on - off for every artist to begin with - their singles and EPs, a second browse
@@ -91,15 +91,6 @@ final class MBArtistModel {
     var singlesState: MBArtistPage.List.State { singlesOn ? singleList.state(singlesKey) : .idle }
     var singlesTrouble: Trouble? { singlesState == .failed ? singleList.trouble : nil }
     var singlesShown: Albums? { singlesOn ? singleList.shown(singlesKey) : nil }
-
-    /// The page's task, deadwax back: who they are, their albums - and their singles and EPs, the switch on - the
-    /// session's at once, else asked.
-    func load(client: DeadwaxClient?, online: Bool) async {
-        async let who: Void = loadFacts(client: client, online: online)
-        async let theirs: Void = browse(client: client, online: online)
-        async let more: Void = browseSingles(client: client, online: online)
-        _ = await (who, theirs, more)
-    }
 
     /// Who they are: kept, else asked - a failure leaves the line out, quietly (About, where the web says so, is
     /// Phase 7's). (Phase 8, slice 5) Also an artist page's, for its artist tools: their name now, which Move albums

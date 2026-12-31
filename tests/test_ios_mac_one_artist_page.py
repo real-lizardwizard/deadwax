@@ -16,7 +16,6 @@ view both use (ArtistOpener), each drawing its own pages from what it says.
 have as the Mac's step 2 does: ArtistView by their MusicBrainz id alone, with nothing of Play and Shuffle.
 """
 
-import hashlib
 import re
 from pathlib import Path
 
@@ -28,13 +27,6 @@ ARTIST = MAC / "Artist" / "MacArtist.swift"
 OPENER = APP / "Artist" / "ArtistOpener.swift"
 ROUTES = APP / "Shared" / "Routes.swift"
 PAGE_ROUTES = APP / "Shared" / "PageRoutes.swift"
-#? The phone's page for an artist you don't have, and its model: no diff in this slice (the coordinator's ruling - the
-#? phone's pages must not change), nor in the phone's own step 1 (27 Dec, ruling Q4-2). A later slice that changes either
-#? on purpose puts its new hash here, saying why.
-PHONES_OWN = {
-    APP / "Search" / "MBArtistView.swift": "9ca4d25a826fcee4f9f71f4ca1d26d7a4f05ba2227d2180e658480607863fe90",
-    APP / "Models" / "MBArtistModel.swift": "74e308a96af91afb4e36fea3614009a6912a0e1f46401aea78cda8d74e95bf17",
-}
 
 
 def code(path: Path) -> str:
@@ -111,9 +103,13 @@ def test_decided_once_a_visit_and_again_each_time_it_is_shown():
     assert opener.count("shown = ") == 2, "set by those two alone"
 
 
-def test_the_phones_page_for_an_artist_you_dont_have_is_unchanged():
-    for path, digest in PHONES_OWN.items():
-        assert hashlib.sha256(path.read_bytes()).hexdigest() == digest, f"{path.name} changed"
+def test_there_is_one_artist_page():
+    #? (31 Dec, ruling AP-8) The phone's page for an artist you don't have, held to its hash here until James asked for the
+    #? fuller one, is gone: ArtistView is the only page of an artist, either device, and the two openers and the two
+    #? devices' routes the only places it is made
+    assert not (APP / "Search" / "MBArtistView.swift").exists()
+    made = {path: code(path).count("ArtistView(route:") for path in APP.rglob("*.swift")}
+    assert {path: count for path, count in made.items() if count} == {ARTIST: 3, OPENER: 2, ROUTES: 1}
 
 
 def test_the_phone_looks_in_the_library_first_too():
@@ -220,8 +216,6 @@ def test_an_artist_you_dont_have_is_the_macs_artist_page_too():
     theirs = ("case .theirs?: ArtistView(route: ArtistRoute(musicBrainz: route), desk: MacArtistPage.init(desk:), "
               "ownedWaited: waited)")
     assert theirs in opener
-    for path in MAC.rglob("*.swift"):
-        assert "MBArtistView(" not in code(path), path
 
 
 def test_the_musicbrainz_route_is_the_two_openers_alone():
@@ -322,7 +316,7 @@ def test_about_lastfm_and_the_search_go_by_their_musicbrainz_id():
             'navidromeId: route.musicBrainz == nil ? route.id : "",') in view
     assert "settled: model.answered || model.failure != nil || !reachability.online)" in view
     assert "let known = model.answered || model.failure != nil" in view
-    # the box's session is the one MBArtistView keeps for them
+    # the box's session is by their MusicBrainz id
     assert ("let session = route.musicBrainz.map { (mbid: String) -> String in ArtistFind.Session.page(mbid: mbid) }"
             in view)
 

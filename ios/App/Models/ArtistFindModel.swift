@@ -3,8 +3,8 @@ import Foundation
 import Observation
 
 /// (A4a - notes/ios.md "The artist's own search, A4a (9 Dec)") An artist page's own search (the web's 2.1.80, ArtistPage.tsx's
-/// `find`): their albums and their songs for the words in its box. One per page - the library's artist's (ArtistView) and a
-/// MusicBrainz artist's (MBArtistView) - each with song doors of its own (SongDoors), so its songs open and play as
+/// `find`): their albums and their songs for the words in its box. One per page (ArtistView, an artist of the library's
+/// or MusicBrainz's alone) - each with song doors of its own (SongDoors), so its songs open and play as
 /// Search's do.
 ///
 /// - Their albums: the page's own rows, from every album and single and EP of theirs (MBArtistModel's `every`, Studio

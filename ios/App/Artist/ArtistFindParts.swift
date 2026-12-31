@@ -5,10 +5,7 @@ import SwiftUI
 /// phone (the look's sunken box, 40 tall - the magnifying glass, the words, ✕ while there are any), "Search their albums
 /// and songs", the artist's name in what VoiceOver calls it (ArtistFindWords.label). Each keystroke the find's
 /// `type`; the keyboard's Search key both halves asked at once and the keyboard put away; ✕ empties the words and keeps
-/// the keyboard. No correcting, no capitals. On the Mac (MBArtistView's) Escape empties the words while the box has
-/// the cursor and holds some, else lets the cursor go (U8d's rule, as the sidebar's search and Requests' boxes) - a
-/// hidden button's, as theirs is - and (A4b, App Design's Q2 (b)) ⌘F puts the cursor in it (ArtistFindCommandF, its
-/// page's).
+/// the keyboard. No correcting, no capitals. The phone's alone: the Mac's is its toolbar's (MacArtistFindBox).
 struct ArtistFindBox: View {
     let find: ArtistFindModel
     let name: String?
@@ -53,56 +50,6 @@ struct ArtistFindBox: View {
         .background {
             DWWell(focused: focused.wrappedValue)
         }
-        .background {
-            if Platform.mac {
-                Button(action: escape) {
-                    Color.clear
-                }
-                .escapeCloses(focused.wrappedValue)
-                .focusable(false)
-                .frame(width: 0, height: 0)
-                .opacity(0)
-                .accessibilityHidden(true)
-            }
-        }
-    }
-
-    /// Escape, while the box has the cursor: words empty, else the cursor let go.
-    private func escape() {
-        if find.text.isEmpty {
-            focused.wrappedValue = false
-        } else {
-            find.clear()
-        }
-    }
-}
-
-/// (A4b, App Design's Q2 (b)) ⌘F on the Mac, MBArtistView's box: the box brought into view (`bring`), then the cursor
-/// put in it, its words selected, while its page is in front - a page of its own on MacRefresh, as FindKeys registers
-/// one, not FindKeys itself, so A4a's Return and Escape stay the box's alone. (The fix round) Registered by the page,
-/// outside its lazy stack: the box is a line of it, gone from the tree once scrolled away, and its ⌘F with it. The
-/// cursor a moment after the scroll - the focus can only go to a box that is there. Nothing on the phone.
-struct ArtistFindCommandF: ViewModifier {
-    let focused: FocusState<Bool>.Binding
-    let bring: @MainActor () -> Void
-    @Environment(\.macSheetLevel) private var level
-    @State private var page = MacRefresh.Page()
-
-    func body(content: Content) -> some View {
-        let focused = self.focused
-        let bring = self.bring
-        page.find = { () -> Void in
-            bring()
-            Task { @MainActor in
-                await Task.yield()
-                focused.wrappedValue = true
-                Platform.selectAllSoon()
-            }
-        }
-        page.level = level
-        return content
-            .onAppear { if Platform.mac { MacRefresh.shared.appeared(page) } }
-            .onDisappear { if Platform.mac { MacRefresh.shared.went(page) } }
     }
 }
 

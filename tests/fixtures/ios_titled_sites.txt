@@ -931,12 +931,6 @@ Search/GroupView.swift | Pressings.tracklist | table: Pressings.tracklist
 Search/GroupView.swift | Pressings.tryAgain | table: Pressings.tryAgain
 Search/GroupView.swift | SourcesWords.getTheAlbum | table: SourcesWords.getTheAlbum
 Search/GroupView.swift | words | component
-Search/MBArtistView.swift | ArtistWords.albumsHeading | table: ArtistWords.albumsHeading
-Search/MBArtistView.swift | ArtistWords.albumsHeading | table: ArtistWords.albumsHeading
-Search/MBArtistView.swift | LibrarySwitchWords.cancelFind | table: LibrarySwitchWords.cancelFind
-Search/MBArtistView.swift | MBArtistPage.singlesAndEPs | table: MBArtistPage.singlesAndEPs
-Search/MBArtistView.swift | MBArtistPage.studioOnly | table: MBArtistPage.studioOnly
-Search/MBArtistView.swift | SearchWords.tryAgain | table: SearchWords.tryAgain
 Search/PressingPickerSheet.swift | Pressings.done | table: Pressings.done
 Search/PressingPickerSheet.swift | Pressings.moreWords(view.more.count) | table: Pressings.moreWords
 Search/PressingPickerSheet.swift | Pressings.picker | table: Pressings.picker

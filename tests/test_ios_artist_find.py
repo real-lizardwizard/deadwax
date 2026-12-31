@@ -23,7 +23,6 @@ SCREEN = APP / "Search" / "SearchScreen.swift"
 FIND = APP / "Models" / "ArtistFindModel.swift"
 PARTS = APP / "Artist" / "ArtistFindParts.swift"
 VIEW = APP / "Artist" / "ArtistView.swift"
-MB_VIEW = APP / "Search" / "MBArtistView.swift"
 MB_MODEL = APP / "Models" / "MBArtistModel.swift"
 MAC = APP / "Mac" / "Artist" / "MacArtistPage.swift"
 EXPORTER = IOS / "scripts" / "export-artist-vectors.cjs"
@@ -169,7 +168,6 @@ def test_the_search_is_kept_by_the_pages_artist_and_let_go_with_the_person():
     assert code(VIEW).count(kept) == code(VIEW).count("_find = State(initialValue:") == 2
     assert code(VIEW).count("let session = route.musicBrainz.map { (mbid: String) -> String in "
                             "ArtistFind.Session.page(mbid: mbid) }") == 2
-    assert "_find = State(initialValue: ArtistFindModel(page: ArtistFind.Session.page(mbid: route.mbid)))" in code(MB_VIEW)
     init = flat(member(code(FIND), "init(page: String) {"))
     assert "if let kept = Self.session.kept(page) {" in init and "doors.reopen(songs: kept.openSongs, folds: kept.openFolds)" in init
     keep = flat(member(code(FIND), "private func keep() {"))
@@ -226,21 +224,15 @@ def test_the_macs_artist_page_draws_the_search_the_desk_hands_it():
     assert "guard let now else { return }" in hooks and "if context != nil && find.searching { every() }" in hooks
 
 
-def test_musicbrainzs_artist_page_has_the_box_on_both_devices_and_escape_on_the_mac():
-    page = flat(code(MB_VIEW))
-    assert "let finding = !Platform.mac && (findFocused || !find.text.isEmpty)" in page
-    assert "ArtistFindBox(find: find, name: route.name, focused: $findFocused)" in page
-    assert "if find.searching { findResults } else { albumsHead albums }" in page
+def test_an_artist_you_dont_have_is_searched_on_the_same_page_and_the_box_is_the_phones():
+    #? (One artist page on the phone, 31 Dec) MusicBrainz's artist's page of its own is gone, and with it the box's Escape
+    #? and ⌘F: only it drew this box on the Mac, whose artist page has the toolbar's (MacArtistFindBox, its keys
+    #? tests/test_ios_artist_find_mac.py's)
     box = flat(member(code(PARTS), "struct ArtistFindBox: View {"))
-    assert (".background { if Platform.mac { Button(action: escape) { Color.clear } .escapeCloses(focused.wrappedValue) "
-            ".focusable(false) .frame(width: 0, height: 0) .opacity(0) .accessibilityHidden(true) } }") in box
-    # (A4b, App Design's Q2 (b)) and ⌘F through a page of its own - (A4b's fix round, moved by intent) registered by
-    # the page outside its lazy stack, not by the box, a line of it gone once scrolled away
-    # (tests/test_ios_artist_find_mac.py)
-    assert "ArtistFindCommandF" not in box
-    assert ".modifier(ArtistFindCommandF(focused: $findFocused) { proxy.scrollTo(ArtistFindAnchor.box) })" in page
-    assert flat(member(code(PARTS), "private func escape() {")) == (
-        "if find.text.isEmpty { focused.wrappedValue = false } else { find.clear() }")
+    assert "Platform.mac" not in box and "escape" not in box
+    drawn = [path.name for path in APP.rglob("*.swift") if re.search(r"(?<!Mac)ArtistFindBox\(find:", code(path))]
+    assert drawn == ["ArtistView.swift"]
+    assert "ArtistFindCommandF" not in code(PARTS)
     # their every album and single and EP, Studio Only off, under the session's own questions
     model = flat(code(MB_MODEL))
     assert "func everyKey(_ kinds: MBArtistPage.Kinds) -> String { MBArtistPage.key(route.mbid, studio: false, kinds: kinds) }" in model
@@ -323,10 +315,9 @@ def test_emptying_the_box_lets_both_layings_go():
 
 
 def test_the_name_is_the_bars_title_whenever_the_top_is_folded():
-    for path in (VIEW, MB_VIEW):
-        page = flat(code(path))
-        assert ".opacity(nameInBar || finding ? 1 : 0) .accessibilityHidden(!(nameInBar || finding))" in page, path
-        assert ".opacity(nameInBar ? 1 : 0)" not in page, path
+    page = flat(code(VIEW))
+    assert ".opacity(nameInBar || finding ? 1 : 0) .accessibilityHidden(!(nameInBar || finding))" in page
+    assert ".opacity(nameInBar ? 1 : 0)" not in page
 
 
 def test_found_albums_wait_to_be_laid_and_the_heading_counts_them_alone():
@@ -339,11 +330,10 @@ def test_found_albums_wait_to_be_laid_and_the_heading_counts_them_alone():
             "more: more)) : []") in results
     assert "busy: ArtistFind.findBusy(online: online, draws: drawn, settled: settled)" in results
     assert "ArtistFind.called(" not in results
-    for path in (VIEW, MB_VIEW):
-        page = flat(code(path))
-        assert ("count: rows.isEmpty ? nil : ArtistFindWords.albumsCount(rows.count), "
-                "spoken: ArtistFindWords.albumsSpoken(rows.count))") in page, path
-        # the songs read by the page as it is drawn, its first frame included
-        assert "find.reading(index: search.ownedIndex, page: findContext)" in page, path
+    page = flat(code(VIEW))
+    assert ("count: rows.isEmpty ? nil : ArtistFindWords.albumsCount(rows.count), "
+            "spoken: ArtistFindWords.albumsSpoken(rows.count))") in page
+    # the songs read by the page as it is drawn, its first frame included
+    assert "find.reading(index: search.ownedIndex, page: findContext)" in page
     reading = flat(member(code(FIND), "func reading(index: OwnedIndex?, page now: Context) -> ArtistFind.Reading {"))
     assert "mbid: now.mbid, yoursAsked: Self.asksYours(now)," in reading

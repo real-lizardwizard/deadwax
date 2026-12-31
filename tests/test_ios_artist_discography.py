@@ -16,7 +16,6 @@ REPO = Path(__file__).resolve().parent.parent
 APP = REPO / "ios" / "App"
 VIEW = APP / "Artist" / "ArtistView.swift"
 MODEL = APP / "Models" / "ArtistPageModel.swift"
-MB_VIEW = APP / "Search" / "MBArtistView.swift"
 
 
 def code(path: Path) -> str:
@@ -88,12 +87,10 @@ def test_a_row_of_theirs_is_opened_by_the_musicbrainz_pages_model():
     assert ("get: ArtistPageFacts.offersGet(other, mayGet: server.access.can(.request)),\n"
             "                                   busy: theirs?.opening == other.key)") in listed
     assert "theirs?.open(other, client: server.client, online: reachability.online, navigation: navigation)" in listed
-    # its cover through deadwax's relay, as the MusicBrainz page's row has it
+    # its cover through deadwax's relay
     row = function(view, "private struct ArtistTheirRow: View {")
     assert "ArchiveCover(addresses: ArchiveCoverID.addresses(release: nil, group: row.group.id)" in row
-    mb = code(MB_VIEW)
-    assert "ArchiveCover(addresses: ArchiveCoverID.addresses(release: nil, group: row.group.id)" in mb
-    # a row asking the id bridge lets go once the page stops showing, as on that page
+    # a row asking the id bridge lets go once the page stops showing
     assert ".onChange(of: navigation.tab) { _, _ in model.discography?.standDown() }" in view
     assert re.search(r"\.onChange\(of: navigation\.nowPlayingShown\) \{ _, shown in\s*if shown \{ model\.discography\?\.standDown\(\) \}", view)
     assert ".onDisappear { model.discography?.standDown() }" in view

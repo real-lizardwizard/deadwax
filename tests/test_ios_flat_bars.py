@@ -21,8 +21,7 @@ IOS = REPO / "ios"
 APP = IOS / "App"
 CORE = IOS / "DeadwaxKit" / "Sources" / "DeadwaxCore"
 
-PAGES = ("Album/AlbumView.swift", "Artist/ArtistView.swift", "Search/GroupView.swift", "Playlists/PlaylistView.swift",
-         "Search/MBArtistView.swift")
+PAGES = ("Album/AlbumView.swift", "Artist/ArtistView.swift", "Search/GroupView.swift", "Playlists/PlaylistView.swift")
 FLAT = "Shared/FlatToolbar.swift"
 BACK = "Shared/AppBack.swift"
 ROUTES = "Shared/Routes.swift"
@@ -106,7 +105,7 @@ def flattened(text: str) -> list[int]:
 
 # ----------------------------------------------------------------------------- the bar's items
 
-def test_every_item_on_the_five_pages_goes_through_the_flat_modifier():
+def test_every_item_on_the_four_pages_goes_through_the_flat_modifier():
     counts = {}
     for name in PAGES:
         text = code(source(name))
@@ -114,10 +113,10 @@ def test_every_item_on_the_five_pages_goes_through_the_flat_modifier():
         counts[name] = len(items)
         assert not flattened(text), f"{name}: a ToolbarItem with its glass, at {flattened(text)}"
     # the album's title, Edit, its ••• and (pins, 27 Nov) its Pin; the artist's name, its ••• and Pin; the album you
-    # don't have's title and Pin; a playlist's name, Cancel and Done while it edits, else Edit and its •••; an artist
-    # found on MusicBrainz's name - and (A4a) the artist's and MusicBrainz's artist's Cancel while their search is up
+    # don't have's title and Pin; a playlist's name, Cancel and Done while it edits, else Edit and its ••• - and (A4a)
+    # the artist's Cancel while their search is up. (31 Dec) MusicBrainz's artist's page of its own is gone
     assert counts == {"Album/AlbumView.swift": 4, "Artist/ArtistView.swift": 4, "Search/GroupView.swift": 2,
-                      "Playlists/PlaylistView.swift": 5, "Search/MBArtistView.swift": 2}, counts
+                      "Playlists/PlaylistView.swift": 5}, counts
     # (pins) the Pin a bare glyph in the bar, the last item of the album's, the artist's and Get's
     for name in ("Album/AlbumView.swift", "Artist/ArtistView.swift", "Search/GroupView.swift"):
         text = code(source(name))
@@ -227,7 +226,7 @@ def test_every_page_a_tab_pushes_draws_the_apps_back():
     # the Mac's stacks never: their pages are macRoutes', its toolbars its own
     for path in sorted((APP / "Mac").rglob("*.swift")):
         assert "appBack" not in code(path.read_text(encoding="utf-8")), path.name
-    #? (27 Dec) an artist known by MusicBrainz is PhoneArtistOpen's: MBArtistView or ArtistView in it, under the one back
+    #? (27 Dec) an artist known by MusicBrainz is PhoneArtistOpen's: ArtistView in it either way, under the one back
     assert {"AlbumView", "ArtistView", "GroupView", "PlaylistView", "PhoneArtistOpen", "PeopleScreen", "PersonScreen",
             "ChangePasswordScreen"} <= routed_pages()
 

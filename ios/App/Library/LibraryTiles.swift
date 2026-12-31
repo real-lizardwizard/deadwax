@@ -185,11 +185,6 @@ struct LibraryRow: View {
     var dimmed = false
     let open: () -> Void
 
-    /// The cover's side, and where the text (and the line under a row) begins - the rows of the lists R2 doesn't redraw
-    /// (a playlist's songs, the playlist picker) still read these.
-    static let cover: CGFloat = 48
-    static let textInset: CGFloat = cover + 12
-
     var body: some View {
         Button(action: open) {
             HStack(spacing: 0) {

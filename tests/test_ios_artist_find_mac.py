@@ -7,7 +7,7 @@ find model, its kept session and the song doors are A4a's, untouched. What only 
 the Swift source: the box one, last in the toolbar after its three fits (the fix round's Q3 (a)), with a page's Find's
 keys (Escape's two steps, Return asking first), the switches dimmed by one rule in the toolbar and the •••, the two
 found tables in place of the page, the songs' Album in Search's Kind slot (never its Artist cell, never what VoiceOver
-reads), the status, the keys and MBArtistView's ⌘F.
+reads), the status and the keys.
 """
 
 import re
@@ -22,7 +22,6 @@ FIND = APP / "Mac" / "Artist" / "MacArtistFind.swift"
 VIEW = APP / "Artist" / "ArtistView.swift"
 PARTS = APP / "Artist" / "ArtistFindParts.swift"
 SEARCH_PAGE = APP / "Mac" / "Search" / "MacSearchPage.swift"
-MB_ARTIST = APP / "Search" / "MBArtistView.swift"
 SEVEN = ("Mac/Library/MacAlbumsPage.swift", "Mac/Library/MacArtistsPage.swift", "Mac/Library/MacPlaylistsPage.swift",
          "Mac/Settings/MacDownloadedPage.swift", "Mac/Manage/MacEventLogPage.swift",
          "Mac/Manage/MacLibraryCarePage.swift", "Mac/Edit/MacFolderList.swift")
@@ -269,27 +268,11 @@ def test_the_two_found_tables_take_the_keys_as_the_pages_lists():
         assert "await" not in text and "Task" not in text
 
 
-def test_musicbrainzs_artist_page_takes_command_f_through_a_page_of_its_own():
-    # (App Design's Q2 (b)) MBArtistView's box: ⌘F through MacRefresh, A4a's Return and Escape untouched - (the fix
-    # round) registered by the PAGE, outside its lazy stack: the box is a line of it, gone from the tree once scrolled
-    # away, and its registration went with it. ⌘F brings the box into view, then the cursor goes in it.
+def test_the_phones_box_takes_none_of_the_macs_keys():
+    #? (One artist page on the phone, 31 Dec) MBArtistView, whose box this was on the Mac too, is gone, and its ⌘F with it
     box = flat(member(code(PARTS), "struct ArtistFindBox: View {"))
-    assert "ArtistFindCommandF" not in box
     assert ".onSubmit { find.submit() focused.wrappedValue = false }" in box and "findKeys" not in box
-    command = flat(member(code(PARTS), "struct ArtistFindCommandF: ViewModifier {"))
-    assert ("page.find = { () -> Void in bring() Task { @MainActor in await Task.yield() focused.wrappedValue = true "
-            "Platform.selectAllSoon() } } page.level = level") in command
-    assert (".onAppear { if Platform.mac { MacRefresh.shared.appeared(page) } } "
-            ".onDisappear { if Platform.mac { MacRefresh.shared.went(page) } }") in command
-    view = code(MB_ARTIST)
-    page = flat(block(view, view.index("{", view.index("ScrollViewReader { (proxy: ScrollViewProxy) in"))))
-    stack = flat(member(view, "LazyVStack(alignment: .leading, spacing: 0) {"))
-    assert "ArtistFindCommandF" not in stack
-    assert flat(code(MB_ARTIST)).count("ArtistFindCommandF") == 1
-    assert (".onChange(of: finding) { (_: Bool, now: Bool) -> Void in if now { proxy.scrollTo(ArtistFindAnchor.box, "
-            "anchor: .top) } } .modifier(ArtistFindCommandF(focused: $findFocused) { "
-            "proxy.scrollTo(ArtistFindAnchor.box) })") in page
-    assert page.endswith(".modifier(ArtistFindCommandF(focused: $findFocused) { proxy.scrollTo(ArtistFindAnchor.box) })")
+    assert "MacRefresh" not in code(PARTS)
 
 
 def test_the_songs_foot_moved_whole_and_the_phone_draws_it_as_before():
