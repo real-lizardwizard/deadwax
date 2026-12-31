@@ -47931,10 +47931,12 @@ the two apart: `playAction` is the Play/Pause press on an item with the remote o
   play an album, every failure in the page's own words, and Now Playing over it (SP-5).
 - **For 30 seconds from the press** (SP-3). A page out of reach fills by itself when deadwax is back, which may be long after: without an end it would start
   music with nobody asking. Letting go at the first failure instead would lose the likeliest cold start, an Apple TV just woken whose network isn't up yet.
+  While it is good and there are no songs the page tries again every 3 seconds (the review): on its own it asks again only as deadwax comes back, which
+  Reachability may look for 30 seconds later, too late, and never after one failure with deadwax in reach, nor on a page left at the front with an old one.
 - **Let go before that** by the page leaving the front - Back, another page over it, another press, another person - read off the pages themselves (`pages`'
   didSet) and not off onDisappear, which comes for the page before too, after the new press is there; by deadwax leaving the front; and
-  by anything come in the app's place, so nothing starts by itself after a sign-in. One made while deadwax is still asked who this is keeps its 30 seconds
-  (TopShelfPress), and if deadwax is left meanwhile only opens its page.
+  by anything come in the app's place, so nothing starts by itself after a sign-in. One made while deadwax is still asked who this is only opens its page:
+  the row was taken away as deadwax started with nobody known, so SP-2 has nothing to find it on (the review).
 - **The album playing already, in a queue of nothing else, goes on** (SP-4), since that press may have been meant to pause it. Paused, or among other songs, it
   starts from its first. Any other queue is replaced with no question (SP-6), as by Play anywhere, and that is the queue the person's other devices pick up.
 - **The saved queue's return is no obstacle**: ResumeController gives way to a play, and one already put back is replaced.

@@ -2036,8 +2036,13 @@ def test_play_pressed_on_the_top_shelf_starts_the_album_from_its_page_or_not_at_
     (Back, another page, another person), by deadwax leaving it, and by a sign-in or anything else come in the app's place."""
     tv = tv_code()
     page, screen, navigation = _flat(struct("TVAlbumPage")), _flat(tv["TVScreen.swift"]), _flat(tv["TVNavigation.swift"])
-    assert "private var due: Bool { navigation.fromShelf?.album == route.id && !songs.isEmpty }" in page
-    assert ".onChange(of: due, initial: true) { if due { startFromShelf() } }" in page
+    assert ("private var due: TopShelfPress.Pressed? { navigation.fromShelf?.album == route.id && !songs.isEmpty ? navigation.fromShelf : nil }"
+            ) in page
+    assert ".onChange(of: due, initial: true) { if due != nil { startFromShelf() } }" in page
+    #? (the review) one failure isn't the end of it, nor a page left at the front with an old one: tried again while the press is good
+    assert (".task(id: navigation.fromShelf) { while let until = navigation.fromShelf?.until, songs.isEmpty, !model.gone, Monotonic.seconds() < until { "
+            "if !reachability.online { reachability.tryNow() } else if model.failure != nil { await load() } "
+            "do { try await Task.sleep(for: .seconds(3)) } catch { return } } }") in page
     assert ("private func startFromShelf() { defer { navigation.fromShelf = nil } guard let until = navigation.fromShelf?.until, "
             "Monotonic.seconds() < until else { return } let on = player.isPlaying && player.queue.tracks.allSatisfy { (track: QueueTrack) -> Bool in "
             "track.albumId == route.id } if on { navigation.played(player) } else { play(at: 0) } }") in page
@@ -2049,7 +2054,7 @@ def test_play_pressed_on_the_top_shelf_starts_the_album_from_its_page_or_not_at_
             ) in opened
     assert "pages = []" in navigation[navigation.index("func reset()"):]
     assert ".onChange(of: place) { _, now in if now != .app { navigation.fromShelf = nil } }" in screen
-    assert "case .background: press.left() navigation.fromShelf = nil player.movedToBackground()" in screen
+    assert "case .background: navigation.fromShelf = nil player.movedToBackground()" in screen
     #? nowhere else: the page is the one thing that starts it
     others = "".join(code for name, code in tv.items() if name not in {"TVAlbumPage.swift", "TVScreen.swift", "TVNavigation.swift"})
     assert "fromShelf" not in others

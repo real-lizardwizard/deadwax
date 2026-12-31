@@ -104,16 +104,6 @@ import Testing
         #expect(press.moved(to: .app) == TopShelfPress.Pressed(album: "a1", until: 130))
     }
 
-    /// Left while deadwax is asked who this is, it opens the page on the way back and starts nothing.
-    @Test func oneKeptAsDeadwaxLeavesTheFrontOnlyOpens() {
-        var press = TopShelfPress()
-        press.left()
-        #expect(press == TopShelfPress())
-        #expect(press.pressed("a1", plays: true, in: .asking, at: 5) == nil)
-        press.left()
-        #expect(press.moved(to: .app) == TopShelfPress.Pressed(album: "a1", until: nil))
-    }
-
     @Test func oneMadeWhileDeadwaxIsAskedIsKeptTheNewestAlone() {
         var press = TopShelfPress()
         #expect(press.pressed("a1", plays: true, in: .asking, at: 5) == nil)

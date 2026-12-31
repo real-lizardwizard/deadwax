@@ -74,7 +74,6 @@ struct TVScreen: View {
                 // New marks) are of things not shown here
                 AlbumScope.allCases.forEach(library.refreshIfOld)
             case .background:
-                press.left()
                 navigation.fromShelf = nil
                 player.movedToBackground()
                 shelf.left()

@@ -14398,7 +14398,7 @@ nothing has changed: its page, and nothing starts.
   tab you were on. **Now Playing** may come while the page is still sliding in. We couldn't see that here: say if anything stops half-way, or is left blank.
 - **1644 From closed.** **Not done yet - nobody has seen this.** Close deadwax (press the remote's TV button twice and swipe it up), then press **Play/Pause** on a cover:
   the same. Then once more when the Apple TV has been asleep for an hour or so. Its network may take some seconds to be back, and the
-  page may say it can't reach deadwax meanwhile: the album still starts by itself, if that is within half a minute.
+  page may say it can't reach deadwax meanwhile: it keeps trying for half a minute, and the album starts by itself as soon as it can.
 - **1645 With music on.** **Not done yet - nobody has seen this, and it is what we are least sure of.** Play an album you don't mind losing your place in, go to the Home Screen, and press
   **Play/Pause** on another album's cover. Nobody says what the Apple TV does: either the music pauses, or the other album starts in its place.
   Say which, and whether you'd have it otherwise. With the remote on deadwax's icon and not on a cover, Play/Pause should be the music's.
@@ -14406,8 +14406,8 @@ nothing has changed: its page, and nothing starts.
   song goes on where it was, and **Now Playing** opens. (Only when the queue is that album and nothing else. Otherwise it starts from its first song.)
 - **1647 Paused.** **Not done yet - nobody has seen this.** Pause an album part-way, go to the Home Screen, and press **Play/Pause** on its cover: it starts again from its first
   song, as **Play** on its page does. To go on from where you were, open deadwax and press Play/Pause there.
-- **1648 Out of reach.** **Not done yet - nobody has seen this.** Take the Apple TV off its network and press **Play/Pause** on a cover: the page says deadwax can't be reached, and
-  nothing starts. Wait a minute and put the network back: the page fills, and still nothing starts until you press **Play**.
+- **1648 Out of reach.** **Not done yet - nobody has seen this.** Close deadwax, take the Apple TV off its network and press **Play/Pause** on a cover: the page says deadwax can't be
+  reached, and nothing starts. Wait a minute and put the network back: the page fills, and still nothing starts until you press **Play**.
 
 ## What it can't do yet
 

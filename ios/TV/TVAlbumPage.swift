@@ -28,8 +28,8 @@ struct TVAlbumPage: View {
     private var key: String { "\(server.person)|\(server.access.hasLibrary)|\(route.id)" }
     private var kept: KeptAnswers<Album>.Stamp { KeptAlbumAnswers.stamp(server: server, navigation: navigation, library: library) }
     private var songs: [Song] { model.gone ? [] : model.songs }
-    /// Pressed on the Top Shelf, and its songs are in.
-    private var due: Bool { navigation.fromShelf?.album == route.id && !songs.isEmpty }
+    /// The press on the Top Shelf that opened it, once its songs are in.
+    private var due: TopShelfPress.Pressed? { navigation.fromShelf?.album == route.id && !songs.isEmpty ? navigation.fromShelf : nil }
 
     var body: some View {
         TVSongsPage {
@@ -44,7 +44,14 @@ struct TVAlbumPage: View {
         }
         .defaultFocus($onPlay, true)
         .task(id: key) { await load() }
-        .onChange(of: due, initial: true) { if due { startFromShelf() } }
+        .onChange(of: due, initial: true) { if due != nil { startFromShelf() } }
+        // Play pressed there and no songs to be had: tried again every 3 seconds, while the press is good
+        .task(id: navigation.fromShelf) {
+            while let until = navigation.fromShelf?.until, songs.isEmpty, !model.gone, Monotonic.seconds() < until {
+                if !reachability.online { reachability.tryNow() } else if model.failure != nil { await load() }
+                do { try await Task.sleep(for: .seconds(3)) } catch { return }
+            }
+        }
         .onChange(of: reachability.online) { _, online in
             model.online = online
             if online { Task { await load() } }

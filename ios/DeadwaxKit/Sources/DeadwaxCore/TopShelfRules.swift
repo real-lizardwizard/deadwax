@@ -39,7 +39,7 @@ public struct TopShelfPress: Sendable, Equatable {
     /// An album to open - and, Play having been pressed on it, until when its page may start it (30 seconds on, ruling SP-3).
     public struct Pressed: Sendable, Equatable {
         public let album: String
-        public fileprivate(set) var until: Double?
+        public let until: Double?
     }
 
     private var kept: Pressed?
@@ -58,7 +58,4 @@ public struct TopShelfPress: Sendable, Equatable {
         defer { kept = nil }
         return place == .app ? kept : nil
     }
-
-    /// deadwax has left the front: the one kept only opens its page now.
-    public mutating func left() { kept?.until = nil }
 }
