@@ -88,7 +88,7 @@ def test_one_place_listens_and_hears_of_everything_it_reads():
     assert "guard Resume.follows(on: Platform.device) else { return } defer { listenLive() }" in changed
     assert "_ = server.signInOver" in swift_like(PLAYER, "watchServer")
     assert "self?.listenLive()" in flat(PLAYER[PLAYER.index("reachability.whenChanged {"):][:300])
-    assert PLAYER.count("listenLive()") == 7, "the six, and the function"
+    assert PLAYER.count("listenLive()") == 8, "the seven, a call's end among them, and the function"
     # the phone's in front is the scene active - not a call over it, nor the app switcher - and known from the first
     root = app_file("Root", "RootView.swift")
     assert ".onChange(of: scenePhase, initial: true) { _, phase in player.listens(inFront: phase == .active) }" in root
@@ -119,29 +119,34 @@ def test_the_stream_is_the_servers_and_heard_out_by_the_logs_reader():
 
 def test_nothing_is_put_back_under_a_hand_on_the_record_nor_started_by_a_calls_end():
     """(LA-11) The review: a record held is a paused player, and the let-go plays whatever song is there by then."""
+    # the web's (3.0.31): asked before it looks, as it listens, and again as the answer lands; here where a queue is put back
+    assert HOOK.count("deckMeansToPlay()") == 3 and "if (queue !== asked || playing || deckMeansToPlay()) return" in HOOK
     back = flat(swift_like(PLAYER, "putBack"))
     assert back.startswith("guard asking == nil, !recordPlaysOn() else { return nil }")
     assert back.endswith("guard made != nil else { return nil } pruneShelf() interrupted = false listenLive() return made")
     deck = flat(_code(app_file("Player", "Turntable", "DeckController.swift")))
     assert deck.count("player.recordPlaysOn = { [weak self] in self?.rules?.meantToPlay() == true }") == 1
-    # a call's own mark: let go wherever the listener plays - Play, a new queue, a row tapped, an older one - never by songs only
-    # added during it
-    assert "sleptSincePlay = false interrupted = false" in flat(swift_like(PLAYER, "playOn"))
-    for name in ("jump", "rollBack"):
-        assert "cancelRetry() musicDown.over() interrupted = false var took = false" in flat(swift_like(PLAYER, name)), name
-    assert "if cancelsRetry { cancelRetry() musicDown.over() interrupted = false }" in flat(swift_like(PLAYER, "startQueue"))
-    assert len(re.findall(r"(?<!var )\binterrupted = ", PLAYER)) == 8, "the call, its end, the sleep, those four, one put back"
+    # a call's own mark: let go as music plays, however it was begun - not by a Play iOS refused during the call, whose end still
+    # plays, nor by a state on its way as the call paused it - and by the call's end, whether or not that says to resume
+    assert ("case .playing: retrying = false musicDown.over() if controller?.intendsToPlay == true { interrupted = false }"
+            in flat(PLAYER))
+    assert flat(swift_like(PLAYER, "interruption")).endswith(
+        "else if interrupted { interrupted = false if shouldResume { resume() } else { listenLive() } }")
+    assert len(re.findall(r"(?<!var )\binterrupted = ", PLAYER)) == 5, "the call, its end, the sleep, music playing, one put back"
 
 
 def test_resume_is_told_two_things_and_takes_by_its_own_rules():
-    # useResume.ts: a poke is front() at once, its 15 s aside; the stream opening is front() under them
+    # useResume.ts: a poke is front() at once, its 15 s aside; the stream opening is front(), its first with them aside (3.0.31)
     assert ("if (stream !== made || !pokeAsks((event as MessageEvent).data, device, lastRev, flying)) return\n"
             "      askedAt = -Infinity\n      front()\n") in HOOK
-    assert "made.onopen = () => {\n      if (stream !== made) return\n      refusals = 0\n      front()\n" in HOOK
+    opening = re.sub(r"\s*//\?[^\n]*", "", HOOK[HOOK.index("let opened = false\n    made.onopen = () => {"):])
+    assert flat(opening).startswith("let opened = false made.onopen = () => { if (stream !== made) return refusals = 0 "
+                                    "if (!opened) askedAt = -Infinity opened = true front() }")
     assert flat(swift_function("ResumeController.swift", "poked")).strip("{} ") == (
         "guard LiveQueue.asks(data, device: device, lastRev: lastRev, flying: flying) else { return } askedAt = nil front()")
     # (LA-12) the first opening of a stretch of listening asks whatever was asked just before
     assert flat(swift_function("ResumeController.swift", "streamOpened")).strip() == "if first { askedAt = nil } front()"
     # (LA-13) said once: by the songs deadwax held, before this device's Repeat has them
+    assert "const songs = back.queue.tracks.map((track) => track.id).join(',')" in HOOK
     take = flat(swift_function("ResumeController.swift", "take"))
     assert 'let songs = back.queue.tracks.map(\\.id).joined(separator: ",")' in take

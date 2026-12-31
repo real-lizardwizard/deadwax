@@ -49,11 +49,10 @@ def test_the_ask_is_one_and_any_action_calls_it_off():
                  "func jump(to key: Int) -> Bool {", "func rollBack(_ rows: [Brought], floor: Int?) -> Bool {"):
         assert member(PLAYER, name).count("musicDown.over()") == 1, name
     #? but not as songs are only added, a run of songs being passed over
-    #? (LA-11) wherever the listener plays, a call's own mark goes with it (test_ios_live_queue.py)
-    assert ("if cancelsRetry { cancelRetry() musicDown.over() interrupted = false } sleptSincePlay = false"
+    assert ("if cancelsRetry { cancelRetry() musicDown.over() } sleptSincePlay = false"
             in flat(member(PLAYER, "private func startQueue(cancelsRetry: Bool = true, _ body: (QueueController) -> Void) {")))
     assert "case .playing: retrying = false musicDown.over()" in flat(PLAYER)
-    assert "sleptSincePlay = false interrupted = false musicDown.over() link.resume()" in flat(member(PLAYER, "private func playOn() {"))
+    assert "sleptSincePlay = false musicDown.over() link.resume()" in flat(member(PLAYER, "private func playOn() {"))
     assert flat(PLAYER).count("playOn()") == 3
 
 
@@ -92,8 +91,8 @@ def test_a_retry_hours_late_starts_nothing():
 def test_no_line_but_a_skips_stands_over_a_song_that_plays():
     """Q9: a seek since it stopped has the engine paused, so Play left why it stopped up over the song. One rule for them all."""
     changed = flat(member(PLAYER, "private func engineChanged(_ state: EngineState) {"))
-    assert ("case .playing: retrying = false musicDown.over() if was.phase != .playing, state.key == heardEntry, errorLine != nil, "
-            "errorLine != skipNotice { errorLine = nil } if let key = state.key") in changed
+    assert ("case .playing: retrying = false musicDown.over() if controller?.intendsToPlay == true { interrupted = false } "
+            "if was.phase != .playing, state.key == heardEntry, errorLine != nil, errorLine != skipNotice { errorLine = nil } if let key = state.key") in changed
     assert "let was = engineState engineState = state " in changed and changed.index(" follow() ") < changed.index("case .playing:")
     #? the skip's is the next song's for its 5 s, and its own clock takes it down
     assert flat(member(PLAYER, "private func showSkipped(_ words: String) {")).endswith(

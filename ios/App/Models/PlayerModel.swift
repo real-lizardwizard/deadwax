@@ -511,7 +511,6 @@ final class PlayerModel {
         }
         controller.intendsToPlay = true
         sleptSincePlay = false
-        interrupted = false
         musicDown.over()
         link.resume()
         sayRefusal()
@@ -618,7 +617,6 @@ final class PlayerModel {
         guard let controller else { return false }
         cancelRetry()
         musicDown.over()
-        interrupted = false
         var took = false
         act { took = controller.jumpTo(key: key) }
         startTicking()
@@ -636,7 +634,6 @@ final class PlayerModel {
         guard let controller else { return false }
         cancelRetry()
         musicDown.over()
-        interrupted = false
         var took = false
         act { took = controller.rollBack(rows, floor: floor) }
         startTicking()
@@ -807,7 +804,6 @@ final class PlayerModel {
             cancelRetry()
             // songs only added leave the word as it stands: a run being passed over goes on
             musicDown.over()
-            interrupted = false
         }
         sleptSincePlay = false
         let generation = link.generation
@@ -1132,6 +1128,8 @@ final class PlayerModel {
         case .playing:
             retrying = false
             musicDown.over()
+            // (LA-11) music plays again, so a call's end has nothing to resume - unless this was on its way as the call paused it
+            if controller?.intendsToPlay == true { interrupted = false }
             // why it stopped isn't so of a song that plays, and a seek since had left it up. Only as playing begins, and of the song
             // shown: one the engine said before iOS refused another is still on its way here, and would take that line with it
             if was.phase != .playing, state.key == heardEntry, errorLine != nil, errorLine != skipNotice { errorLine = nil }
@@ -1351,9 +1349,9 @@ final class PlayerModel {
             // since a sleep paused it, so the wake starts nothing
             interrupted = MacPower.interruptionArms(playing: isPlaying, retrying: retrying, sleptSincePlay: sleptSincePlay)
             pause()
-        } else if shouldResume, interrupted {
+        } else if interrupted {
             interrupted = false
-            resume()
+            if shouldResume { resume() } else { listenLive() }
         }
     }
 

@@ -171,6 +171,22 @@ private func ownAnswer(_ ids: [String], _ index: Int, _ position: Double, rev: I
         #expect(p.asked(.full).isEmpty && p.asked(.at).isEmpty)
     }
 
+    /// (Live queue pick-up) deadwax slow to answer as the app opens, so the stream is open - or a save heard of - before it has:
+    /// asked again, as the open still. As a front's, "nothing new" or no answer would leave the player empty.
+    @Test(arguments: [true, false], [true, false]) func aSlowOpenIsStillTheOpenWhenTheStreamOpens(answered: Bool, unsent: Bool) {
+        for poke in [false, true] {
+            let keeper = FakeQueueKeeper(keptRow(["k1", "k2"], 1, 30, rev: 5, seen: "kept:5", unsent: unsent))
+            let p = ResumePage(keeper: keeper)
+            p.run(2_200)
+            if poke { p.controller.poked(#"{"rev":6,"device":"desk-device-2"}"#) } else { p.controller.streamOpened(first: true) }
+            #expect(p.asked(.get).count == 2 && p.player.restored.isEmpty)
+            if answered { p.ask(.get, 1).answer(ownAnswer(["k1", "k2"], 1, 30, rev: 5)) } else { p.ask(.get, 1).refuse(.unanswered) }
+            p.run(10)
+            #expect(p.player.restored.count == 1 && p.restored(0)?.ids == ["k1", "k2"] && p.restored(0)?.index == 1)
+            #expect(p.said.isEmpty)
+        }
+    }
+
     @Test func anOfflineLaunchWithNothingKeptStartsEmpty() {
         let p = ResumePage(keeper: FakeQueueKeeper())
         p.ask(.get, 0).refuse(.unanswered)

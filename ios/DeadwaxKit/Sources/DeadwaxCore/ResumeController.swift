@@ -526,6 +526,8 @@ public final class ResumeController {
     private func front() {
         guard !stopped, let queue, !playing else { return }
         if let askedAt, clock.now - askedAt < Resume.recheckMs { return }
+        //? (Live queue pick-up) the app opening, and no answer yet: still the open's ask, that puts back what this phone held
+        if opening, queue.current == nil { return ask(.open) }
         //? (Phase 2) a save kept unsent: deadwax is asked first - a queue saved elsewhere since wins - and only then
         //? is it sent
         if holdsUnsent {

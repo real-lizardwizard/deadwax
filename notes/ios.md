@@ -47979,14 +47979,19 @@ the front. What is taken, when, and what is said of it are front()'s and take()'
   SAVED it, the Mac took that back, and with the Mac playing they took turns, up to a station's 100. The watch reads `isPlaying`; its songs come a moment after Play.
 - **Nothing is put back under a hand on the record** (LA-11): taking a playing record is a pause, so a queue put back then was played by the let-go
   (DeckRules.songChanged). `putBack` refuses while `DeckRules.meantToPlay` (`recordPlaysOn`), and the next look has it. **Nor does a call's end start
-  it**: `interrupted` is let go by a queue put back and wherever the listener plays (Play, a new queue, a row tapped), and while it stands the app doesn't listen. After another app's sound took over for good, then, the
-  phone follows again once it has been left and opened, or played.
+  it**: `interrupted` is let go by a queue put back, as music plays again, and by the interruption's end whether or not that says to resume; while it stands the app
+  doesn't listen. It is let go as music PLAYS, not as Play is pressed: one iOS refuses during a call would else have lost the call's end its resume. iOS need not say an
+  interruption ended: after another app's sound took over for good, the phone looks as it is opened, and follows live once it has played or taken a queue.
 - **The first opening of a stretch of listening looks whatever was asked just before** (LA-12): coming to the front asks at 0 s, the Mac is paused at 1 s, the stream opens at 2.2 s -
   inside the 15 s, and a paused Mac never saves again. An opening after a loss keeps to the 15 s, for a proxy that ends every stream.
 - **The notice compares the songs deadwax held** (LA-13), not those songs as this device's Repeat has them: with Repeat One here it was said, and spoken, at every song.
 
-Accepted: a poke while the opening ask is still out after 2 s, whose own ask then fails, leaves the queue kept on the phone not put back until the next look; and a poke that lands before
-the answer to this device's own save is missed until the next one.
+- **The stream opening before the open is answered asks again as the open** (the second review, of LA-12's own fix): GET /queue still out at 2 s - a phone's network waking, a slow disk under
+  Navidrome - and the ask that replaced it was a front's, to which the queue this phone already had is nothing new (`taken`, from the row kept) and no answer puts back
+  nothing: an empty player until the next save elsewhere. A save heard of then is the same, so the first review's fifth finding goes too. The web has no kept row and starts with nothing `taken`.
+
+Accepted: a poke that lands before the answer to this device's own save is missed until the next one; and after Next with the record held, the 0.3 s before the deck plays the new song isn't
+`meantToPlay`, here as on the web.
 
 The last three are the web's too, main's 3.0.31 (useResume.ts and player/deckIntent.ts). Two small differences: on a held record the web's front() asks nothing, and the app asks and
 its player refuses the answer; and after a refusal the web's next stream counts as a first opening, where the app's keeps to the 15 s once one has opened in that stretch.

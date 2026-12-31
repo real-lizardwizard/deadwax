@@ -5381,7 +5381,9 @@ coming back to the app, only sooner:
 - **The phone** follows only with the app in front of you and the screen on. **The Mac** follows with its window behind another
   app's too.
 - **Playing, it follows nobody**: it keeps its own queue, whatever your other devices play - with your hand holding the
-  turntable's record too, or in a call the music goes on after. It never starts by itself.
+  turntable's record too. It never starts by itself.
+- **After a call or another app's sound stops the music here**, it follows again once that ends or you press Play. Until then it
+  takes a newer queue only as you come back to the app.
 - **A change you just made here** is saved, not replaced. One that couldn't be sent, with deadwax out of reach, gives way to a queue
   another device saved since, as above.
 - **As soon as the other device saves**: a pause at once, a change of song a second after, a change to its queue two seconds

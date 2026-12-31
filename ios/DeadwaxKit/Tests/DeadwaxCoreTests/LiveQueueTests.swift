@@ -252,9 +252,10 @@ struct LiveQueueTests {
         p.run(10)
         #expect(p.player.restored.count == 1 && p.said.count == 1)
         p.player.playing = false
-        p.controller.poked(#"{"rev":10,"device":"desk-device-2"}"#)
-        p.ask(.get, 2).answer(Self.other(10))
+        p.run(16_000)
+        p.focus()
+        p.ask(.get, 2).answer(Self.other())
         p.run(10)
-        #expect(p.restored(1)?.ids == ["1", "2", "3"])
+        #expect(p.restored(1)?.ids == ["1", "2", "3"] && p.said.count == 2, "the very same save")
     }
 }
