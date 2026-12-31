@@ -42272,7 +42272,8 @@ still does, and MBArtistView.swift and MBArtistModel.swift have no diff.
   landing mid-visit turned its "your songs" on; here, when step 1 chose `.theirs` only because the wait ran out with
   the list still out, the page never gets a library id, and the search's "your songs" (ArtistFindModel.yoursAsked)
   stays off even after the list lands - until the page is shown again and step 1 decides again (then, the library
-  having them, their own page). Its session is `ArtistFind.Session.page(mbid:)`, the key MBArtistView kept, so words
+  having them, their own page; since 31 Dec it goes by the live list too, "The Mac's artist page, the same two gaps
+  (31 Dec)"). Its session is `ArtistFind.Session.page(mbid:)`, the key MBArtistView kept, so words
   typed there before carry over. Pins carry no
   Navidrome id for them (`PinTarget.artistPage`), so the pin opens `.mbArtist` and is looked up as step 1 says - their
   own page once the library has them. An album row's artist id is set from `route.id` only for a Navidrome route
@@ -48026,7 +48027,8 @@ to ask for by ruling Q4-2. App Design's rulings AP-1 to AP-10, deadwax-plans/pho
 - **What their old page had and this one hasn't**: the box while deadwax can't be reached (the page is its top and one line, as any artist's with nothing in hand; a search already typed
   keeps its box), the picture at 200 over a centred name, and two lines held under it.
 
-**After review** (one, read only: no ruling broken): two narrow gaps, both mended for the phone alone, the Mac's page being as it was (AP-9), where both stand.
+**After review** (one, read only: no ruling broken): two narrow gaps, both mended for the phone alone, the Mac's page being as it was (AP-9), where both stood
+until the next section.
 
 - A page opened out of reach with `/library/owned` never asked (a name in Credits, on a cold start away from deadwax) filled in with no word of whose its albums are, and so no **Get**, until
   a pull: `reload`, run as deadwax comes back, asks for it when it isn't in hand. Your own artists' pages on the phone had the same gap.
@@ -48035,3 +48037,24 @@ to ask for by ruling Q4-2. App Design's rulings AP-1 to AP-10, deadwax-plans/pho
 
 **NOT verified**: not seen on a phone (docs/ios.md, checks 1655-1661; 1185 and 1624 asked whether the page was as it had been, and are done with). Least sure: how much of the first
 screen About's held room and Top Songs take before any album shows, on the smallest phone.
+
+## The Mac's artist page, the same two gaps (31 Dec)
+
+James, 31 Dec, to "Close the same two artist-page gaps on the Mac?": "Fix the Mac's". App Design's rulings MA-1 to MA-6, deadwax-plans/mac-artist-gaps-start-note.md.
+What the review of the phone's page found and mended there (the section above) stood on the Mac, which draws the same ArtistView; each was held off it by one `onDesk`,
+and both went (MA-1). Nothing else of the Mac's page moved, and no file under ios/App/Mac.
+
+- **`reload` asks `/library/owned` when it isn't in hand**, on the Mac too. A page opened out of reach on a fresh start never had it asked, so MusicBrainz's rows came with
+  no word of whose they are, each **Open** where it should be **Get**, until ⌘R. The rows are made again as the index lands: `ArtistPageModel.rows` keeps them by its
+  version, and an order only the Mac has (`MacArtistPage.rows`) keeps places, never rows.
+- **One ask, not a loop**: `reload` runs as deadwax comes back and from the Mac's Try Again after a failure, never as the page draws; `SearchModel.askOwned` lets one out at a time.
+  ⌘R has always asked by itself.
+- **The page's search looks for the library's artist by the live list**, for one opened by their MusicBrainz id. The list comes later than the page is decided in two ways:
+  it took longer than the 1.5 s, or they became yours and this showing's own ask (`ArtistOpener`'s `askIfOld`) is what brings them. Words typed before
+  then are asked for again by themselves: `ArtistFindModel.see` sees the page changed and paces the box, your songs after its 250 ms, and MusicBrainz's half stands. The same code as the phone's.
+- **The page itself doesn't turn into theirs** mid-visit (step 1's rule of 14 Dec, unchanged): your songs can be found on a page with no Play or Shuffle.
+
+Known, left: the page's 1.5 s for `/library/owned` was spent out of reach, so where MusicBrainz answers before it, as deadwax comes back, a row says **Open** until it lands
+and then **Get** (on the phone the arrow, then **Get**).
+
+**NOT verified**: not seen on a Mac (docs/ios.md, checks 1662-1664). Least sure: how long that **Open** stands over WireGuard, `/library/owned` being the whole library's list.

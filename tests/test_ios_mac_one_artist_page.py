@@ -279,15 +279,15 @@ def test_the_phone_draws_no_play_and_their_own_words_out_of_reach():
     assert box.startswith("ArtistFindBox(find: find, name: model.name, focused: $findFocused) .padding(.vertical, 8)")
 
 
-def test_the_phones_page_asks_whose_their_albums_are_and_finds_your_songs_as_their_old_page_did():
+def test_a_page_opened_out_of_reach_asks_whose_their_albums_are_and_its_search_finds_your_songs():
     # (the review, 31 Dec) opened out of reach, /library/owned was never asked, and without it no row has Get: asked as
     # deadwax comes back. And an artist the library turns out to have, the page already decided: their songs of yours are
-    # looked through by their id there. Neither on the Mac, whose page is as it was (AP-9)
+    # looked through by their id there. Both devices': the phone's alone for a build (AP-9), the Mac's too since (MA-1)
     view = flat(code(VIEW))
-    assert ("private func reload() { if !onDesk, search.ownedIndex == nil { search.refreshOwned() } let key = taskKey "
+    assert ("private func reload() { if search.ownedIndex == nil { search.refreshOwned() } let key = taskKey "
             in view)
     assert ".onChange(of: reachability.online) { _, online in guard online else { return } reload() }" in view
-    assert ("let found = onDesk || route.musicBrainz == nil ? nil : SearchAlbums.libraryArtist( artists.list ?? [], "
+    assert ("let found = route.musicBrainz == nil ? nil : SearchAlbums.libraryArtist( artists.list ?? [], "
             "mbid: route.musicBrainz, index: search.ownedIndex, name: model.name) return ArtistFindModel.Context("
             "mbid: mbid, libraryId: route.musicBrainz == nil ? route.id : found?.id,") in view
 
