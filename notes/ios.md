@@ -47933,6 +47933,8 @@ the two apart: `playAction` is the Play/Pause press on an item with the remote o
   music with nobody asking. Letting go at the first failure instead would lose the likeliest cold start, an Apple TV just woken whose network isn't up yet.
   While it is good and there are no songs the page tries again every 3 seconds (the review): on its own it asks again only as deadwax comes back, which
   Reachability may look for 30 seconds later, too late, and never after one failure with deadwax in reach, nor on a page left at the front with an old one.
+  Each try is a Task of its own (SP-11): the songs' answer starts the album, which lets the press go and ends the trying, and until this whose the album is
+  and its edition, asked in the same try, went with it when they came second - the page then said neither until it was opened again.
 - **Let go before that** by the page leaving the front - Back, another page over it, another press, another person - read off the pages themselves (`pages`'
   didSet) and not off onDisappear, which comes for the page before too, after the new press is there; by deadwax leaving the front; and
   by anything come in the app's place, so nothing starts by itself after a sign-in. One made while deadwax is still asked who this is only opens its page:

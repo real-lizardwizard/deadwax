@@ -2043,9 +2043,10 @@ def test_play_pressed_on_the_top_shelf_starts_the_album_from_its_page_or_not_at_
     assert ("private var due: TopShelfPress.Pressed? { navigation.fromShelf?.album == route.id && !songs.isEmpty ? navigation.fromShelf : nil }"
             ) in page
     assert ".onChange(of: due, initial: true) { if due != nil { startFromShelf() } }" in page
-    #? (the review) one failure isn't the end of it, nor a page left at the front with an old one: tried again while the press is good
+    #? (the review) one failure isn't the end of it, nor a page left at the front with an old one: tried again while the press is good.
+    #? (SP-11) each try a Task of its own: the album's songs start it, which cancels this one, and the bridge's answer would go with it
     assert (".task(id: navigation.fromShelf) { while let until = navigation.fromShelf?.until, songs.isEmpty, !model.gone, Monotonic.seconds() < until { "
-            "if !reachability.online { reachability.tryNow() } else if model.failure != nil { await load() } "
+            "if !reachability.online { reachability.tryNow() } else if model.failure != nil { await Task { await load() }.value } "
             "do { try await Task.sleep(for: .seconds(3)) } catch { return } } }") in page
     assert ("private func startFromShelf() { defer { navigation.fromShelf = nil } guard let until = navigation.fromShelf?.until, "
             "Monotonic.seconds() < until else { return } let on = player.isPlaying && player.queue.tracks.allSatisfy { (track: QueueTrack) -> Bool in "

@@ -45,10 +45,11 @@ struct TVAlbumPage: View {
         .defaultFocus($onPlay, true)
         .task(id: key) { await load() }
         .onChange(of: due, initial: true) { if due != nil { startFromShelf() } }
-        // Play pressed there and no songs to be had: tried again every 3 seconds, while the press is good
+        // Play pressed there and no songs to be had: tried again every 3 seconds, while the press is good - each try by itself, so that
+        // the songs starting, which ends this, leaves what else it asks (whose the album is, its edition) to come (SP-11)
         .task(id: navigation.fromShelf) {
             while let until = navigation.fromShelf?.until, songs.isEmpty, !model.gone, Monotonic.seconds() < until {
-                if !reachability.online { reachability.tryNow() } else if model.failure != nil { await load() }
+                if !reachability.online { reachability.tryNow() } else if model.failure != nil { await Task { await load() }.value }
                 do { try await Task.sleep(for: .seconds(3)) } catch { return }
             }
         }
