@@ -47988,7 +47988,11 @@ the front. What is taken, when, and what is said of it are front()'s and take()'
 Accepted: a poke while the opening ask is still out after 2 s, whose own ask then fails, leaves the queue kept on the phone not put back until the next look; and a poke that lands before
 the answer to this device's own save is missed until the next one.
 
-The merge of 3.0.30 changed createResume, which the app's resume traces are stamped with: they were made again, and only the stamp moved.
+The last three are the web's too, main's 3.0.31 (useResume.ts and player/deckIntent.ts). Two small differences: on a held record the web's front() asks nothing, and the app asks and
+its player refuses the answer; and after a refusal the web's next stream counts as a first opening, where the app's keeps to the 15 s once one has opened in that stretch.
+
+The merges of 3.0.30 and 3.0.31 changed createResume, which the app's resume traces are stamped with, and 3.0.31 deck.ts, which the turntable's are: both were made again, and only the
+stamps moved.
 
 **NOT verified**: none of it seen on a device, nor the stream read from a running deadwax by the app. Not known: how iOS treats a stream open under a locked screen
 in the moment before the scene goes inactive, and what App Nap does to one on a Mac whose window is hidden for long. Checks 1649-1654.

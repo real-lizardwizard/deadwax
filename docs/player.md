@@ -552,6 +552,9 @@ another app, by its name - "Picked up from Symfonium". From the same device noth
   page that is in sight and not playing listens; one that is playing never does. A queue
   another app saved straight into Navidrome is still taken only as you come back. The iPhone and Mac apps
   follow the same way from their builds after 30 December 2026 ([the app's guide](ios.md#following-another-device)).
+  A record you are holding on the turntable counts as playing: nothing replaces the queue under your hand
+  (3.0.31). The "Picked up from ..." line is said once for a run of the same songs, whatever Repeat is set to
+  on this device (in 3.0.30, with Repeat One on here, it was said again at every song the other device moved to).
   Anything playing is never interrupted, and a change you made there that isn't saved yet is saved rather than
   replaced. On a computer it asks half a second after the window comes forward, so a click on Play that brings
   the window forward plays what it showed. A queue picked up and not played here since follows the other device

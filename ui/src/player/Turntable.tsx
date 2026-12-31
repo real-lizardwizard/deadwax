@@ -11,6 +11,7 @@ import {
 } from '../lib/turntable'
 import { Cover } from './Cover'
 import { Deck, deckReport, onDeckReport, wakeDeckAudio, type DeckHost } from './deck'
+import { watchDeck } from './deckIntent'
 import { SpeedFader, type SpeedPlayer } from './SpeedFader'
 import { usePosition, type Player } from './usePlayer'
 
@@ -286,8 +287,12 @@ export function Turntable({
   //? after it): nothing is previewed any more, and the deck's audio context is closed
   useEffect(() => {
     if (deckRef) deckRef.current = deck
+    //? (3.0.31) a record held from playing is a song playing, to whatever would replace a paused queue
+    const meant = () => deck.meantToPlay()
+    watchDeck(meant)
     return () => {
       if (deckRef && deckRef.current === deck) deckRef.current = null
+      watchDeck(null)
       deck.destroy()
       onPreview(null)
     }

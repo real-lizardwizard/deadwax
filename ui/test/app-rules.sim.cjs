@@ -3145,7 +3145,13 @@ console.log('\nresume what was playing (2.0.0-player.64): restoreQueue from its 
     [/randomUUID|crypto\.subtle/.test(hook + lib + persisted), /crypto\.getRandomValues === 'function'/.test(persisted), /Math\.random\(\)/.test(persisted)], [false, true, true])
   check('the open\'s ask through latestOnly(), and its answer only while the queue is still the one it was asked for',
     [/const request = asks\.begin\(\)\s*resumeQueue\(request\.signal\)/.test(hook), /if \(!request\.current\(\)\) return/.test(hook),
-      /if \(queue !== asked \|\| playing\) return/.test(hook)], [true, true, true])
+      //? (3.0.31) ...nor under a record the turntable took from playing
+      /if \(queue !== asked \|\| playing \|\| deckMeansToPlay\(\)\) return/.test(hook)], [true, true, true])
+  check('(3.0.31) a record held from playing is a song playing to resume: front() asks nothing, nothing listens, and the turntable says so only while it is drawn',
+    [/function front\(\) \{[\s\S]{0,200}?if \(!player \|\| !queue \|\| playing \|\| deckMeansToPlay\(\)\) return/.test(hook),
+      /playing: playing \|\| deckMeansToPlay\(\),/.test(hook),
+      /watchDeck\(meant\)\s*return \(\) => \{[\s\S]{0,120}?watchDeck\(null\)\s*deck\.destroy\(\)/.test(code(read('player/Turntable.tsx'))),
+      actionsIn(code(read('player/deckIntent.ts')))], [true, true, true, []])
   check('...the song\'s album asked through latestOnly() too, remembered only while that song still shows',
     /const request = albums\.begin\(\)\s*album\(song\.albumId, request\.signal\)\.then\(\(found\) => \{\s*if \(request\.current\(\) && queue && current\(queue\)\?\.id === song\.id\) rememberAdded\(\[found\], queue\.tracks\)/.test(hook), true)
   check('the beacon: sendBeacon with a JSON Blob, a keepalive fetch where it is missing or refuses',

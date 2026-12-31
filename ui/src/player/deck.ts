@@ -1914,8 +1914,8 @@ export class Deck {
   }
 
   /** Whether the song is meant to be playing when the deck lets go of it: the hand took it from
-   *  playing, and hasn't given it back yet. */
-  private meantToPlay(): boolean {
+   *  playing, and hasn't given it back yet. (3.0.31: asked from outside too - player/deckIntent.ts.) */
+  meantToPlay(): boolean {
     const motion = this.motion
     return (!!this.press?.taken && this.press.intent === 'play') || (motion.kind === 'plan' && motion.role === 'handover')
   }
