@@ -212,6 +212,9 @@ src/
                    {synced, lines} - see notes/app-lyrics.md.
   disc_art.py      CD art as disc.<ext> / disc<N>.<ext>. The SEVENTH writer - choosing is pure,
                    writing is narrow - see "CD art and embedded pictures".
+  whole_file.py    write_whole(): a cover, an artist picture, CD art or a .lrc written under a temporary name
+                   beside it and renamed into place (3.0.28), so a write cut short never leaves part of a file
+                   under the real name - see "Pictures and lyrics written whole (3.0.28)" in notes/library.md.
   tagkeys.py       tag names mutagen's Easy MP4 doesn't know (the disc title), registered once,
                    and easy_file() to open a file with them - see "Disc titles".
   users.py         current_user(), the FastAPI dependency every router is checked by: the implicit

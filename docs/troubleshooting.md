@@ -820,6 +820,12 @@ editor after **Apply**, and in the **Event log** either way:
 A folder's only picture under another name (`scan001.jpg`, `cdart.png`) is never deleted, and nothing
 is said about it: the new cover is shown before it anyway.
 
+## A file named `.deadwax-….part` is in an album's or artist's folder
+
+deadwax writes a cover, an artist picture, CD art or a lyrics file under a temporary name first and
+renames it once every byte is there, so a write that fails never leaves half a picture. If deadwax
+was stopped at that very moment, the temporary file stays. Nothing reads it, and it's safe to delete.
+
 ## A picture of my own isn't taken as an album's cover
 
 deadwax 2.1.81 takes [a picture of your own](library.md#a-picture-of-your-own) as an album's cover,
