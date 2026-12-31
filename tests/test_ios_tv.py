@@ -659,8 +659,9 @@ def test_the_scene_does_what_the_phones_does_and_asks_the_list_again():
     assert len(shared) == 3 and _phase(tv, "active", "case .background:") == shared + [
         "AlbumScope.allCases.forEach(library.refreshIfOld)"]
     left = [line for line in _phase(phone, "background", "default:") if not line.startswith("eq.")]
-    #? (T8) and, on the TV, the Top Shelf's last ask
-    assert left == ["player.movedToBackground()"] and _phase(tv, "background", "default:") == left + ["shelf.left()"]
+    #? (T8) and, on the TV, the Top Shelf's last ask - (SP-3) with a press of Play there that hasn't started its album let go first
+    assert left == ["player.movedToBackground()"]
+    assert _phase(tv, "background", "default:") == ["navigation.fromShelf = nil"] + left + ["shelf.left()"]
     assert "libraryShown" not in "".join(tv_code().values())
 
 
@@ -788,7 +789,10 @@ def test_a_play_begun_by_select_opens_now_playing_and_the_remotes_play_pause_ope
     everything = "".join(tv_code().values())
     held = struct("TVThing")
     everything = everything.replace(tv_code()["TVChoices.swift"], "")
-    assert everything.count("navigation.played(player)") == 6 == len(re.findall(r"player\.play\((?:songs|artist|playlist):", everything))
+    assert len(re.findall(r"player\.play\((?:songs|artist|playlist):", everything)) == 6
+    #? each play's own - and (SP-4) one that begins none: the album playing already, Play pressed on it on the Top Shelf
+    assert everything.count("navigation.played(player)") == 7
+    assert struct("TVAlbumPage").count("if on { navigation.played(player) } else { play(at: 0) }") == 1
     #? and so from a long press's Play, Shuffle and Start Radio, the page once the remote is back on what was held
     assert held.count("return { navigation.played(player) }") == 2 and held.count("navigation.played(player)") == 2
     assert len(re.findall(r"player\.play\(", held)) == 2 and held.count("player.startRadio(song) return { navigation.played(player) }") == 1
