@@ -2069,7 +2069,9 @@ to click or switch back instead:
 - **deadwax was restarted, or the proxy answered for it for a moment**: the page asks again by itself - after
   30 seconds, then 60, at most every 10 minutes - and picks up as you come back to it meanwhile.
 - **It was paused less than 2 seconds ago**: a page starts listening 2 seconds after it stops playing.
-- **You're the iPhone or Mac app**: they don't listen yet, and take a newer queue as they open or come forward.
+- **It's the iPhone or Mac app**: they listen from their builds after 30 December 2026, by the same rules - the phone only
+  with the app in front, the Mac with its window behind others too. An older build takes a newer queue as it opens or comes
+  forward. The Apple TV's never listens.
 
 ## It picked up a queue I didn't play
 

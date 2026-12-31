@@ -47945,3 +47945,35 @@ the two apart: `playAction` is the Play/Pause press on an item with the remote o
 
 **NOT verified**: nothing here has been seen on an Apple TV, nor the row it is on (docs/ios.md, checks 1643-1648). Least sure: Now Playing put over a page that
 is still sliding in; and whether Play/Pause on the row, with music on, is the item's or the music's (SP-8: nobody says).
+
+## Live queue pick-up in the iPhone's and the Mac's apps (31 Dec)
+
+James, 30 Dec: "let's do all but #4", and the first of the six: pause or change the queue on the Mac and the phone shows it while open, and the other way
+round. The server's stream and the web's half are main's 3.0.30 (notes/app.md "Live queue pick-up (3.0.30)"). The plan and the rulings (LA-1 to LA-9):
+deadwax-plans/live-queue.md and live-queue-apps-start-note.md.
+
+**A phone or a Mac left open and paused is told when the person's queue is saved elsewhere, and looks at once**, where it looked only on opening and on coming to
+the front. What is taken, when, and what is said of it are front()'s and take()'s, untouched.
+
+- **The rule is Core's, the web's own** (`LiveQueue`, from ui/src/lib/liveQueue.ts): when it listens, which saves are asked after, the waits. Tests by hand that name
+  the web's lines (LiveQueueTests, tests/test_ios_live_queue.py), since ios/scripts' exporters don't know that file and are not this slice's to change.
+- **ResumeController has two more ways in and nothing else** (LA-3): `poked` (its 15 s set aside, then front()) and `streamOpened` (front() under them, each time the
+  stream opens, for a save that went by while nothing listened).
+- **PlayerModel.listenLive is the one place that listens**: a queue's controller in hand, paused, in front (a phone's scene active: not under a call, nor in the app
+  switcher; a Mac is always in front, LA-5), a queue of the person's own. It is asked at each change of any of them, and begins or calls off only where the answer changed.
+- **`mine` is Access.hasLibrary**, from /me, where the web asks `shared` and `off` of GET /queue's answer: /me has said it before the app has a queue at all, so the
+  controller needn't tell anyone what it knows, and the web's "not said yet, so listen" has no like here.
+- **Not while deadwax is known to be out of reach**: the heartbeat finds it back, and that begins the stream again. **Nor under a sign-in.** Both are the app's; the web
+  has neither.
+- **Its silence is not heard as deadwax out of reach** (LA-7, `HTTPRequest.quiet`): nobody asked for it, and any other request says so soon enough. Its opening
+  is heard as deadwax answering, as any answer is.
+- **Read as the event log's stream is** (`DeadwaxClient.frames`): the same lines and frames, 45 s of silence, the same 401 - the session's end, as everywhere. Lost, asked
+  again in 5 s; refused (a 401, a 429, a proxy's 502 or its page), in 30 s and then twice the last, 10 minutes at most.
+- **The 2 s before it is asked for** is kept from the web. This app's `isPlaying` counts a song loading as playing, so it isn't seen to stop between two songs but for the
+  1.5 s wait of a song tried again: the 2 s covers that, and a pause pressed and taken back.
+- **The Apple TV is out** (LA-6): `LiveQueue.follows` is a gate of its own, since Resume.follows is true there (T2).
+
+The merge of 3.0.30 changed createResume, which the app's resume traces are stamped with: they were made again, and only the stamp moved.
+
+**NOT verified**: none of it seen on a device, nor the stream read from a running deadwax by the app. Not known: how iOS treats a stream open under a locked screen
+in the moment before the scene goes inactive, and what App Nap does to one on a Mac whose window is hidden for long. Checks 1649-1654.

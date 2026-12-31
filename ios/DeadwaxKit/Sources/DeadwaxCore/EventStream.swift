@@ -525,10 +525,20 @@ extension DeadwaxClient {
     /// the task reading it is cancelled (which calls the request off). Refused (any status but 200) as every route's
     /// refusal is - a 401 telling the app the session has ended; a 200 that isn't an event stream is `NotTheStream`.
     public func logStream(after last: Int?, boot: String?) async throws -> AsyncThrowingStream<EventStream.Frame, any Error> {
+        try await frames(request(Routes.logStream, query: EventLog.streamQuery(after: last, boot: boot)))
+    }
+
+    /// (Live queue pick-up) The stream that says when the person's play queue was saved, read and refused as the log's is.
+    public func queueChanges() async throws -> AsyncThrowingStream<EventStream.Frame, any Error> {
+        try await frames(request(Routes.queueChanges), quiet: true)
+    }
+
+    private func frames(_ asked: HTTPRequest, quiet: Bool = false) async throws -> AsyncThrowingStream<EventStream.Frame, any Error> {
         guard let streaming = transport as? any HTTPLineTransport else {
             throw APIFailure.other("The app can't read deadwax's stream through this connection.")
         }
-        var built = request(Routes.logStream, query: EventLog.streamQuery(after: last, boot: boot))
+        var built = asked
+        built.quiet = quiet
         built.headers["Accept"] = "text/event-stream"
         let opened: HTTPLines
         do {

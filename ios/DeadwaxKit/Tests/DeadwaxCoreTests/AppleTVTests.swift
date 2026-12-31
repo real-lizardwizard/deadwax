@@ -147,6 +147,16 @@ import Testing
         #expect(Device.allCases.filter { Resume.asksAgain(on: $0) } == [.tv], "the others open with the queue they keep")
     }
 
+    /// Live queue pick-up is the iPhone's and the Mac's (LA-6): the TV takes a queue as it opens, and never holds the stream.
+    @Test func theTVNeverListensForAQueueSavedElsewhere() {
+        #expect(Device.allCases.filter { LiveQueue.follows(on: $0) } == [.iPhone, .mac], "a new device is decided on purpose")
+        for inFront in [true, false] {
+            for playing in [true, false] {
+                #expect(!LiveQueue.listens(on: .tv, inFront: inFront, playing: playing, mine: true))
+            }
+        }
+    }
+
     /// The TV says every word the phone does, under the same name: where Core has no word of the TV's own it says the
     /// phone's, or the device's noun - nothing only where the phone says nothing.
     @Test func itSaysEveryWordThePhoneDoes() {

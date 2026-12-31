@@ -242,6 +242,10 @@ ALAC one, so the Mac app offers the three only with deadwax 3.0.7 or later. It a
 ticked, or sorted by one, so the list opens as fast as it did. What it says can be up to ten minutes behind an
 album just added. The iPhone and the web app don't show it.
 
+deadwax 3.0.30 tells an iPhone or a Mac left open and paused that your queue was saved on another device, so it follows it without
+being opened again ([Following another device](#following-another-device)). With an older deadwax they pick a queue up as they open or
+come back to the front, as they did.
+
 <a id="the-words-in-title-case"></a>**The words, in title case.** Both apps, the iPhone's and the Mac's, write their
 headings, buttons and menu items in title case, as Apple's own apps do: **Add to My Library**, **Go to Album**,
 **Repeat Off**, **Needs a Look**, the
@@ -5354,6 +5358,22 @@ the furthest song you'd got to played could come back without the songs played s
 Coming back to the app while paused, it looks again (at most every 15 seconds). With logins on, it
 takes what another device saved since this phone last did. With logins off everyone shares one queue,
 and a paused phone never takes somebody else's. The break-glass `deadwax` keeps no queue.
+
+### Following another device
+
+With deadwax 3.0.30 or later and logins on, an iPhone or a Mac left open and paused follows your other devices as they play: its
+song changes within a few seconds of theirs, at their second, and Play goes on from there. It's by the same rules as
+coming back to the app, only sooner:
+
+- **The phone** follows only with the app in front of you and the screen on. **The Mac** follows with its window behind another
+  app too, or closed with deadwax still running.
+- **Playing, it follows nobody**: it keeps its own queue, whatever your other devices play. It never starts by itself.
+- **A change you made here** that isn't saved yet is saved, not replaced.
+- **As soon as the other device saves**: a pause at once, a change of song a second after, a change to its queue two seconds
+  after, and otherwise every 30 seconds.
+- **Out of deadwax's reach** nothing is said of it; it follows again once deadwax is back.
+- A queue another Subsonic app saved in Navidrome comes as you open or come back to the app, as before. The Apple TV takes a newer
+  queue only as it opens or you come back to it.
 
 The phone also keeps the queue it last saved or picked up, in your own downloads' store on the phone:
 
@@ -14408,6 +14428,25 @@ nothing has changed: its page, and nothing starts.
   song, as **Play** on its page does. To go on from where you were, open deadwax and press Play/Pause there.
 - **1648 Out of reach.** **Not done yet - nobody has seen this.** Close deadwax, take the Apple TV off its network and press **Play/Pause** on a cover: the page says deadwax can't be
   reached, and nothing starts. Wait a minute and put the network back: the page fills, and still nothing starts until you press **Play**.
+
+#### Following another device (1649-1654)
+
+deadwax for iPhone and Mac from the first build after 30 Dec, with deadwax **3.0.30 or later** (it says which in Settings) and logins on. Each check needs
+two devices signed in as you. **Not verified anywhere yet: nobody has seen any of it.**
+
+- **1649 The phone follows the Mac.** (An iPhone and a Mac.) **Not done yet - nobody has seen this.** Open deadwax on the phone, paused, and leave it in front with the
+  screen on. On the Mac play an album and go on to its next song, twice. The phone's mini player moves to the Mac's song within a few seconds
+  each time, paused, and says "Picked up from your Mac" the first time only.
+- **1650 Pause there, play here.** (An iPhone and a Mac.) **Not done yet - nobody has seen this.** With the phone still open and paused, pause the Mac in the middle of a song. Open
+  Now Playing on the phone: that song, at that second. Press **Play** on the phone: it goes on from there.
+- **1651 The Mac follows the phone.** (An iPhone and a Mac.) **Not done yet - nobody has seen this.** The other way round: deadwax open and paused on the Mac, its window behind another
+  app's. Play something on the phone, wait ten seconds, and bring the Mac's window forward: it has the phone's song already, with no wait.
+- **1652 The web page follows the phone.** (An iPhone and a computer.) **Not done yet - nobody has seen this.** Open deadwax in a browser, paused, and leave its page in sight. Play and then pause on
+  the phone: the page shows the phone's song within a few seconds, without a click.
+- **1653 Both playing.** (An iPhone and a Mac.) **Not done yet - nobody has seen this.** Play one album on the phone and another on the Mac, and go on a song on each. Neither changes to the
+  other's.
+- **1654 Not in front.** (An iPhone and a Mac.) **Not done yet - nobody has seen this.** Leave the phone paused and go to its Home Screen for a minute, while the Mac plays on to another song. Open deadwax on
+  the phone: it picks up the Mac's song a moment after it opens, as it always has.
 
 ## What it can't do yet
 

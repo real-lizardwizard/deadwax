@@ -653,7 +653,8 @@ def test_deadwax_out_of_reach_lets_the_album_out_go_and_a_heartbeat_hears_it_go(
     assert "let sent = request(Routes.health) let response = try await send(sent)" in health
     # the transport hears nothing of a call called off: Reachability isn't told the let-go is deadwax silent
     transport = flat((APP / "URLSessionTransport.swift").read_text(encoding="utf-8"))
-    assert "} catch let error as URLError where error.code != .cancelled { heard(false) throw error }" in transport
+    # (live queue pick-up) and the stream nobody asked for says nothing of deadwax being silent (HTTPRequest.quiet)
+    assert "} catch let error as URLError where error.code != .cancelled { if !request.quiet { heard(false) } throw error }" in transport
     # (the fix round, L6) and nothing else in send tells it anything: three words - deadwax silent (any URLError but a
     # call called off), deadwax answered with too much, deadwax answered - and no catch-all that could hear a cancel
     send = flat(body(code(APP / "URLSessionTransport.swift"),

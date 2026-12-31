@@ -376,7 +376,7 @@ func sentJSON(_ request: HTTPRequest?) throws -> [String: SentValue] {
     }
 
     @Test func everyRouteIsDeadwaxsOwn() {
-        #expect(Routes.all.count == 127)
+        #expect(Routes.all.count == 128)
         #expect(Set(Routes.all).count == Routes.all.count)
         for endpoint in Routes.all {
             #expect(endpoint.path.hasPrefix("/deadwax/"))
@@ -481,6 +481,7 @@ func sentJSON(_ request: HTTPRequest?) throws -> [String: SentValue] {
                                           Routes.serverSettings: 30, Routes.saveServerSettings: 60,
                                           Routes.savedAnswers: 30, Routes.clearSavedAnswers: 120,
                                           Routes.pingMusicBrainz: 120, Routes.pingSlskd: 30, Routes.logStream: 45,
+                                          Routes.queueChanges: 45,
                                           Routes.ownPassword: 240, Routes.people: 120, Routes.unlockPeople: 120,
                                           Routes.createPerson: 300, Routes.resetPassword: 300, Routes.setAdmin: 300,
                                           Routes.removePerson: 300, Routes.forgetPerson: 240, Routes.savePermissions: 240,

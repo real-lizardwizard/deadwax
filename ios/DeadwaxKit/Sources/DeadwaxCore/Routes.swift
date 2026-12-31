@@ -271,6 +271,8 @@ public enum Routes {
     // (`DeadwaxClient.logStream`, through HTTPLineTransport), never as one answer
     public static let recentLog = Endpoint(method: "GET", path: "/deadwax/interface_logs/recent", query: [])
     public static let logStream = Endpoint(method: "GET", path: "/deadwax/interface_logs/interface_logs", query: ["after", "boot"])
+    // (Live queue pick-up, server 3.0.30) says when the person's play queue was saved, read the same way (`queueChanges`)
+    public static let queueChanges = Endpoint(method: "GET", path: "/deadwax/me/queue/changes", query: [])
     // Change password (Phase 8, slice 10 - notes/ios.md "Change password on the phone"): a user's route, for anyone
     // signed in through their own Navidrome account. Its answer's cookie is this phone's new sign-in
     public static let ownPassword = Endpoint(method: "POST", path: "/deadwax/me/password", query: [])
@@ -333,7 +335,7 @@ public enum Routes {
         queueSummary, queueReviewed,
         rescan, held, heldAdd, heldDismiss, audioCheck,
         serverSettings, saveServerSettings, savedAnswers, clearSavedAnswers, pingMusicBrainz, pingSlskd,
-        recentLog, logStream,
+        recentLog, logStream, queueChanges,
         ownPassword, navidromeKey,
         people, unlockPeople, lockPeople, createPerson, resetPassword, setAdmin, removePerson, forgetPerson,
         savePermissions,
@@ -447,7 +449,7 @@ public enum Routes {
     /// tests/test_ios_playlist_picture.py. A new playlist (28 Dec): Navidrome waited for as long as deadwax waits for it,
     /// 90 s at worst, so 120 - given up on sooner, it may have been made - tests/test_ios_writes_reach.py. A
     /// Remove (Q17): three calls to Navidrome, so an Add's 60 (tests/test_ios_small_writes.py), and then looked for.
-    public static let timeouts: [Endpoint: Double] = [albumIndex: 30, albumFiles: 30, lastfmRadio: 30, songCredits: 20, autoEqSearch: 20, autoEqProfile: 20, libraryOwned: 30, fullySearch: 20, releaseGroup: 60, searchArtists: 20, searchSongs: 20, artistFacts: 120, discography: 60, describeArtist: 120, describeAlbum: 120, jobs: 20, cancelJob: 30, retryJob: 60, retryJobSame: 30, replacement: 60, clearJobs: 30, storeState: 20, findCandidates: 300, enqueue: 300, joinJob: 60, libraryAdd: 60, libraryRemove: 60, libraryTracks: 30, libraryAlbums: 120, releases: 60, release: 60, retagPreview: 60, retagApply: 480, artFetch: 120, libraryArt: 30, artUpload: 120, queueIgnore: 20, queueUnignore: 20, tagsPreview: 60, tagsApply: 120, trackPicture: 30, lyricsFetch: 600, discArtFetch: 360, libraryDiscArt: 30, deletionSummary: 60, deleteAlbum: 120, libraryArtist: 120, artistArt: 30, artistImagesPreview: 660, artistImagesApply: 600, artistSearch: 120, refilePreview: 480, refileApply: 600, queueSummary: 30, queueReviewed: 20, rescan: 300, held: 30, heldAdd: 60, heldDismiss: 30, audioCheck: 120, serverSettings: 30, saveServerSettings: 60, savedAnswers: 30, clearSavedAnswers: 120, pingMusicBrainz: 120, pingSlskd: 30, logStream: 45, ownPassword: 240, people: 120, unlockPeople: 120, createPerson: 300, resetPassword: 300, setAdmin: 300, removePerson: 300, forgetPerson: 240, savePermissions: 240, createPlaylist: 120, playlistPicture: 30, setPlaylistPicture: 120, removePlaylistPicture: 120, navidromeKey: 120]
+    public static let timeouts: [Endpoint: Double] = [albumIndex: 30, albumFiles: 30, lastfmRadio: 30, songCredits: 20, autoEqSearch: 20, autoEqProfile: 20, libraryOwned: 30, fullySearch: 20, releaseGroup: 60, searchArtists: 20, searchSongs: 20, artistFacts: 120, discography: 60, describeArtist: 120, describeAlbum: 120, jobs: 20, cancelJob: 30, retryJob: 60, retryJobSame: 30, replacement: 60, clearJobs: 30, storeState: 20, findCandidates: 300, enqueue: 300, joinJob: 60, libraryAdd: 60, libraryRemove: 60, libraryTracks: 30, libraryAlbums: 120, releases: 60, release: 60, retagPreview: 60, retagApply: 480, artFetch: 120, libraryArt: 30, artUpload: 120, queueIgnore: 20, queueUnignore: 20, tagsPreview: 60, tagsApply: 120, trackPicture: 30, lyricsFetch: 600, discArtFetch: 360, libraryDiscArt: 30, deletionSummary: 60, deleteAlbum: 120, libraryArtist: 120, artistArt: 30, artistImagesPreview: 660, artistImagesApply: 600, artistSearch: 120, refilePreview: 480, refileApply: 600, queueSummary: 30, queueReviewed: 20, rescan: 300, held: 30, heldAdd: 60, heldDismiss: 30, audioCheck: 120, serverSettings: 30, saveServerSettings: 60, savedAnswers: 30, clearSavedAnswers: 120, pingMusicBrainz: 120, pingSlskd: 30, logStream: 45, queueChanges: 45, ownPassword: 240, people: 120, unlockPeople: 120, createPerson: 300, resetPassword: 300, setAdmin: 300, removePerson: 300, forgetPerson: 240, savePermissions: 240, createPlaylist: 120, playlistPicture: 30, setPlaylistPicture: 120, removePlaylistPicture: 120, navidromeKey: 120]
 }
 
 /// The Cover Art Archive's thumbnail sizes the app asks deadwax's relay for (`Routes.archiveCover`'s `size`, which takes

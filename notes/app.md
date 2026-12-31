@@ -876,8 +876,8 @@ saved. So deadwax says so, and nothing more:
 at each save (a pause at once, a song change 1 s on, Up Next 2 s on, every 30 s) - without the notice again
 while the songs are the same. That was already so on coming to the front; now it happens in sight.
 
-**Not built, and why.** The iPhone and Mac apps don't listen yet - their slice is the build session's, after
-this is on main and merged (ResumeController has the same front-re-check to call). The Apple TV is out (LQ-4:
+**The iPhone's and the Mac's half** came after it (31 Dec: notes/ios.md "Live queue pick-up in the iPhone's and the
+Mac's apps"). **Not built, and why.** The Apple TV is out (LQ-4:
 it has no paused-and-open state worth it). A save made by another app straight into Navidrome pokes nobody:
 deadwax never sees it. Nothing is kept for a listener that was away - it re-checks once when it is back.
 

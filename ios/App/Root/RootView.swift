@@ -58,6 +58,7 @@ struct RootView: View {
                 keptWhy = nil
             }
         }
+        .onChange(of: scenePhase, initial: true) { _, phase in player.listens(inFront: phase == .active) }
         .onChange(of: scenePhase) { _, phase in
             // (Phase 8, slice 7) a Library care run stops after the album out as the app goes, its screen let sleep - and
             // (slice 8) a Re-time run the same

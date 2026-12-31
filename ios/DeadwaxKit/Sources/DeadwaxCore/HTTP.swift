@@ -18,6 +18,8 @@ public struct HTTPRequest: Sendable, Equatable {
     /// but for a downloaded album's cover, which is written to a file of its own and asked exactly as before
     /// (DownloadModel.keepAlbum). Never sent; nothing else reads it.
     public var mayKeepOnDisk = true
+    /// (Live queue pick-up) No answer to it isn't deadwax out of reach (LA-7): nobody asked for it, and the app would say so.
+    public var quiet = false
 
     public init(method: String, url: URL, headers: [String: String] = [:], body: Data? = nil, timeout: Double? = nil,
                 mostBytes: Int? = nil) {

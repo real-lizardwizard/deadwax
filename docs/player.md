@@ -551,7 +551,7 @@ another app, by its name - "Picked up from Symfonium". From the same device noth
   saves, which is at once for a pause, a second after a song change and two after a change to Up Next. Only a
   page that is in sight and not playing listens; one that is playing never does. A queue
   another app saved straight into Navidrome is still taken only as you come back. The iPhone and Mac apps
-  themselves don't listen yet: they take a newer queue as they open or come forward, as before.
+  follow the same way from their builds after 30 December 2026 ([the app's guide](ios.md#following-another-device)).
   Anything playing is never interrupted, and a change you made there that isn't saved yet is saved rather than
   replaced. On a computer it asks half a second after the window comes forward, so a click on Play that brings
   the window forward plays what it showed. A queue picked up and not played here since follows the other device

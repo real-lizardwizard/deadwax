@@ -181,8 +181,8 @@ final class URLSessionTransport: HTTPTransport, @unchecked Sendable {
     /// Streams' own URLSession - a stream holds its connection for as long as it's open, so it never takes one of the
     /// other requests' - made once, cookies off and no cache as theirs are. Its wait is the most a stream may say
     /// nothing between two bytes (EventStream.silence, the request's own). Its wait over all is URLSession's own default,
-    /// a week, left as it is: the stream is held only while the page shows with the app in front, so it never comes near
-    /// it (and an infinite one is a value CFNetwork may not take as meant).
+    /// a week, left as it is: the log's is held only while its page shows with the app in front, so it never comes near it, and
+    /// the queue's is asked for again when it ends (and an infinite one is a value CFNetwork may not take as meant).
     private var streams: URLSession?
 
     private func streamSession() -> URLSession {
@@ -210,7 +210,7 @@ extension URLSessionTransport: HTTPLineTransport {
         do {
             (bytes, response) = try await streamSession().bytes(for: sent)
         } catch let error as URLError where error.code != .cancelled {
-            heard(false)
+            if !request.quiet { heard(false) }
             throw error
         }
         heard(true)
@@ -244,7 +244,7 @@ extension URLSessionTransport: HTTPLineTransport {
                     continuation.finish()
                 } catch {
                     // the connection gone (not called off): deadwax out of reach, as any request failing says
-                    if let failure = error as? URLError, failure.code != .cancelled { self?.heard(false) }
+                    if let failure = error as? URLError, failure.code != .cancelled, !request.quiet { self?.heard(false) }
                     continuation.finish(throwing: error)
                 }
             }

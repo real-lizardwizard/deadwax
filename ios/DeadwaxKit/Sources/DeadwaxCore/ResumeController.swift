@@ -259,6 +259,16 @@ public final class ResumeController {
         front()
     }
 
+    /// (Live queue pick-up) deadwax says the person's queue was saved: looked at now, the 15 s aside, unless this app saved it.
+    public func poked(_ data: String) {
+        guard LiveQueue.asks(data, device: device, lastRev: lastRev, flying: flying) else { return }
+        askedAt = nil
+        front()
+    }
+
+    /// (Live queue pick-up) The stream that says so opened, each time: a save may have gone by while nothing listened.
+    public func streamOpened() { front() }
+
     /// A sign-out, or a sign-in as someone else: answers still out are let go, the waits too, and nothing more is
     /// done - the app makes a new controller for whoever is next.
     public func stop() {

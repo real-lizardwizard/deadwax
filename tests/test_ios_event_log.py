@@ -131,8 +131,11 @@ def test_the_stream_is_read_as_it_comes_with_the_cookie_by_hand():
     http = (CORE / "HTTP.swift").read_text(encoding="utf-8")
     assert "public protocol HTTPLineTransport: HTTPTransport {" in http
     assert "func lines(for request: HTTPRequest) async throws -> HTTPLines" in http
-    client = swift_function("EventStream.swift", "logStream")
-    assert "var built = request(Routes.logStream, query: EventLog.streamQuery(after: last, boot: boot))" in client
+    asks = swift_function("EventStream.swift", "logStream")
+    assert "try await frames(request(Routes.logStream, query: EventLog.streamQuery(after: last, boot: boot)))" in asks
+    # (live queue pick-up) the play queue's changes are read by the same way in: frames(_:)
+    client = swift_function("EventStream.swift", "frames")
+    assert "var built = asked" in client
     assert 'built.headers["Accept"] = "text/event-stream"' in client
     assert "guard opened.response.status == 200 else { throw failure(opened.response, to: built) }" in client
     assert "guard EventStream.isStream(type) else { throw EventStream.NotTheStream(contentType: type) }" in client

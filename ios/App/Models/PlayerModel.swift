@@ -249,6 +249,9 @@ final class PlayerModel {
     @ObservationIgnored private var levelsShown: LevelStore?
     // resume
     @ObservationIgnored private var resuming: ResumeController?
+    /// (Live queue pick-up) What hears of another device's saves, while it is wanted (`listenLive`); and whether the app is in front.
+    @ObservationIgnored private var listening: Task<Void, any Error>?
+    @ObservationIgnored private var inFront = false
     @ObservationIgnored private var resumeFor: Int?
     @ObservationIgnored private var sessionSeen: String?
     @ObservationIgnored private var sessionCount = 0
@@ -695,6 +698,7 @@ final class PlayerModel {
         resuming?.stop()
         resuming = nil
         resumeFor = nil
+        listenLive()
         stop()
         played = PlayedAlbums()
         shelf = [:]
@@ -739,6 +743,7 @@ final class PlayerModel {
         self.reachability = reachability
         reachability.whenChanged { [weak self, weak reachability] in
             self?.link?.reach.online = reachability?.online ?? true
+            self?.listenLive()
             if Resume.asksAgain(on: Platform.device), reachability?.online == true { self?.resuming?.reached() }
         }
         reporter.online = { [weak reachability] in reachability?.online ?? true }
@@ -751,6 +756,12 @@ final class PlayerModel {
         //? watches, and /me answering the same (or not at all, offline) changes nothing it watches. Here, not in init,
         //? so the controller reads the person's kept queue through `downloads` (7.5)
         serverChanged()
+    }
+
+    /// (Live queue pick-up) The app came to the front, or left it - for a call or the app switcher too.
+    func listens(inFront now: Bool) {
+        inFront = now
+        listenLive()
     }
 
     /// The app came to the front: the position read again, and resume's look for what another device played.
@@ -1542,6 +1553,7 @@ final class PlayerModel {
             _ = server.me
             _ = server.person
             _ = server.client
+            _ = server.signInOver
         } onChange: { [weak self] in
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
@@ -1560,6 +1572,7 @@ final class PlayerModel {
         // one queue is kept for each person, whichever device saves it: a device that has no part in it makes nothing of
         // resume, and never asks the queue's three routes. Since T2 there is none
         guard Resume.follows(on: Platform.device) else { return }
+        defer { listenLive() }
         guard server.launch == .ready, server.me != nil, resumeFor != server.person else { return }
         resuming?.stop()
         let player = ResumePlayerLink(
@@ -1612,6 +1625,22 @@ final class PlayerModel {
 
     private func observeResume() {
         resuming?.observe(queue: queue, playing: isPlaying)
+        listenLive()
+    }
+
+    /// (Live queue pick-up) deadwax listened to for saves of the queue made elsewhere, or not, as it stands now: never while it is
+    /// known to be out of reach, nor under a sign-in.
+    private func listenLive() {
+        let wanted = resuming != nil && server.signInOver == nil && reachability?.online != false
+            && LiveQueue.listens(on: Platform.device, inFront: inFront, playing: isPlaying, mine: server.access.hasLibrary)
+        guard wanted != (listening != nil) else { return }
+        listening?.cancel()
+        listening = !wanted ? nil : Task { [weak self] in
+            try await LiveQueue.listen(stream: {
+                guard let client = self?.server.client else { throw CancellationError() }
+                return try await client.queueChanges()
+            }, opened: { self?.resuming?.streamOpened() }, changed: { self?.resuming?.poked($0) }, wait: { try await Task.sleep(for: .seconds($0)) })
+        }
     }
 
     /// The sign-in's generation, as resume reads it: +1 each time the session in hand changes.
