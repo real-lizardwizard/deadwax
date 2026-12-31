@@ -48040,21 +48040,28 @@ screen About's held room and Top Songs take before any album shows, on the small
 
 ## The Mac's artist page, the same two gaps (31 Dec)
 
-James, 31 Dec, to "Close the same two artist-page gaps on the Mac?": "Fix the Mac's". App Design's rulings MA-1 to MA-6, deadwax-plans/mac-artist-gaps-start-note.md.
+James, 31 Dec, to "Close the same two artist-page gaps on the Mac?": "Fix the Mac's". App Design's rulings MA-1 to MA-9, deadwax-plans/mac-artist-gaps-start-note.md.
 What the review of the phone's page found and mended there (the section above) stood on the Mac, which draws the same ArtistView; each was held off it by one `onDesk`,
 and both went (MA-1). Nothing else of the Mac's page moved, and no file under ios/App/Mac.
 
 - **`reload` asks `/library/owned` when it isn't in hand**, on the Mac too. A page opened out of reach on a fresh start never had it asked, so MusicBrainz's rows came with
-  no word of whose they are, each **Open** where it should be **Get**, until ⌘R. The rows are made again as the index lands: `ArtistPageModel.rows` keeps them by its
+  no word of whose they are, each **Open** where it should be **Get**, until ⌘R - or until another page asked for it: Search asks as deadwax comes back, once
+  it has been visited, and an album's page asks when it isn't in hand. The rows are made again as the index lands: `ArtistPageModel.rows` keeps them by its
   version, and an order only the Mac has (`MacArtistPage.rows`) keeps places, never rows.
 - **One ask, not a loop**: `reload` runs as deadwax comes back and from the Mac's Try Again after a failure, never as the page draws; `SearchModel.askOwned` lets one out at a time.
   ⌘R has always asked by itself.
-- **The page's search looks for the library's artist by the live list**, for one opened by their MusicBrainz id. The list comes later than the page is decided in two ways:
-  it took longer than the 1.5 s, or they became yours and this showing's own ask (`ArtistOpener`'s `askIfOld`) is what brings them. Words typed before
-  then are asked for again by themselves: `ArtistFindModel.see` sees the page changed and paces the box, your songs after its 250 ms, and MusicBrainz's half stands. The same code as the phone's.
+- **The page's search looks for the library's artist by the live list**, for one opened by their MusicBrainz id. The list comes later than the page is decided when
+  it took longer than the 1.5 s, or when they became yours and this showing's own ask (`ArtistOpener`'s `askIfOld`, once a showing) is what brings them. Words typed before
+  then are asked for again by themselves: `ArtistFindModel.see` sees the page changed and paces the box, your songs after its 200 ms, and MusicBrainz's half stands. The same code as the phone's.
+- **That look is kept between draws** (after the review; both devices). It reads every folder the library has, on each draw of the page and twice with words in the box: a
+  Release build's `libraryArtist` on this Mac, for an artist a made-up library doesn't have, took 8 ms at 1,000 albums, 40 at 5,000 and 150 at 20,000. Now once for an artist,
+  a list and the folders, by `artists.serial` and `search.ownedVersion` (Core's `MacListOrders.Kept`), so a key typed costs none (MA-7).
 - **The page itself doesn't turn into theirs** mid-visit (step 1's rule of 14 Dec, unchanged): your songs can be found on a page with no Play or Shuffle.
 
-Known, left: the page's 1.5 s for `/library/owned` was spent out of reach, so where MusicBrainz answers before it, as deadwax comes back, a row says **Open** until it lands
-and then **Get** (on the phone the arrow, then **Get**).
+Known, left, all by reading and none seen (MA-9's later list; both devices'): the page's 1.5 s for `/library/owned` was spent out of reach, so where MusicBrainz answers before
+it, as deadwax comes back, a row says **Open** until it lands and then **Get** (on the phone the arrow, then **Get**), and on your own artist's page an album MusicBrainz titles
+otherwise can stand twice until then. `reload`'s ask is dropped while one from before is still out (30 s at most), and isn't made again if it fails. `reload` doesn't ask for the
+artists' list: from a pin, out of reach on a cold start, your songs stay out of the search until the page is shown again, unless Last.fm lists similar artists, which asks for a missing list. A song's row clicked just as the library's
+id arrives, still waiting on the id bridge, opens nothing.
 
 **NOT verified**: not seen on a Mac (docs/ios.md, checks 1662-1664). Least sure: how long that **Open** stands over WireGuard, `/library/owned` being the whole library's list.

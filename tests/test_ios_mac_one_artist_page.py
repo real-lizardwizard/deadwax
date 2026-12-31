@@ -287,9 +287,17 @@ def test_a_page_opened_out_of_reach_asks_whose_their_albums_are_and_its_search_f
     assert ("private func reload() { if search.ownedIndex == nil { search.refreshOwned() } let key = taskKey "
             in view)
     assert ".onChange(of: reachability.online) { _, online in guard online else { return } reload() }" in view
-    assert ("let found = route.musicBrainz == nil ? nil : SearchAlbums.libraryArtist( artists.list ?? [], "
-            "mbid: route.musicBrainz, index: search.ownedIndex, name: model.name) return ArtistFindModel.Context("
+    # looked for once for a list, the folders and a name: it reads every folder the library has, and the page is drawn
+    # again with each key typed (Core's Kept, as the Mac's orders are kept)
+    assert ("let asked = ArtistLookedFor(mbid: route.musicBrainz, list: artists.serial, owned: search.ownedVersion, "
+            "name: model.name) "
+            "let found = route.musicBrainz == nil ? nil : looked.value(asked) { "
+            "SearchAlbums.libraryArtist(artists.list ?? [], mbid: route.musicBrainz, index: search.ownedIndex, "
+            "name: model.name) } return ArtistFindModel.Context("
             "mbid: mbid, libraryId: route.musicBrainz == nil ? route.id : found?.id,") in view
+    assert "@State private var looked = MacListOrders.Kept<ArtistLookedFor, Artist?>()" in view
+    assert "ArtistLookedFor: Equatable { let mbid: String?, list: Int, owned: Int, name: String }" in view
+    assert view.count("SearchAlbums.libraryArtist(") == 1
 
 
 def test_pin_is_in_the_phones_bar_for_them_and_nothing_else_of_the_menu():

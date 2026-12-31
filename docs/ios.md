@@ -780,8 +780,8 @@ menus and keys, and these differences.
   toolbar of Studio Only | Everything, Singles & EPs, **Pin** and the box - no Play or Shuffle, and none of the
   managers' three; then Top Songs (each opening its album you don't have), their discography with **Get** (or **Open**
   for one the collection holds) on every row, and Similar Artists. Their rows wait for your library's word a second
-  and a half at most from when you opened them, so an album you have shows **Get** first only when that word is
-  slower than that. While deadwax can't be reached it says "Their albums show once deadwax is back.", and fills in by
+  and a half at most from when you opened them; only when that word is slower than that does an album you don't have
+  say **Open** first, then **Get**. While deadwax can't be reached it says "Their albums show once deadwax is back.", and fills in by
   itself once it is.
   **Search their albums and songs**, the box last in the toolbar, after the managers' three and Pin (or the •••),
   searches this artist alone, [as on the phone](#artists); ⌘F puts the cursor in it, its words selected. Type, and
@@ -12471,8 +12471,8 @@ anywhere yet.**
   album you don't have opens (a spinner in the row while it's found).
 - **1188 Waits and troubles.** (The Mac.) **Not done yet.** Open one not opened since the app started: "Loading their
   albums…" under the table's heading while MusicBrainz answers. Their rows wait for your library's word a second and
-  a half at most, counted from your click; only when it is slower than that can a row show **Get** and then turn to
-  **Open** - say if you see one do it. Tick Singles & EPs: their own line under the albums'. Turn the Mac's Wi-Fi off and open another: "Their albums show
+  a half at most, counted from your click; only when it is slower than that can a row say **Open** and then turn to
+  **Get** - say if you see one do it. Tick Singles & EPs: their own line under the albums'. Turn the Mac's Wi-Fi off and open another: "Their albums show
   once deadwax is back." under the band, and nothing spins.
 - **1189 Search on it.** (The Mac.) **Not done yet.** Type "the" in the toolbar's box: the found tables take the
   page's place, as 1093 says. ⌘F puts the cursor in the box, its words selected; Escape empties the box, then lets it
@@ -14477,18 +14477,20 @@ need the Last.fm key. **Not verified anywhere yet: nobody has seen any of it.**
 
 #### An artist's page on the Mac, opened out of reach (1662-1664)
 
-On the Mac, an artist's page opened before deadwax could be reached now has **Get** on their albums as soon as deadwax is back, and the page of an
-artist you don't have finds your own songs of theirs once the library has them. The iPhone has had both since 0.13.1382. deadwax for Mac from the
+On the Mac, an artist's page opened before deadwax could be reached now has **Get** on their albums as soon as deadwax is back, and the search on the
+page of an artist you've just got an album by finds your songs of theirs the next time you open it, even before the page has turned into their own. The iPhone has had both since 0.13.1382. deadwax for Mac from the
 next build after that one, with any deadwax 2.1.79 or later. **Not verified anywhere yet: nobody has seen any of it.**
 
 - **1662 Your artist, opened out of reach.** (The Mac.) **Not done yet - nobody has seen this.** Quit deadwax, turn Wi-Fi off, and open it again. In Downloaded open an album and
-  click its artist's name: only what's on this Mac is listed. Turn Wi-Fi on and touch nothing: the albums you don't have join, each with **Get**.
+  click its artist's name: only what's on this Mac is listed. Turn Wi-Fi on and touch nothing: within half a minute or so the albums you don't have
+  join, each with **Get**.
   One may say **Open** for a moment first. Say if any still does and it isn't one the library holds.
 - **1663 One you don't have, opened out of reach.** (The Mac.) **Not done yet - nobody has seen this.** Pin an artist you don't have, then the same: quit, Wi-Fi off, open, and click
-  their pin. "Their albums show once deadwax is back." Turn Wi-Fi on: the page fills in by itself, each album with **Get**.
-- **1664 Your songs in the search.** (The Mac.) **Not done yet - nobody has seen this.** Get an album by an artist you don't have. Once it is filed and Navidrome has scanned it, a minute
-  or more later, open them from Search and type a word from one of its songs in the page's box. The song is listed as yours, with **Play**, whether
-  or not the page itself has Play and Shuffle yet. Say which it had.
+  their pin, without going to Search first. "Their albums show once deadwax is back." Turn Wi-Fi on: within half a minute or so the page fills in by
+  itself, each album with **Get**.
+- **1664 Your songs in the search.** (The Mac.) **Not done yet - nobody has seen this.** Pin an artist you don't have and get an album of theirs. Once it is filed and Navidrome has
+  scanned it, a minute or more later, go to another page, click their pin and type a word from one of its songs in the page's box. The song is listed as yours, with
+  **Play**, though the page itself has no Play or Shuffle yet. If it has them, it is already their own page, and this check isn't met: say so.
 
 ## What it can't do yet
 

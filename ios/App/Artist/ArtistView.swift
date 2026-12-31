@@ -119,6 +119,8 @@ struct ArtistView<Desk: View>: View {
     /// (A4a) The page's own search - kept for the session by the artist's id - and whether its box has the cursor.
     @State private var find: ArtistFindModel
     @FocusState private var findFocused: Bool
+    /// (31 Dec) `findContext`'s look in the library, kept between draws: it reads every folder, twice a key typed.
+    @State private var looked = MacListOrders.Kept<ArtistLookedFor, Artist?>()
 
     /// (R6) The Mac's: the artist drawn by `desk` (MacArtistPage). (One artist page on the Mac) `ownedWaited`: the
     /// wait for `/library/owned` already spent - ArtistOpener waited it before deciding.
@@ -881,8 +883,10 @@ struct ArtistView<Desk: View>: View {
     private var findContext: ArtistFindModel.Context {
         // (31 Dec, the review) for one you don't have: found in the library since the page was decided (it answered
         // late, or they became yours), so their songs of yours are looked through
-        let found = route.musicBrainz == nil ? nil : SearchAlbums.libraryArtist(
-            artists.list ?? [], mbid: route.musicBrainz, index: search.ownedIndex, name: model.name)
+        let asked = ArtistLookedFor(mbid: route.musicBrainz, list: artists.serial, owned: search.ownedVersion, name: model.name)
+        let found = route.musicBrainz == nil ? nil : looked.value(asked) {
+            SearchAlbums.libraryArtist(artists.list ?? [], mbid: route.musicBrainz, index: search.ownedIndex, name: model.name)
+        }
         return ArtistFindModel.Context(mbid: mbid, libraryId: route.musicBrainz == nil ? route.id : found?.id,
                                        name: model.name, online: reachability.online,
                                        navidromeOk: search.navidromeAway == nil,
@@ -1062,6 +1066,9 @@ struct ArtistView<Desk: View>: View {
         return MostPlayedSongs.rows(library.albums)
     }
 }
+
+/// (31 Dec) What `findContext`'s look in the library goes by: who, and the artists' list and the folders by their counts.
+private struct ArtistLookedFor: Equatable { let mbid: String?, list: Int, owned: Int, name: String }
 
 /// (R1c) The phone's top, iArtist's: the round picture beside the name, between the two, the name's letters drawn closer,
 /// and the room above it; and (R6) the page's side margin. Here, not on ArtistView: a generic type holds no stored static.
