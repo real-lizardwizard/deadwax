@@ -360,6 +360,11 @@ address (`http://your-server:8080/`) opens the app too: that address sends the b
   now-playing screen. At the end of the queue it stops (unless Repeat is on), with the reason on screen.
   With Repeat on it is still asked once more and then skipped - past a repeating song's repeats - and a
   list whose every song fails stops rather than going round for ever.
+- **If it's Navidrome that is down, the music stops where it is.** Before moving on from a song that
+  wouldn't load twice, the player asks deadwax whether Navidrome is answering. If it isn't, nothing
+  is skipped: the music stops at that song with **Your music isn't available right now**, the queue
+  as it was, and play asks for the song again. (Until 3.0.29 it skipped through the whole queue, a
+  couple of seconds a song.)
   [Troubleshooting](troubleshooting.md#a-song-in-the-player-wont-start-or-cant-be-skipped-through)
   goes through the reasons.
 - **The lock screen and Control Center** show the song, its artist, album and cover, with

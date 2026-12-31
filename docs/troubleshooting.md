@@ -2120,6 +2120,13 @@ move on to, so playing stops there with the reason on screen, and if nothing was
 pressed next while paused, say) the reason is only shown. Tap play on a song that failed to ask
 for it again.
 
+**The music stopped with "Your music isn't available right now".** The song wouldn't load twice, and
+when the player asked, deadwax said Navidrome isn't answering - so every other song would fail the
+same way, and the player stops where it is rather than skipping through them all. The queue is as
+it was. Whoever runs deadwax sees why in Settings' Connections; once Navidrome is back, press play.
+If deadwax doesn't say within three seconds whether Navidrome is there, the song is skipped as any
+other that won't play.
+
 - **Some files are transcoded.** The player sends a file as it is when the phone says it can play
   it, and asks Navidrome for an MP3 of anything else: on an iPhone, mostly Ogg (Vorbis or Opus)
   and WMA. A transcode is made as it plays, so the first time you play one you can't skip through

@@ -215,12 +215,16 @@ const NET = { fetchDelay: 50, seekDelay: 300, staleClockWhileSeeking: false, ans
   //? (the review of 2.0.0-player.39) the URL way's clock moving at the rate it had until the page writes
   //? a new one, as a real media clock does - so the update after a write carries part old rate, part
   //? new; off, each 250 ms tick is wholly at the rate it finds, as before
-  rateAtWrite: false }
+  rateAtWrite: false,
+  //? (3.0.29) what deadwax answers when asked whether Navidrome is there: 'up', 'down', 'error' or 'silent'
+  navidrome: 'up' }
 const net = { ...NET }
 //? (2.1.15) every scrobble the page sent ({ id, submission, time }) and every start it sent for the play history, in order
 const scrobbled = []
 const startsSent = []
 const fetched = []
+//? (3.0.29) when the page asked deadwax whether Navidrome is there (the clock's ms)
+const statusAsks = []
 //? what the page let go of before its answer came - the same labels as `fetched`
 const abandoned = []
 const blobs = new Map()
@@ -306,6 +310,19 @@ define('fetch', (address, init = {}) => {
     const { starts } = JSON.parse(init.body)
     startsSent.push(...starts)
     return Promise.resolve({ ok: true, status: 200, json: async () => ({ taken: starts.length, skipped: 0 }) })
+  }
+  //? (3.0.29) is Navidrome there? - asked before a song that wouldn't load twice is passed over. net.navidrome:
+  //? 'up', 'down', 'error' (deadwax's own 500), or 'silent' (never answered)
+  if (address.includes('/navidrome/status')) {
+    statusAsks.push(now)
+    return new Promise((resolve, reject) => {
+      init.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')))
+      if (net.navidrome === 'silent') return
+      later(net.fetchDelay, () => {
+        if (net.navidrome === 'error') resolve({ ok: false, status: 500, headers: { get: () => null }, json: async () => ({ detail: 'broken' }), text: async () => 'broken' })
+        else resolve({ ok: true, status: 200, headers: { get: () => 'application/json' }, json: async () => ({ configured: true, ok: net.navidrome !== 'down', server: null, problem: net.navidrome === 'down' ? "Can't reach Navidrome" : null }) })
+      })
+    })
   }
   if (/[?&]wrap=fmp4(&|$)/.test(address)) return fetchFmp4(address, init)
   const [, id, format] = /\/stream\/([^?]+)\?format=(\w+)/.exec(address)
@@ -2003,6 +2020,7 @@ function freshPage({ gapless = false, durations = {}, userAgent, maxTouchPoints,
   tasks = []
   elements.length = 0
   fetched.length = 0
+  statusAsks.length = 0
   abandoned.length = 0
   blobs.clear()
   sources.clear()
@@ -5252,6 +5270,96 @@ async function outcome(promise, ms = 1_000) {
     tap(() => p.player.playTracks(tracks(['x']), 0))
     await run(600_000)
     check('...a one-song list whose song fails 50 ms after it starts playing: its times round already queued, then it stops', [plays, p.player.queue.tracks.length, p.player.playing], [3, 3, false])
+  }
+
+  console.log('\n(3.0.29) Navidrome down: the music stops where it is, the queue kept - it is not run out a song at a time')
+  {
+    const PQ = require(path.join(OUT, 'lib/navidromeAsk.js'))
+    const skip = { kind: 'skip', index: 1 }
+    check('asked first: only a song that wouldn\'t LOAD twice with another to go on to',
+      [PQ.asksFirst(skip, 4, true), PQ.asksFirst(skip, 2, true), PQ.asksFirst(skip, 4, false), PQ.asksFirst(skip, 3, true), PQ.asksFirst({ kind: 'stop' }, 4, true), PQ.asksFirst({ kind: 'retry' }, 4, true)],
+      [true, true, false, false, false, false])
+    check('only a plain "not answering" is Navidrome down',
+      [{ configured: true, ok: false }, { configured: false, ok: false }, { configured: true, ok: true }, {}, null, undefined, 'down', { ok: 0 }, { ok: 'false' }].map(PQ.navidromeDown),
+      [true, true, false, false, false, false, false, false, false])
+    check('the words are the Library\'s, and the wait 3 s', [PQ.NAVIDROME_DOWN, PQ.NAVIDROME_ASK_MS], ["Your music isn't available right now", 3000])
+    const gate = fs.readFileSync(path.join(__dirname, '../src/app/NeedsNavidrome.tsx'), 'utf8')
+    check('...the very sentence NeedsNavidrome.tsx has as MUSIC_UNAVAILABLE', gate.includes(`export const MUSIC_UNAVAILABLE = ${JSON.stringify(PQ.NAVIDROME_DOWN)}`), true)
+  }
+  {
+    const p = page({ durations: {} })
+    net.navidrome = 'down'
+    const [e0] = elements
+    let errors = 0
+    e0.addEventListener('error', () => errors++)
+    tap(() => p.player.playTracks(tracks(['1', '2', '3', '4']), 0))
+    await run(1_000)
+    check('every song failing, Navidrome down - song 1 fails once: asked for again, deadwax not asked yet', [errors, statusAsks.length, p.player.buffering, p.player.queue.index], [1, 0, true, 0])
+    await run(60_000)
+    check('it fails again: deadwax asked once, and the music stops AT SONG 1, saying why, a minute on',
+      [errors, statusAsks.length, p.player.queue.index, p.player.track.id, p.player.queue.tracks.length, p.player.playing, p.player.buffering, p.player.error],
+      [2, 1, 0, '1', 4, false, false, "Your music isn't available right now"])
+    check('...and the lock screen says paused', media.playbackState, 'paused')
+    tap(() => p.player.toggle())
+    await run(60_000)
+    check('Play pressed with Navidrome still down: song 1 asked for once more, deadwax asked again, stopped there again',
+      [errors, statusAsks.length, p.player.queue.index, p.player.playing, p.player.error], [3, 2, 0, false, "Your music isn't available right now"])
+  }
+  for (const answer of ['up', 'error']) {
+    const p = page({ durations: { 2: 30 } })
+    net.navidrome = answer
+    tap(() => p.player.playTracks(tracks(['1', '2']), 0))
+    await run(5_000)
+    check(`one song that won't load, deadwax's answer "${answer}": asked once, then passed over for song 2 as ever`,
+      [statusAsks.length, p.player.track.id, p.player.playing, /^Skipped "song 1" - it wouldn't play$/.test(p.player.error ?? '')], [1, '2', true, true])
+  }
+  {
+    const p = page({ durations: { 2: 30 } })
+    net.navidrome = 'silent'
+    tap(() => p.player.playTracks(tracks(['1', '2']), 0))
+    await run(4_000)
+    check('deadwax not answering: still at song 1 inside the 3 s, shown as loading', [statusAsks.length, p.player.track.id, p.player.buffering, p.player.playing], [1, '1', true, false])
+    await run(3_000)
+    check('...then passed over for song 2, as ever', [statusAsks.length, p.player.track.id, p.player.playing, /^Skipped "song 1"/.test(p.player.error ?? '')], [1, '2', true, true])
+  }
+  {
+    const p = page({ durations: { 2: 30 } })
+    net.navidrome = 'silent'
+    tap(() => p.player.playTracks(tracks(['1', '2']), 0))
+    await run(4_000)
+    check('(the lock screen says playing while deadwax is asked)', media.playbackState, 'playing')
+    tap(() => media.handlers.pause())
+    await run(30_000)
+    check('paused from the lock screen while deadwax is asked: the ask is called off - nothing passed over, nothing loading',
+      [statusAsks.length, p.player.track.id, p.player.playing, p.player.buffering, media.playbackState], [1, '1', false, false, 'paused'])
+  }
+  {
+    const p = page({ durations: { 2: 30, 3: 30 } })
+    net.navidrome = 'silent'
+    tap(() => p.player.playTracks(tracks(['1', '2', '3']), 0))
+    await run(4_000)
+    tap(() => p.player.playTracks(tracks(['3']), 0))
+    await run(10_000)
+    check('another song tapped while deadwax is asked: it plays, and the old ask\'s 3 s running out moves nothing',
+      [statusAsks.length, p.player.track.id, p.player.queue.tracks.length, p.player.playing, p.player.error], [1, '3', 1, true, null])
+  }
+  {
+    const p = page({ durations: { 2: 30, 3: 30 } })
+    net.navidrome = 'silent'
+    tap(() => p.player.playTracks(tracks(['1', '2', '3']), 0))
+    await run(4_000)
+    net.navidrome = 'down'
+    tap(() => p.player.playTracks(tracks(['3']), 0))
+    await run(10_000)
+    check('...nor does a late "down" for the song before stop the one playing', [p.player.track.id, p.player.playing, p.player.error], ['3', true, null])
+  }
+  {
+    const p = page({ durations: {} })
+    net.navidrome = 'down'
+    tap(() => p.player.playTracks(tracks(['1']), 0))
+    await run(10_000)
+    check('the last song of the queue: nothing to pass it over for, so nothing is asked - it stops with its own words',
+      [statusAsks.length, p.player.playing, p.player.error], [0, false, "Couldn't play this song - it didn't come as audio this device can play"])
   }
 
   console.log('\nthe standby follows Up Next')

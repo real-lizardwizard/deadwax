@@ -405,6 +405,40 @@ are written up in "The scan wait" above.
   failed song reloads it. **Chromium sends `pause` AFTER `error`, with the error already set** -
   that is how the pause handler tells a failure's pause from a real one. Whether WebKit orders
   them the same way is unverified.
+- **Navidrome down stops the music where it is (3.0.29).** James, 30 Dec, to a list of ideas: "let's do all
+  but #4" - this was #6, "The web player when Navidrome is down. It skips through songs instead of stopping and
+  saying why." The apps had it fixed as Q8 (28 Dec, 0.13.1312); the web's is in the engine files, so it waited
+  for his word. **The fault:** with Navidrome down and deadwax up, `/deadwax/navidrome/stream/<id>` answers 502,
+  which the element reports as MEDIA_ERR_SRC_NOT_SUPPORTED - a load failure like any other, so every song was
+  asked twice and passed over, about 2 s each, to the end of the queue, where the music stopped with the queue
+  used up. A one-stream run leaves its stream first and fails the same way on the element, so `onFailure` is
+  the one place. **The fix, the apps' rule:** `asksFirst()` (lib/navidromeAsk.ts, pure - a file of its own because lib/playQueue.ts is hashed whole into the iPhone app's traces) - a song that failed to
+  LOAD, already retried, with another to go on to - asks `GET /navidrome/status` once before it is passed over,
+  `NAVIDROME_ASK_MS` (3 s) at most. `navidromeDown()`: only an answer whose `ok` is exactly `false` (not set
+  up counts: nothing can play). Then the music stops AT THAT SONG - `intendsToPlay` false, the lock screen
+  paused, the line `NAVIDROME_DOWN`, the Library's own words ("Your music isn't available right now",
+  NeedsNavidrome's MUSIC_UNAVAILABLE; player.sim holds the two equal) - and play asks for the song again.
+  Navidrome there, deadwax's own error, no answer in 3 s, or deadwax out of reach: passed over exactly as
+  before. A decode failure asks nothing (its bytes came from Navidrome); the queue's last song asks nothing (it
+  stops anyway, in its own words). **The wait is the retry's own**: `state.retryTimer` holds the 3 s timeout,
+  so everything that calls a retry off (`cancelRetry()`: a pause, another song, next, a queue put back refused
+  while it is pending) calls the ask off, and a late answer finds the timer is no longer its own and does
+  nothing. While asked, the song shows as loading and the lock screen says playing, as during the retry. The
+  queue is read again at the answer (Up Next may have changed). `onFailure`'s tail became `passOrStop()` so both
+  paths end in the same lines (the `const skipTo = ...` line is kept as it was, to the letter: ios's
+  export-traces.cjs finds it by its text). **Decided:** deadwax OUT OF REACH still skips along (the status ask fails too) -
+  the apps have their own rule for that and the web has none; stopping there would stop music in a pocket
+  for a tunnel that drops for five seconds, so it is left as it was and put to James. Nothing starts by itself
+  when Navidrome is back. **Verified:** player.sim, 777 checks (17 new: every song failing with Navidrome
+  down stops at song 1, a minute on; play pressed again; "up" and deadwax's 500 pass over as ever; silence
+  passes over after 3 s; the lock screen's pause and another song tapped call the ask off; a late "down"
+  moves nothing; the last song asks nothing) - and every check from before passes with the ask in
+  (Navidrome "up" by default, 50 ms). Mutations: five caught (no called-off guard, "down" ignored, the wait not
+  the retry's, silence stopping, asking before the retry); one survived - `if (!state.intendsToPlay) return` at
+  the answer, which nothing reachable tells apart (everything that clears the flag calls the retry off first),
+  kept as the retry's own check is. **NOT verified:** a real Navidrome going down under a real browser (it is
+  James's server; no check asks him to stop it); whether a locked iPhone gives the page the moment for the ask
+  once the sound has stopped (the retry's 1.5 s has the same question); what Safari reports for the 502.
 - **A second listen counts, dated from when it started** (`Listen`, `listenStarted`,
   `listenHeard`). The counters and `startedAt` were reset only in `load()`, so "previous" past 3s
   (a seek to 0) or play on an ended song never counted again, and `startedAt` was the LOAD time -
