@@ -7,7 +7,7 @@ artist known only by MusicBrainz (`.mbArtist`) was the phone's MBArtistView in a
 could land there too, from Info's Credits, Search, a Similar Artists tile or a pin with no Navidrome id. Step 1: on the
 Mac `.mbArtist` looks the artist up in the library first (Core's ArtistOpen - its rules are ArtistOpenTests') and draws
 their own page when it has them. What only the Swift views decide is read here: where `.mbArtist` goes on the Mac, the
-wait, the decision kept for the visit, and the phone's page untouched.
+wait, and the decision kept for the visit.
 
 (27 Dec - notes/ios.md "The phone's page for an artist you have (27 Dec)") The phone does the same: the deciding is one
 view both use (ArtistOpener), each drawing its own pages from what it says.
@@ -170,7 +170,7 @@ ROUTE_ID_USES = {
         "if album.artistId == nil, route.musicBrainz == nil { album.artistId = route.id }",
         # deadwax's description (it asks Navidrome by it) and the search's library id: Navidrome's routes alone
         'navidromeId: route.musicBrainz == nil ? route.id : "", mbid: mbid,',
-        "ArtistFindModel.Context(mbid: mbid, libraryId: route.musicBrainz == nil ? route.id : nil, name: model.name,",
+        "return ArtistFindModel.Context(mbid: mbid, libraryId: route.musicBrainz == nil ? route.id : found?.id,",
     ],
     MODEL: [
         "if answer == nil, let kept = artists.keptArtist(route.id) { answer = kept }",
@@ -277,6 +277,19 @@ def test_the_phone_draws_no_play_and_their_own_words_out_of_reach():
     assert "static let phoneHeroBelow: CGFloat = 8" in view
     box = flat(member(code(VIEW), "private func findBox(online: Bool, personal: Bool) -> some View {"))
     assert box.startswith("ArtistFindBox(find: find, name: model.name, focused: $findFocused) .padding(.vertical, 8)")
+
+
+def test_the_phones_page_asks_whose_their_albums_are_and_finds_your_songs_as_their_old_page_did():
+    # (the review, 31 Dec) opened out of reach, /library/owned was never asked, and without it no row has Get: asked as
+    # deadwax comes back. And an artist the library turns out to have, the page already decided: their songs of yours are
+    # looked through by their id there. Neither on the Mac, whose page is as it was (AP-9)
+    view = flat(code(VIEW))
+    assert ("private func reload() { if !onDesk, search.ownedIndex == nil { search.refreshOwned() } let key = taskKey "
+            in view)
+    assert ".onChange(of: reachability.online) { _, online in guard online else { return } reload() }" in view
+    assert ("let found = onDesk || route.musicBrainz == nil ? nil : SearchAlbums.libraryArtist( artists.list ?? [], "
+            "mbid: route.musicBrainz, index: search.ownedIndex, name: model.name) return ArtistFindModel.Context("
+            "mbid: mbid, libraryId: route.musicBrainz == nil ? route.id : found?.id,") in view
 
 
 def test_pin_is_in_the_phones_bar_for_them_and_nothing_else_of_the_menu():

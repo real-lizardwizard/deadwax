@@ -6560,21 +6560,21 @@ artist you don't have's page (still app 0.10). Compare with the web app's Search
 
 - **144 An artist you don't have.** Type an artist none of whose albums you have: Artists lists them after
   yours, their line saying who they are ("Bristol trip hop group · Group · GB"). Tap them: their page - their
-  name, "Group · Bristol · since 1988" under it, then Albums with **Studio Only** on, their studio albums
+  name, "Group · Bristol · since 1988" under it, and further down Albums with **Studio Only** chosen, their studio albums
   newest first, each with its cover and "1998 · not in your library". The same artist in the web app: the
   same albums in the same order. Tap one: the album you don't have's page. With the largest text size (Settings >
-  Accessibility > Display & Text Size > Larger Text), open another artist's page: Albums doesn't move down as
+  Accessibility > Display & Text Size > Larger Text), open another artist's page: the box doesn't move down as
   the line under their name comes in.
 - **145 An artist you have, once.** Type an artist you have ("portishead"): Artists shows yours once, with
   its albums in your library - never a second row for them from MusicBrainz - and other artists of that name
   below it. Type "dummy portishead": no artists you don't have.
-- **146 Studio only.** On that page turn **Studio Only** off: their live albums and compilations join the list
+- **146 Studio only.** On that page tap **Everything**: their live albums and compilations join the list
   ("2008 · Live album · not in your library"), the list on screen until they're in. Go back and open the page
   again: Studio only as you left it, and the albums there at once. An artist with only live albums, Studio only
   on: "No studio albums found - turn off Studio only to see them all."
 - **147 Their albums you have.** On an album you don't have's page whose artist isn't in your library, tap the
-  artist: their page. On a MusicBrainz artist's page, an album you have is ticked, "in your library" (with "2
-  pressings" if you have two); tap it: the row spins, then your album's page.
+  artist: their page. On it, an album you have says "in your library" (with "2
+  pressings" if you have two) and has the arrow, not **Get**; tap it: the row spins, then your album's page.
 - **148 A song you don't have.** Type a song you don't have with its artist ("teardrop massive attack"): Songs
   lists it after yours, "Massive Attack · Mezzanine". Tap it: the albums it's on open under it, the studio
   album first ("Album · 1998"), compilations and live albums behind **On 4 Compilations and Live Albums**;
@@ -6596,14 +6596,14 @@ artist you don't have's page (still app 0.10). Compare with the web app's Search
   doesn't list): under the song, that album says "in your library"; tap it: the row spins, then your album's
   page. Tap it and switch to the Library tab before it opens: nothing opens there, nor back in Search.
 - **153 Offline.** With a list drawn, Airplane Mode on: the artists and songs you don't have leave it, yours
-  stay; off: they're back. On a MusicBrainz artist's page, Airplane Mode on: "Their albums show once deadwax
-  is back." where the albums were, and no Studio only; off: their albums again.
-- **154 Left before it opens.** On a MusicBrainz artist's page tap an album you have (it spins) and, before
+  stay; off: they're back. On the page of an artist you don't have, Airplane Mode on: "Their albums show once deadwax
+  is back." under their name, and nothing else; off: the page again.
+- **154 Left before it opens.** On the page of an artist you don't have tap an album you have (it spins) and, before
   it opens, switch tab or open Now Playing: nothing opens over what you went to, nor when you come back.
 - **155 VoiceOver.** A song you don't have reads its title and line, then "Shows the albums it's on."; open,
   "Hides the albums it's on."; its fold, "Shows them.". On the album opened from it, the song's track reads
   "…, the song you searched for". On an artist's page, a row reads its title and line ("Mezzanine, 1998 ·
-  not in your library"), and Studio only says whether it's on.
+  not in your library"), and Studio Only and Everything say which is chosen.
 
 ### Search's checks, slice 4 (156-165)
 

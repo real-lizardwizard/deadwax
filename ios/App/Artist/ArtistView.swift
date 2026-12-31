@@ -449,6 +449,8 @@ struct ArtistView<Desk: View>: View {
     /// The artist asked again (Try again, deadwax back) - and the albums whose songs didn't come, and their albums on
     /// MusicBrainz after a failure.
     private func reload() {
+        // (31 Dec, the review) a page opened out of reach never had the library's word on whose their albums are: no Get
+        if !onDesk, search.ownedIndex == nil { search.refreshOwned() }
         let key = taskKey
         Task {
             await model.load(key: key, client: server.client, online: reachability.online, artists: artists,
@@ -877,10 +879,14 @@ struct ArtistView<Desk: View>: View {
     /// What the search goes by: who they are on MusicBrainz, their id in the library, their name - settled once their
     /// answer (or its failure) is in hand, or deadwax is out of reach.
     private var findContext: ArtistFindModel.Context {
-        ArtistFindModel.Context(mbid: mbid, libraryId: route.musicBrainz == nil ? route.id : nil, name: model.name,
-                                online: reachability.online,
-                                navidromeOk: search.navidromeAway == nil,
-                                settled: model.answered || model.failure != nil || !reachability.online)
+        // (31 Dec, the review) for one you don't have, on the phone: found in the library since the page was decided (it
+        // answered late, or they became yours), so their songs of yours are looked through, as their old page did
+        let found = onDesk || route.musicBrainz == nil ? nil : SearchAlbums.libraryArtist(
+            artists.list ?? [], mbid: route.musicBrainz, index: search.ownedIndex, name: model.name)
+        return ArtistFindModel.Context(mbid: mbid, libraryId: route.musicBrainz == nil ? route.id : found?.id,
+                                       name: model.name, online: reachability.online,
+                                       navidromeOk: search.navidromeAway == nil,
+                                       settled: model.answered || model.failure != nil || !reachability.online)
     }
 
     /// The box, 16 from the page's edges - and, words in it for an artist deadwax can't tie to MusicBrainz, that only

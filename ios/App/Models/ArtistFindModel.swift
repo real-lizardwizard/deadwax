@@ -336,15 +336,8 @@ final class ArtistFindModel {
         return read
     }
 
-    /// The library's artist's rows found for the words, laid out after what was drawn for them.
+    /// The page's rows found for the words, laid out after what was drawn for them.
     func found(_ rows: [ArtistJoin.Row]) -> [ArtistJoin.Row] {
-        let found = ArtistFind.found(rows, words: words, before: foundLaid)
-        lay(found.laid)
-        return found.rows
-    }
-
-    /// A MusicBrainz artist's rows found for the words, the same way.
-    func found(_ rows: [MBArtistPage.Row]) -> [MBArtistPage.Row] {
         let found = ArtistFind.found(rows, words: words, before: foundLaid)
         lay(found.laid)
         return found.rows

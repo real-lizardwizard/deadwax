@@ -48026,5 +48026,12 @@ to ask for by ruling Q4-2. App Design's rulings AP-1 to AP-10, deadwax-plans/pho
 - **What their old page had and this one hasn't**: the box while deadwax can't be reached (the page is its top and one line, as any artist's with nothing in hand; a search already typed
   keeps its box), the picture at 200 over a centred name, and two lines held under it.
 
+**After review** (one, read only: no ruling broken): two narrow gaps, both mended for the phone alone, the Mac's page being as it was (AP-9), where both stand.
+
+- A page opened out of reach with `/library/owned` never asked (a name in Credits, on a cold start away from deadwax) filled in with no word of whose its albums are, and so no **Get**, until
+  a pull: `reload`, run as deadwax comes back, asks for it when it isn't in hand. Your own artists' pages on the phone had the same gap.
+- The page's search no longer looked through your songs for an artist the library turns out to have (its answer past the 1.5 s, or they became yours with the page open): their old page did,
+  by `SearchAlbums.libraryArtist`, and this one does again. Core's `ArtistFind.found` for MusicBrainz's rows is left with its tests alone (nothing in Core changes here).
+
 **NOT verified**: not seen on a phone (docs/ios.md, checks 1655-1661; 1185 and 1624 asked whether the page was as it had been, and are done with). Least sure: how much of the first
 screen About's held room and Top Songs take before any album shows, on the smallest phone.
