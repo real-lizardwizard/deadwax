@@ -34,6 +34,7 @@ from starlette.background import BackgroundTask
 from src import auth, index_keep, library_ledger, lyrics, native_key, player_cache
 from src import album_files as file_rules
 from src import play_queue as queue_rules
+from src import queue_changes
 from src import playlists as playlist_rules
 from src.api.json_etag import answer_packed, json_with_etag, pack
 from src.api.picture_body import read_picture
@@ -1915,6 +1916,8 @@ async def save_queue(saving: QueueSave, request: Request, user: str = Depends(cu
         except Exception as e:
             logger.error(f"couldn't keep {user}'s play queue in the database ({e})")
             raise HTTPException(status_code=503, detail=queue_rules.NO_RECORD)
+        #? (3.0.30) their other devices, open and paused, are told to ask again - see routes/queue_changes.py
+        queue_changes.publish(user, rev, saving.device)
     return _no_store({"rev": rev, "ids_rev": ids_rev})
 
 
@@ -1956,4 +1959,5 @@ async def save_queue_at(at: QueueAt, request: Request, user: str = Depends(curre
     if moved is None:
         raise HTTPException(status_code=409, detail=queue_rules.QUEUE_CHANGED)
     rev, ids_rev = moved
+    queue_changes.publish(user, rev, at.device)
     return _no_store({"rev": rev, "ids_rev": ids_rev})

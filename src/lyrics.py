@@ -48,6 +48,7 @@ from pathlib import Path
 from src.logger import logger
 from src.matching import AUDIO_EXTENSIONS, file_extension
 from src.organizer import LINK_REFUSED, is_within
+from src.whole_file import write_whole
 
 LYRICS_EXTENSION = ".lrc"
 
@@ -655,7 +656,7 @@ def execute_lyrics(
             continue
 
         try:
-            target.write_text(text, encoding="utf-8")
+            write_whole(target, text.encode("utf-8"))
             written.append(target.name)
         except OSError as e:
             logger.error(f"could not write {target}: {e}")

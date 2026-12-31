@@ -184,7 +184,7 @@ beat compose, so a wrong one could lock everyone out with no way back from the p
            proxy_http_version 1.1;
            proxy_set_header Host $http_host;        # the address you opened, port and all - no TRUSTED_ORIGINS needed
            proxy_set_header X-Forwarded-Proto $scheme;   # so the session cookie is marked Secure
-           proxy_buffering off;                     # the Event log's live lines and the audio arrive as they're sent
+           proxy_buffering off;                     # the Event log's live lines, a queue saved elsewhere and the audio arrive as they're sent
            proxy_read_timeout 1h;                   # an open Log, a long apply, a paused song
            client_max_body_size 25m;                # a picture of your own as an album's cover - nginx takes 1 MB unless told
        }

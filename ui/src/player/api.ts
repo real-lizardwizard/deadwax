@@ -304,6 +304,11 @@ export function resumeQueue(signal?: AbortSignal): Promise<QueueAnswer<Song>> {
   return get<QueueAnswer<Song>>('/navidrome/queue', signal)
 }
 
+/** (3.0.30) The stream that says when your play queue was saved - an EventSource's address (lib/liveQueue.ts). */
+export function queueChangesUrl(): string {
+  return url('/me/queue/changes')
+}
+
 /** A full save; `keepalive` as the page goes away (a body of at most lib/resume.ts BEACON_MAX). */
 export function saveQueue(body: QueueSave, keepalive = false): Promise<SavedQueue> {
   return post<SavedQueue>('/navidrome/queue', body, undefined, keepalive)

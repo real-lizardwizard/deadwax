@@ -304,7 +304,8 @@ def failing_write(monkeypatch):
     real = Path.write_bytes
 
     def write_bytes(self, data):
-        if self.name.startswith("cover."):
+        #? (3.0.28) a cover is written under a temporary name first (src/whole_file.py), so that is the write
+        if self.suffix == ".part":
             raise OSError(28, "No space left on device")
         return real(self, data)
 

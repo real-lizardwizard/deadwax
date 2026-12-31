@@ -2178,7 +2178,21 @@ console.log('\nServer settings and the log in the app, on a desktop (2.0.0-playe
   check('no playback action from either page', [actionsIn(settings), actionsIn(log)], [[], []])
   //? a held stream is one of the six connections a browser allows the host - the player's audio uses them too
   const opening = files.filter((file) => /\bnew EventSource\b/.test(code(read(file))))
-  check('the log is the one file in the app that opens a stream', opening, ['app/EventLog.tsx'])
+  check('the log and live pick-up (3.0.30) are the two files in the app that open a stream', opening, ['app/EventLog.tsx', 'app/useResume.ts'])
+  {
+    //? live pick-up's is held only while a poke could change anything - never while playing, when the audio wants
+    //? the connections: one `new EventSource`, in listen(), after listensLive() said so and closed when it says no
+    const resume = code(read('app/useResume.ts'))
+    const rule = code(read('lib/liveQueue.ts'))
+    check('...live pick-up\'s: made in one place, armed only by listen() after listensLive() - which says no while playing, hidden, or logins off - asked again there before it is made, and closed at once when it says no',
+      [(resume.match(/new EventSource\(/g) ?? []).length,
+        /function listen\(\) \{\s*const state = listening\(\)\s*if \(!listensLive\(state\)\) \{[\s\S]*?stream\?\.close\(\)\s*stream = null[\s\S]*?return\s*\}\s*if \(stream \|\| openWait !== undefined \|\| retryWait !== undefined\) return\s*openWait = setTimeout\(openStream, LIVE_SETTLE_MS\)\s*\}/.test(resume),
+        /function openStream\(\) \{\s*openWait = undefined\s*if \(stream \|\| !listensLive\(listening\(\)\)\) return\s*const made = new EventSource\(queueChangesUrl\(\)\)/.test(resume),
+        (resume.match(/\bopenStream\b/g) ?? []).length,
+        /return state\.canStream && state\.ready && !state\.playing && state\.visible && state\.shared !== true && !state\.off &&\s*!state\.signedOut/.test(rule),
+        /clearTimeout\(openWait\)\s*clearTimeout\(retryWait\)\s*openWait = undefined\s*retryWait = undefined\s*stream\?\.close\(\)\s*stream = null\s*\}\s*\},\s*\}\s*\}/.test(resume)],
+      [1, true, true, 2, true, true])
+  }
   check('...in an effect that opens nothing unless the page is what shows, keyed on exactly that, and closes it as that stops',
     //? (2.0.0-player.47: an admin's, on either frame)
     //? (2.0.0-player.61: Settings and the log's, `allowed`)

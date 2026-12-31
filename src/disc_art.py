@@ -37,6 +37,7 @@ from pathlib import Path
 from src.logger import logger
 from src.matching import AUDIO_EXTENSIONS, file_extension
 from src.organizer import LINK_REFUSED, is_within
+from src.whole_file import write_whole
 
 DISC_ART_STEM = "disc"
 
@@ -267,7 +268,7 @@ def save_disc_art(album_path: str, library_root: str, files: list[tuple[str, byt
             continue
 
         try:
-            target.write_bytes(data)
+            write_whole(target, data)
             written.append(name)
         except OSError as e:
             logger.error(f"could not write {target}: {e}")

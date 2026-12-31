@@ -33,6 +33,7 @@ from src.config import COVER_ART_SIZES
 from src.library import COVER_BASENAMES, IMAGE_EXTENSIONS, find_cover_file
 from src.matching import AUDIO_EXTENSIONS, file_extension, match_tracks_to_files
 from src.tagkeys import easy_file
+from src.whole_file import write_whole
 from src.api.coverart_endpoint import DEFAULT_SIZE, extension_for
 from src.organizer import (LINK_REFUSED, build_album_dirname, country_in_folder, filed_artist, is_within,
                            read_album_mbid, sanitize_filename, tag_values, write_tags)
@@ -414,7 +415,7 @@ def save_cover_art(album_path: str, library_root: str, art: tuple[bytes, str], p
         return {"written": None, "removed": None, "problem": f"{name} {LINK_REFUSED}", "problems": []}
 
     try:
-        (directory / name).write_bytes(art[0])
+        write_whole(directory / name, art[0])
     except OSError as e:
         logger.error(f"could not write cover art into {directory}: {e}")
         #? and nothing removed: the old cover goes only once the new one is on disk
@@ -1010,7 +1011,7 @@ def execute_retag(
             try:
                 #? same-named art is overwritten; a cover under another name is the plan's `removes`, deleted
                 #? below once this has worked (cover removal, 27 Nov)
-                (source / name).write_bytes(art[0])
+                write_whole(source / name, art[0])
             except OSError as e:
                 logger.error(f"could not write cover art into {source}: {e}")
                 results["problems"].append(f"tags were written but the cover art could not be saved: {e}")

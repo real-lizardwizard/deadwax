@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'preact/hooks'
 
 import { ApiError, currentSession } from '../api/http'
 import { latestOnly } from '../lib/latest'
+import { LIVE_RETRY_MS, LIVE_SETTLE_MS, listensLive, type Listening, pokeAsks, retryAfter } from '../lib/liveQueue'
 import { current } from '../lib/playQueue'
 import {
   BEACON_MAX, DEADWAX_CLIENT, RESUME_AT_WAIT_MS, RESUME_FOCUS_GRACE_MS, RESUME_FULL_WAIT_MS, RESUME_RECHECK_MS, changedSince,
@@ -9,7 +10,9 @@ import {
   type SaveTrigger,
 } from '../lib/resume'
 import type { UpNextQueue } from '../lib/upNext'
-import { album, playedAlbum, rememberAdded, resumeQueue, saveQueue, saveQueueAt, type SavedQueue, type Song } from '../player/api'
+import {
+  album, playedAlbum, queueChangesUrl, rememberAdded, resumeQueue, saveQueue, saveQueueAt, type SavedQueue, type Song,
+} from '../player/api'
 import { continuing } from '../player/historyOutbox'
 import type { Player } from '../player/usePlayer'
 import { readPlayerDevice, readPlayerNormalization } from '../state/persisted'
@@ -110,6 +113,14 @@ export function createResume(): Resume {
   let focusWait: ReturnType<typeof setTimeout> | undefined
   const asks = latestOnly()
   const albums = latestOnly()
+  //? (3.0.30) live pick-up: the stream that says another device saved the queue, held only while a poke could
+  //? change anything (lib/liveQueue.ts listensLive) - and whether deadwax refused it, until there is reason to ask again
+  let stream: EventSource | null = null
+  //? the wait before it is asked for (LIVE_SETTLE_MS); answers in a row that weren't the stream, and the wait before
+  //? it is asked for again
+  let openWait: ReturnType<typeof setTimeout> | undefined
+  let refusals = 0
+  let retryWait: ReturnType<typeof setTimeout> | undefined
 
   const later = (work: () => void) => {
     void Promise.resolve().then(work)
@@ -146,6 +157,7 @@ export function createResume(): Resume {
   function answered(baseline: SaveBaseline, answer: SavedQueue | null, sentAt: number, full: boolean) {
     if (answer && answer.rev === null) {
       off = true
+      listen()
       return
     }
     clock.saved = baseline
@@ -160,6 +172,7 @@ export function createResume(): Resume {
   function refused(error: unknown, position: boolean) {
     if (error instanceof ApiError && error.status === 401) {
       signedOutUnder = currentSession()
+      listen()
       return
     }
     //? (a position save) the ids changed elsewhere, or aren't the ones kept: saved in full, now
@@ -276,6 +289,7 @@ export function createResume(): Resume {
     resumeQueue(request.signal).then((answer) => {
       if (!request.current()) return
       shared = answer.shared
+      listen()
       //? a tap since wins: the queue has changed, or music plays
       if (queue !== asked || playing) return
       take(answer, why)
@@ -295,6 +309,76 @@ export function createResume(): Resume {
     //? logins off: a paused player never takes somebody else's queue - nothing to ask for
     if (current(queue) && !untouched && shared === true) return
     ask('front')
+  }
+
+  /**
+   * (3.0.30) The stream asked for, or closed, as listensLive() says - called at every change of what it reads.
+   * Closed at once; asked for only once the page has wanted it for LIVE_SETTLE_MS.
+   *
+   * A save heard of that wasn't this page's own is front() at once, its 15 s spacing aside: every rule about what is
+   * taken is front()'s and take()'s, as on coming back to the front. And each time the stream OPENS, one ordinary
+   * front() under its spacing - a save may have gone by while nothing listened (the settle, a dropped connection).
+   */
+  function listen() {
+    const state = listening()
+    if (!listensLive(state)) {
+      clearTimeout(openWait)
+      openWait = undefined
+      clearTimeout(retryWait)
+      retryWait = undefined
+      refusals = 0
+      stream?.close()
+      stream = null
+      //? signed out, and nothing else in the way: looked at again now and then - signing in again is nothing this
+      //? hook hears of. A timer alone; nothing is asked of deadwax until there is another session
+      if (state.signedOut && listensLive({ ...state, signedOut: false })) retryWait = setTimeout(again, LIVE_RETRY_MS)
+      return
+    }
+    if (stream || openWait !== undefined || retryWait !== undefined) return
+    openWait = setTimeout(openStream, LIVE_SETTLE_MS)
+  }
+
+  function listening(): Listening {
+    return {
+      canStream: typeof EventSource !== 'undefined' && typeof document !== 'undefined',
+      ready: player !== null && queue !== null,
+      playing,
+      visible: typeof document !== 'undefined' && document.visibilityState !== 'hidden',
+      shared,
+      off,
+      signedOut: signedOutUnder !== null && currentSession() === signedOutUnder,
+    }
+  }
+
+  function again() {
+    retryWait = undefined
+    listen()
+  }
+
+  function openStream() {
+    openWait = undefined
+    if (stream || !listensLive(listening())) return
+    const made = new EventSource(queueChangesUrl())
+    made.addEventListener('changed', (event) => {
+      if (stream !== made || !pokeAsks((event as MessageEvent).data, device, lastRev, flying)) return
+      askedAt = -Infinity
+      front()
+    })
+    made.onopen = () => {
+      if (stream !== made) return
+      refusals = 0
+      front()
+    }
+    made.onerror = () => {
+      //? after a network error EventSource tries again by itself. An answer that isn't the stream (a 401, a 429, a
+      //? proxy's 502 while deadwax restarts) closes it for good: asked for again later, each wait twice the last
+      if (stream !== made || made.readyState !== EventSource.CLOSED) return
+      stream = null
+      refusals += 1
+      clearTimeout(retryWait)
+      retryWait = setTimeout(again, retryAfter(refusals))
+    }
+    stream = made
   }
 
   function onPosition(seconds: number) {
@@ -324,11 +408,13 @@ export function createResume(): Resume {
       }
       if (playing && !wasPlaying) clock.countFrom = Date.now()
       if (!playing && wasPlaying) later(() => consider('pause'))
+      if (playing !== wasPlaying) later(listen)
     },
     mount() {
       const visibility = () => {
         if (document.visibilityState === 'hidden') consider('hidden')
         else front()
+        listen()
       }
       const leaving = () => consider('hidden')
       //? the click that focused the window lands before anything is asked - see RESUME_FOCUS_GRACE_MS
@@ -342,6 +428,7 @@ export function createResume(): Resume {
       globalThis.addEventListener('pagehide', leaving)
       const unsubscribe = player ? player.onPosition(onPosition) : () => {}
       if (queue && !current(queue)) ask('open')
+      listen()
       return () => {
         document.removeEventListener('visibilitychange', visibility)
         globalThis.removeEventListener('pageshow', front)
@@ -353,6 +440,12 @@ export function createResume(): Resume {
         clearTimeout(focusWait)
         asks.supersede()
         albums.supersede()
+        clearTimeout(openWait)
+        clearTimeout(retryWait)
+        openWait = undefined
+        retryWait = undefined
+        stream?.close()
+        stream = null
       }
     },
   }

@@ -54,6 +54,15 @@
  *    1 2 3 x; Repeat All drawing every song moved down), the reader before 2.1.18 the plain list; played past the
  *    reach, left out. And at every step of the 1,000 runs, History's first row tapped and Previous: each one saved by
  *    its position alone reads back from this step's snapshot as a full save of it would.
+ *  - (3.0.30) live pick-up: lib/liveQueue.ts (when a page listens, which pokes it asks after, the waits) and the
+ *    hook's stream against a faked EventSource - one stream, asked for only once the page has been paused, in sight
+ *    and not told the queue is everyone's for 2 s (so a song's end opens none); another device's poke, or another
+ *    window of this browser's, asks at once (the 15 s aside) and the queue is taken by the rules coming back to the
+ *    front has; this page's own save asks nothing, before its answer or after; a change here not yet saved is saved,
+ *    never replaced; a queue taken is never saved back (two paused devices can't take turns); closed at once while
+ *    playing or hidden; one ask each time the stream opens; a drop left to EventSource; a refusal (a 401, a 429, a
+ *    502) asked again after 30 s, 60 s... and from 30 s again once one opened; no stream with logins off; one before
+ *    deadwax has answered; closed at once by a 401 and back by itself after another sign-in.
  *  - (review) a window's focus asked only after its grace, so the click that focused it lands first; the notice not
  *    said again for the same pick-up followed; keepalive by bytes, and by the bytes of every keepalive out; a Repeat
  *    One record under Repeat off saved in full; the 30 s from playing starting; a 422 then a full save; a scrubbed
@@ -112,6 +121,7 @@ exports.shuffleStart = () => new Promise(() => {})
 exports.resumeQueue = (signal) => W().ask('get', null, signal)
 exports.saveQueue = (body, keepalive) => W().ask('full', body, null, { keepalive: !!keepalive })
 exports.saveQueueAt = (body, beacon) => (beacon ? (W().beacons.push(body), Promise.resolve(null)) : W().ask('at', body))
+exports.queueChangesUrl = () => '/deadwax/me/queue/changes'
 exports.album = (id, signal) => W().ask('album', id, signal)
 exports.rememberAdded = (albums) => W().remembered.push(...albums.map((a) => a.id))
 exports.playedAlbum = (id) => (W().remembered.includes(id) ? { id } : null)
@@ -165,6 +175,24 @@ define('document', doc)
 globalThis.addEventListener = on('window').addEventListener
 globalThis.removeEventListener = on('window').removeEventListener
 const fire = (where, name) => { for (const fn of [...(listeners[where].get(name) ?? [])]) fn({ type: name }) }
+//? (3.0.30) live pick-up's stream: each EventSource the page made, kept - opened, poked, dropped and refused by the check
+const streams = []
+class FakeSource {
+  static CONNECTING = 0
+  static OPEN = 1
+  static CLOSED = 2
+  constructor(address) { this.address = address; this.readyState = 0; this.heard = new Map(); this.onopen = null; this.onerror = null; streams.push(this) }
+  addEventListener(name, fn) { this.heard.set(name, fn) }
+  close() { this.readyState = 2; this.closedByPage = true }
+  //? the check's side: deadwax answering, a save's poke, the connection dropping (EventSource tries again by itself),
+  //? and an answer that isn't a stream - a 401, a 429 - which closes it for good
+  opens() { this.readyState = 1; this.onopen?.({ type: 'open' }) }
+  poke(data) { this.heard.get('changed')?.({ type: 'changed', data: typeof data === 'string' ? data : JSON.stringify(data) }) }
+  drops() { this.readyState = 0; this.onerror?.({ type: 'error' }) }
+  refused() { this.readyState = 2; this.onerror?.({ type: 'error' }) }
+}
+define('EventSource', FakeSource)
+const live = () => streams.filter((s) => !s.closedByPage && s.readyState !== 2)
 define('navigator', { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1', maxTouchPoints: 5 })
 
 const R = require(path.join(OUT, 'lib/resume.js'))
@@ -931,6 +959,8 @@ function fakePlayer() {
 /** A page with the hook, drawn: `draw()` after each change of the player, as App re-renders. */
 async function page({ answer = null, playing = false } = {}) {
   W.said.length = 0; W.remembered.length = 0; W.beacons.length = 0; W.asks.length = 0; W.auto = null
+  for (const s of streams) s.closedByPage = true
+  streams.length = 0
   doc.visibilityState = 'visible'
   const player = fakePlayer()
   player.playing = playing
@@ -1309,6 +1339,242 @@ async function play(p, ms, from = p.player.at) {
     await run(10)
     await focus()
     check('changes not yet saved, back to the front: saved at once, nothing asked', [asked('full').length - fulls, asked('get').length], [1, 1])
+    p.render.unmount()
+  }
+
+  console.log('\nthe hook: live pick-up - told when the queue is saved elsewhere (3.0.30)')
+  const L = require(path.join(OUT, 'lib/liveQueue.js'))
+  //? this page's saves, position or full, as they went out
+  const saves = () => W.asks.filter((entry) => entry.kind === 'at' || entry.kind === 'full')
+  {
+    const all = { canStream: true, ready: true, playing: false, visible: true, shared: false, off: false, signedOut: false }
+    check('listensLive: paused, in sight, the queue not everyone\'s - and not one of them missing; before deadwax has said whose it is, it listens',
+      [L.listensLive(all), L.listensLive({ ...all, shared: null }), ...[{ canStream: false }, { ready: false }, { playing: true }, { visible: false }, { shared: true }, { off: true }, { signedOut: true }]
+        .map((change) => L.listensLive({ ...all, ...change }))],
+      [true, true, false, false, false, false, false, false, false])
+    const mine = 'phone-device-1'
+    check('pokeAsks: another device\'s save always; this device\'s only when it isn\'t this page\'s own (a save out, or the rev it last saved or took); what doesn\'t read is asked after',
+      [L.pokeAsks('{"rev":4,"device":"desk-device-2"}', mine, 4, 1), L.pokeAsks('{"rev":4,"device":"phone-device-1"}', mine, 4, 0), L.pokeAsks('{"rev":5,"device":"phone-device-1"}', mine, 4, 1),
+        L.pokeAsks('{"rev":5,"device":"phone-device-1"}', mine, 4, 0), L.pokeAsks('{"rev":5,"device":"phone-device-1"}', mine, null, 0),
+        L.pokeAsks('{"rev":4}', mine, 4, 0), L.pokeAsks('not json', mine, 4, 0), L.pokeAsks('null', mine, 4, 0), L.pokeAsks(undefined, mine, 4, 0)],
+      [true, false, false, true, true, true, true, true, true])
+    check('retryAfter: 30 s, then twice the last, 10 minutes at most',
+      [L.retryAfter(1), L.retryAfter(2), L.retryAfter(3), L.retryAfter(5), L.retryAfter(6), L.retryAfter(400), L.retryAfter(0)],
+      [30_000, 60_000, 120_000, 480_000, 600_000, 600_000, 30_000])
+  }
+  {
+    //? open, paused, logins on: the queue put back (rev 5, from the Mac), and the stream held
+    const p = await page({ answer: answerOf(['1', '2', '3'], 1, 95, { kept: keptOf(['1', '2', '3'], 1, 95) }) })
+    p.draw()
+    check('not asked for until the page has wanted it for 2 s', streams.length, 0)
+    await run(L.LIVE_SETTLE_MS)
+    check('...then one stream, at the route\'s address', [streams.length, streams[0]?.address, live().length], [1, '/deadwax/me/queue/changes', 1])
+    streams[0].opens()
+    await run(10)
+    check('...its opening, 2 s after deadwax was asked: nothing asked again', asked('get').length, 1)
+    await run(3_000)
+    streams[0].poke({ rev: 5, device: 'phone-device-1' })
+    await run(10)
+    check('this page\'s own (its device, the rev it holds): nothing asked', asked('get').length, 1)
+    //? one browser is one device: another window of it saves under the same id
+    streams[0].poke({ rev: 6, device: 'phone-device-1' })
+    await run(10)
+    check('another window of this browser saved (its device, a rev this page never saw): deadwax asked at once, the 15 s aside', asked('get').length, 2)
+    answerAsk(asked('get')[1], answerOf(['1', '2', '3'], 2, 12, { kept: keptOf(['1', '2', '3'], 2, 12, { rev: 6, device: 'phone-device-1' }) }))
+    await run(10)
+    check('...and taken, by the rules coming back to the front has (this page untouched)', p.player.restored.slice(-1), [{ ids: ['1', '2', '3'], index: 2, position: 12 }])
+    p.draw()
+    await run(1_000)
+    streams[0].poke({ rev: 9, device: 'desk-device-2' })
+    await run(10)
+    check('another device\'s save: asked at once', asked('get').length, 3)
+    answerAsk(asked('get')[2], answerOf(['4', '5'], 1, 30, { kept: keptOf(['4', '5'], 1, 30, { rev: 9 }) }))
+    await run(10)
+    p.draw()
+    check('...its queue taken, paused at its second', p.player.restored.slice(-1), [{ ids: ['4', '5'], index: 1, position: 30 }])
+    //? what would make two paused devices save back and forth: a queue taken must not be saved
+    await run(120_000)
+    check('...a queue taken is not saved back - no full save, no position save, 2 minutes on', [saves().length, W.beacons.length], [0, 0])
+    check('...one stream throughout', [streams.length, live().length], [1, 1])
+    streams[0].poke('not json')
+    await run(10)
+    check('a poke that doesn\'t read: asked (all it costs)', asked('get').length, 4)
+    answerAsk(asked('get')[3], answerOf(['4', '5'], 1, 30, { kept: keptOf(['4', '5'], 1, 30, { rev: 9 }) }))
+    await run(10)
+    check('...the same answer: nothing put back twice', p.player.restored.length, 3)
+
+    //? playing: a playing device keeps its own queue, so nothing is listened for
+    p.player.playing = true
+    p.draw()
+    await run(10)
+    check('playing: the stream closed at once', [streams.length, live().length, streams[0].closedByPage], [1, 0, true])
+    streams[0].poke({ rev: 12, device: 'desk-device-2' })
+    await run(10)
+    check('...and a poke that still arrives asks nothing', asked('get').length, 4)
+    //? a song's end on the one-element player: "paused" for a moment (the pause before `ended`), then the next song
+    await run(20_000)
+    p.player.playing = false
+    p.draw()
+    await run(500)
+    p.player.playing = true
+    p.draw()
+    await run(5_000)
+    check('a song\'s end - paused for half a second, then the next song: no stream asked for', streams.length, 1)
+    p.player.playing = false
+    p.draw()
+    await run(10)
+    check('paused: not at once', streams.length, 1)
+    await run(L.LIVE_SETTLE_MS)
+    check('...2 s on: a new stream', [streams.length, live().length], [2, 1])
+    for (const entry of saves().filter((save) => !save.done)) ok(entry, 10, 4)
+    streams[1].opens()
+    await run(10)
+    check('...and as it opens, one ask for what went by while nothing listened', asked('get').length, 5)
+    answerAsk(asked('get')[4], answerOf(['4', '5'], 1, 30, { kept: keptOf(['4', '5'], 1, 30, { rev: 9 }) }))
+    await run(10)
+
+    //? out of sight: closed; back: asked for again
+    doc.visibilityState = 'hidden'
+    fire('document', 'visibilitychange')
+    await run(10)
+    check('the page hidden: the stream closed', live().length, 0)
+    doc.visibilityState = 'visible'
+    fire('document', 'visibilitychange')
+    await run(L.LIVE_SETTLE_MS + 10)
+    check('...shown again: a new stream', [streams.length, live().length], [3, 1])
+    streams[2].opens()
+    for (const entry of open('get')) answerAsk(entry, answerOf(['4', '5'], 1, 30, { kept: keptOf(['4', '5'], 1, 30, { rev: 9 }) }))
+    for (const entry of saves().filter((save) => !save.done)) ok(entry, 10, 4)
+    await run(10)
+
+    //? the connection dropped: EventSource tries again by itself, and a save may have gone by meanwhile
+    const before = asked('get').length
+    await run(20_000)
+    streams[2].drops()
+    await run(3_000)
+    check('the stream dropped: left to EventSource, nothing asked, no second stream', [asked('get').length - before, streams.length, live().length], [0, 3, 1])
+    streams[2].opens()
+    await run(10)
+    check('...open again: asked once, for what went by unheard', asked('get').length - before, 1)
+    answerAsk(asked('get').slice(-1)[0], answerOf(['4', '5'], 1, 30, { kept: keptOf(['4', '5'], 1, 30, { rev: 9 }) }))
+    await run(10)
+    streams[2].drops()
+    streams[2].opens()
+    await run(10)
+    check('...and again inside 15 s: not asked twice', asked('get').length - before, 1)
+
+    //? an answer that isn't the stream (a 401, too many streams, a proxy's 502 as deadwax restarts): closed for good
+    //? by the browser - asked for again later, each wait twice the last, never hammered
+    streams[2].refused()
+    await run(10)
+    p.draw()
+    check('deadwax refused the stream: none asked for at once', [streams.length, live().length], [3, 0])
+    await run(L.LIVE_RETRY_MS - 1_000)
+    check('...nor within 30 s', streams.length, 3)
+    await run(1_000 + L.LIVE_SETTLE_MS)
+    check('...then once more', [streams.length, live().length], [4, 1])
+    streams[3].refused()
+    await run(L.LIVE_RETRY_MS + L.LIVE_SETTLE_MS + 10)
+    check('...refused again: not after another 30 s', streams.length, 4)
+    await run(L.LIVE_RETRY_MS)
+    check('...but after 60', [streams.length, live().length], [5, 1])
+    streams[4].opens()
+    await run(10)
+    for (const entry of open('get')) answerAsk(entry, answerOf(['4', '5'], 1, 30, { kept: keptOf(['4', '5'], 1, 30, { rev: 9 }) }))
+    streams[4].refused()
+    await run(L.LIVE_RETRY_MS + L.LIVE_SETTLE_MS + 10)
+    check('...one that opened starts the waits over: 30 s again', [streams.length, live().length], [6, 1])
+    p.render.unmount()
+    check('the app unmounted: the stream closed', live().length, 0)
+    await run(700_000)
+    check('...and nothing asks for another', streams.length, 6)
+  }
+  {
+    //? played here, then paused: this page's own saves, a change not yet saved, and only then another device's queue
+    const p = await page({ answer: answerOf(['1', '2'], 0, 10, { kept: keptOf(['1', '2'], 0, 10) }) })
+    p.draw()
+    W.asks.length = 0
+    p.player.playing = true
+    p.draw()
+    await play(p, 2_250)
+    p.player.playing = false
+    p.draw()
+    await run(L.LIVE_SETTLE_MS + 10)
+    check('paused here after playing: its position saved, the save still out, and the stream asked for', [saves().length, saves().filter((save) => !save.done).length, live().length], [1, 1, 1])
+    streams[0].opens()
+    await run(10)
+    streams[0].poke({ rev: 6, device: 'phone-device-1' })
+    await run(10)
+    ok(saves()[0], 6, 4)
+    await run(10)
+    streams[0].poke({ rev: 6, device: 'phone-device-1' })
+    await run(10)
+    check('this page\'s own save - its poke before its answer, and after: neither asked after', asked('get').length, 0)
+    //? Next, paused: a change of this page's not saved yet (its wait a second long) - and a poke inside that second
+    p.player.queue = { ...p.player.queue, index: 1 }
+    p.draw()
+    streams[0].poke({ rev: 7, device: 'desk-device-2' })
+    await run(10)
+    check('another device saved while this page holds a change not yet saved: the change saved, nothing asked, nothing replaced',
+      [saves().length, asked('get').length, p.player.restored.length, p.player.queue.index], [2, 0, 1, 1])
+    ok(saves()[1], 8, 4)
+    await run(10)
+    streams[0].poke({ rev: 9, device: 'desk-device-2' })
+    await run(10)
+    check('...its next save: asked', asked('get').length, 1)
+    answerAsk(asked('get')[0], answerOf(['7', '8'], 0, 40, { kept: keptOf(['7', '8'], 0, 40, { rev: 9 }) }))
+    await run(10)
+    p.draw()
+    check('...and newer than this page\'s own: taken, paused', p.player.restored.slice(-1), [{ ids: ['7', '8'], index: 0, position: 40 }])
+    await run(120_000)
+    check('...and not saved back', saves().length, 2)
+    p.render.unmount()
+  }
+  {
+    //? logins off: one queue for everyone - a paused player never takes somebody else's, so there is nothing to hear
+    const p = await page({ answer: answerOf(['1', '2'], 0, 10, { shared: true, kept: keptOf(['1', '2'], 0, 10) }) })
+    p.draw()
+    await run(60_000)
+    p.player.playing = true
+    p.draw()
+    await run(10)
+    p.player.playing = false
+    p.draw()
+    await run(10_000)
+    check('logins off: no stream, ever', streams.length, 0)
+    p.render.unmount()
+  }
+  {
+    //? deadwax's answer on opening still out, or failed: nothing says whose queue it is. The page listens - with
+    //? logins off the stream says nothing - where waiting to be told could wait for ever
+    const p = await page()
+    await run(L.LIVE_SETTLE_MS)
+    check('deadwax not yet heard from: the stream all the same', [streams.length, live().length], [1, 1])
+    answerAsk(asked('get')[0], answerOf(['1', '2'], 0, 10, { shared: true, kept: keptOf(['1', '2'], 0, 10) }))
+    await run(10)
+    check('...heard from, and the queue is everyone\'s: closed', live().length, 0)
+    p.render.unmount()
+  }
+  {
+    //? signed out under this session: closed at once, and back by itself after another sign-in
+    const p = await page({ answer: answerOf(['1', '2'], 0, 10, { kept: keptOf(['1', '2'], 0, 10) }) })
+    p.draw()
+    await run(L.LIVE_SETTLE_MS)
+    streams[0].opens()
+    check('logins on: the stream', live().length, 1)
+    const list = ['1', '2'].map((id) => require(path.join(OUT, 'player/api-real.js')).toQueueTrack(songOf(id), { id: 'nd-dummy', name: 'Dummy' }))
+    p.player.queue = U.startUpNext(list, 1)
+    p.draw()
+    await run(2_500)
+    answerAsk(asked('full')[0], new ApiError(401, 'Sign in to deadwax.'))
+    await run(10)
+    check('a save answered 401: the stream closed at once', live().length, 0)
+    await run(120_000)
+    check('...and none asked for while signed out', streams.length, 1)
+    W.session = 2
+    await run(L.LIVE_RETRY_MS + L.LIVE_SETTLE_MS + 10)
+    check('...signed in again (another session), nothing else happening: the stream, within half a minute', [streams.length, live().length], [2, 1])
+    W.session = 1
     p.render.unmount()
   }
 

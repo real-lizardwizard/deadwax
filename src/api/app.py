@@ -12,6 +12,7 @@ from starlette.middleware.gzip import GZipMiddleware
 
 from src.routes import search_musicbrainz, interface_logs, monitor_slskd, download, library, settings, navidrome, me, pins, store_album
 from src.routes import play_history
+from src.routes import queue_changes
 from src.routes import lastfm as lastfm_route
 from src.routes import credits as credits_route
 from src.routes import auth as auth_routes, coverart, describe, eq, held, my_library, own_password, people
@@ -481,6 +482,8 @@ def start() -> FastAPI:
     app.include_router(my_library.router, prefix="/deadwax/me/library", tags=["me"], dependencies=signed_in)
     #? (2.1.14) the songs each user played, in either app - Up Next's lasting history, deadwax's own
     app.include_router(play_history.router, prefix="/deadwax/me/history", tags=["me"], dependencies=signed_in)
+    #? (3.0.30) live queue pick-up: a stream that says when your play queue was saved - deadwax's own, no Navidrome call
+    app.include_router(queue_changes.router, prefix="/deadwax/me/queue/changes", tags=["me"], dependencies=signed_in)
     #? (2.0.2) your own Navidrome password, changed as you - see routes/own_password.py
     app.include_router(own_password.router, prefix="/deadwax/me/password", tags=["me"], dependencies=signed_in)
     #? (3.0.1) the key deadwax keeps for your playlists' pictures, got again with your password - the same file's

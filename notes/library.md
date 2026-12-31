@@ -1088,3 +1088,51 @@ it. Found by the review of the apps' Q27, which says the same from their own flo
 The other lookups by id, looked at since: describe.py and credits.py read a 404 as an answer;
 `GET /search_musicbrainz/artist` still answers it as a 503, so the web's About says MusicBrainz didn't answer,
 with a Try again that can't work, for an id MusicBrainz deleted. Not fixed.
+
+### Pictures and lyrics written whole (3.0.28)
+
+Found by the review of the apps' Artist images fix (Q30, 30 Dec) and traced on main: the five places that
+write a small file into the library wrote straight onto its real name - `retag.py`'s two covers
+(`save_cover_art`, and an apply's cover), `artist_art.py`, `disc_art.py` (`write_bytes`) and `lyrics.py`
+(`write_text`). A disk that filled part-way, or deadwax stopped mid-write, left a file cut short under the
+real name. Two faults in one:
+
+- **a cover being replaced under the same name was destroyed by the write that failed.** The rule is that a
+  failed write removes nothing (`remove_replaced_cover` is only reached after a write that worked), and the
+  tests held it only because their stand-in failed before a byte was written;
+- **the cut-short file was "already there"** to every later Save or Get with Replace off (a plan's `keep`,
+  `disc_art`'s `target.exists()`, `has_lyrics_file`), so nothing mended it until someone ticked Replace.
+
+`src/whole_file.py`'s `write_whole(target, data)` is now the one way all five write: the bytes go to a
+temporary file in the same folder, which is renamed over the real name (`os.replace`, one step on any
+filesystem deadwax runs on). A reader - Navidrome's scan, deadwax's own - sees the old file or the new one.
+When it fails, the target is as it was and the temporary file is removed.
+
+Decided, and why:
+
+- **The temporary name is `.deadwax-<16 hex>.part`.** A dot first and `.part` last, so no glob or stem match
+  for `cover.*`, `artist.*`, `disc*.*` or a song's `.lrc` can take it for the picture (Navidrome's
+  CoverArtPriority would have matched a `cover.jpg.x.part`). Not made from the real name: a `.lrc` is as long
+  as its song's name, and adding to a name near 255 bytes would refuse a write that worked before
+  (`test_the_temporary_name_is_hidden_short_and_no_pictures_name` writes one of exactly 255).
+- **The error names the file asked for.** The OSError is raised again with the target's path, so "could not
+  save the cover: ... 'cover.jpg'" reads as it did and never shows the temporary name.
+- **A file replaced keeps its permissions** (`_keep_mode`, best effort): written in place it kept them, and a
+  rename would otherwise hand it the process's umask. Its owner becomes deadwax's, as a new cover's always was.
+- **A link at the target is replaced, not written through.** Every caller still refuses one first
+  (LINK_REFUSED); this is only what happens if one ever got past.
+- **A hard link is no longer written through either**: `folder.jpg` and `cover.jpg` as one file used to both
+  become the new cover; now `cover.jpg` is the new file and `folder.jpg`, the old cover, is removed as the plan
+  says. On a case-insensitive disk `Cover.jpg` is still `cover.jpg` (`_same_file`), kept under its old name.
+- **Accepted: deadwax stopped dead between the write and the rename leaves one `.deadwax-….part`** in the
+  folder. Nothing reads it and nothing here looks for old ones; an artist folder holding one is not removed by
+  a re-file's `rmdir` until it is deleted by hand. docs/troubleshooting.md says what it is.
+- **Not changed:** tags (mutagen's own writes, in place), and `replace_copy.py`, `player_cache.py` and
+  `coverart_cache.py`, which already wrote this way.
+
+Tests: `tests/test_whole_file.py` (14: a write cut short half-way leaves the old file and nothing beside it;
+the name; the error; permissions; a link; no `write_bytes(` or `write_text(` in the four writers' sources; an
+artist picture through `execute_artist_art`). `tests/test_cover_upload.py` and `tests/test_cover_replace.py`
+fail the write of the `.part` file now, since that is the write. Not verified: a real full disk, and any
+filesystem but the Mac's APFS these tests ran on and CI's.
+

@@ -220,6 +220,8 @@ ROUTES = {
     ("POST", "/deadwax/me/pins/toggle"): "user",
     ("GET", "/deadwax/me/history"): "user",
     ("POST", "/deadwax/me/history"): "user",
+    #? (3.0.30) live queue pick-up: the stream that says when your play queue was saved
+    ("GET", "/deadwax/me/queue/changes"): "user",
     ("GET", "/deadwax/store/album"): "user",
     #? (2.0.13) the artist and album pages' descriptions
     ("GET", "/deadwax/describe/artist"): "user",

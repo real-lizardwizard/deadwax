@@ -70,9 +70,10 @@ import {
   type ElementSlot, type GapReading, type HandoverDecision, type Standby,
 } from '../lib/gapless'
 import {
-  EMPTY_QUEUE, LOAD_RETRY_DELAY_MS, MEDIA_ERR_DECODE, NEW_LISTEN, current, listenHeard, listenStarted,
+  EMPTY_QUEUE, LOAD_RETRY_DELAY_MS, MEDIA_ERR_DECODE, NEW_LISTEN, afterFailure, current, listenHeard, listenStarted,
   listenedStep, nextIndex, type PlayQueue, type QueueTrack,
 } from '../lib/playQueue'
+import { NAVIDROME_ASK_MS, NAVIDROME_DOWN, asksFirst, navidromeDown } from '../lib/navidromeAsk'
 import { clampSpeed, paceOf, paceStep, pitchHeldAt, pitchSwitch, type PaceSample, type PitchSwitch, type SpeedReading } from '../lib/playSpeed'
 import { levels, unlevelled } from '../lib/loudness'
 import { reportedPosition, seekStep, type PendingSeek, type SeekEvent, type SeekReading } from '../lib/scrub'
@@ -88,7 +89,7 @@ import {
   readPlayerGapless, readPlayerMaxRate, readPlayerRepeat, readPlayerSpeed, writePlayerGapless, writePlayerMaxRate, writePlayerRepeat,
   writePlayerSpeed,
 } from '../state/persisted'
-import { coverUrl, fragmentedUrl, scrobble, started, streamFormat, streamUrl } from './api'
+import { coverUrl, fragmentedUrl, navidromeStatus, scrobble, started, streamFormat, streamUrl } from './api'
 import { StreamSource, mediaSourceEngine, type StreamEvents, type StreamFailure } from './streamSource'
 
 export interface Player {
@@ -1946,22 +1947,56 @@ export function usePlayer(): Player {
         return
       }
 
-      //? (2.0.0-player.57) past Repeat One's copies of it - asked for again once per copy otherwise; none after
-      //? them, and it stops as at the end of the queue (below)
-      const skipTo = action.kind === 'skip' ? pastCopies(state.queue, action.index) : null
-      if (skipTo !== null) {
-        //? named before load() replaces the source, and with it the element's error
-        const notice = skipNotice(failed?.title ?? 'a song', audio.error)
-        load({ ...state.queue, index: skipTo }, true)
-        showBriefly(notice)
+      //? both named now: load() replaces the source, and with it the element's error
+      const words = describeMediaError(audio.error)
+      const notice = skipNotice(failed?.title ?? 'a song', audio.error)
+      /** On to song `skipTo`, saying which was passed over - or, with none to go on to, stopped, saying `said`. */
+      const passOrStop = (skipTo: number | null, said: string) => {
+        if (skipTo !== null) {
+          load({ ...state.queue, index: skipTo }, true)
+          showBriefly(notice)
+          return
+        }
+        state.intendsToPlay = false
+        //? the music has stopped: a tap starting it again later is no song change
+        state.change = null
+        setError(said)
+        if (media) media.playbackState = 'paused'
+      }
+
+      //? (3.0.29) It wouldn't load twice. The song, or Navidrome? With Navidrome down every song fails this way, and
+      //? passing each over ran the whole queue out (asksFirst() in lib/navidromeAsk). deadwax is asked once: only its
+      //? plain word that Navidrome is down stops the music here, the queue where it was - anything else, or no
+      //? answer in NAVIDROME_ASK_MS, and this song is passed over as it always was. The wait is the retry's own
+      //? (state.retryTimer), so whatever calls a retry off - a pause, another song - calls this off too.
+      const code = audio.error?.code ?? 0
+      if (asksFirst(action, code, state.retried)) {
+        const asking = new AbortController()
+        const answered = (down: boolean) => {
+          if (state.retryTimer !== wait) return
+          clearTimeout(wait)
+          state.retryTimer = undefined
+          asking.abort()
+          setBuffering(false)
+          if (!state.intendsToPlay) return
+          //? the queue as it is now: Up Next may have been changed while deadwax was asked
+          const now = afterFailure({ queue: state.queue, code, intendsToPlay: true, retried: true })
+          passOrStop(!down && now.kind === 'skip' ? pastCopies(state.queue, now.index) : null, down ? NAVIDROME_DOWN : words)
+        }
+        const wait = setTimeout(() => answered(false), NAVIDROME_ASK_MS)
+        state.retryTimer = wait
+        setError(words)
+        //? still meant to be playing until deadwax says otherwise: the lock screen keeps saying so
+        setBuffering(true)
+        if (media) media.playbackState = 'playing'
+        navidromeStatus(asking.signal).then((status) => answered(navidromeDown(status)), () => answered(false))
         return
       }
 
-      state.intendsToPlay = false
-      //? the music has stopped: a tap starting it again later is no song change
-      state.change = null
-      setError(describeMediaError(audio.error))
-      if (media) media.playbackState = 'paused'
+      //? (2.0.0-player.57) past Repeat One's copies of it - asked for again once per copy otherwise; none after
+      //? them, and it stops as at the end of the queue (passOrStop)
+      const skipTo = action.kind === 'skip' ? pastCopies(state.queue, action.index) : null
+      passOrStop(skipTo, words)
     }
 
     /** The standby's song won't load: when its turn comes, it goes the one-element way. */

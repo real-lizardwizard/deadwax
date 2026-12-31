@@ -842,6 +842,12 @@ editor after **Apply**, and in the **Event log** either way:
 A folder's only picture under another name (`scan001.jpg`, `cdart.png`) is never deleted, and nothing
 is said about it: the new cover is shown before it anyway.
 
+## A file named `.deadwax-….part` is in an album's or artist's folder
+
+deadwax writes a cover, an artist picture, CD art or a lyrics file under a temporary name first and
+renames it once every byte is there, so a write that fails never leaves half a picture. If deadwax
+was stopped at that very moment, the temporary file stays. Nothing reads it, and it's safe to delete.
+
 ## A picture of my own isn't taken as an album's cover
 
 deadwax 2.1.81 takes [a picture of your own](library.md#a-picture-of-your-own) as an album's cover,
@@ -2039,6 +2045,32 @@ The app puts back what was playing as it opens, paused
   refuses those calls: nothing is put back or saved, and the container's log (not the event log) says now and
   then (at most every ten minutes) that Navidrome didn't keep the play queue.
 
+## deadwax, open and paused, doesn't follow my other device until I click on it
+
+Since 3.0.30 a deadwax page that is open, in sight and paused takes a newer queue as soon as another of your
+devices saves one ([it follows as it happens](player.md#picking-up-where-you-left-off)). When it waits for you
+to click or switch back instead:
+
+- **Logins are off**: everyone shares one queue then, and a paused player never takes somebody else's. Nothing
+  is listened for.
+- **The page is playing, or isn't the tab in front**: only a page in sight and not playing listens.
+- **The other device is another app** (one that saves Navidrome's play queue itself): deadwax isn't told of a
+  save it didn't make. It is picked up as you come back to deadwax, as before.
+- **The other device hasn't saved yet**: a pause is saved at once, a song change a second after, a change to Up
+  Next two seconds after, and otherwise every 30 seconds of playing.
+- **Behind nginx or another proxy that holds answers in its buffers**: what deadwax sends here is a trickle, a
+  line when a queue is saved. deadwax asks nginx not to buffer it (`X-Accel-Buffering: no`), which nginx honours
+  unless told to ignore it; a proxy that doesn't know the header needs buffering turned off for
+  `/deadwax/me/queue/changes` (the [sample nginx block](sharing.md#turning-logins-on) turns it off
+  for everything). Nothing breaks without it - the page still picks up as you come back.
+- **More than 16 deadwax pages and apps open as you at once**: the seventeenth isn't told (the browser's console
+  shows a 429 for `/deadwax/me/queue/changes`). It picks up as it comes back, and asks to be told again after
+  half a minute, then less and less often.
+- **deadwax was restarted, or the proxy answered for it for a moment**: the page asks again by itself - after
+  30 seconds, then 60, at most every 10 minutes - and picks up as you come back to it meanwhile.
+- **It was paused less than 2 seconds ago**: a page starts listening 2 seconds after it stops playing.
+- **You're the iPhone or Mac app**: they don't listen yet, and take a newer queue as they open or come forward.
+
 ## It picked up a queue I didn't play
 
 The line at the top said where it came from:
@@ -2136,6 +2168,13 @@ twice: **Skipped "…" - this device couldn't play its audio**. At the end of th
 move on to, so playing stops there with the reason on screen, and if nothing was playing (you
 pressed next while paused, say) the reason is only shown. Tap play on a song that failed to ask
 for it again.
+
+**The music stopped with "Your music isn't available right now".** The song wouldn't load twice, and
+when the player asked, deadwax said Navidrome isn't answering - so every other song would fail the
+same way, and the player stops where it is rather than skipping through them all. The queue is as
+it was. Whoever runs deadwax sees why in Settings' Connections; once Navidrome is back, press play.
+If deadwax doesn't say within three seconds whether Navidrome is there, the song is skipped as any
+other that won't play.
 
 - **Some files are transcoded.** The player sends a file as it is when the phone says it can play
   it, and asks Navidrome for an MP3 of anything else: on an iPhone, mostly Ogg (Vorbis or Opus)

@@ -20,6 +20,7 @@ from src.library import IMAGE_EXTENSIONS
 from src.logger import logger
 from src.matching import AUDIO_EXTENSIONS, file_extension
 from src.organizer import LINK_REFUSED, is_within
+from src.whole_file import write_whole
 
 
 def _empty(artist_path: str, problem: str) -> dict:
@@ -195,7 +196,7 @@ def execute_artist_art(plan: dict, images: dict, mode: str = "dry_run") -> dict:
             continue
 
         try:
-            (directory / name).write_bytes(data)
+            write_whole(directory / name, data)
         except OSError as e:
             logger.error(f"could not write {name} into {directory}: {e}")
             problems.append(f"could not save {name}: {e}")
