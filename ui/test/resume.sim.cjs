@@ -939,12 +939,12 @@ const open = (kind) => asked(kind).filter((entry) => !entry.done)
 function fakePlayer() {
   const heard = new Set()
   const P = {
-    queue: Q.EMPTY_QUEUE, playing: false, at: 0, restored: [],
+    queue: Q.EMPTY_QUEUE, playing: false, at: 0, restored: [], repeat: 'off',
     position: () => P.at,
     onPosition: (listener) => { heard.add(listener); return () => heard.delete(listener) },
     restoreQueue(queue, position) {
       if (P.playing) return null
-      const next = U.toppedUp(U.withRepeat(queue, 'off'), 'off')
+      const next = U.toppedUp(U.withRepeat(queue, P.repeat), P.repeat)
       if (!Q.current(next)) return null
       P.restored.push({ ids: ids(next), index: next.index, position })
       P.queue = next
@@ -1371,7 +1371,13 @@ async function play(p, ms, from = p.player.at) {
     check('...then one stream, at the route\'s address', [streams.length, streams[0]?.address, live().length], [1, '/deadwax/me/queue/changes', 1])
     streams[0].opens()
     await run(10)
-    check('...its opening, 2 s after deadwax was asked: nothing asked again', asked('get').length, 1)
+    //? (3.0.31) a save made between the page's ask on opening and now - a pause on the other device, which saves
+    //? nothing after it - would never be heard of: so the first opening asks, the 15 s aside
+    check('...its first opening, 2 s after deadwax was asked: asked once more, the 15 s aside', asked('get').length, 2)
+    answerAsk(asked('get')[1], answerOf(['1', '2', '3'], 1, 95, { kept: keptOf(['1', '2', '3'], 1, 95) }))
+    await run(10)
+    check('...the same answer: nothing put back twice, nothing said twice', [p.player.restored.length, W.said], [1, ['Picked up from your Mac']])
+    W.asks.splice(W.asks.indexOf(asked('get')[1]), 1)
     await run(3_000)
     streams[0].poke({ rev: 5, device: 'phone-device-1' })
     await run(10)
@@ -1528,6 +1534,65 @@ async function play(p, ms, from = p.player.at) {
     check('...and newer than this page\'s own: taken, paused', p.player.restored.slice(-1), [{ ids: ['7', '8'], index: 0, position: 40 }])
     await run(120_000)
     check('...and not saved back', saves().length, 2)
+    p.render.unmount()
+  }
+  {
+    //? (3.0.31) Repeat One on THIS device: the queue put back is fitted to it - the one song, over and over - so
+    //? compared as fitted, every song the other device moved to read as other songs and the notice was said again
+    const p = await page({ answer: answerOf(['1', '2', '3'], 0, 10, { kept: keptOf(['1', '2', '3'], 0, 10) }) })
+    p.draw()
+    p.player.repeat = 'one'
+    await run(L.LIVE_SETTLE_MS)
+    streams[0].opens()
+    await run(10)
+    for (const entry of open('get')) answerAsk(entry, answerOf(['1', '2', '3'], 0, 10, { kept: keptOf(['1', '2', '3'], 0, 10) }))
+    await run(1_000)
+    for (const [rev, index] of [[9, 1], [10, 2]]) {
+      streams[0].poke({ rev, device: 'desk-device-2' })
+      await run(10)
+      answerAsk(asked('get').slice(-1)[0], answerOf(['1', '2', '3'], index, 5, { kept: keptOf(['1', '2', '3'], index, 5, { rev }) }))
+      await run(10)
+      p.draw()
+      await run(1_000)
+    }
+    check('Repeat One here, the other device moving through the same songs: each taken, fitted to this device\'s Repeat (so not the songs as saved) - and the notice said once',
+      [p.player.restored.length, p.player.restored.slice(1).every((put) => put.ids.join() !== '1,2,3'), W.said], [3, true, ['Picked up from your Mac']])
+    p.render.unmount()
+  }
+  {
+    //? (3.0.31) the turntable: a record taken from playing pauses the song under the hand, and plays it again as
+    //? the hand lets go. To the listener it is playing - nothing is listened for, asked after or put back
+    const { watchDeck } = require(path.join(OUT, 'player/deckIntent.js'))
+    let held = false
+    watchDeck(() => held)
+    const p = await page({ answer: answerOf(['1', '2'], 0, 10, { kept: keptOf(['1', '2'], 0, 10) }) })
+    p.draw()
+    p.player.playing = true
+    p.draw()
+    await play(p, 20_000)
+    held = true
+    p.player.playing = false
+    p.draw()
+    await run(L.LIVE_SETTLE_MS + 5_000)
+    check('a record held from playing: no stream, however long it is held', streams.length, 0)
+    for (const entry of saves().filter((save) => !save.done)) ok(entry, 6, 4)
+    const before = asked('get').length
+    doc.visibilityState = 'hidden'
+    fire('document', 'visibilitychange')
+    doc.visibilityState = 'visible'
+    fire('document', 'visibilitychange')
+    await focus()
+    check('...and coming back to the front asks nothing - no queue is put back under the hand', [asked('get').length - before, p.player.restored.length], [0, 1])
+    //? let go with the record stopped (the deck no longer means to play): paused like any other
+    held = false
+    fire('document', 'visibilitychange')
+    await run(L.LIVE_SETTLE_MS + 10)
+    check('...the hand off and the song paused: listened for again', live().length, 1)
+    watchDeck(() => { throw new Error('gone') })
+    fire('document', 'visibilitychange')
+    await run(10)
+    check('a turntable that can\'t say: taken as not holding', live().length, 1)
+    watchDeck(null)
     p.render.unmount()
   }
   {

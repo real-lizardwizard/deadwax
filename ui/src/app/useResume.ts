@@ -13,6 +13,7 @@ import type { UpNextQueue } from '../lib/upNext'
 import {
   album, playedAlbum, queueChangesUrl, rememberAdded, resumeQueue, saveQueue, saveQueueAt, type SavedQueue, type Song,
 } from '../player/api'
+import { deckMeansToPlay } from '../player/deckIntent'
 import { continuing } from '../player/historyOutbox'
 import type { Player } from '../player/usePlayer'
 import { readPlayerDevice, readPlayerNormalization } from '../state/persisted'
@@ -266,7 +267,9 @@ export function createResume(): Resume {
     //? said once: a queue put back and untouched, taken again from where the notice said with the same songs - the
     //? other device playing on in them - is the same pick-up, its second moved
     const from = back.from ? JSON.stringify(back.from) : null
-    const songs = put.tracks.map((track) => track.id).join(',')
+    //? (3.0.31) the songs as they were saved, not as restoreQueue fitted them to this device's Repeat: fitted to
+    //? Repeat One they are the one song, so every song the other device moved to read as other songs, said again
+    const songs = back.queue.tracks.map((track) => track.id).join(',')
     const again = why === 'front' && untouched && said !== null && said.from === from && said.ids === songs
     const words = again ? null : pickedUpWords(back.from, answer.shared)
     if (words) sayPins(words)
@@ -291,7 +294,7 @@ export function createResume(): Resume {
       shared = answer.shared
       listen()
       //? a tap since wins: the queue has changed, or music plays
-      if (queue !== asked || playing) return
+      if (queue !== asked || playing || deckMeansToPlay()) return
       take(answer, why)
     }, () => {
       //? Navidrome or deadwax not answering: nothing put back - asked again when the app comes back to the front
@@ -299,7 +302,8 @@ export function createResume(): Resume {
   }
 
   function front() {
-    if (!player || !queue || playing) return
+    //? (3.0.31) a record the turntable took from playing is playing still: it plays again as the hand lets go
+    if (!player || !queue || playing || deckMeansToPlay()) return
     if (Date.now() - askedAt < RESUME_RECHECK_MS) return
     if (current(queue) && changedSince(clock.saved, queue, player.position()) !== null) {
       consider('pause')
@@ -316,8 +320,9 @@ export function createResume(): Resume {
    * Closed at once; asked for only once the page has wanted it for LIVE_SETTLE_MS.
    *
    * A save heard of that wasn't this page's own is front() at once, its 15 s spacing aside: every rule about what is
-   * taken is front()'s and take()'s, as on coming back to the front. And each time the stream OPENS, one ordinary
-   * front() under its spacing - a save may have gone by while nothing listened (the settle, a dropped connection).
+   * taken is front()'s and take()'s, as on coming back to the front. And each time the stream OPENS, one front() - a
+   * save may have gone by while nothing listened: its first opening with the spacing aside (the settle), an opening
+   * again after a drop under it.
    */
   function listen() {
     const state = listening()
@@ -342,7 +347,7 @@ export function createResume(): Resume {
     return {
       canStream: typeof EventSource !== 'undefined' && typeof document !== 'undefined',
       ready: player !== null && queue !== null,
-      playing,
+      playing: playing || deckMeansToPlay(),
       visible: typeof document !== 'undefined' && document.visibilityState !== 'hidden',
       shared,
       off,
@@ -364,9 +369,16 @@ export function createResume(): Resume {
       askedAt = -Infinity
       front()
     })
+    let opened = false
     made.onopen = () => {
       if (stream !== made) return
       refusals = 0
+      //? (3.0.31) the first opening sets the 15 s aside, as a poke does: a save made between the page's last ask
+      //? and now - a pause on the other device, which then saves nothing more - would else never be seen. An
+      //? opening again after a drop stays under it, so a proxy that opens and ends the stream costs an ask every
+      //? 15 s at most
+      if (!opened) askedAt = -Infinity
+      opened = true
       front()
     }
     made.onerror = () => {

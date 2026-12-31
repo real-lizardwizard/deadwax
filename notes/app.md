@@ -872,6 +872,30 @@ saved. So deadwax says so, and nothing more:
   minutes after a take on a poke and finds no save, full, position or beacon.
 - No engine file changed: `restoreQueue` already refuses while playing.
 
+**3.0.31, from the iPhone and Mac slice's review** (the build session's one review of its port found four
+things; three were the web's too, and so main's):
+
+- **A record held on the turntable counted as paused.** Taking a playing record is `player.toggle()` (Turntable's
+  holdSong); after 2 s the page listened, a poke put another device's queue back under the hand, and the deck's
+  resume then played THAT song. Now `player/deckIntent.ts` carries the deck's own `meantToPlay()` (made public,
+  one word in deck.ts; registered by Turntable while it is drawn), and useResume treats it as playing: front()
+  asks nothing, an answer already out puts nothing back, nothing listens. It also closes the older case of the
+  same thing on a window coming forward. No engine file has a diff (deck.ts and Turntable.tsx are the
+  turntable's, not the engine list's).
+- **The look as the stream opens was swallowed by the 15 s.** Page to the front at 0 s asks; the other device is
+  paused at 1 s and saves; the stream opens at 2 s and front() returned (2 < 15). A paused device never saves
+  again, so the page kept the old song until left and come back to. Now a stream's FIRST opening sets the
+  spacing aside, as a poke does (one more GET /queue 2 s after each pause or return); an opening again after a
+  drop stays under it, so a proxy that opens and ends the stream costs an ask every 15 s at most.
+- **The notice was said again and again under Repeat One or All here.** take() compared the songs AFTER
+  restoreQueue had fitted them to this device's Repeat; fitted to Repeat One they differ at every song the other
+  device moves to. Now `back.queue`'s songs, as saved. Nothing about what is taken changed.
+
+Pinned by resume.sim.cjs (the first opening asks, an opening again doesn't inside 15 s; Repeat One here and the
+notice once; a record held: no stream, nothing asked on coming forward) with five mutations each turning it red,
+and by app-rules.sim.cjs's rule for the deck. `createResume` changed again, so ios's traces are made again at
+the merge.
+
 **What the listener sees.** A paused, untouched page follows the other device as it plays - its song and second
 at each save (a pause at once, a song change 1 s on, Up Next 2 s on, every 30 s) - without the notice again
 while the songs are the same. That was already so on coming to the front; now it happens in sight.

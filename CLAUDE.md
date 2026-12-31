@@ -422,6 +422,8 @@ ui/                Preact + Vite + TypeScript: the app (src/player/main.tsx -> s
                    Since 3.0.30 it also listens, paused and in sight with logins on, for another device's
                    save (an EventSource, lib/liveQueue.ts says when) and re-checks at once - see "Live queue
                    pick-up (3.0.30)".
+                   player/deckIntent.ts (3.0.31) says whether the turntable has the song paused only for
+                   now (a record held from playing): to useResume that is playing.
                    Lyrics on Now Playing (2.1.6, notes/app-lyrics.md): player/Lyrics.tsx is the view
                    (both frames - a phone's Now Playing face, the desktop's panel app/LyricsPanel.tsx),
                    app/useLyrics.ts the answers (called once in App), the words and rules the pure
