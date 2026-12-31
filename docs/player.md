@@ -542,6 +542,14 @@ another app, by its name - "Picked up from Symfonium". From the same device noth
   pick up what Amperfy was playing. Which other apps use it hasn't been checked.
 - **A device left paused** - the home-screen app iOS kept in memory, a computer's tab - takes what another of
   your devices or apps played since as it comes back to the front, paused, with that line (with logins on).
+- **Open on screen and paused, it follows as it happens** (3.0.30, with logins on): deadwax tells the page each
+  time your queue is saved through deadwax - by deadwax in another browser or another window, or by the iPhone or Mac app - and the
+  page takes it then, by the same rules as coming back to the front, without waiting for you to. So pause on the
+  phone with deadwax open on the computer and the computer shows it within a few seconds - as soon as the phone
+  saves, which is at once for a pause, a second after a song change and two after a change to Up Next. Only a
+  page that is in sight and not playing listens; one that is playing never does. A queue
+  another app saved straight into Navidrome is still taken only as you come back. The iPhone and Mac apps
+  themselves don't listen yet: they take a newer queue as they open or come forward, as before.
   Anything playing is never interrupted, and a change you made there that isn't saved yet is saved rather than
   replaced. On a computer it asks half a second after the window comes forward, so a click on Play that brings
   the window forward plays what it showed. A queue picked up and not played here since follows the other device

@@ -249,6 +249,10 @@ src/
   play_queue.py    PURE. Resume what was playing (2.0.0-player.64): the window kept, GET /queue's
                    answer from Navidrome's play queue and deadwax's record (store.py play_queue) -
                    see "Resume what was playing".
+  queue_changes.py who is told when a person's play queue is saved (3.0.30, live pick-up): per person, in
+                   memory, a poke and never a payload - routes/queue_changes.py's GET /deadwax/me/queue/changes
+                   (an event stream; not a Navidrome route), published by routes/navidrome.py's two saves -
+                   see "Live queue pick-up (3.0.30)" in notes/app.md.
   play_history.py  PURE. Play history that lasts (2.1.14): a start as its play_history row (or skipped), the page -
                    routes/play_history.py's /deadwax/me/history, see notes/play-history.md.
   coverart_cache.py  the Cover Art Archive's fronts passed on to the iPhone app (2.1.24): kept on disk in
@@ -336,7 +340,8 @@ src/
                    songs of the asker's scope Last.fm calls similar to a song, the whole list at once, matched
                    against the Shuffle's own list (routes/navidrome.py songs_of) - notes/lastfm.md "S5"; credits
                    (/deadwax/credits/song/{song_id}: a song's credits for the app's Info, as the asker, 8 s at most -
-                   notes/credits.md))
+                   notes/credits.md); queue_changes (/deadwax/me/queue/changes, 3.0.30: the stream that says your
+                   play queue was saved, `{rev, device}` alone - see "Live queue pick-up (3.0.30)" in notes/app.md))
 interface/         the app's pages: player/ (the app, its stylesheets, manifest and icons),
                    player/lab/ (the bench), styles/theme.css and its fonts; `/` (and
                    /index.html) redirects to /player/ (307) - see "The main page retired".
@@ -414,6 +419,9 @@ ui/                Preact + Vite + TypeScript: the app (src/player/main.tsx -> s
                    app/useResume.ts puts the person's play queue back paused as the app opens and
                    saves it as it plays (the engine's restoreQueue its one action), its rules the
                    pure lib/resume.ts - see "Resume what was playing".
+                   Since 3.0.30 it also listens, paused and in sight with logins on, for another device's
+                   save (an EventSource, lib/liveQueue.ts says when) and re-checks at once - see "Live queue
+                   pick-up (3.0.30)".
                    Lyrics on Now Playing (2.1.6, notes/app-lyrics.md): player/Lyrics.tsx is the view
                    (both frames - a phone's Now Playing face, the desktop's panel app/LyricsPanel.tsx),
                    app/useLyrics.ts the answers (called once in App), the words and rules the pure

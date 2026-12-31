@@ -2023,6 +2023,32 @@ The app puts back what was playing as it opens, paused
   refuses those calls: nothing is put back or saved, and the container's log (not the event log) says now and
   then (at most every ten minutes) that Navidrome didn't keep the play queue.
 
+## deadwax, open and paused, doesn't follow my other device until I click on it
+
+Since 3.0.30 a deadwax page that is open, in sight and paused takes a newer queue as soon as another of your
+devices saves one ([it follows as it happens](player.md#picking-up-where-you-left-off)). When it waits for you
+to click or switch back instead:
+
+- **Logins are off**: everyone shares one queue then, and a paused player never takes somebody else's. Nothing
+  is listened for.
+- **The page is playing, or isn't the tab in front**: only a page in sight and not playing listens.
+- **The other device is another app** (one that saves Navidrome's play queue itself): deadwax isn't told of a
+  save it didn't make. It is picked up as you come back to deadwax, as before.
+- **The other device hasn't saved yet**: a pause is saved at once, a song change a second after, a change to Up
+  Next two seconds after, and otherwise every 30 seconds of playing.
+- **Behind nginx or another proxy that holds answers in its buffers**: what deadwax sends here is a trickle, a
+  line when a queue is saved. deadwax asks nginx not to buffer it (`X-Accel-Buffering: no`), which nginx honours
+  unless told to ignore it; a proxy that doesn't know the header needs buffering turned off for
+  `/deadwax/me/queue/changes` (the [sample nginx block](sharing.md#turning-logins-on) turns it off
+  for everything). Nothing breaks without it - the page still picks up as you come back.
+- **More than 16 deadwax pages and apps open as you at once**: the seventeenth isn't told (the browser's console
+  shows a 429 for `/deadwax/me/queue/changes`). It picks up as it comes back, and asks to be told again after
+  half a minute, then less and less often.
+- **deadwax was restarted, or the proxy answered for it for a moment**: the page asks again by itself - after
+  30 seconds, then 60, at most every 10 minutes - and picks up as you come back to it meanwhile.
+- **It was paused less than 2 seconds ago**: a page starts listening 2 seconds after it stops playing.
+- **You're the iPhone or Mac app**: they don't listen yet, and take a newer queue as they open or come forward.
+
 ## It picked up a queue I didn't play
 
 The line at the top said where it came from:

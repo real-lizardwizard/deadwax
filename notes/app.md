@@ -810,6 +810,101 @@ check's 0.3 s; why 0.15 s later than the phone's landing to the millisecond is n
   between devices; history beyond 50 songs back; Repeat and speed following you; bookmarks; Navidrome's native
   `/api/queue`; carrying the listen heard before closing into the play count.
 
+### Live queue pick-up (3.0.30)
+
+James (27 Nov, kept in memory as "live queue pick-up, later"; asked for 30 Dec as one of five): pause or change
+the queue on one device and another that is open shows it, instead of only as it opens or comes to the front.
+"Left out, on purpose" above still stands for a PLAYING queue: nothing here syncs two playing devices, and a
+playing device is never touched.
+
+**What it is: being told.** Everything about taking a queue was there - GET /queue, the re-check on coming to
+the front (`useResume.ts` front()), take()'s rules. The only thing missing was knowing that another device had
+saved. So deadwax says so, and nothing more:
+
+- `GET /deadwax/me/queue/changes` (routes/queue_changes.py), a server-sent event stream through `current_user`.
+  One event, `changed`, with `{"rev", "device"}`: no ids, no songs, no second. **A poke, never a payload** - a
+  second way to read a queue would be a second set of rules about taking it.
+- `src/queue_changes.py` holds who listens: per person, in memory, per event loop. `publish()` is called by
+  routes/navidrome.py's `save_queue` and `save_queue_at`, inside the person's queue lock, after Navidrome and
+  the record both took the save - a save that failed pokes nobody.
+- **Not on the Navidrome router.** That list is fixed and walked by a test that calls every route
+  (`test_there_is_no_general_proxy`'s neighbours); a stream never ends, and Navidrome is asked nothing here. So
+  it is a router of its own under `/deadwax/me/`, in tests/test_logins.py ROUTES as a user's.
+- The session is asked again before every line and every keepalive (15 s), in a worker thread, and the stream
+  closes once it has ended - the event log's way. With logins off, and for the break-glass admin, the stream
+  opens and is never poked (one queue for everyone: a paused player never takes somebody else's; break-glass
+  keeps none).
+- 16 streams a person (`LISTENERS_EACH`); a seventeenth is a 429, and that client picks up as it did before.
+  Four pokes wait per stream (`WAITING_EACH`); a slow reader loses the oldest - they all say "ask again".
+- The listener is registered inside the generator, as its first line is asked for, never by the route: a
+  response whose reader had gone before it began is never iterated, so its `finally` would never give the place
+  back (`test_a_stream_answered_but_never_read_holds_no_place`).
+
+**The page** (`app/useResume.ts` listen() and openStream(), `lib/liveQueue.ts`):
+
+- The stream is held only while a poke could change anything - `listensLive()`: EventSource exists, the player is
+  drawn, NOT playing, the page in sight, deadwax has not said the queue is everyone's (`shared !== true`), not
+  break-glass, not signed out. Closed the moment any of those stops. Never while playing matters twice: a playing
+  device keeps its own queue, and a held stream is one of the six connections a browser allows the host, which
+  the audio uses (the event log's rule in app-rules.sim.cjs, which now names both files).
+- **Asked for only after 2 s of wanting it** (`LIVE_SETTLE_MS`). The one-element player says "paused" for a moment
+  between two songs (the pause before `ended`); without the wait every song's end opened a stream and closed it
+  again just as the next song's audio was fetched (the review's finding 2, read from usePlayer.ts, not seen).
+- **Which pokes are asked after** (`pokeAsks`): another device's always. This device's too - one browser is one
+  device id (localStorage), so another WINDOW of it saves under the same id - unless it is this page's own: a save
+  of this page's still out (its poke can arrive before its answer) or the rev this page last saved or took.
+  A poke asked after clears the 15 s spacing and calls front(). So unsaved changes here are still saved rather
+  than replaced, a queue played here takes only what is newer from another device, and the answer goes through
+  `latestOnly()` and take() - **no new rule about what is taken**.
+- **Each time the stream opens, one ordinary front()** under the spacing: a save may have gone by while nothing
+  listened (the 2 s, a dropped connection). EventSource reconnects by itself after a network error.
+- **An answer that isn't the stream** (a 401, a 429, a proxy's 502 while deadwax restarts - EventSource gives no
+  status) closes it for good in the browser: asked for again after 30 s, then 60, doubling to 10 minutes
+  (`retryAfter`), from 30 again once one has opened. Never hammered, never given up on.
+- **Before deadwax has said whose queue it is** (`shared === null`: its answer on opening failed) the page
+  listens anyway. With logins off the stream says nothing, so that costs one idle connection; waiting to be told
+  could have waited for ever (finding 4).
+- **Signed out** (a save answered 401): closed at once (`refused()` calls listen()), and looked at again every
+  30 s by a timer alone - nothing asked of deadwax - so the same person signing in again gets it back without a
+  tap (the sign-in layer draws nothing this hook hears of).
+- **Two paused devices can't save back and forth.** take() sets the save baseline from what the player put back
+  (fitted to this device's Repeat or not), so a queue taken is not a change to save; resume.sim.cjs waits two
+  minutes after a take on a poke and finds no save, full, position or beacon.
+- No engine file changed: `restoreQueue` already refuses while playing.
+
+**What the listener sees.** A paused, untouched page follows the other device as it plays - its song and second
+at each save (a pause at once, a song change 1 s on, Up Next 2 s on, every 30 s) - without the notice again
+while the songs are the same. That was already so on coming to the front; now it happens in sight.
+
+**Not built, and why.** The iPhone and Mac apps don't listen yet - their slice is the build session's, after
+this is on main and merged (ResumeController has the same front-re-check to call). The Apple TV is out (LQ-4:
+it has no paused-and-open state worth it). A save made by another app straight into Navidrome pokes nobody:
+deadwax never sees it. Nothing is kept for a listener that was away - it re-checks once when it is back.
+
+**ios's exporter**: `useResume.ts`'s createResume is exported whole into the iPhone app's traces, so this
+change turns `test/iostraces.sim.cjs` red at the merge into ios until the traces are regenerated and the Swift
+read against it - the app slice's own work. `lib/liveQueue.ts` is a file of its own because `lib/resume.ts` is
+hashed whole.
+
+**Stopping deadwax** now usually takes the full 5 s of `GRACEFUL_SHUTDOWN_S` (src/main.py): a paused page is
+commonly open, and a stream never ends by itself. The event log's stream always had this for an admin with the
+Log open; now it is the common case. uvicorn cancels what is left at 5 s, which runs each stream's `finally`.
+
+**After review** (one, read-only): no server defect. Four on the page, all of which fell back to picking up as
+before 3.0.30, all fixed above - a closed stream never asked for again (a 502 during a restart, a sign-in
+again); a stream opened at every song's end; another window of the same browser never heard; `shared` left
+unknown for good. Tests it called thinner than their names got two more server tests (a reader gone
+mid-stream, the session ending on the keepalive path) and the sim's played-then-paused section (this page's own
+save, a change not yet saved, a newer queue taken and not saved back).
+
+**Verified:** tests/test_queue_changes.py (18: who is poked, the payload, the cap, other loops, a failed save,
+the session ending after a poke and at a keepalive, a reader gone mid-stream, a stream never read, logins off,
+break-glass, signed out, and the stream opening at once through every middleware, ungzipped - that last with
+logins off only); resume.sim.cjs's new section; app-rules.sim.cjs. **Not verified:** a real browser's
+EventSource against a running deadwax over plain http; a reverse proxy; Safari on an iPhone keeping or dropping
+the stream as the page is hidden; the one-element player's pause before `ended` (the 2 s is against the code as
+read); how soon uvicorn notices a reader that vanished without closing (the 15 s keepalive is what finds it).
+
 ### Debug for admins only (2.0.0-player.63)
 
 James (2026-10-22): "can we reduce the amount of debug info? or maybe only make the debug info available to an
