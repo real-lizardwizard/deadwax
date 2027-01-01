@@ -494,6 +494,8 @@ export function ArtistPage({
   const resumed = useRef(kept.find !== null)
   //? the box as the pacing last saw it: unchanged, MusicBrainz's answer for it - or its question still out - stands
   const pacedFind = useRef<string | null>(kept.find?.text ?? null)
+  //? (3.0.32) and whose it was paced for: the same words for the same artist are the same search
+  const pacedFor = useRef<string | null | undefined>(undefined)
   const [ready, setReady] = useState<ReadonlyMap<string, AlbumWithSongs>>(new Map())
   const [unsent, setUnsent] = useState<ReadonlySet<string>>(new Set())
   //? Try again after Navidrome didn't send an album's songs: asks for those again
@@ -1044,6 +1046,8 @@ export function ArtistPage({
     resumed.current = false
     const sameBox = pacedFind.current === find
     pacedFind.current = find
+    const sameArtist = pacedFor.current === mbid
+    pacedFor.current = mbid
     if (!searching) {
       //? the box emptied: both halves called off and let go, the page as it was - and nothing done as the page comes
       if (!findLive.current) return
@@ -1070,7 +1074,11 @@ export function ArtistPage({
         if (left.text === text && theirOwn(left.query)) askSongs(text, left.query, true)
         else putTheirs(NO_SONGS)
       }
-    } else standDown()
+    } else if (!(sameBox && sameArtist)) {
+      //? (3.0.32) not for their library id arriving or Navidrome only now answering: the box is as it was, so a row's
+      //? look for its album, or a Get's for its pressings, goes on - a click just then opened nothing
+      standDown()
+    }
     setYoursLateFor((was) => (was === text ? was : null))
     const forYours = setTimeout(() => askYours(text), LIBRARY_SETTLE_MS)
     //? the library's songs still out LIBRARY_LATE_MS on: MusicBrainz's rows stop waiting for them
