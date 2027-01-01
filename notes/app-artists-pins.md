@@ -1225,6 +1225,21 @@ through all of theirs) and are back as they were when the box is emptied. No Art
 **The box.** Every change of the box calls off a row's look and a Get chip's lookup (`standDown`). An artist with
 no MusicBrainz id gets the box for what you have of theirs, a line saying so, and MusicBrainz is never asked.
 
+**Only a change of the box (3.0.32).** The pacing effect runs on `[find, mbid, libraryId, navidromeOk]`, and until
+3.0.32 its branch for anything but a page come back to was a bare `standDown()`. So the library's id arriving for an
+artist opened by MusicBrainz (`foundId`), or Navidrome only now answering, called off a song row's look for its album
+and a Get chip's for its pressings under words that had not changed: a click just then opened nothing, with nothing
+said. app/songDoors.ts has always said a door is called off "when the box changes or it stops being what shows", so
+this was an accident, found by the iPhone app's build session while fixing the copy the apps had made of it (their
+L3, 1 Jan). Now the effect remembers whose it last paced for (`pacedFor`, beside `pacedFind`) and stands down only
+when the words or the artist changed: `sameBox && sameArtist` leaves what is out alone. Another artist chosen
+("Which artist is this?") still calls everything off, as does every keystroke and the box emptying. artist.sim pins
+it: a Get out, Navidrome gone and back under the same words, the chip still busy - red with the bare `standDown()`
+put back. The sim's older check that a keystroke calls a Get off read `gets` before the late answer had landed, so
+it passed either way; it now waits for the answer and is red when a keystroke no longer stands down. NOT pinned: the
+artist's half - with `sameArtist` taken out artist.sim stays green. NOT verified: in a browser, against a real
+Navidrome that answers late.
+
 **Kept for the artist across Back (the coordinator's ruling in review, overruling the plan's "leaving the page and
 coming back shows the page as it was").** Why: the page is keyed by its address in App and unmounts when an album
 opens over it, so with the search held in the component a found song's album, then Back, landed on an empty box

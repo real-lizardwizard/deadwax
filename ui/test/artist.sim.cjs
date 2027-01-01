@@ -1375,9 +1375,15 @@ async function search() {
     classed('app-result-get')[0].props.onClick({ currentTarget: null })
     one.draw()
     check('...and its Get is the page\'s own: its pressings asked for, the chip busy', [asked('releaseGroup').slice(-1), classed('app-result-get')[0].props['aria-busy']], [[['rg-sour']], true])
+    one.draw({ navidromeOk: false })
+    one.draw({ navidromeOk: true })
+    check('...and it goes on as Navidrome goes and comes back under the same words (3.0.32): the box is as it was, so nothing is called off',
+      classed('app-result-get')[0].props['aria-busy'], true)
     typed(one, 'zzz')
     check('nothing of theirs for the words: said - of albums, singles and EPs, since all three were looked through', [rowKeys(), notes().filter((note) => note.includes('albums'))], [[], ['No albums, singles or EPs of theirs for “zzz”.']])
-    check('...the Get still out was called off as the box changed: its chip no longer busy, and a late answer opens nothing', [(answer('releaseGroup', { id: 'rg-sour', releases: [], problem: null }), 0), one.gets], [0, []])
+    answer('releaseGroup', { id: 'rg-sour', releases: [], problem: null })
+    await one.settled()
+    check('...the Get still out was called off as the box changed: a late answer opens nothing (3.0.32: looked at once it has landed - read before, it was empty either way)', one.gets, [])
 
     typed(one, '')
     check('the box emptied: the page exactly as it was - its rows, Studio only on, Singles & EPs off - with no Songs section and nothing asked',
