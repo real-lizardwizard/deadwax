@@ -155,7 +155,7 @@ def test_the_find_paces_as_search_and_takes_searchs_kept_answers():
             "&& context.online }") in find
     assert "guard context?.online == true, let client = server?.client else { return }" in find
     # a page come back to asks only what wasn't in hand; nothing paced until who they are is settled
-    pace = flat(member(code(FIND), "private func pace() {"))
+    pace = flat(member(code(FIND), "private func pace(doorsStand: Bool = false) {"))
     assert pace.startswith("guard let context, context.settled else { return }")
     assert "let again = halves.cameBack(came, words, mbid: context.mbid)" in pace
     # the box as typed is clamped as Search's is
@@ -261,12 +261,13 @@ def test_a_page_come_back_to_asks_again_what_failed_or_was_out():
     assert ".onAppear { if context != nil { find.appeared() } }" in flat(code(PARTS))
     # (second fix round) its first pacing IN REACH asks what cameBack names - made afresh, your songs not in hand;
     # shown again, what Try Again would offer (Core's tryAgain) - out of reach it waits (Core's pacing)
-    pace = flat(member(code(FIND), "private func pace() {"))
+    pace = flat(member(code(FIND), "private func pace(doorsStand: Bool = false) {"))
     assert ("let pending = ArtistFind.pacing(back, online: context.online) back = pending.left let sameBox = paced == text"
             in pace)
     assert ("if let came = pending.now { let again = halves.cameBack(came, words, mbid: context.mbid) "
             "if again.yours { askYours(words, again: true) } "
-            "if let query = again.theirs { askTheirs(words, query: query, again: true) } } else { doors.standDown() }") in pace
+            "if let query = again.theirs { askTheirs(words, query: query, again: true) } } "
+            "else if !doorsStand { doors.standDown() }") in pace
     # and shown again, a refusal for the words (no Try Again, by design) isn't asked by the pacing either (Core's refused)
     assert ("if pending.now == .shown && halves.refused(words, mbid: context.mbid) { return } "
             "let query = ArtistFind.songQuery(mbid: context.mbid, text) switch halves.step(") in pace
@@ -289,7 +290,7 @@ def test_their_songs_are_asking_only_while_a_request_is_out():
                            "askingTheirs?.cancel() askingTheirs = Task { [weak self] in")
     assert "private(set) var halves: ArtistFind.Halves" in find
     # who they are: nothing paced until it is settled, and Return's question needs their id
-    assert flat(member(code(FIND), "private func pace() {")).startswith("guard let context, context.settled else { return }")
+    assert flat(member(code(FIND), "private func pace(doorsStand: Bool = false) {")).startswith("guard let context, context.settled else { return }")
     assert "if let query = ArtistFind.songQuery(mbid: context?.mbid, text, entered: true) { askTheirs(" in find
     #? (One artist page on the Mac, 14 Dec, moved by intent) `answered`: their answer, or a MusicBrainz route from the
     #? start (tests/test_ios_mac_one_artist_page.py)
@@ -306,7 +307,7 @@ def test_their_songs_are_asking_only_while_a_request_is_out():
 
 
 def test_emptying_the_box_lets_both_layings_go():
-    pace = flat(member(code(FIND), "private func pace() {"))
+    pace = flat(member(code(FIND), "private func pace(doorsStand: Bool = false) {"))
     empty = pace[pace.index("guard !words.isEmpty else {"):pace.index("live = true")]
     assert "halves.letGoYours() dropTheirs() doors.letGo() lateFor = nil laid = nil foundLaid = nil return" in empty
     # ...and the session's copy: the box emptied, the artist's let go
@@ -325,10 +326,12 @@ def test_found_albums_wait_to_be_laid_and_the_heading_counts_them_alone():
     results = flat(member(code(VIEW), "private func found(albums: [Album], online: Bool, personal: Bool) -> ArtistFound {"))
     #? (One artist page on the Mac, 14 Dec, moved by intent) `answered`, as above
     assert "let known = model.answered || model.failure != nil" in results
-    assert "let drawn = ArtistFind.drawsFound(online: online, theirs: draws, known: known)" in results
+    #? (1 Jan, L4) yours found out of reach stay as MusicBrainz's wait again on a return - and it is still looking then
+    assert "let drawn = ArtistFind.drawsFound(online: online, theirs: draws || ownedWaits > 0, known: known)" in results
     assert ("let rows = drawn ? find.found(ArtistJoin.rows(albums: albums, groups: groups, index: search.ownedIndex, "
             "more: more)) : []") in results
-    assert "busy: ArtistFind.findBusy(online: online, draws: drawn, settled: settled)" in results
+    assert "let busy = ArtistFind.findBusy(online: online, draws: draws && drawn, settled: settled)" in results
+    assert "let groups = draws ? (" in results and "let more = draws ? (" in results
     assert "ArtistFind.called(" not in results
     page = flat(code(VIEW))
     assert ("count: rows.isEmpty ? nil : ArtistFindWords.albumsCount(rows.count), "

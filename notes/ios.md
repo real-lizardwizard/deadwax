@@ -48058,10 +48058,42 @@ and both went (MA-1). Nothing else of the Mac's page moved, and no file under io
   a list and the folders, by `artists.serial` and `search.ownedVersion` (Core's `MacListOrders.Kept`), so a key typed costs none (MA-7).
 - **The page itself doesn't turn into theirs** mid-visit (step 1's rule of 14 Dec, unchanged): your songs can be found on a page with no Play or Shuffle.
 
-Known, left, all by reading and none seen (MA-9's later list; both devices'): the page's 1.5 s for `/library/owned` was spent out of reach, so where MusicBrainz answers before
+Known and left here, fixed on 1 Jan ("The artist page's four", below); all by reading and none seen (MA-9's later list; both devices'): the page's 1.5 s for `/library/owned` was spent out of reach, so where MusicBrainz answers before
 it, as deadwax comes back, a row says **Open** until it lands and then **Get** (on the phone the arrow, then **Get**), and on your own artist's page an album MusicBrainz titles
 otherwise can stand twice until then. `reload`'s ask is dropped while one from before is still out (30 s at most), and isn't made again if it fails. `reload` doesn't ask for the
 artists' list: from a pin, out of reach on a cold start, your songs stay out of the search until the page is shown again, unless Last.fm lists similar artists, which asks for a missing list. A song's row clicked just as the library's
 id arrives, still waiting on the id bridge, opens nothing.
 
 **NOT verified**: not seen on a Mac (docs/ios.md, checks 1662-1664). Least sure: how long that **Open** stands over WireGuard, `/library/owned` being the whole library's list.
+
+## The artist page's four (1 Jan)
+
+James, 1 Jan: "fix the four from the later list" - MA-9's L1 to L4, what the review of the section above had found and left, on both devices. App Design's rulings LF-1 to
+LF-13, deadwax-plans/artist-later-four-start-note.md. One page draws both devices, so each is fixed once; no file under ios/App/Mac.
+
+- **L1, the library's word asked for again.** An ask of `/library/owned` made under one already out was dropped (`SearchModel.askOwned` lets one out at a time), and one that failed left
+  nobody asking: MusicBrainz's rows stood against no folders, **Open** and no **Get**, until Refresh. The page's own task now looks as each ask ends (`ownedAnswers`) with no
+  folders in hand and deadwax in reach: the dropped ask is made then, and a failed one again after 2 s, 5 s and 15 s, then not until the page is shown again, deadwax is back once more,
+  Try Again or a pull (⌘R on the Mac), each of which begins the three afresh. The rule is Core's `OwnedAgain`, pure. The task goes with the page (SwiftUI lets it go as the page
+  stops showing), with the reach, with the person, and as the folders land. An opening in reach whose own ask fails had the same dead end, so it is covered too.
+  Every other page's `refreshOwned()` is as it was.
+- **L2, the library's artists asked for on a return**, for a page opened by their MusicBrainz id: `askIfOld`, `ArtistOpener`'s own rule - nothing for a list under a minute old - since
+  that list is who the page's search looks up your songs by. Similar Artists, which asks for a missing list, now asks by the same rule: a plain second ask had the first's answer
+  thrown away (`ArtistsModel.ask`: the newest alone lands). Your own artist's page never reads it, so it asks nothing. The page still doesn't turn into theirs mid-visit.
+- **L3, a song's row asking goes on.** `ArtistFindModel.see` paced the box for any change of what the page knows, and pacing stands a song's door down: their library id arriving, or
+  Navidrome only now answering, dropped the click. The same artist, in reach before and after, is now the same search, and the door goes on; a key typed, another
+  artist, out of reach and the page no longer showing stand it down as before. What opens is the album of the row that was clicked, even if your songs have landed
+  and moved that row meanwhile. The web has the same fault (ArtistPage.tsx: one effect on the words, the artist, the library id and Navidrome); App Design puts it right on main.
+- **L4, the wait counted again.** The page's second and a half for `/library/owned` was one a page's life, spent out of reach; `reload` begins it again when deadwax is back with no
+  folders in hand, so MusicBrainz's rows hold as they do at the opening - and no album of yours stands twice. Its task is keyed on the count that begins it (`ownedWaits`), so a wait
+  cut short by another page is waited out as this one shows again: the rows can't hold for good. With words in the page's box, the albums of yours found out of reach stay while
+  MusicBrainz's wait, where the artist's own answer is in hand; on a cold start they go until it lands, as they did before. About waits with them for an artist not yet tied to
+  MusicBrainz, so with the folders in by then it is asked once, by the right id; words already drawn stay.
+
+Known, left, all by reading and there before: a page opened out of reach on a cold start empties as deadwax comes back, until the artist's answer lands (`ArtistPageModel.albums`);
+and the page of an album you don't have asks `/library/owned` once as it opens, with no second ask if that one is dropped or fails (GroupView).
+
+Checked by reading and by OwnedAgainTests and tests/test_ios_artist_later_four.py; the views' tasks themselves are in no test that runs them.
+
+**NOT verified**: not seen on a phone or a Mac (docs/ios.md, checks 1665-1669); L1 and L3 can't be met by hand on purpose. Least sure: whether SwiftUI lets the page's task go in every way a page stops showing -
+Now Playing over it, on the phone, leaves the page there, and up to three asks may then go out behind it.

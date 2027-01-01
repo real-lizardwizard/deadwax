@@ -424,8 +424,10 @@ def test_similar_artists_sits_under_the_albums_on_both():
     # meet - and the tiles' own wait counted from that ask (R6's ownedWaited counts from the page's opening, so a list
     # Last.fm brought late found it long over); with nothing to ask, no wait
     assert ('.task(id: "\\(taskKey) \\(similarListed) \\(reachability.online)") { guard similarListed else { return } '
-            "guard reachability.online, artists.list == nil else { similarWaited = true return } let artists = "
-            "self.artists async let asked: Void = artists.ask() try? await Task.sleep(nanoseconds: "
+            "guard reachability.online, artists.list == nil else { similarWaited = true return } let (artists, writes) = "
+            #? (1 Jan) by askIfOld, never a second ask under one on its way: the newest alone lands (ArtistsModel.ask)
+            "(self.artists, keptStamp.writes) async let asked: Void = artists.askIfOld(writes: writes) "
+            "try? await Task.sleep(nanoseconds: "
             "UInt64(SearchPacing.ownedWaitMs) * 1_000_000) if !Task.isCancelled { similarWaited = true } await asked }"
             ) in view
     assert '.task(id: "\\(taskKey)|\\(similarListed)|\\(reachability.online)")' in source(VIEW)

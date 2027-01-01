@@ -284,8 +284,8 @@ def test_a_page_opened_out_of_reach_asks_whose_their_albums_are_and_its_search_f
     # deadwax comes back. And an artist the library turns out to have, the page already decided: their songs of yours are
     # looked through by their id there. Both devices': the phone's alone for a build (AP-9), the Mac's too since (MA-1)
     view = flat(code(VIEW))
-    assert ("private func reload() { if search.ownedIndex == nil { search.refreshOwned() } let key = taskKey "
-            in view)
+    assert ("private func reload() { if reachability.online, search.ownedIndex == nil { askOwned() ownedWaited = false "
+            "ownedWaits += 1 } ") in view
     assert ".onChange(of: reachability.online) { _, online in guard online else { return } reload() }" in view
     # looked for once for a list, the folders and a name: it reads every folder the library has, and the page is drawn
     # again with each key typed (Core's Kept, as the Mac's orders are kept)

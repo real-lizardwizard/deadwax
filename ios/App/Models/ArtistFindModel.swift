@@ -130,10 +130,13 @@ final class ArtistFindModel {
     }
 
     /// The page as it now stands: asked anew (the web's effect on its id, library id and Navidrome) when it changed.
+    /// (1 Jan, L3) The same artist, in reach before and after - their id in the library come, Navidrome there or not - is the
+    /// same search under the same words: a song's row already asking for its album goes on.
     func see(_ context: Context) {
         guard context != self.context else { return }
+        let before = self.context
         self.context = context
-        pace()
+        pace(doorsStand: before.map { $0.mbid == context.mbid && $0.online && context.online } ?? false)
     }
 
     /// (fix round) The page showing (`onAppear`): its first time, nothing; again, with this model alive - a page shown
@@ -182,7 +185,7 @@ final class ArtistFindModel {
 
     // MARK: the pacing (the web's effect)
 
-    private func pace() {
+    private func pace(doorsStand: Bool = false) {
         guard let context, context.settled else { return }
         songClock?.cancel()
         songClock = nil
@@ -215,7 +218,7 @@ final class ArtistFindModel {
             let again = halves.cameBack(came, words, mbid: context.mbid)
             if again.yours { askYours(words, again: true) }
             if let query = again.theirs { askTheirs(words, query: query, again: true) }
-        } else {
+        } else if !doorsStand {
             doors.standDown()
         }
         if lateFor != words { lateFor = nil }

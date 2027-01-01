@@ -401,11 +401,11 @@ def test_an_artist_page_asks_which_albums_are_yours_only_when_it_has_to():
     # as it opens: only when the index isn't in hand or a write was told of since a page last asked (Core's OwnedCheck)
     assert opened.startswith(
         "if reachability.online, artists.asksOwned(inHand: search.ownedIndex != nil, writes: keptStamp.writes) {"
-        " search.refreshOwned() } await model.load(")
+        " askOwned() } await model.load(")
     # a pull asks it again, before the rest
     pull = view[view.index(".pullToRefresh {"):]
     pull = flat(block(pull, pull.index("{")))
-    assert "search.refreshOwned() await model.load(key: taskKey, client: server.client, online: true" in pull
+    assert "askOwned() await model.load(key: taskKey, client: server.client, online: true" in pull
     model = code(APP / "Models" / "ArtistsModel.swift")
     assert flat(func(model, "asksOwned")) == (
         "guard OwnedCheck.asks(inHand: inHand, writes: writes, askedUnder: ownedAskedUnder) else { return false }"

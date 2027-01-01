@@ -99,6 +99,10 @@ struct ArtistView<Desk: View>: View {
     @State private var nameInBar = false
     /// The page has waited `SearchPacing.ownedWaitMs` for `/library/owned`: MusicBrainz's rows are drawn with what it has.
     @State private var ownedWaited = false
+    /// (1 Jan, L4) One more each time that wait begins again: deadwax back with the library's word still not in hand.
+    @State private var ownedWaits = 0
+    /// (1 Jan, L1) When that word is asked for again by itself (OwnedAgain).
+    @State private var ownedAgain = OwnedAgain()
     /// (A2's review) Similar Artists' tiles have waited `SearchPacing.ownedWaitMs` since the library's artists were asked
     /// for (or there was nothing to ask): drawn with what is in hand. Its own wait, begun with the ask - R6's
     /// `ownedWaited` begins as the page opens, long before Similar Artists is listed.
@@ -367,7 +371,7 @@ struct ArtistView<Desk: View>: View {
             // opens only when it isn't in hand or a write was told of since a page last asked - as the album page asks;
             // a pull asks again
             if reachability.online, artists.asksOwned(inHand: search.ownedIndex != nil, writes: keptStamp.writes) {
-                search.refreshOwned()
+                askOwned()
             }
             await model.load(key: taskKey, client: server.client, online: reachability.online, artists: artists,
                              kept: keptStamp)
@@ -379,11 +383,21 @@ struct ArtistView<Desk: View>: View {
             // the line under their name
             await model.theirFacts(client: server.client, online: reachability.online)
         }
-        .task {
-            // MusicBrainz's rows wait a moment for /library/owned, once a page's life
+        .task(id: ownedWaits) {
+            // MusicBrainz's rows wait a moment for /library/owned, once a page's life - and (1 Jan, L4) once a return
             guard !ownedWaited else { return }
             try? await Task.sleep(nanoseconds: UInt64(SearchPacing.ownedWaitMs) * 1_000_000)
             if !Task.isCancelled { ownedWaited = true }
+        }
+        // (1 Jan, L1) none in hand, deadwax in reach: asked again as an ask ends without it (OwnedAgain) - looked at anew
+        // at each end, and let go as it lands, out of reach, for another person or the page no longer showing
+        .task(id: "\(taskKey)|\(reachability.online)|\(search.ownedIndex == nil ? search.ownedAnswers : -1)") {
+            guard let wait = ownedAgain.wait(online: reachability.online, known: search.ownedIndex != nil,
+                                             out: search.askingOwned) else { return }
+            try? await Task.sleep(nanoseconds: UInt64(wait) * 1_000_000)
+            guard !Task.isCancelled, !search.askingOwned else { return }
+            ownedAgain.asked()
+            search.refreshOwned()
         }
         .task { await downloads.followProgress() }
         // (Last.fm) asked once their answer is in hand, for who they are now; the page shown is the one its Top Songs
@@ -402,8 +416,9 @@ struct ArtistView<Desk: View>: View {
                 similarWaited = true
                 return
             }
-            let artists = self.artists
-            async let asked: Void = artists.ask()
+            let (artists, writes) = (self.artists, keptStamp.writes)
+            // (1 Jan) not a second time under one on its way - a return's (`reload`), or the one that opened the page
+            async let asked: Void = artists.askIfOld(writes: writes)
             try? await Task.sleep(nanoseconds: UInt64(SearchPacing.ownedWaitMs) * 1_000_000)
             if !Task.isCancelled { similarWaited = true }
             await asked
@@ -421,7 +436,7 @@ struct ArtistView<Desk: View>: View {
                 return
             }
             // (Speed A, fix 5) the library's word on which albums are yours asked again too
-            search.refreshOwned()
+            askOwned()
             await model.load(key: taskKey, client: server.client, online: true, artists: artists, again: true,
                              kept: keptStamp)
             if model.asks.someMissing { model.again(client: server.client) }
@@ -452,7 +467,17 @@ struct ArtistView<Desk: View>: View {
     /// MusicBrainz after a failure.
     private func reload() {
         // (31 Dec, the review) a page opened out of reach never had the library's word on whose their albums are: no Get
-        if search.ownedIndex == nil { search.refreshOwned() }
+        if reachability.online, search.ownedIndex == nil {
+            askOwned()
+            // (1 Jan, L4) their rows wait for it a moment, as at the opening: that wait was spent out of reach
+            ownedWaited = false
+            ownedWaits += 1
+        }
+        // (1 Jan, L2) and the library's artists, by their own rule (a minute): who your songs of theirs are looked up by
+        if reachability.online, route.musicBrainz != nil {
+            let (artists, writes) = (self.artists, keptStamp.writes)
+            Task { await artists.askIfOld(writes: writes) }
+        }
         let key = taskKey
         Task {
             await model.load(key: key, client: server.client, online: reachability.online, artists: artists,
@@ -461,6 +486,12 @@ struct ArtistView<Desk: View>: View {
             model.theirAlbums(mbid: mbid, client: server.client, online: reachability.online, retry: true)
             await model.theirFacts(client: server.client, online: reachability.online)
         }
+    }
+
+    /// `/library/owned` asked by the page itself, and (1 Jan, L1) its asking again begun afresh.
+    private func askOwned() {
+        ownedAgain = OwnedAgain(dropped: search.askingOwned)
+        search.refreshOwned()
     }
 
     /// Their albums: the answer's - or, while deadwax can't be reached, the answer in hand, else the albums on this phone
@@ -949,11 +980,13 @@ struct ArtistView<Desk: View>: View {
         // (fix round) none drawn until the page's rows may draw, who they are known - then every one laid, so a row a
         // list brings later goes under those drawn (the web's `drawRows`)
         let known = model.answered || model.failure != nil
-        let drawn = ArtistFind.drawsFound(online: online, theirs: draws, known: known)
+        // (1 Jan, L4) yours found out of reach stay while MusicBrainz's wait again on a return
+        let drawn = ArtistFind.drawsFound(online: online, theirs: draws || ownedWaits > 0, known: known)
         let rows = drawn ? find.found(ArtistJoin.rows(albums: albums, groups: groups, index: search.ownedIndex, more: more))
             : []
         let settled = mbid == nil || theirs?.everySettled == true
-        let foot = ArtistFind.albumsFoot(words, busy: ArtistFind.findBusy(online: online, draws: drawn, settled: settled),
+        let busy = ArtistFind.findBusy(online: online, draws: draws && drawn, settled: settled)
+        let foot = ArtistFind.albumsFoot(words, busy: busy,
                                          albums: theirs?.everyTrouble(.albums), singles: theirs?.everyTrouble(.singles),
                                          found: rows.count, known: online && mbid != nil, personal: personal,
                                          cutAlbums: theirs?.every(.albums)?.truncated == true,

@@ -121,6 +121,6 @@ def test_the_page_asks_the_library_as_it_opens_and_waits_for_it_a_moment():
     view = code(VIEW)
     opened = view[view.index(".task(id: taskKey) {"):]
     opened = block(opened, opened.index("{"))
-    assert opened.index("search.refreshOwned()") < opened.index("await model.load(")
+    assert opened.index("askOwned()") < opened.index("await model.load(")
     assert "SearchPacing.ownedWaitMs" in view
     assert ".task(id: \"\\(taskKey)|\\(mbid ?? \"\")\")" in view

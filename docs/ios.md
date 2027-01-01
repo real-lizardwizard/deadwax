@@ -780,9 +780,10 @@ menus and keys, and these differences.
   toolbar of Studio Only | Everything, Singles & EPs, **Pin** and the box - no Play or Shuffle, and none of the
   managers' three; then Top Songs (each opening its album you don't have), their discography with **Get** (or **Open**
   for one the collection holds) on every row, and Similar Artists. Their rows wait for your library's word a second
-  and a half at most from when you opened them; only when that word is slower than that does an album you don't have
-  say **Open** first, then **Get**. While deadwax can't be reached it says "Their albums show once deadwax is back.", and fills in by
-  itself once it is.
+  and a half at most from when you opened them, or from when deadwax is back; only when that word is slower than that
+  does an album you don't have say **Open** first, then **Get**. If it doesn't come at all, deadwax is asked again by
+  itself, up to three times over the next couple of minutes, and after that when you choose Refresh (⌘R) or come back to
+  the page. While deadwax can't be reached it says "Their albums show once deadwax is back.", and fills in by itself once it is.
   **Search their albums and songs**, the box last in the toolbar, after the managers' three and Pin (or the •••),
   searches this artist alone, [as on the phone](#artists); ⌘F puts the cursor in it, its words selected. Type, and
   **Studio Only | Everything** and **Singles & EPs** dim - the search looks through all of theirs whatever they say -
@@ -2990,8 +2991,9 @@ go.
   Only**, **Everything** and **Singles & EPs**; **Albums** from MusicBrainz, newest first or by **Most Played**, each with
   its cover, "2008 · Live album · not in your library" and **Get**, or "1994 · in your library" and the arrow for one the
   library holds under another name; and **Similar Artists**. The **pin** and the **•••** at the top right pin them, as
-  [any artist](#pins). Their albums wait for your library's word a second and a half at most, so one you have isn't
-  offered to get. Their troubles are said as on any artist's page. The Mac has had this page for them since 14 Dec;
+  [any artist](#pins). Their albums wait for your library's word a second and a half at most, from when you opened the page
+  or from when deadwax is back, so one you have isn't offered to get; if that word doesn't come, deadwax is asked again by
+  itself, up to three times over the next couple of minutes, and after that when you pull or come back to the page. Their troubles are said as on any artist's page. The Mac has had this page for them since 14 Dec;
   until a build after 31 Dec the phone had a shorter one, their name and albums alone. On an album you don't have's page the
   artist is a link to theirs when they aren't in your library.
 - **An artist you have** opens their own page, with Play, Shuffle and Top Songs, whatever you opened them from: Search,
@@ -14491,6 +14493,28 @@ next build after that one, with any deadwax 2.1.79 or later. **Not verified anyw
 - **1664 Your songs in the search.** (The Mac.) **Not done yet - nobody has seen this.** Pin an artist you don't have and get an album of theirs. Once it is filed and Navidrome has
   scanned it, a minute or more later, go to another page, click their pin and type a word from one of its songs in the page's box. The song is listed as yours, with
   **Play**, though the page itself has no Play or Shuffle yet. If it has them, it is already their own page, and this check isn't met: say so.
+
+#### An artist's page as deadwax comes back (1665-1669)
+
+Four small faults on an artist's page, on the iPhone and the Mac, each met as deadwax comes back in reach or answers late: rows that stayed without
+**Get**, your songs left out of the page's search, a song clicked that opened nothing, and an album of yours listed twice for a moment. In the next build after
+0.13.1384, with any deadwax 2.1.79 or later. **Not verified anywhere yet: nobody has seen any of it.**
+
+- **1665 No album twice.** (A phone.) **Not done yet - nobody has seen this.** Close deadwax, turn on **Airplane Mode**, and open it. In Downloaded open an album and
+  tap its artist's name: what's on this phone is listed. Turn **Airplane Mode** off and watch the list. It empties for a moment while deadwax is asked,
+  as it always has; then your albums come, and the ones you don't have join them, and none of yours is there twice. It shows only with an artist who has an album
+  titled one way in your library and another on MusicBrainz ("… (Deluxe)"), and mostly looked right before too, so it says little unless one does stand twice.
+- **1666 Get from the first.** (The Mac.) **Not done yet - nobody has seen this.** Pin an artist you don't have. Quit deadwax, turn Wi-Fi off, open it, and click their pin. Turn Wi-Fi on: as
+  the albums come, each says **Get** from the start. One that says **Open** first and then turns to **Get** is your library's answer taking longer than a
+  second and a half: say if you see it, and whether you were at home or on WireGuard. Before this build it mostly looked right too.
+- **1667 Your songs, straight after.** (Either.) **Not done yet - nobody has seen this.** Pin an artist you don't have and get an album of theirs; wait until it's filed and Navidrome has scanned it.
+  Quit deadwax, go out of reach (Wi-Fi off, or **Airplane Mode**), open it, and open their pin. Come back in reach, and when the albums are there type a word from one
+  of the album's songs in the page's box: the song is listed as yours and plays, though the page itself has no Play yet.
+- **1668 A song clicked as the library answers.** (Either.) **Not done yet - nobody has seen this.** This one is a moment you can't aim for, so there is nothing to do on purpose: as
+  1667, but type the word at once as deadwax comes back, and click a song's album while rows are still coming in. It opens. One time it works proves little;
+  say if a click ever opens nothing.
+- **1669 A slow answer.** (Either.) **Not done yet - nobody has seen this.** This can't be made to happen by hand either. Whenever a page has come back in reach, look at it a few minutes later:
+  the albums you don't have all say **Get**. Say if any still doesn't until you pull, or press ⌘R.
 
 ## What it can't do yet
 

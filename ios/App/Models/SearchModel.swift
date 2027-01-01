@@ -95,7 +95,8 @@ final class SearchModel {
     /// people - MusicBrainz's data is nobody's own.
     static var kept = SearchAnswersKept()
     @ObservationIgnored private var ownedTag: String?
-    @ObservationIgnored private var askingOwned = false
+    /// Whether `/library/owned` is out - (1 Jan) read by the artist page: an ask made then is dropped.
+    @ObservationIgnored private(set) var askingOwned = false
     /// The clocks: the library's late, a kind view's late (for its key), the run's cap (for its run).
     @ObservationIgnored private var lateClock: Task<Void, Never>?
     @ObservationIgnored private var kindLateClock: (key: String, task: Task<Void, Never>)?
