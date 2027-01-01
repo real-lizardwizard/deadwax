@@ -1304,7 +1304,9 @@ def test_an_artists_page_plays_in_the_press_and_lists_only_songs_you_have():
             "model.again(client: server.client, kept: kept) } else { reachability.tryNow() } } }") in buttons
     assert ".onChange(of: model.asks.settled) { _, settled in if settled { asking = false } }" in page
     model = _flat(app_code()["Models/ArtistPageModel.swift"])
-    assert "guard !online, answer == nil, let downloads else { return answer?.album ?? [] }" in model
+    #? (1 Jan, L5) as ever with none handed it, the Apple TV's: the answer's albums alone, in reach or out of it
+    assert ("guard let downloads, ArtistOffline.drawsHere(online: online, held: hereHeld, answered: answer != nil, "
+            "settled: failure != nil || empty) else { return answer?.album ?? [] }") in model
     assert model.count("downloads: DownloadModel?") == 2 and "downloads: DownloadModel," not in model
     assert "downloads: DownloadModel)" not in model and model.count("downloads?.") == 1
 

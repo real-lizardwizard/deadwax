@@ -447,6 +447,7 @@ struct ArtistView<Desk: View>: View {
         .onChange(of: reachability.online) { _, online in
             // back: what the page couldn't ask is asked of deadwax now - the songs that didn't come with it
             guard online else { return }
+            model.back()
             reload()
         }
         // a row of theirs asking the id bridge lets go once the page stops showing: it opens only where it was tapped
@@ -495,7 +496,7 @@ struct ArtistView<Desk: View>: View {
     }
 
     /// Their albums: the answer's - or, while deadwax can't be reached, the answer in hand, else the albums on this phone
-    /// naming them (ArtistOffline.albums).
+    /// naming them (ArtistOffline.albums), and (1 Jan, L5) those still as deadwax comes back, until it answers.
     private func albums(online: Bool) -> [Album] {
         model.albums(online: online, downloads: downloads)
     }
@@ -981,11 +982,12 @@ struct ArtistView<Desk: View>: View {
         // list brings later goes under those drawn (the web's `drawRows`)
         let known = model.answered || model.failure != nil
         // (1 Jan, L4) yours found out of reach stay while MusicBrainz's wait again on a return
-        let drawn = ArtistFind.drawsFound(online: online, theirs: draws || ownedWaits > 0, known: known)
+        // and (L5) the phone's own, still listed then with no answer in hand: theirs still looked for
+        let drawn = ArtistFind.drawsFound(online: online, theirs: draws || ownedWaits > 0, known: known || !albums.isEmpty)
         let rows = drawn ? find.found(ArtistJoin.rows(albums: albums, groups: groups, index: search.ownedIndex, more: more))
             : []
         let settled = mbid == nil || theirs?.everySettled == true
-        let busy = ArtistFind.findBusy(online: online, draws: draws && drawn, settled: settled)
+        let busy = ArtistFind.findBusy(online: online, draws: draws && known, settled: settled)
         let foot = ArtistFind.albumsFoot(words, busy: busy,
                                          albums: theirs?.everyTrouble(.albums), singles: theirs?.everyTrouble(.singles),
                                          found: rows.count, known: online && mbid != nil, personal: personal,

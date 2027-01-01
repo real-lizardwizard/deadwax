@@ -63,6 +63,8 @@ final class ArtistPageModel {
     /// (Speed A, fix 2) The stamp the albums' songs are asked under (KeptAlbumAnswers.stamp, as the page last asked):
     /// each answer is kept for the album pages under it.
     @ObservationIgnored private var kept: KeptAnswers<Album>.Stamp?
+    /// (1 Jan, L5) The page has drawn this phone's albums out of reach, for the artist in `key` (ArtistOffline.drawsHere).
+    @ObservationIgnored private var hereHeld = false
     /// Who they are on MusicBrainz and the page's rows, as last made, with what they were made from (the web's useMemo
     /// over artistRows): the page is drawn again as each album's songs land and as the name scrolls into the bar, and the
     /// id's fallback reads every folder in the library. `owned` is SearchModel's `ownedVersion`.
@@ -136,13 +138,23 @@ final class ArtistPageModel {
     }
 
     /// Their albums: the answer's - or, while deadwax can't be reached, the answer in hand, else the albums on this phone
-    /// naming them (ArtistOffline.albums): none on a device that keeps no songs (`downloads` nil, the Apple TV's).
+    /// naming them (ArtistOffline.albums): none on a device that keeps no songs (`downloads` nil, the Apple TV's). (1 Jan,
+    /// L5) Those stay drawn as deadwax comes back, until its answer for the artist is in or has failed.
     func albums(online: Bool, downloads: DownloadModel?) -> [Album] {
-        guard !online, answer == nil, let downloads else { return answer?.album ?? [] }
+        guard let downloads, ArtistOffline.drawsHere(online: online, held: hereHeld, answered: answer != nil,
+                                                     settled: failure != nil || empty) else { return answer?.album ?? [] }
         let downloaded = downloads.downloadedAlbums.compactMap { (album: IndexAlbum) -> Album? in
             downloads.keptAlbum(album.id)
         }
-        return ArtistOffline.albums(answer: nil, artistId: route.id, downloaded: downloaded)
+        let here = ArtistOffline.albums(answer: nil, artistId: route.id, downloaded: downloaded)
+        if !here.isEmpty { hereHeld = true }
+        return here
+    }
+
+    /// (1 Jan, L5) deadwax back, this phone's albums drawn: a failure from before it went out of reach isn't this
+    /// return's, so they stay until the ask made now says. An artist gone stays gone.
+    func back() {
+        if hereHeld, answer == nil, !gone { failure = nil }
     }
 
     /// What Navidrome has said of their albums, for the line under the buttons (playsLine's `library`).
@@ -169,6 +181,7 @@ final class ArtistPageModel {
             generation += 1
             asks = ArtistAlbumAsks<Album>()
             fresh = false
+            hereHeld = false
             discography?.standDown()
             discography = nil
         }

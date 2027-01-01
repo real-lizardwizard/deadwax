@@ -13,7 +13,8 @@ import SwiftUI
 /// pressings of this album to get." for none.
 ///
 /// Drawn at once from the album Search showed (`route.preview`); what it says of the library is from `/library/owned`,
-/// asked again as the page shows. No description and no links out (question 20). Nothing is asked while deadwax can't be
+/// asked again as the page shows - and, (1 Jan) with none in hand, as deadwax comes back and after an ask that was dropped
+/// or failed (OwnedAgain). No description and no links out (question 20). Nothing is asked while deadwax can't be
 /// reached: a list kept from earlier in the session is drawn, else the page says it loads once deadwax is back.
 ///
 /// (Slice 3) Opened from a song (`route.song`, its recordings): its title drawn while the pressings load, the pressing
@@ -93,6 +94,8 @@ struct GroupView<Desk: View>: View {
     @State private var getting: GetRequest?
     /// (Slice 3) One more for every Join or Add answered from the line: the store asked again.
     @State private var changed = 0
+    /// (1 Jan, L6) When `/library/owned` is asked for again by itself, as an artist's page asks (OwnedAgain).
+    @State private var ownedAgain = OwnedAgain()
 
     /// (R7) The Mac's: the page drawn by `desk` (MacGetPage).
     init(route: GroupRoute, desk: @escaping (GroupDesk) -> Desk) {
@@ -194,8 +197,18 @@ struct GroupView<Desk: View>: View {
             .macSheet()
         }
         .task(id: server.person) {
-            search.refreshOwned()
+            askOwned()
             await model.load(client: server.client, online: reachability.online)
+        }
+        // (1 Jan, L6) none in hand, deadwax in reach: asked again as an ask ends without it - as an artist's page's task
+        // (ArtistView), let go as it lands, out of reach, for another person or the page no longer showing
+        .task(id: "\(server.person)|\(reachability.online)|\(search.ownedIndex == nil ? search.ownedAnswers : -1)") {
+            guard let wait = ownedAgain.wait(online: reachability.online, known: search.ownedIndex != nil,
+                                             out: search.askingOwned) else { return }
+            try? await Task.sleep(nanoseconds: UInt64(wait) * 1_000_000)
+            guard !Task.isCancelled, !search.askingOwned else { return }
+            ownedAgain.asked()
+            search.refreshOwned()
         }
         // the store line asked as the pressing is chosen, as an album is filed, and as the page shows again - (U8e) and
         // once deadwax has answered a Get or a Join asked for here, the page staying in front after one
@@ -228,10 +241,17 @@ struct GroupView<Desk: View>: View {
             AccessibilityNotification.Announcement(said).post()
         }
         .onChange(of: reachability.online) { _, online in
-            // back: what couldn't be asked is asked now
-            guard online, model.answer == nil else { return }
-            reload()
+            // back: what couldn't be asked is asked now - (1 Jan, L6) the library's word with it
+            guard online else { return }
+            if search.ownedIndex == nil { askOwned() }
+            if model.answer == nil { reload() }
         }
+    }
+
+    /// (1 Jan, L6) `/library/owned` asked by the page itself, its asking again begun afresh.
+    private func askOwned() {
+        ownedAgain = OwnedAgain(dropped: search.askingOwned)
+        search.refreshOwned()
     }
 
     private func reload() {

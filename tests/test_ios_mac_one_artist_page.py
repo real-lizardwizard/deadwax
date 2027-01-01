@@ -178,7 +178,8 @@ ROUTE_ID_USES = {
         "let found = try await client.artist(id: route.id)",
         "artists.forget(route.id)",
         "if gone { artists.forget(route.id) }",
-        "return ArtistOffline.albums(answer: nil, artistId: route.id, downloaded: downloaded)",
+        #? (1 Jan, L5) kept as drawn, so the page knows it drew them
+        "let here = ArtistOffline.albums(answer: nil, artistId: route.id, downloaded: downloaded)",
         "let kept = artists.keptLastfm(route.id)",
         "let id = route.id",
     ],
@@ -286,7 +287,8 @@ def test_a_page_opened_out_of_reach_asks_whose_their_albums_are_and_its_search_f
     view = flat(code(VIEW))
     assert ("private func reload() { if reachability.online, search.ownedIndex == nil { askOwned() ownedWaited = false "
             "ownedWaits += 1 } ") in view
-    assert ".onChange(of: reachability.online) { _, online in guard online else { return } reload() }" in view
+    #? (1 Jan, L5) the albums drawn out of reach kept through it
+    assert (".onChange(of: reachability.online) { _, online in guard online else { return } model.back() reload() }") in view
     # looked for once for a list, the folders and a name: it reads every folder the library has, and the page is drawn
     # again with each key typed (Core's Kept, as the Mac's orders are kept)
     assert ("let asked = ArtistLookedFor(mbid: route.musicBrainz, list: artists.serial, owned: search.ownedVersion, "

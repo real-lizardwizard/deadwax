@@ -327,10 +327,12 @@ def test_found_albums_wait_to_be_laid_and_the_heading_counts_them_alone():
     #? (One artist page on the Mac, 14 Dec, moved by intent) `answered`, as above
     assert "let known = model.answered || model.failure != nil" in results
     #? (1 Jan, L4) yours found out of reach stay as MusicBrainz's wait again on a return - and it is still looking then
-    assert "let drawn = ArtistFind.drawsFound(online: online, theirs: draws || ownedWaits > 0, known: known)" in results
+    #? (1 Jan, L5) and the phone's own albums, drawn through the return with no answer in hand
+    assert ("let drawn = ArtistFind.drawsFound(online: online, theirs: draws || ownedWaits > 0, "
+            "known: known || !albums.isEmpty)") in results
     assert ("let rows = drawn ? find.found(ArtistJoin.rows(albums: albums, groups: groups, index: search.ownedIndex, "
             "more: more)) : []") in results
-    assert "let busy = ArtistFind.findBusy(online: online, draws: draws && drawn, settled: settled)" in results
+    assert "let busy = ArtistFind.findBusy(online: online, draws: draws && known, settled: settled)" in results
     assert "let groups = draws ? (" in results and "let more = draws ? (" in results
     assert "ArtistFind.called(" not in results
     page = flat(code(VIEW))

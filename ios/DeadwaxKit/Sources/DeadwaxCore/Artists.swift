@@ -564,6 +564,14 @@ public enum ArtistOffline {
         return downloaded.filter { (album: Album) -> Bool in album.artistId == artistId }
     }
 
+    /// (1 Jan, L5 - notes/ios.md "The two smaller artist-page faults (1 Jan)") Whether the page lists the albums on this
+    /// phone, the artist's own answer not in hand (`answered`): while deadwax can't be reached; and, once it drew them so
+    /// (`held`), on through the return until that answer lands, fails or says they are gone (`settled`) - so a page opened
+    /// in reach never draws them first.
+    public static func drawsHere(online: Bool, held: Bool, answered: Bool, settled: Bool) -> Bool {
+        !answered && (!online || (held && !settled))
+    }
+
     /// What Play and Shuffle play offline: each album in the page's order, as its kept answer has it, with only the
     /// songs on this phone - an album with none left out.
     public static func playable(_ order: [String], album: (String) -> Album?, here: (String) -> Bool) -> [Album] {

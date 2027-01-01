@@ -2490,6 +2490,8 @@ album** to open its page.
   ("in the collection" with a library of your own), and Play and Shuffle are dimmed. Then "Plays the 3
   albums you have". An album that wouldn't come is left out - "Plays 2 of the 3 albums you have - the rest
   didn't load" - with **Try Again** under it.
+- **While deadwax can't be reached**, a page that hasn't had deadwax's answer for them since the app was opened lists
+  their albums on this phone; as deadwax comes back those stay, and the rest join them.
 - **Their albums you don't have** come in among yours a moment later, from MusicBrainz, as the web app's
   artist page lists them: newest first, each once, with its cover, its title and a line like "2008 · Live
   album · not in your library", and **Get** at its end - tap it, or the row: the album you don't have's page, as
@@ -14501,8 +14503,8 @@ Four small faults on an artist's page, on the iPhone and the Mac, each met as de
 0.13.1384, with any deadwax 2.1.79 or later. **Not verified anywhere yet: nobody has seen any of it.**
 
 - **1665 No album twice.** (A phone.) **Not done yet - nobody has seen this.** Close deadwax, turn on **Airplane Mode**, and open it. In Downloaded open an album and
-  tap its artist's name: what's on this phone is listed. Turn **Airplane Mode** off and watch the list. It empties for a moment while deadwax is asked,
-  as it always has; then your albums come, and the ones you don't have join them, and none of yours is there twice. It shows only with an artist who has an album
+  tap its artist's name: what's on this phone is listed. Turn **Airplane Mode** off and watch the list. The albums on this phone stay (in 0.13.1385 they go for a
+  moment while deadwax is asked); then the rest of yours come, and the ones you don't have join them, and none of yours is there twice. It shows only with an artist who has an album
   titled one way in your library and another on MusicBrainz ("… (Deluxe)"), and mostly looked right before too, so it says little unless one does stand twice.
 - **1666 Get from the first.** (The Mac.) **Not done yet - nobody has seen this.** Pin an artist you don't have. Quit deadwax, turn Wi-Fi off, open it, and click their pin. Turn Wi-Fi on: as
   the albums come, each says **Get** from the start. One that says **Open** first and then turns to **Get** is your library's answer taking longer than a
@@ -14515,6 +14517,25 @@ Four small faults on an artist's page, on the iPhone and the Mac, each met as de
   say if a click ever opens nothing.
 - **1669 A slow answer.** (Either.) **Not done yet - nobody has seen this.** This can't be made to happen by hand either. Whenever a page has come back in reach, look at it a few minutes later:
   the albums you don't have all say **Get**. Say if any still doesn't until you pull, or press ⌘R.
+
+#### An artist's page that doesn't go empty (1670-1673)
+
+Two smaller faults, on the iPhone and the Mac. An artist's page opened while deadwax was out of reach lists their albums on this phone or Mac; as deadwax
+came back those went, and all of them came again a moment later. And the page of an album you don't have asked what your library holds once, as it opened, and
+never again if that wasn't answered. In the next build after 0.13.1385, with any deadwax 2.1.79 or later. **Not verified anywhere yet: nobody has seen any of it.**
+
+- **1670 The list stays.** (A phone.) **Not done yet - nobody has seen this.** Close deadwax, turn on **Airplane Mode**, and open it. In Downloaded open an album and
+  tap its artist's name: their albums on this phone are listed. Turn **Airplane Mode** off and watch: those rows stay, and the rest join them. Play and
+  Shuffle dim until deadwax has sent the songs, as they always have. Say if the list goes empty at any moment.
+- **1671 The same on the Mac.** (The Mac.) **Not done yet - nobody has seen this.** Quit deadwax, turn Wi-Fi off, and open it. In Downloaded open an album and click its artist's name; then turn
+  Wi-Fi on. The rows stay, and the rest join them. Each row's own **Play** dims until that album's songs have come, and **Most Played** goes until they all have: that's as before.
+- **1672 An error doesn't come back.** (A phone, on mobile data.) **Not done yet - nobody has seen this.** With deadwax open and in reach, open an album in Downloaded whose artist you haven't opened since
+  deadwax was started. Turn WireGuard off, go back to deadwax and tap the artist's name at once. An error shows first; then, once deadwax is known to be out of reach, their albums on this phone.
+  Turn WireGuard on: those rows stay until the rest join, and the error doesn't show again, even for a blink. If the albums show with no error first, something else found deadwax
+  gone before the page did: try another artist.
+- **1673 An album you don't have.** (Either.) **Not done yet - nobody has seen this.** This one can't be made to happen by hand, so there is nothing to do on purpose: Search has nearly always
+  asked what your library holds before the page opens. The line under an album's title ends "in your library" or "not in your library". Should it ever end at the year and the kind ("2008 · Album"), with deadwax
+  slow or just back, look again a few minutes later: say if it still says neither.
 
 ## What it can't do yet
 

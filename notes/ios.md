@@ -48090,10 +48090,36 @@ LF-13, deadwax-plans/artist-later-four-start-note.md. One page draws both device
   MusicBrainz's wait, where the artist's own answer is in hand; on a cold start they go until it lands, as they did before. About waits with them for an artist not yet tied to
   MusicBrainz, so with the folders in by then it is asked once, by the right id; words already drawn stay.
 
-Known, left, all by reading and there before: a page opened out of reach on a cold start empties as deadwax comes back, until the artist's answer lands (`ArtistPageModel.albums`);
+Known, left, all by reading and there before (both put right the same day - the next section): a page opened out of reach on a cold start empties as deadwax comes back, until the artist's answer lands (`ArtistPageModel.albums`);
 and the page of an album you don't have asks `/library/owned` once as it opens, with no second ask if that one is dropped or fails (GroupView).
 
 Checked by reading and by OwnedAgainTests and tests/test_ios_artist_later_four.py; the views' tasks themselves are in no test that runs them.
 
 **NOT verified**: not seen on a phone or a Mac (docs/ios.md, checks 1665-1669); L1 and L3 can't be met by hand on purpose. Least sure: whether SwiftUI lets the page's task go in every way a page stops showing -
 Now Playing over it, on the phone, leaves the page there, and up to three asks may then go out behind it.
+
+## The two smaller artist-page faults (1 Jan)
+
+James, 1 Jan: "fix the two smaller artist-page faults too" - L5 and L6, found while the four above were made and left. App Design's rulings LT-1 to LT-11,
+deadwax-plans/artist-later-two-start-note.md. Both devices; nothing under ios/App/Mac, ios/TV or the web. main 3.0.32 (the web's twin of L3) is merged in first.
+
+- **L5, the page that went empty on a return.** With none of the artist's own answer in hand, `ArtistPageModel.albums` listed the phone's albums only while deadwax was out of
+  reach, so as it came back a page opened on a cold start drew nothing until `GET /artists/{id}` answered (its route waits up to 8 s). The albums once drawn so now stay until that answer
+  lands, fails or says they are gone: Core's `ArtistOffline.drawsHere`, pure. A page opened in reach never draws them first, since the page has to have drawn them out of reach (`hereHeld`, let go
+  for another artist or person). The page's search keeps them too, its foot still looking.
+  - **A failure from before isn't the return's.** deadwax unreachable with the internet there (WireGuard off) is known only after two asks have failed, and one of them is often this page's: its failure,
+    kept behind the phone's albums, would have stood in their place as deadwax came back. `back()` lets it go then - only then: Try Again keeps the failure drawn while it asks, as before.
+  - **Rows only.** Play, Shuffle and their line go by deadwax's ask, as before. Top Songs' rows, where there are any, wait blank from the return until every album's songs are in: drawn from the phone's albums
+    they would only have gone blank a little later, and a song on an album not yet asked for would have said "Not in your library".
+- **L6, the album you don't have asks again.** GroupView asked `/library/owned` once as it opened; one dropped under another, one that failed, or a page shown out of reach left it drawn against no folders until opened
+  again - the line under its title ending at the year and the kind, no pressing marked as yours. It now has the artist page's own task and Core's `OwnedAgain`, unchanged: the dropped ask made as the one out ends, a failed one again after 2, 5 and 15 s, afresh as the page opens and on a
+  return, when it asks whether or not MusicBrainz's answer is in hand. With the folders in hand nothing new is asked. An artist's page under it in the stack doesn't ask beside it: its tasks go as it is covered, and
+  `SearchModel.askOwned` lets one ask out at a time whoever asks.
+
+Checked by reading, by ArtistTests' rule and tests/test_ios_artist_later_two.py; the views' tasks and the frames of a return are in no test that runs them.
+
+**NOT verified**: not seen on a phone or a Mac (docs/ios.md, checks 1670-1673); L6 can't be met by hand on purpose. Least sure: that SwiftUI runs the return's `onChange` before it draws, so that the old failure
+never shows for a frame (1672).
+
+Found by the review, there before and left: an album's page (AlbumView) asks for the folders once in the same way, for About alone; Top Songs' and Similar Artists' own pages, with no artist's page under them, ask
+nothing again on a return; and out of reach, past twenty artists opened in a session, Top Songs can say "Not in your library" of a song on an album of yours that isn't on the phone (`ArtistPageModel.topRows`).

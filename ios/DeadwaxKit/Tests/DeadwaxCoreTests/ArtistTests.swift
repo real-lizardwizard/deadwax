@@ -380,6 +380,22 @@ import Testing
 
     // MARK: offline
 
+    /// (1 Jan, L5) When a page lists the albums on this phone: out of reach with no answer in hand - and, listed so once,
+    /// through the return until the artist's answer lands, fails or says they are gone.
+    @Test func thePhonesAlbumsStayThroughTheReturn() {
+        for held in [false, true] {
+            for settled in [false, true] {
+                #expect(ArtistOffline.drawsHere(online: false, held: held, answered: false, settled: settled))
+                #expect(!ArtistOffline.drawsHere(online: false, held: held, answered: true, settled: settled))
+                #expect(!ArtistOffline.drawsHere(online: true, held: held, answered: true, settled: settled))
+            }
+        }
+        #expect(ArtistOffline.drawsHere(online: true, held: true, answered: false, settled: false), "back, and asked")
+        #expect(!ArtistOffline.drawsHere(online: true, held: true, answered: false, settled: true), "failed, or gone")
+        #expect(!ArtistOffline.drawsHere(online: true, held: false, answered: false, settled: false), "opened in reach")
+        #expect(!ArtistOffline.drawsHere(online: true, held: false, answered: false, settled: true))
+    }
+
     @Test func offlineTheAnswerInHandElseTheDownloads() {
         let answer = ArtistWithAlbums(Artist(id: "ar-1", name: "Portishead"), albums: [Album(id: "al-1")])
         let downloaded = [Album(id: "al-2", artistId: "ar-1"), Album(id: "al-3", artistId: "ar-2"), Album(id: "al-4", artistId: "ar-1")]
