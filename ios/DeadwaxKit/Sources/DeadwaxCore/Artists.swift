@@ -314,6 +314,9 @@ public enum ArtistPage {
             self.single = single
         }
 
+        /// (1 Jan, L10) The row of an album the library says is yours, whether or not its star is in yet.
+        func held() -> Row { Row(key: key, title: title, year: year, albumId: albumId, coverArt: coverArt, yours: true) }
+
         /// (A2) The row as the group claiming it says what it is (ArtistJoin.rows).
         func claimed(type: String, single: Bool) -> Row {
             Row(key: key, title: title, year: year, albumId: albumId, coverArt: coverArt, yours: yours, type: type,

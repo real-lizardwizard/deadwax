@@ -186,9 +186,13 @@ public enum ArtistJoin {
     /// album of yours one of MusicBrainz's groups claims says what that group is (its `type`).
     public static func rows(albums: [Album], groups: [ReleaseGroup]?, index: OwnedIndex?,
                             more: [ReleaseGroup]? = nil) -> [Row] {
-        guard groups != nil || more != nil else { return ArtistPage.rows(albums).map { Row.yours($0) } }
+        // (1 Jan, L10) yours by your star or by the library's folder of its release, as the web has it (rowYours): deadwax
+        // stars an album it has just filed half a minute or so after Navidrome lists it
+        let folders = Set(albums.filter { SongSearch.anyYours(OwnedIndex.forRelease(index, MBID.of($0.musicBrainzId))) }.map(\.id))
+        let held = ArtistPage.rows(albums).map { folders.contains($0.albumId) ? $0.held() : $0 }
+        guard groups != nil || more != nil else { return held.map { Row.yours($0) } }
         let claims = claims(albums, groups: groups, more: more, index: index)
-        let yours = ArtistPage.rows(albums).map { (row: ArtistPage.Row) -> Row in
+        let yours = held.map { (row: ArtistPage.Row) -> Row in
             guard let claim = claims.albums[FoldKey(row.albumId)] else { return .yours(row) }
             return .yours(row.claimed(type: SearchAlbums.kind(claim.group), single: claim.single))
         }

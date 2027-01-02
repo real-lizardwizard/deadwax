@@ -103,6 +103,32 @@ import Testing
         }
     }
 
+    /// (1 Jan, L10) An album just filed is listed by Navidrome before deadwax has starred it: yours by its folder.
+    @Test func anAlbumTheLibrarySaysIsYoursIsYoursBeforeItsStarIsIn() {
+        func folders(_ yours: Bool?) -> OwnedIndex {
+            OwnedIndex([OwnedAlbum(path: "P/Dummy", artist: "Portishead", album: "Dummy", releaseMbid: Self.release(1),
+                                   releaseGroupMbid: Self.group(1), yours: yours)])
+        }
+        let new = Album(id: "a-dummy", name: "Dummy", year: 1994, musicBrainzId: Self.release(1).uppercased())
+        func whose(_ albums: [Album], _ index: OwnedIndex?, groups: [ReleaseGroup]? = nil) -> [Bool] {
+            ArtistJoin.rows(albums: albums, groups: groups, index: index).compactMap { (row: ArtistJoin.Row) -> Bool? in
+                if case .yours(let mine) = row { return mine.yours }
+                return nil
+            }
+        }
+        // its row before the filing said "in your library" by the same folder: it says so still, MusicBrainz in or not
+        #expect(MBArtistPage.rows([Self.dummy], index: folders(true)).map(\.yours) == [true])
+        #expect(whose([new], folders(true)) == [true] && whose([new], folders(true), groups: [Self.dummy]) == [true])
+        // somebody else's, and no word of it: the star alone says
+        #expect(whose([new], folders(false)) == [false] && whose([new], nil, groups: [Self.dummy]) == [false])
+        // another pressing's folder says nothing of this one, nor of an album with no release id
+        #expect(whose([Album(id: "a-us", name: "Dummy", musicBrainzId: Self.release(2)), Album(id: "a-rip", name: "Dummy")],
+                      folders(true)) == [false, false])
+        // the row is otherwise as it was: the group's word, its key, its place
+        let drawn = ArtistJoin.rows(albums: [new], groups: [Self.dummy, Self.third], index: folders(true))
+        #expect(drawn.map(\.key) == ["group:\(Self.group(2))", "album:a-dummy"] && drawn[1].type == "Album")
+    }
+
     @Test func aTieOfYearAndTitleTakesTheKeysOrderYoursFirst() {
         let albums = [Album(id: "a1", name: "Untitled", year: 2001)]
         let group = ReleaseGroup(id: Self.group(9), title: "Untitled", firstReleaseDate: "2001")
