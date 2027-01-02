@@ -48122,4 +48122,23 @@ Checked by reading, by ArtistTests' rule and tests/test_ios_artist_later_two.py;
 never shows for a frame (1672).
 
 Found by the review, there before and left: an album's page (AlbumView) asks for the folders once in the same way, for About alone; Top Songs' and Similar Artists' own pages, with no artist's page under them, ask
-nothing again on a return; and out of reach, past twenty artists opened in a session, Top Songs can say "Not in your library" of a song on an album of yours that isn't on the phone (`ArtistPageModel.topRows`).
+nothing again on a return; and out of reach, past twenty artists opened in a session, Top Songs can say "Not in your library" of a song on an album of yours that isn't on the phone (`ArtistPageModel.topRows` - put right the same day, the next section).
+
+## Top Songs never says it of a song you have, out of reach (1 Jan)
+
+James, 1 Jan, asked whether to fix the last of those next: "Fix it next" - L7 alone. App Design's rulings TS-1 to TS-10, deadwax-plans/artist-top-songs-start-note.md. Both devices; nothing
+under ios/TV, ios/App/Mac or the web.
+
+- **The fault.** The session keeps 64 artists' Last.fm answers (`LastfmPage.kept`) and 20 artists' own (`ArtistPage.kept`). Out of reach, an artist opened before the last 20 has Top Songs to draw and no
+  answer of their own, so the page's albums are this device's alone (`ArtistOffline.albums`). `TopSongs.library` was handed those as the artist's whole list: each was here, so none was missing, and a song on none
+  of them was "not in your library" - though it may be on an album of theirs the device was never told of. The review of A1 had settled the same thing for an album named and not in hand.
+- **The fix.** `TopSongs.library` takes `whole` (true unless said): false makes every song no album in hand has `.unknown`, the row there already was for one that may be yours - dimmed, no line, doing nothing.
+  `topRows` passes `answered`. No new words, no new look; a song on the device plays as before.
+- **Not "say it when the device has all their albums":** without their answer the device can't know that it has. So out of reach a song that truly isn't yours is dimmed with no line too, there; its
+  row could do nothing anyway.
+- **Unchanged.** In reach (`topRows` answers nothing until the artist's own answer is in, so the list is whole); an artist whose answer is in hand; one known only by MusicBrainz (`answered` from the start: none of
+  theirs is yours); the Mac's Most Played (it reads the albums alone); the Apple TV (it draws only the songs it has).
+
+Checked by reading, by TopSongsTests (`thisDevicesAlbumsAloneNeverMakeASongNotInYourLibrary`) and by test_ios_lastfm.py's line on `whole: answered`.
+
+**NOT verified**: not seen on a phone or a Mac (docs/ios.md, checks 1674-1675).

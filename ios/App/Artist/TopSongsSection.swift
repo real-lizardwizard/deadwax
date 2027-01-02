@@ -164,7 +164,8 @@ struct ArtistRowRule: View {
 ///   don't have. No •••. Offline it does nothing.
 /// - WAITING (the albums' songs not all in): Last.fm's title over a blank line, the same height, doing nothing.
 /// - MAYBE YOURS (`.unknown` - an album of theirs whose songs aren't in hand: one that didn't load, or offline one not
-///   on this device): drawn as a waiting row, dimmed, doing nothing.
+///   on this device - or (1 Jan) any song not on this device, where the page has this device's albums alone to go by):
+///   drawn as a waiting row, dimmed, doing nothing.
 ///
 /// (R6) One element to VoiceOver, as a song row is (R5's rule): the title and its line; a song you have a button
 /// whose action plays, its •••'s Add to Queue and Add to a playlist… its actions.

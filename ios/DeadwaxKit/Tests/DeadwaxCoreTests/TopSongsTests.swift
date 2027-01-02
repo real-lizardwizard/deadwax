@@ -135,6 +135,35 @@ import Testing
         #expect(mixed.albums.map(\.id) == ["cur"] && mixed.unknown)
     }
 
+    /// (1 Jan, L7) Out of reach with none of the artist's own answer in hand, the page's albums are this device's alone:
+    /// each of them is here, and still a song none of them has may be on an album of theirs that isn't.
+    @Test func thisDevicesAlbumsAloneNeverMakeASongNotInYourLibrary() throws {
+        let top = ["The Less I Know the Better", "Elephant", "Borderline"].map(Self.track)
+        func here(whole: Bool) throws -> (albums: [Album], unknown: Bool) {
+            try #require(TopSongs.library(order: ["lon"], asks: ArtistAlbumAsks<Album>(), online: false, whole: whole) {
+                (id: String) -> Album? in id == "lon" ? Self.lonerism : nil
+            })
+        }
+        let alone = try here(whole: false)
+        #expect(alone.albums.map(\.id) == ["lon"] && alone.unknown)
+        let rows = TopSongs.rows(top, albums: alone.albums, unknown: alone.unknown)
+        #expect(Self.kinds(rows) == ["unknown", "l1@lon", "unknown"])
+        #expect(rows.allSatisfy { $0.line != LastfmWords.notInLibrary })
+        // the one that is here plays as ever
+        #expect(TopSongs.play(rows, from: 1) { _ in true }?.songs.map(\.id) == ["l1"])
+        // the artist's own answer in hand names every album of theirs: as it was, and so is the one left unsaid
+        let all = try here(whole: true)
+        #expect(all.albums == alone.albums && !all.unknown)
+        #expect(Self.kinds(TopSongs.rows(top, albums: all.albums, unknown: all.unknown)) == ["missing", "l1@lon", "missing"])
+        let unsaid = try #require(TopSongs.library(order: ["lon"], asks: ArtistAlbumAsks<Album>(), online: false) { _ in
+            Self.lonerism
+        })
+        #expect(!unsaid.unknown)
+        // and nothing of this device's at all: still not said to be anyone's
+        let none = try #require(TopSongs.library(order: [], asks: ArtistAlbumAsks<Album>(), online: false, whole: false) { _ in nil })
+        #expect(none.albums.isEmpty && none.unknown)
+    }
+
     @Test func onlineAnAlbumThatDidntLoadMakesItsSongsUnknown() throws {
         let order = ["cur", "lon"]
         var asks = ArtistAlbumAsks<Album>()

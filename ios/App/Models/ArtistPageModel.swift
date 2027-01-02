@@ -440,12 +440,13 @@ final class ArtistPageModel {
     /// Top Songs' rows (TopSongs.rows): the answer's songs met with the page's albums' songs (`mine`, the page's rows of
     /// its albums) - once every album's songs have come or failed; while deadwax can't be reached, with what is in hand
     /// of them (the page's, or this phone's). Before then each row waits; an album of theirs whose songs aren't in hand
-    /// (TopSongs.library) makes a song no album in hand has `.unknown`, never "Not in your library". Made once for what
-    /// they are made from: the page is drawn again as each album lands.
+    /// (TopSongs.library) makes a song no album in hand has `.unknown`, never "Not in your library" - and so (1 Jan, L7)
+    /// does a page with none of the artist's own answer, its albums this phone's alone: theirs may be more (`whole`).
+    /// Made once for what they are made from: the page is drawn again as each album lands.
     func topRows(_ mine: [ArtistPage.Row], online: Bool, downloads: DownloadModel?) -> [TopSongs.Row] {
         let order = ArtistPage.playOrder(mine)
         let library = online && !answered ? nil
-            : TopSongs.library(order: order, asks: asks, online: online) { (id: String) -> Album? in
+            : TopSongs.library(order: order, asks: asks, online: online, whole: answered) { (id: String) -> Album? in
                 downloads?.keptAlbum(id)
             }
         let top = lastfm?.topSongs ?? []

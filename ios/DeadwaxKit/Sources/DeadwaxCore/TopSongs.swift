@@ -78,9 +78,11 @@ public enum TopSongs {
     /// What the rows are met with (`rows`' `albums` and `unknown`): the page's albums (`order`, its play order) whose
     /// songs are in hand - online the asks' own, nil (every row waiting) until each album has answered or failed;
     /// while deadwax can't be reached, the asks' or else this device's (`kept`) - and whether any of theirs isn't among
-    /// them. So an album that didn't load, or isn't on the device, never makes its songs "not in your library".
+    /// them. So an album that didn't load, or isn't on the device, never makes its songs "not in your library". And
+    /// (1 Jan, L7) with `whole` false `order` is not known to be all of theirs - out of reach, this device's albums
+    /// alone - so an album of theirs may not be named at all: unknown, with every one that is in hand.
     public static func library(order: [String], asks: ArtistAlbumAsks<Album>, online: Bool,
-                               kept: (String) -> Album?) -> (albums: [Album], unknown: Bool)? {
+                               whole: Bool = true, kept: (String) -> Album?) -> (albums: [Album], unknown: Bool)? {
         let albums: [Album]
         if online {
             guard asks.order == order, asks.settled else { return nil }
@@ -88,7 +90,7 @@ public enum TopSongs {
         } else {
             albums = order.compactMap { (id: String) -> Album? in asks.ready[id] ?? kept(id) }
         }
-        return (albums, albums.count < order.count)
+        return (albums, !whole || albums.count < order.count)
     }
 
     /// What MusicBrainz's song search is asked for a song you don't have: Last.fm's title as the server keys it
