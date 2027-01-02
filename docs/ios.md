@@ -2589,7 +2589,7 @@ for all ten. Under them, **From Last.fm** opens their page on last.fm in the bro
   not on this phone dimmed (it plays nothing, and one you don't have opens nothing). A song that may be on one of
   their albums the phone hasn't the songs of (one not downloaded, on a page opened since deadwax went away) is
   dimmed with no line under it, never "Not in your library". The app keeps the last 20 artists of yours you opened: for
-  one opened before those it knows only their albums on this phone, so every top song not on the phone is dimmed the same
+  one opened before those it knows only their albums on this phone, so every top song on none of them is dimmed the same
   way, yours or not. Any other artist has nothing of Last.fm's, and no gap.
 
 **Similar Artists, and the albums by Most played** (with the key, and **deadwax 2.1.43 or later** - on 2.1.41 and
@@ -14542,15 +14542,16 @@ never again if that wasn't answered. In the next build after 0.13.1385, with any
 #### Top Songs while deadwax is out of reach (1674-1675)
 
 A small fault, on the iPhone and the Mac. With deadwax out of reach, on the page of an artist you had opened before the last 20, Top Songs could say
-"Not in your library" of a song you do have, when its album wasn't on that phone or Mac. Now such a song is dimmed with no line under it, as one that may be
+"Not in your library" of a song you do have, when its album wasn't on that phone or Mac. Now such a song is dimmed, its cover blank and no line under it, as one that may be
 yours already was. In the next build after 0.13.1388, with any deadwax 2.1.79 or later. **Not verified anywhere yet: nobody has seen any of it.**
 
 - **1674 [key] Never said of a song you have.** (A phone.) **Not done yet - nobody has seen this.** This one takes a few minutes to set up. With deadwax in reach, open an artist who has one album
-  on the phone and another that isn't, and a song of that other album in Top Songs. Wait until the songs under it have their lines. Then open 20 other artists of yours, one
-  after another, each until its albums show. Turn on **Airplane Mode** without closing deadwax, open the first artist's album in Downloaded and tap their name. In Top Songs the songs on the phone are as
-  they were and play; every other one is dimmed with no line under it, and does nothing. None says "Not in your library".
+  wholly on the phone and another with nothing on it, and a song of that other album in Top Songs. Wait until the songs there have their lines. Then open at least 20 other artists of yours, one
+  after another, each until its albums have been there a few seconds. Turn on **Airplane Mode** without closing deadwax, open the first artist's album in Downloaded and tap their name.
+  Look at Albums first: it lists only the album on the phone. If the other one is there too, or there's no Top Songs, the page isn't in the state this is about: open more artists and
+  try again. In Top Songs the songs of the album on the phone have its name and play; every other one is dimmed with no line under it, and does nothing. None says "Not in your library".
 - **1675 [key] Said again once it's known.** (Either, straight after 1674, or the same on the Mac with Wi-Fi off in place of Airplane Mode.) **Not done yet - nobody has seen this.** Turn **Airplane Mode** off and
-  stay on the page. In a moment each song says what's so: your songs their album and year, and "Not in your library" only under those you don't have.
+  stay on the page. All of them wait blank for a moment, those on the phone too, as they did before this. Then each says what's so: your songs their album and year, and "Not in your library" only under those you don't have.
 
 ## What it can't do yet
 
