@@ -48143,8 +48143,38 @@ Found by the review, there before and left - so Top Songs can still say it of a 
 
 - **An old answer of the artist's own is taken for all of theirs.** `ArtistsModel.keep` has no age and no stamp of the writes, and a page that has asked (`fresh`) isn't asked again but by a pull, a move or a failure. So with an
   album got since - Back to the page after a Get, in reach; or out of reach, the page reopened from the kept answer - the new album isn't listed and its songs are "Not in your library", on the phone or not.
+  (In reach, put right the same day: the next section. Out of reach it stands.)
 - **An artist of yours opened as one known only by MusicBrainz** (`ArtistOpen.page`, 1.5 s gone with no artists' list): every top song says it, for that showing.
 
 Checked by reading, by TopSongsTests (`thisDevicesAlbumsAloneNeverMakeASongNotInYourLibrary`) and by test_ios_lastfm.py's line on `whole: answered`.
 
 **NOT verified**: not seen on a phone or a Mac (docs/ios.md, checks 1674-1675).
+
+## The artist page hears of an album filed (1 Jan)
+
+James, 1 Jan, asked whether to fix the in-reach half of the last of those next: "Fix it next" - L10. App Design's rulings LN-1 to LN-14, deadwax-plans/artist-new-album-start-note.md. Both devices, one page; nothing
+under ios/TV, ios/App/Mac or the web.
+
+- **The fault.** `ArtistPageModel.load` asks for the artist once a page's life (`fresh`), then only for a pull, a move or a failure. The one poll sees an album filed (`RequestsModel.land`), asks `/library/owned` again and
+  counts it (`filed`), and the artist page read none of that. So after a Get MusicBrainz's row of the album became yours while the artist's own answer stayed the one from before: Play and Shuffle left the album out,
+  and `topRows`, which takes that answer's albums for all of theirs, said "Not in your library" of its songs.
+- **The rule** is Core's, `ListFreshness.again`: asked before the filing was seen - again at once; asked since, but within `AlbumEdit.settleMs` of it - once more when those ten seconds are up, Navidrome listing an album only
+  once it has scanned it; else nothing. So two asks a filing at most, and a page with nothing filed asks what it did before.
+- **By times, not by the count.** `RequestsModel.filedAt` and `ArtistPageModel.askedAt`, both on Monotonic. Every ask of the artist's sets the second, so a pull, a move or the page's opening counts as one of the two; the
+  count is what the page's task is keyed on.
+- **When it is looked at**: as the count moves, as the page shows again (its tasks go as it is covered and begin again), and on a return to reach. A page opened after the filing asks by itself and owes only the second.
+- **Nothing blanks but what waits for songs.** The answer in hand is drawn until the new one lands, and through its failure, in silence. Only the new album's songs are asked for (`ArtistAlbumAsks` keeps what is in hand);
+  Play and Shuffle dim and Top Songs' rows wait meanwhile, as after a pull. Not asked again: Last.fm, About, MusicBrainz's albums and facts, the artists' list.
+- **The environment.** ArtistView reads RequestsModel now. Every page is under DeadwaxApp's one WindowGroup, and every sheet, cover and popover is handed `AppModels` on the Mac; GroupView, in the same stacks, read it already.
+
+Left, known, and not under his word:
+
+- **Out of reach**, a page reopened from an answer kept from before the filing: the album isn't listed and its songs are "Not in your library", even with the album on the device (L13).
+- **An artist you had nothing of**: their page is MusicBrainz's (`route.musicBrainz`), which asks Navidrome nothing, so after the first Get it stays theirs until it's opened again (L14).
+- **Top Songs' See All**, open as the album is filed: it draws from the page under it, which asks as it shows again - so it is right after one Back. Top Songs' and Similar Artists' own screens with no artist's page under them, and the web.
+- **An album filed into one that was there already** (the same Navidrome album, more songs): the page keeps the songs it has of it, a pull too, until it's opened again.
+- A filing of anyone's counts, whoever the album is by: an artist's page that is showing asks for its own artist again, twice at most.
+
+Checked by reading, by SpeedATests (`anArtistIsAskedForAgainAfterAFilingAndOnceMoreWhenItHasBeenScanned`) and tests/test_ios_artist_new_album.py; the page's task itself is in no test that runs it.
+
+**NOT verified**: not seen on a phone or a Mac (docs/ios.md, checks 1676-1678). Least sure: that ten seconds is enough for Navidrome to list a big album. If it isn't, a pull is still what brings it.

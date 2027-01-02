@@ -273,6 +273,40 @@ import Testing
         #expect(ListFreshness.asks(landed: landed, writes: 4, failed: false, onItsWay: 3, now: 1_000 + 1))
     }
 
+    /// (1 Jan, L10) An album filed: the artist's page asks for their own answer again at once, and once more when Navidrome
+    /// has had time to scan it - then nothing until another.
+    @Test func anArtistIsAskedForAgainAfterAFilingAndOnceMoreWhenItHasBeenScanned() {
+        /// When the page asks, looked at from `now` as its task does: at most twice a look.
+        func asks(filed: Int64?, asked: Int64?, now: Int64) -> [Int64] {
+            var (asked, now, out) = (asked, now, [Int64]())
+            for _ in 0..<2 {
+                guard let wait = ListFreshness.again(filedAt: filed, askedAt: asked, now: now) else { break }
+                #expect(wait >= 0 && wait <= Int64(AlbumEdit.settleMs))
+                now += wait
+                asked = now
+                out.append(now)
+            }
+            return out
+        }
+        // nothing filed: nothing asked, however old the answer
+        #expect(asks(filed: nil, asked: 1_000, now: 900_000) == [] && asks(filed: nil, asked: nil, now: 1_000) == [])
+        // filed while the page shows: at once, and ten seconds on
+        #expect(asks(filed: 5_000, asked: 1_000, now: 5_000) == [5_000, 15_000])
+        // filed under another page: as this one shows again - the second still ten seconds after the filing
+        #expect(asks(filed: 5_000, asked: 1_000, now: 9_000) == [9_000, 15_000])
+        // shown again long after: once is enough
+        #expect(asks(filed: 5_000, asked: 1_000, now: 60_000) == [60_000])
+        // left between the two: the second as it shows again, in its time or at once when that is up
+        #expect(asks(filed: 5_000, asked: 5_000, now: 12_000) == [15_000])
+        #expect(asks(filed: 5_000, asked: 5_000, now: 40_000) == [40_000])
+        // both made, or any ask that late (a pull): nothing more
+        #expect(asks(filed: 5_000, asked: 15_000, now: 15_000) == [] && asks(filed: 5_000, asked: 20_000, now: 90_000) == [])
+        // a page opened since asks by itself: only the second is owed, and only within those seconds
+        #expect(asks(filed: 5_000, asked: nil, now: 8_000) == [15_000] && asks(filed: 5_000, asked: nil, now: 15_000) == [])
+        // another filed: the same again
+        #expect(asks(filed: 16_000, asked: 15_000, now: 16_000) == [16_000, 26_000])
+    }
+
     // MARK: fix 5 - the artist page's requests in order
 
     @Test func anArtistPageAsksWhichAlbumsAreYoursOnlyWhenItIsNotInHandOrAWriteCame() {

@@ -63,6 +63,8 @@ final class RequestsModel {
     private(set) var watching: Watching = .hidden
     /// (Slice 2) One more each time a look sees an album newly filed: the album you don't have asks the store again.
     private(set) var filed = 0
+    /// (1 Jan) When the last was seen (Monotonic ms): an artist's page asks for their albums again by it.
+    @ObservationIgnored private(set) var filedAt: Int64?
     /// (U8e - notes/ios.md "Stay on the page after a Get (U8e) (5 Dec)") One more each time deadwax has answered a Get or
     /// a Join asked for here - queued or refused, or the phone given up waiting (the web's onDownloadAsked since 2.1.75):
     /// the album you don't have, which stays in front after one now, asks the store again then, so its line says the
@@ -245,6 +247,7 @@ final class RequestsModel {
         samples = SpeedSamples()
         speeds = [:]
         statuses = nil
+        filedAt = nil
         spoken = nil
         answered = false
         trackingEnabled = true
@@ -359,6 +362,7 @@ final class RequestsModel {
         statuses = RequestsWatch.statuses(jobs)
         if !filed.isEmpty {
             search.refreshOwned()
+            filedAt = Int64(Monotonic.seconds() * 1000)
             self.filed += 1
         }
         let claimed = overlays.claimed(jobs)

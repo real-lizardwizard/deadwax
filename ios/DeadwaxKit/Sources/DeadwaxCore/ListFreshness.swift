@@ -41,4 +41,15 @@ public enum ListFreshness {
         guard let landed, !failed, landed.writes == writes, landed.settled else { return true }
         return now - landed.at > freshMs
     }
+
+    /// (1 Jan - notes/ios.md "The artist page hears of an album filed (1 Jan)") How long until an artist's page asks for
+    /// their own answer again for an album seen filed at `filedAt`, in ms - nil for not at all: none filed, or asked long
+    /// enough after it. Asked before it: now. Asked since, but sooner than Navidrome may have scanned it (`settled`): once
+    /// that time is up. `askedAt` is when the page last asked, nil for a page whose own first ask goes out now.
+    public static func again(filedAt: Int64?, askedAt: Int64?, now: Int64) -> Int64? {
+        guard let filedAt else { return nil }
+        if let askedAt, askedAt < filedAt { return 0 }
+        guard !settled(askedAt: askedAt ?? now, writesMovedAt: filedAt) else { return nil }
+        return max(0, filedAt + Int64(AlbumEdit.settleMs) - now)
+    }
 }

@@ -2492,6 +2492,10 @@ album** to open its page.
   didn't load" - with **Try Again** under it.
 - **While deadwax can't be reached**, a page that hasn't had deadwax's answer for them since the app was opened lists
   their albums on this phone; as deadwax comes back those stay, and the rest join them.
+- **An album you get** joins the page by itself once its download is done - while you're on the page, or as you come Back
+  to it - within about ten seconds, the time Navidrome takes to list it. Play and Shuffle dim and Top Songs' rows wait
+  blank for a moment while its songs come. An artist you had nothing of is the exception: their page is the one for an
+  artist you don't have until you open it again.
 - **Their albums you don't have** come in among yours a moment later, from MusicBrainz, as the web app's
   artist page lists them: newest first, each once, with its cover, its title and a line like "2008 · Live
   album · not in your library", and **Get** at its end - tap it, or the row: the album you don't have's page, as
@@ -14552,6 +14556,20 @@ yours already was. In the next build after 0.13.1388, with any deadwax 2.1.79 or
   try again. In Top Songs the songs of the album on the phone have its name and play; every other one is dimmed with no line under it, and does nothing. None says "Not in your library".
 - **1675 [key] Said again once it's known.** (Either, straight after 1674, or the same on the Mac with Wi-Fi off in place of Airplane Mode.) **Not done yet - nobody has seen this.** Turn **Airplane Mode** off and
   stay on the page. All of them wait blank for a moment, those on the phone too, as they did before this. Then each says what's so: your songs their album and year, and "Not in your library" only under those you don't have.
+
+#### An artist's page and the album you just got (1676-1678)
+
+A fault on the iPhone and the Mac. After a Get, the artist's page didn't have the new album among yours - Play left it out, and its songs in Top Songs said "Not in your
+library" - until you pulled the page down. Now the page asks for the artist again once the download is done. In the next build after 0.13.1390, with any deadwax 2.1.79 or later. **Not verified
+anywhere yet: nobody has seen any of it.**
+
+- **1676 Back on the page after it's done.** (A phone.) **Not done yet - nobody has seen this.** Open an artist of yours and note the line under Play ("Plays the 3 albums you have"). **Get** an album of
+  theirs you don't have, and stay on that album's page until it says it's in your library. Wait a quarter of a minute, then go Back. Without a pull, and in a moment: the line under Play counts one more, and
+  the album is in the list with no Get.
+- **1677 [key] While you're on the page.** (A phone.) **Not done yet - nobody has seen this.** The same with an album that has one of the artist's Top Songs on it, one that says "Not in your library" now. This time go Back
+  as soon as the download has started, and stay on the artist's page. Some seconds after the download is done, the line under Play counts one more and that song has the album's name under it. Play dims and Top Songs' rows
+  go blank for a moment as it happens: that's meant. Say if the page jumps, or if it takes longer than half a minute.
+- **1678 The same on the Mac.** (The Mac.) **Not done yet - nobody has seen this.** 1676 and 1677, with the album's page opened over the artist's.
 
 ## What it can't do yet
 

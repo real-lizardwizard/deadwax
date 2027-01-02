@@ -93,6 +93,7 @@ struct ArtistView<Desk: View>: View {
     @Environment(AppNavigation.self) private var navigation
     @Environment(SearchModel.self) private var search
     @Environment(LibraryModel.self) private var library
+    @Environment(RequestsModel.self) private var requests
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var model: ArtistPageModel
     /// The hero's name has scrolled away: the bar shows it.
@@ -398,6 +399,18 @@ struct ArtistView<Desk: View>: View {
             guard !Task.isCancelled, !search.askingOwned else { return }
             ownedAgain.asked()
             search.refreshOwned()
+        }
+        // (1 Jan, L10) an album filed since their answer was asked for: it's asked for again, and once more when Navidrome
+        // has had time to scan it (ListFreshness.again) - looked at too as the page shows again and deadwax comes back
+        .task(id: "\(taskKey)|\(reachability.online)|\(requests.filed)") {
+            for _ in 0..<2 where reachability.online {
+                guard let wait = ListFreshness.again(filedAt: requests.filedAt, askedAt: model.askedAt,
+                                                     now: Int64(Monotonic.seconds() * 1000)) else { return }
+                try? await Task.sleep(nanoseconds: UInt64(wait) * 1_000_000)
+                guard !Task.isCancelled else { return }
+                await model.load(key: taskKey, client: server.client, online: reachability.online, artists: artists,
+                                 again: true, kept: keptStamp)
+            }
         }
         .task { await downloads.followProgress() }
         // (Last.fm) asked once their answer is in hand, for who they are now; the page shown is the one its Top Songs

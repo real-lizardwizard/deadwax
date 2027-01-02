@@ -56,6 +56,8 @@ final class ArtistPageModel {
     /// Who and which artist the answers in hand are for: another resets everything.
     @ObservationIgnored private var key: String?
     @ObservationIgnored private var artistAsks = 0
+    /// (1 Jan) When the artist was last asked for (Monotonic ms) - nil before the first: what an album filed is set against.
+    @ObservationIgnored private(set) var askedAt: Int64?
     /// deadwax's own answer is in hand this page's life (not only the kept one).
     @ObservationIgnored private var fresh = false
     /// One more for each other who-and-which: an album's answer asked for before lands nowhere after.
@@ -181,6 +183,7 @@ final class ArtistPageModel {
             generation += 1
             asks = ArtistAlbumAsks<Album>()
             fresh = false
+            askedAt = nil
             hereHeld = false
             discography?.standDown()
             discography = nil
@@ -194,6 +197,7 @@ final class ArtistPageModel {
         if again { fresh = false }
         if !fresh {
             artistAsks += 1
+            askedAt = Int64(Monotonic.seconds() * 1000)
             let asked = artistAsks
             do {
                 let found = try await client.artist(id: route.id)
